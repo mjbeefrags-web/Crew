@@ -28,8 +28,11 @@ before and after the 2026-11-28 pass:
    `backdrop-filter` are disabled under `(hover: none)` / `max-width: 680px`.
    Feedback animations (loading, travel, sound) remain.
 5. **Public routes are prerendered at build time.** `scripts/prerender.mjs`
-   renders 43 public routes into `dist/`; `main.tsx` hydrates that markup.
-   Never introduce render-time randomness or browser-only state into a public
+   renders 43 public routes into `dist/`; `main.tsx` hydrates that markup only
+   when `data-route` matches `location.pathname`. Cloudflare serves the
+   prerendered home page as the SPA fallback, so client-only routes (cart,
+   checkout, account, admin) clear the container and mount fresh. Never
+   introduce render-time randomness or browser-only state into a prerendered
    route or hydration will mismatch.
 
 ## Where things live

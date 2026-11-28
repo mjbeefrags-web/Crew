@@ -33,6 +33,19 @@ const app = (
 );
 
 // Build-time prerendered pages keep their HTML visible while the bundle loads;
-// hydrate them instead of throwing the markup away and repainting.
-if (container.hasChildNodes()) hydrateRoot(container, app);
-else ReactDOM.createRoot(container).render(app);
+// hydrate them instead of throwing the markup away and repainting. The SPA
+// fallback (Cloudflare serves /index.html for unknown paths) is itself the
+// prerendered home page, so a route mismatch must be discarded rather than
+// hydrated — otherwise React diffs the home page against the requested route.
+const normalize = (value: string) => value.replace(/\/+$/, "") || "/";
+const prerenderedRoute = container.dataset.route;
+const canHydrate =
+  container.hasChildNodes() &&
+  !!prerenderedRoute &&
+  normalize(prerenderedRoute) === normalize(window.location.pathname);
+
+if (canHydrate) hydrateRoot(container, app);
+else {
+  container.replaceChildren();
+  ReactDOM.createRoot(container).render(app);
+}

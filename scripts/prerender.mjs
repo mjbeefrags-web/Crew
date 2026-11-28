@@ -63,7 +63,7 @@ try {
     const html = await render(route);
     const document = template.replace(
       marker,
-      `<div id="root" data-prerendered="true">${html}</div>`,
+      `<div id="root" data-prerendered="true" data-route="${route}">${html}</div>`,
     );
     const file =
       route === "/"
