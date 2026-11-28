@@ -7,6 +7,9 @@ const CART_KEY = "arcfield-bag"; // Retained for backward compatibility with the
 const WISHLIST_KEY = "arcfield-wishlist";
 
 function readArray<T>(key: string, guard: (value: unknown) => value is T): T[] {
+  // The store is also imported during build-time prerendering, where there is
+  // no browser storage. The prerendered page always starts with an empty bag.
+  if (typeof window === "undefined") return [];
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
     return Array.isArray(value) ? value.filter(guard) : [];

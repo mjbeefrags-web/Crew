@@ -10,6 +10,8 @@ Runbooks for the production environment.
 | [database-handoff.md](database-handoff.md) | Database audit findings, gaps for frontend/backend, mirror usage |
 | [domain-tls.md](domain-tls.md) | Pointing DNS, issuing certificates, tightening headers |
 | [production-checklist.md](production-checklist.md) | Preparing a go-live or an infrastructure review |
+| [monitoring.md](monitoring.md) | Setting up uptime, RUM, errors and VPS dashboards |
+| [scaling.md](scaling.md) | 1M-visit / 1M-account / 1M-concurrent capacity plans |
 
 Related:
 

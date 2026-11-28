@@ -1,0 +1,166 @@
+# Self-hosted monitoring for the VPS. Opt-in via the `observability` profile:
+#
+#   docker compose -f compose.yaml -f compose.prod.yaml \
+#     -f compose.observability.yaml --profile observability up -d --wait
+#
+# Prometheus + Grafana are the centre; exporters cover host, containers,
+# Postgres, Redis and external HTTP probes. Loki/Promtail collect logs.
+# Keep Better Stack (or an equivalent external checker) running too: a monitor
+# that lives on the machine it watches cannot tell you the machine is gone.
+
+name: crewww
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.8.1
+    profiles: [observability]
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    mem_limit: 512m
+    cpus: 1
+    restart: unless-stopped
+    networks: [internal, monitoring]
+    logging: *default-logging
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-before-exposing}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://127.0.0.1:3000}
+    volumes:
+      - ./deploy/monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    mem_limit: 384m
+    cpus: 1
+    restart: unless-stopped
+    depends_on: [prometheus, loki]
+    networks: [monitoring]
+    logging: *default-logging
+
+  node-exporter:
+    image: prom/node-exporter:v1.10.2
+    profiles: [observability]
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    volumes:
+      - /:/host:ro,rslave
+    pid: host
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    networks: [monitoring]
+    logging: *default-logging
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    profiles: [observability]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    mem_limit: 256m
+    cpus: 1
+    restart: unless-stopped
+    networks: [monitoring]
+    logging: *default-logging
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.18.1
+    profiles: [observability]
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-crewww}:${POSTGRES_PASSWORD:-local-only-change-me-123456}@db:5432/${POSTGRES_DB:-crewww}?sslmode=disable"
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal, monitoring]
+    logging: *default-logging
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.77.0
+    profiles: [observability]
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    depends_on:
+      redis: { condition: service_healthy }
+    networks: [internal, monitoring]
+    logging: *default-logging
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.26.0
+    profiles: [observability]
+    volumes:
+      - ./deploy/monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    networks: [monitoring]
+    logging: *default-logging
+
+  loki:
+    image: grafana/loki:3.5.4
+    profiles: [observability]
+    volumes:
+      - ./deploy/monitoring/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    mem_limit: 320m
+    cpus: 1
+    restart: unless-stopped
+    networks: [monitoring]
+    logging: *default-logging
+
+  promtail:
+    image: grafana/promtail:3.5.4
+    profiles: [observability]
+    volumes:
+      - ./deploy/monitoring/promtail.yml:/etc/promtail/config.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: -config.file=/etc/promtail/config.yml
+    mem_limit: 160m
+    cpus: 0.5
+    restart: unless-stopped
+    networks: [monitoring]
+    logging: *default-logging
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  loki_data:
+
+networks:
+  monitoring:
+    driver: bridge

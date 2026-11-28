@@ -1,0 +1,39 @@
+# Production overlay for a single VPS.
+#
+#   docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production up -d --wait
+#
+# Requires Docker Compose v2.24+ for the `!reset` tag. The base file stays
+# developer-friendly (host access to Postgres); this overlay removes that
+# exposure and turns on the metrics endpoint the monitoring stack scrapes.
+
+name: crewww
+
+services:
+  db:
+    # Nothing except the API and migrate job needs the database. An edge
+    # proxy, Caddy or Grafana reaches it over the internal network instead.
+    ports: !reset []
+
+  migrate:
+    environment:
+      ENABLE_METRICS: "0"
+
+  api:
+    environment:
+      ENABLE_METRICS: "1"
+      REDIS_REQUIRED: "true"
+      TRUST_PROXY_HEADERS: "true"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ready', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+
+  web:
+    ports:
+      - "${WEB_HOST:-127.0.0.1}:${WEB_PORT:-8080}:80"

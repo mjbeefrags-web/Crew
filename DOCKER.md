@@ -48,6 +48,27 @@ Docker preview opens at `/` by default through `VITE_INITIAL_ROUTE`; set it to a
 
 There is no worker or scheduler: no implemented job currently needs one. Redis is used for shared login throttling and is required by the Compose configuration.
 
+## Running on a VPS
+
+The same stack runs on a virtual machine with a production overlay that removes
+host database access and enables `/metrics`:
+
+```bash
+cp .env.production.example .env.production   # fill real secrets
+docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production up -d --wait
+```
+
+Optional self-hosted monitoring:
+
+```bash
+docker compose -f compose.yaml -f compose.prod.yaml -f compose.observability.yaml \
+  --profile observability --env-file .env.production up -d --wait
+```
+
+`scripts/vps/bootstrap.sh`, `deploy.sh`, `backup.sh` and `restore.sh` turn this
+into a one-command workflow. See [`docs/operations/scaling.md`](docs/operations/scaling.md)
+and [`docs/operations/monitoring.md`](docs/operations/monitoring.md).
+
 ## Environment variables
 
 Copy `.env.example` to `.env`. Values are local-only placeholders. Compose reads database credentials, port, CORS origin, JWT secret, optional bootstrap admin and adapter settings there. Do not reuse those defaults outside this isolated loopback-bound development stack. Staging/production settings validate a high-entropy JWT secret, PostgreSQL, secure cookies, non-debug operation, explicit CORS origins and no bootstrap admin password.

@@ -74,6 +74,7 @@ services:
     networks: [internal]
 
   migrate:
+    image: ${CREWWW_API_IMAGE:-crewww-api:local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -119,6 +120,7 @@ services:
     networks: [internal]
 
   api:
+    image: ${CREWWW_API_IMAGE:-crewww-api:local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -146,6 +148,7 @@ services:
     networks: [internal]
 
   web:
+    image: ${CREWWW_WEB_IMAGE:-crewww-web:local}
     build:
       context: .
       dockerfile: Dockerfile

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && node --no-warnings scripts/prerender.mjs",
     "build:analyze": "node scripts/build-analyze.mjs",
     "preview": "npm run build && wrangler dev",
     "typecheck": "tsc --noEmit",

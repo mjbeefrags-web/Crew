@@ -23,6 +23,7 @@ ENV BUILD_TARGET=docker \
 RUN npm run build
 
 FROM nginx:1.29-alpine AS runtime
+COPY deploy/nginx-http.conf /etc/nginx/conf.d/00-http.conf
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

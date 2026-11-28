@@ -1,0 +1,71 @@
+groups:
+  - name: crewww-golden-signals
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "API has stopped responding to Prometheus"
+
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m])) /
+          clamp_min(sum(rate(http_requests_total[5m])), 1) > 0.01
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "More than 1% of API requests are failing"
+
+      - alert: ApiSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "API p95 latency above 1s"
+
+      - alert: HostDiskFilling
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) < 0.15
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Less than 15% disk space left"
+
+      - alert: HostMemoryPressure
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.9
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Host memory above 90%"
+
+      - alert: PostgresConnections
+        expr: |
+          pg_stat_database_numbackends /
+          pg_settings_max_connections > 0.8
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Postgres is using over 80% of its connection budget"
+
+      - alert: PostgresSlowQueries
+        expr: rate(pg_stat_statements_mean_exec_time_seconds[5m]) > 0.25
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Postgres average query time above 250ms"
+
+      - alert: RedisEvictions
+        expr: rate(redis_evicted_keys_total[5m]) > 10
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Redis is evicting keys - raise memory or change policy"
+
+      - alert: StorefrontProbeFailed
+        expr: probe_success{probe="storefront"} == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: "External storefront probe is failing"
