@@ -175,12 +175,16 @@ export function ProductManager({ products, currency, onChanged }: Props) {
                 if (!file) return;
                 const reader = new FileReader();
                 reader.onload = () =>
-                  setPhoto({ name: file.name, dataUrl: String(reader.result) });
+                  setPhoto({
+                    name: file.name,
+                    dataUrl:
+                      typeof reader.result === "string" ? reader.result : "",
+                  });
                 reader.readAsDataURL(file);
               }}
             />
           </label>
-          {photo && (
+          {photo?.dataUrl && (
             <img
               className="admin-product-preview"
               src={photo.dataUrl}
@@ -204,7 +208,13 @@ export function ProductManager({ products, currency, onChanged }: Props) {
         <div className="admin-product-list">
           {products.map((product) => (
             <article key={product.id} className="admin-product-item">
-              <img src={product.imageUrl} alt="" loading="lazy" />
+              {product.imageUrl ? (
+                <img src={product.imageUrl} alt="" loading="lazy" />
+              ) : (
+                <span className="admin-product-no-image" aria-hidden="true">
+                  ◌
+                </span>
+              )}
               <div>
                 <span>{product.collection}</span>
                 <strong>{product.name}</strong>

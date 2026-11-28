@@ -6963,6 +6963,7 @@ body:has(.showroom) {
   display: block;
   height: 1px;
   background: #c9ef68;
+  transform: scaleX(0);
   transform-origin: left;
 }
 .drop-entry-banner {
@@ -11715,10 +11716,17 @@ main:has(.drop-experience) {
   border: 1px solid var(--store-line);
   background: #141613;
 }
-.admin-product-item img {
+.admin-product-item img,
+.admin-product-no-image {
   width: 54px;
   height: 64px;
   object-fit: cover;
+}
+.admin-product-no-image {
+  display: grid;
+  place-items: center;
+  background: #1b1d1a;
+  color: var(--store-muted);
 }
 .admin-product-item span,
 .admin-product-item small {
@@ -12440,5 +12448,55 @@ main:has(.drop-experience) {
   .primary-store-button::after,
   .hero-cta::after {
     display: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Mobile motion budget.
+   A throttled phone cannot keep 30+ infinite compositor animations and
+   blurred chrome running while it scrolls. Touch visitors keep the same
+   content and interactions; decorative motion is frozen into a static
+   frame. Feedback animations (loading, travel, sound) are untouched.
+   ------------------------------------------------------------------ */
+@media (hover: none), (max-width: 680px) {
+  .art-sculpture,
+  .motion-swatch i,
+  .orbit-sphere,
+  .drop-grain,
+  .journey-scroll-hint,
+  .announcement-trip,
+  .ambient-layer i,
+  .psychedelic-grain,
+  .trip-halo,
+  .drops-trip-entry,
+  .drops-trip-entry::after,
+  .journey-artwall img,
+  .concept-world-art img,
+  .concept-world-orbit i,
+  .psychedelic-eye,
+  .trip-orbit i,
+  .header-aura i,
+  .site-header,
+  .brand-link img,
+  .site-header .brand-logo,
+  .psychedelic-backdrop::after,
+  .scroll-breath i,
+  .scroll-breath > span,
+  .universe-stars,
+  .universe-horizon,
+  .world-buildings i,
+  .world-blackhole,
+  .art-plate-glow,
+  .header-art-rail i {
+    animation: none !important;
+  }
+  .scroll-breath i {
+    opacity: 0.2;
+  }
+  .site-header,
+  .trip-popover,
+  .catalog-tools,
+  .mobile-buy-bar {
+    backdrop-filter: none;
   }
 }

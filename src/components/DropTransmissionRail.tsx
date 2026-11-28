@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { CSSProperties } from "react";
 import { drops } from "../data/drops";
-import { psychedelicPieces } from "../data/psychedelic";
+import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 
 /** Five editorial drop cards on the landing page — a doorway into each world. */
 export function DropTransmissionRail() {
@@ -42,7 +42,7 @@ export function DropTransmissionRail() {
               style={
                 {
                   "--card-image": `url(${piece?.photo ?? drop.plate})`,
-                  "--card-art": `url(${piece?.artwork ?? drop.plate})`,
+                  "--card-art": `url(${piece ? psychedelicThumb(piece.artwork) : drop.plate})`,
                   "--card-accent": piece?.accent ?? "#c9ef68",
                   "--reveal-delay": `${index * 90}ms`,
                 } as CSSProperties

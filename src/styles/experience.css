@@ -496,6 +496,7 @@ html[data-xp-label="on"] .xp-label {
   top: 50%;
   height: 2px;
   background: var(--lichen);
+  transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.12s linear;
 }

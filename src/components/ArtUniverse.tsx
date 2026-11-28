@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { psychedelicPieces } from "../data/psychedelic";
+import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 import { trackEvent } from "../lib/insights";
 
 /** Positions are authored in the CSS grid below; percentages keep it responsive. */
@@ -42,10 +42,7 @@ export function ArtUniverse() {
       <div className="universe-horizon" aria-hidden="true" />
       {psychedelicPieces.map((piece, index) => {
         const position = positions[index];
-        const thumb = piece.artwork.replace(
-          "/print-plates/",
-          "/print-plates/thumbs/",
-        );
+        const thumb = psychedelicThumb(piece.artwork);
         const style = {
           "--node-x": `${position.x}%`,
           "--node-y": `${position.y}%`,

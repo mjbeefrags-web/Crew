@@ -4,6 +4,7 @@ import { dropColorways } from "../data/drops";
 import {
   psychedelicFrontViews,
   psychedelicPieces,
+  psychedelicThumb,
   type PsychedelicPiece,
 } from "../data/psychedelic";
 import { psychedelicProducts } from "../data/psychedelicProducts";
@@ -124,7 +125,7 @@ export function ColorwayMatrix() {
             style={
               {
                 "--cell-color": colorway.value,
-                "--preview-art": `url(${piece.artwork})`,
+                "--preview-art": `url(${psychedelicThumb(piece.artwork)})`,
               } as CSSProperties
             }
           >

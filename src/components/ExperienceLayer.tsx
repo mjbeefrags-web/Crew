@@ -4,18 +4,16 @@ import { useLocation } from "react-router-dom";
 /**
  * The site-wide experience layer.
  *
- * One rAF-throttled scroll/pointer loop publishes the current scroll progress,
- * scroll velocity, pointer position and active chapter as CSS variables on the
- * document root. That lets plain CSS react to the visitor without every
- * component owning a listener. It also adds:
+ * One rAF-throttled scroll/pointer loop publishes scroll progress, scroll
+ * velocity and pointer position as CSS variables. Variables are written only
+ * to the handful of elements that actually read them, never to `:root`:
+ * inherited custom properties on the root force a style recalculation of the
+ * whole document on every frame (see docs/performance.md).
  *
- *  - a route curtain that wipes between pages,
- *  - a small cursor companion with contextual labels,
- *  - pointer tilt for any element marked `data-tilt`,
- *  - a scroll rail with the active chapter.
- *
- * Everything is progressive: reduced-motion visitors get the content with no
- * transitions, and touch devices never see the cursor companion.
+ * It also adds a route curtain, a cursor companion with contextual labels,
+ * pointer tilt for `[data-tilt]` elements and a chapter rail. Reduced-motion
+ * visitors get the content with no transitions; touch devices never see the
+ * cursor companion.
  */
 
 const CHAPTER_LABELS: Array<[RegExp, string]> = [
@@ -48,6 +46,16 @@ function scrollToHash(hash: string) {
   target?.scrollIntoView({ behavior: "auto", block: "start" });
 }
 
+/** Elements outside this component that consume the published variables. */
+const EXTERNAL_VAR_TARGETS = [
+  ".xp-hud",
+  ".site-header",
+  ".mobile-navigation-backdrop",
+  ".scroll-breath",
+  ".journey-artwall",
+  ".hero-flicker",
+];
+
 export function ExperienceLayer() {
   const location = useLocation();
   const [chapter, setChapter] = useState(() => routeLabel(location.pathname));
@@ -63,12 +71,12 @@ export function ExperienceLayer() {
 
   chapterRef.current = chapter;
 
-  // Scroll state, pointer state, tilt and chapter detection.
   useEffect(() => {
     const root = document.documentElement;
     const reduceMotion =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let scrollFrame = 0;
+    let pointerFrame = 0;
     let lastScrollY = window.scrollY;
     let lastScrollTime = performance.now();
     let velocity = 0;
@@ -83,6 +91,30 @@ export function ExperienceLayer() {
     );
     let sectionRefresh = 0;
     let resizeTimer = 0;
+    let pendingPointer: { x: number; y: number } | null = null;
+
+    // Scoped CSS-variable writes. Only the elements that read a variable are
+    // invalidated, and unchanged values are skipped entirely.
+    let targets: HTMLElement[] = [];
+    const written: Record<string, string> = {};
+    const refreshTargets = () => {
+      targets = [
+        cursorRef.current,
+        labelRef.current,
+        ...EXTERNAL_VAR_TARGETS.map((selector) =>
+          document.querySelector<HTMLElement>(selector),
+        ),
+      ].filter((element): element is HTMLElement =>
+        Boolean(element?.isConnected),
+      );
+    };
+    refreshTargets();
+    const writeVar = (name: string, value: string) => {
+      if (written[name] === value) return;
+      written[name] = value;
+      for (const element of targets) element.style.setProperty(name, value);
+    };
+
     const sectionObserver =
       typeof MutationObserver !== "undefined"
         ? new MutationObserver(() => {
@@ -91,6 +123,7 @@ export function ExperienceLayer() {
               sections = Array.from(
                 document.querySelectorAll<HTMLElement>("[data-chapter]"),
               );
+              refreshTargets();
             }, 200);
           })
         : null;
@@ -129,13 +162,12 @@ export function ExperienceLayer() {
       return current || routeLabel(location.pathname);
     };
 
-    let disposed = false;
-    let lastProgress = -1;
-    let lastVelocity = -2;
+    let lastProgress = "";
+    let lastVelocity = "";
 
     const updateScroll = () => {
       scrollFrame = 0;
-      if (disposed || document.visibilityState === "hidden") return;
+      if (document.visibilityState === "hidden") return;
       const y = window.scrollY;
       const max = Math.max(
         1,
@@ -148,23 +180,21 @@ export function ExperienceLayer() {
       lastScrollY = y;
       lastScrollTime = now;
 
-      if (progress !== lastProgress) {
-        root.style.setProperty("--xp-progress", progress.toFixed(4));
-        lastProgress = progress;
+      const nextProgress = progress.toFixed(3);
+      const nextVelocity = velocity.toFixed(3);
+      if (nextProgress !== lastProgress) {
+        writeVar("--xp-progress", nextProgress);
+        lastProgress = nextProgress;
       }
-      if (velocity !== lastVelocity) {
-        root.style.setProperty("--xp-velocity", velocity.toFixed(3));
-        lastVelocity = velocity;
+      if (nextVelocity !== lastVelocity) {
+        writeVar("--xp-velocity", nextVelocity);
+        lastVelocity = nextVelocity;
       }
-      if (
-        root.style.getPropertyValue("--xp-y").replace(/px$/, "") !==
-        String(Math.round(y))
-      )
-        root.style.setProperty("--xp-y", `${Math.round(y)}px`);
       const percent = String(Math.round(progress * 100)).padStart(3, "0");
       if (countRef.current && countRef.current.textContent !== percent)
         countRef.current.textContent = percent;
-      // Throttle chapter detection; quadratic signal: dense reading moves fast.
+      // Chapter detection is coarse: reading many bounding rects on every
+      // frame is what turns a smooth scroll into a stutter.
       if (now - chapterAt >= (Math.abs(velocity) > 0.35 ? 200 : 500)) {
         chapterAt = now;
         applyChapter(findChapter());
@@ -176,22 +206,28 @@ export function ExperienceLayer() {
       scrollFrame = window.requestAnimationFrame(updateScroll);
     };
 
+    // Pointer values are coalesced to one write per frame. Previously every
+    // pointermove wrote inherited variables onto the document root.
+    const flushPointer = () => {
+      pointerFrame = 0;
+      if (!pendingPointer) return;
+      const { x, y } = pendingPointer;
+      pendingPointer = null;
+      writeVar("--xp-cx", `${x}px`);
+      writeVar("--xp-cy", `${y}px`);
+      writeVar("--xp-px", (x / window.innerWidth - 0.5).toFixed(3));
+      writeVar("--xp-py", (y / window.innerHeight - 0.5).toFixed(3));
+    };
+
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
       const target = event.target instanceof Element ? event.target : null;
       pointerSeen = true;
 
       root.dataset.xpPointer = "on";
-      root.style.setProperty("--xp-cx", `${event.clientX}px`);
-      root.style.setProperty("--xp-cy", `${event.clientY}px`);
-      root.style.setProperty(
-        "--xp-px",
-        (event.clientX / window.innerWidth - 0.5).toFixed(3),
-      );
-      root.style.setProperty(
-        "--xp-py",
-        (event.clientY / window.innerHeight - 0.5).toFixed(3),
-      );
+      pendingPointer = { x: event.clientX, y: event.clientY };
+      if (!pointerFrame)
+        pointerFrame = window.requestAnimationFrame(flushPointer);
 
       const interactive = target?.closest(
         'a, button, [role="button"], input, select, textarea, label, [data-cursor]',
@@ -247,7 +283,10 @@ export function ExperienceLayer() {
 
     const onResize = () => {
       window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(onScroll, 120);
+      resizeTimer = window.setTimeout(() => {
+        refreshTargets();
+        onScroll();
+      }, 120);
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -260,11 +299,10 @@ export function ExperienceLayer() {
     updateScroll();
 
     return () => {
-      disposed = true;
-      sectionObserver?.disconnect();
       window.clearTimeout(sectionRefresh);
       window.clearTimeout(resizeTimer);
       if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      if (pointerFrame) window.cancelAnimationFrame(pointerFrame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);

@@ -1,6 +1,10 @@
 import { useMemo, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { frequenciesForPiece, psychedelicPieces } from "../data/psychedelic";
+import {
+  frequenciesForPiece,
+  psychedelicPieces,
+  psychedelicThumb,
+} from "../data/psychedelic";
 
 /**
  * A garment is never treated as a thumbnail here: each one unlocks a named
@@ -21,7 +25,7 @@ export function ConceptWorlds() {
     "--world-b": frequency.b,
     "--world-c": frequency.c,
     "--world-accent": piece.accent,
-    "--world-art": `url(${piece.artwork})`,
+    "--world-art": `url(${psychedelicThumb(piece.artwork)})`,
   } as CSSProperties;
 
   const choose = (index: number) => {
@@ -66,7 +70,7 @@ export function ConceptWorlds() {
               style={
                 {
                   "--item-accent": item.accent,
-                  "--item-art": `url(${item.artwork})`,
+                  "--item-art": `url(${psychedelicThumb(item.artwork)})`,
                 } as CSSProperties
               }
             >
@@ -82,7 +86,12 @@ export function ConceptWorlds() {
 
         <div className="concept-world-stage" key={piece.id}>
           <div className="concept-world-art" aria-hidden="true">
-            <img src={piece.artwork} alt="" loading="lazy" />
+            <img
+              src={psychedelicThumb(piece.artwork)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
           </div>
           <span className="concept-world-sigil" aria-hidden="true">
             {piece.world.glyph}
@@ -94,7 +103,7 @@ export function ConceptWorlds() {
           </div>
           <img
             className="concept-world-garment"
-            src={piece.photo ?? piece.artwork}
+            src={piece.photo ?? psychedelicThumb(piece.artwork)}
             alt={`${piece.name} hoodie`}
             loading="lazy"
           />

@@ -29,6 +29,14 @@ export type PsychedelicPiece = {
 
 const assetRoot = "/images/drops/psychedelic-minds";
 
+/**
+ * Small WebP companion generated for every DTG plate. Decorative surfaces
+ * (art wall, nav rail, concept panels) use this instead of the 100–140 KB
+ * master print, which is only needed on the drop room and PDP.
+ */
+export const psychedelicThumb = (artwork: string): string =>
+  artwork.replace("/print-plates/", "/print-plates/thumbs/");
+
 const anglesFor = (slug: string): readonly string[] =>
   ["a", "b", "c", "d"].map(
     (view) => `${assetRoot}/alternate-colorway-views/${slug}-view-${view}.webp`,

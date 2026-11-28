@@ -30,7 +30,7 @@ import { useSeo } from "../lib/useSeo";
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { apiCommerceService } from "../services/apiCommerceService";
 import { apiAuthService } from "../services/apiAuthService";
-import { psychedelicPieces } from "../data/psychedelic";
+import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 
 const shopColumns = [
   {
@@ -404,7 +404,7 @@ export function SiteLayout() {
               key={piece.id}
               style={
                 {
-                  "--rail-art": `url(${piece.artwork.replace("/print-plates/", "/print-plates/thumbs/")})`,
+                  "--rail-art": `url(${psychedelicThumb(piece.artwork)})`,
                   "--rail-accent": piece.accent,
                 } as CSSProperties
               }
@@ -509,7 +509,12 @@ export function SiteLayout() {
                     to={`/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
                     style={{ "--piece-accent": piece.accent } as CSSProperties}
                   >
-                    <img src={piece.artwork} alt="" loading="lazy" />
+                    <img
+                      src={psychedelicThumb(piece.artwork)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <span>{piece.world.name}</span>
                     <b>{piece.name}</b>
                   </Link>
@@ -607,8 +612,7 @@ export function SiteLayout() {
                 className="mega-menu-image"
                 to="/drops/psychedelic-minds"
                 style={{
-                  backgroundImage:
-                    "url(/images/drops/psychedelic-minds/print-plates/01-out-of-focus-dtg-back-print.webp)",
+                  backgroundImage: `url(${psychedelicThumb(psychedelicPieces[0].artwork)})`,
                 }}
               >
                 <span>PSYCHEDELIC MINDS</span>

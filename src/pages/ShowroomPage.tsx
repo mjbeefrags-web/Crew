@@ -15,7 +15,7 @@ import { ColorwayMatrix } from "../components/ColorwayMatrix";
 import { ConceptWorlds } from "../components/ConceptWorlds";
 import { DropTransmissionRail } from "../components/DropTransmissionRail";
 import { featuredProducts } from "../data/mock/catalog";
-import { psychedelicPieces } from "../data/psychedelic";
+import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 import type { Product } from "../domain/product";
 import { useCommerceStore } from "../state/commerceStore";
 import type { CartLine } from "../domain/commerce";
@@ -106,8 +106,14 @@ export function ShowroomPage() {
   const [quantity, setQuantity] = useState(1);
   const [details, setDetails] = useState("");
   const [toast, setToast] = useState("");
-  const [journey, setJourney] = useState(0);
+  // Only the discrete chapter lives in React state. Continuous scroll progress
+  // is written straight to the DOM so scrolling never re-renders this page.
+  const [chapterIndex, setChapterIndex] = useState(0);
   const journeyTrackRef = useRef<HTMLDivElement | null>(null);
+  const worldFillRef = useRef<HTMLElement | null>(null);
+  const railFillRef = useRef<HTMLDivElement | null>(null);
+  const hintRef = useRef<HTMLDivElement | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
   const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const transitionTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -116,16 +122,6 @@ export function ShowroomPage() {
   const historyMarkerRef = useRef(false);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const chapterIndex =
-    journey < 0.2
-      ? 0
-      : journey < 0.4
-        ? 1
-        : journey < 0.6
-          ? 2
-          : journey < 0.8
-            ? 3
-            : 4;
   const chapterArt = psychedelicPieces;
   const scrollToCollection = () => {
     clearFilters();
@@ -212,25 +208,52 @@ export function ShowroomPage() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
-      const track = journeyTrackRef.current;
-      const reduced =
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-        false;
-      if (!track || reduced) {
-        setJourney((current) => (current === 0 ? current : 0));
-        return;
-      }
+    const track = journeyTrackRef.current;
+    const reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (!track || reduced) return undefined;
+    let frame = 0;
+    let currentChapter = 0;
+
+    const apply = () => {
+      frame = 0;
       const bounds = track.getBoundingClientRect();
       const distance = Math.max(1, bounds.height - window.innerHeight);
       const progress = Math.max(0, Math.min(1, -bounds.top / distance));
-      setJourney((current) =>
-        Math.abs(current - progress) > 0.01 ? progress : current,
-      );
+      const scale = `scaleX(${progress.toFixed(3)})`;
+      // Direct style writes: no React render, no whole-document style recalc.
+      heroRef.current?.style.setProperty("--journey", progress.toFixed(3));
+      if (worldFillRef.current) worldFillRef.current.style.transform = scale;
+      if (railFillRef.current) railFillRef.current.style.transform = scale;
+      if (hintRef.current) {
+        hintRef.current.style.opacity =
+          progress > 0.2 ? "0" : String(1 - progress * 4);
+        hintRef.current.style.transform = `translateY(${(progress * -20).toFixed(1)}px)`;
+      }
+      const next =
+        progress < 0.2
+          ? 0
+          : progress < 0.4
+            ? 1
+            : progress < 0.6
+              ? 2
+              : progress < 0.8
+                ? 3
+                : 4;
+      if (next !== currentChapter) {
+        currentChapter = next;
+        setChapterIndex(next);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(apply);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    apply();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   useEffect(() => {
@@ -530,12 +553,12 @@ export function ShowroomPage() {
       <div className="journey-track" ref={journeyTrackRef}>
         <div className="journey-sticky">
           <section
+            ref={heroRef}
             className="showroom-hero"
             aria-labelledby="showroom-title"
             style={
               {
-                "--journey": journey,
-                "--chapter-art": `url(${chapterArt[chapterIndex].artwork})`,
+                "--chapter-art": `url(${psychedelicThumb(chapterArt[chapterIndex].artwork)})`,
                 "--chapter-accent": chapterArt[chapterIndex].accent,
               } as CSSProperties
             }
@@ -545,10 +568,10 @@ export function ShowroomPage() {
               {psychedelicPieces.map((piece, index) => (
                 <img
                   key={piece.id}
-                  src={piece.artwork}
+                  src={psychedelicThumb(piece.artwork)}
                   alt=""
-                  width={957}
-                  height={452}
+                  width={420}
+                  height={198}
                   loading={
                     chapterArt[chapterIndex].id === piece.id ? "eager" : "lazy"
                   }
@@ -740,15 +763,12 @@ export function ShowroomPage() {
             <div className="world-journey" aria-hidden="true">
               <span>THE BLOCK</span>
               <i>
-                <b style={{ transform: `scaleX(${journey})` }} />
+                <b ref={worldFillRef} />
               </i>
               <span>THE EDIT</span>
             </div>
             <div className="chapter-rail" aria-hidden="true">
-              <div
-                className="chapter-rail-fill"
-                style={{ transform: `scaleX(${journey})` }}
-              />
+              <div className="chapter-rail-fill" ref={railFillRef} />
               {["BLOCK", "STREET", "SIGNAL", "EDIT", "PORTAL"].map(
                 (label, index) => (
                   <span
@@ -767,10 +787,7 @@ export function ShowroomPage() {
             <div
               className="journey-scroll-hint"
               aria-hidden="true"
-              style={{
-                opacity: journey > 0.2 ? 0 : 1 - journey * 4,
-                transform: `translateY(${journey * -20}px)`,
-              }}
+              ref={hintRef}
             >
               SCROLL TO MOVE THROUGH THE UNIVERSE{" "}
               <i
@@ -802,7 +819,7 @@ export function ShowroomPage() {
         data-reveal
         style={
           {
-            "--banner-art": `url(${psychedelicPieces[2].artwork})`,
+            "--banner-art": `url(${psychedelicThumb(psychedelicPieces[2].artwork)})`,
             "--banner-accent": psychedelicPieces[2].accent,
           } as CSSProperties
         }
