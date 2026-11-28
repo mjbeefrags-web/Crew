@@ -813,6 +813,8 @@ k6 run -e BASE_URL=http://127.0.0.1:8080 perf/k6/catalog.js
 | Admin login fails after pulling | Run `docker compose run --rm migrate` to create the bootstrap admin in an existing volume. |
 | Database password/auth errors | The volume keeps the password used at creation. Use the old value or reset with `docker compose down -v` (destructive). |
 | Init SQL did not run | Init scripts only run on an empty volume. |
+| `failed to fetch anonymous token ... lookup auth.docker.io: no such host` | Docker cannot resolve Docker Hub. Check `Resolve-DnsName auth.docker.io`, VPN/proxy/DNS, and Docker Desktop engine DNS; retry after connectivity is back. If base images are already cached locally, `docker compose up -d` can start without pulling. |
+| `web` build fails with `Cannot find module '/app/scripts/prerender.mjs'` | The web Docker image needs `scripts/` for the build. Pull the latest repo state (Dockerfile copies `scripts/`) and rebuild: `docker compose build --no-cache web && docker compose up -d`. |
 | `web` build fails with a `workerd` / `@cloudflare/workerd-linux-64` error | Rebuild without the stale install cache: `docker compose build --no-cache web`, then `docker compose up -d`. Compose serves static assets through Nginx and does not load the Cloudflare plugin. |
 | Host `npm run build` fails with the same `workerd` error | npm skipped workerd's optional native binary during a flaky install. Remove `node_modules` and run `npm ci` again. |
 | API cannot reach PostgreSQL | Inside Compose the host is `db`, not `localhost`. |
