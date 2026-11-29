@@ -12,6 +12,7 @@ Runbooks for the production environment.
 | [production-checklist.md](production-checklist.md) | Preparing a go-live or an infrastructure review |
 | [monitoring.md](monitoring.md) | Setting up uptime, RUM, errors and VPS dashboards |
 | [scaling.md](scaling.md) | 1M-visit / 1M-account / 1M-concurrent capacity plans |
+| [fulfillment.md](fulfillment.md) | Post-office order hand-off and receipt machine |
 
 Related:
 

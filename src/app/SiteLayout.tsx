@@ -34,7 +34,7 @@ import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 
 const shopColumns = [
   {
-    label: "THE EDIT",
+    label: "SHOP",
     links: [
       ["Shop all", "/shop"],
       ["New arrivals", "/new-arrivals"],
@@ -417,7 +417,7 @@ export function SiteLayout() {
           aria-label="Primary navigation"
         >
           <button type="button" onClick={openShop}>
-            THE EDIT
+            SHOP
           </button>
           <NavLink
             to="/new-arrivals"

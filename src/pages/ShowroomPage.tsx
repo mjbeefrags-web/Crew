@@ -233,13 +233,13 @@ export function ShowroomPage() {
         hintRef.current.style.transform = `translateY(${(progress * -20).toFixed(1)}px)`;
       }
       const next =
-        progress < 0.2
+        progress < 0.12
           ? 0
-          : progress < 0.4
+          : progress < 0.3
             ? 1
-            : progress < 0.6
+            : progress < 0.5
               ? 2
-              : progress < 0.8
+              : progress < 0.7
                 ? 3
                 : 4;
       if (next !== currentChapter) {

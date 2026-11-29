@@ -12488,6 +12488,265 @@ main:has(.drop-experience) {
 }
 
 /* ------------------------------------------------------------------
+   Order confirmation: a receipt machine in a breathing dark dimension.
+   ------------------------------------------------------------------ */
+.receipt-machine {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 120px 20px 80px;
+  overflow: hidden;
+  background: #08090c;
+  color: #f1f0e8;
+}
+.receipt-cosmos {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.receipt-cosmos > i {
+  position: absolute;
+  inset: -25%;
+  display: block;
+  opacity: 0.14;
+  filter: blur(30px) saturate(1.4);
+  background: radial-gradient(
+    ellipse at 30% 40%,
+    rgba(182, 156, 255, 0.6),
+    transparent 55%
+  );
+  animation: menu-art-drift 16s ease-in-out infinite alternate;
+}
+.receipt-cosmos > i:nth-child(2) {
+  background: radial-gradient(
+    ellipse at 70% 60%,
+    rgba(242, 160, 196, 0.5),
+    transparent 55%
+  );
+  animation-delay: -5s;
+}
+.receipt-cosmos > i:nth-child(3) {
+  background: radial-gradient(
+    ellipse at 50% 80%,
+    rgba(201, 239, 104, 0.35),
+    transparent 52%
+  );
+  animation-delay: -10s;
+}
+.receipt-eye {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: min(88vw, 900px);
+  aspect-ratio: 2.3 / 1;
+  border: 1px solid rgba(242, 160, 196, 0.18);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse,
+    rgba(123, 32, 38, 0.22),
+    rgba(28, 60, 92, 0.12) 55%,
+    transparent 72%
+  );
+  animation: menu-eye-breathe 7s ease-in-out infinite;
+}
+.receipt-machine-body {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 430px);
+  padding: 18px 18px 22px;
+  border: 1px solid rgba(229, 230, 216, 0.18);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #161a1d, #0c0e10 70%);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.65);
+}
+.receipt-machine-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font: 8px var(--mono);
+  letter-spacing: 0.18em;
+  color: var(--store-muted, #a5a69b);
+}
+.receipt-machine-light {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lichen);
+  box-shadow: 0 0 12px 3px rgba(201, 239, 104, 0.6);
+  animation: trip-pulse 2.4s ease-out infinite;
+}
+.receipt-slot {
+  position: relative;
+  height: 14px;
+  margin: 0 18px -2px;
+  border-radius: 8px 8px 0 0;
+  background: #050607;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+.receipt-slot i {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 3px;
+  height: 1px;
+  background: rgba(242, 160, 196, 0.6);
+}
+.receipt-paper {
+  max-height: 0;
+  overflow: hidden;
+  padding: 0 20px;
+  background: #f4f0e6;
+  color: #171719;
+  font: 10px/1.6 var(--mono);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  animation: receipt-roll 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.receipt-machine:not(.is-printing) .receipt-paper {
+  max-height: 520px;
+  padding: 20px;
+}
+.receipt-line {
+  margin: 0;
+  opacity: 0;
+  animation: receipt-print 0.35s ease forwards;
+}
+.receipt-line:nth-child(1) {
+  animation-delay: 0.25s;
+}
+.receipt-line:nth-child(2) {
+  animation-delay: 0.35s;
+}
+.receipt-line:nth-child(3) {
+  animation-delay: 0.45s;
+}
+.receipt-line:nth-child(4) {
+  animation-delay: 0.55s;
+}
+.receipt-line:nth-child(5) {
+  animation-delay: 0.65s;
+}
+.receipt-line:nth-child(6) {
+  animation-delay: 0.75s;
+}
+.receipt-line:nth-child(7) {
+  animation-delay: 0.85s;
+}
+.receipt-line:nth-child(8) {
+  animation-delay: 0.95s;
+}
+.receipt-line:nth-child(9) {
+  animation-delay: 1.05s;
+}
+.receipt-line:nth-child(10) {
+  animation-delay: 1.15s;
+}
+.receipt-line:nth-child(n + 11) {
+  animation-delay: 1.25s;
+}
+.receipt-line small {
+  font-size: 9px;
+  opacity: 0.7;
+}
+.receipt-line--brand {
+  font: 400 20px var(--display);
+  letter-spacing: 0.1em;
+}
+.receipt-line--title {
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+.receipt-line--muted {
+  opacity: 0.6 !important;
+}
+.receipt-line--total {
+  font-size: 13px;
+  font-weight: 500;
+}
+.receipt-line--status {
+  color: #2d6b3f;
+  font-weight: 500;
+}
+.receipt-rule {
+  display: block;
+  height: 1px;
+  margin: 10px 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #171719 0 4px,
+    transparent 4px 8px
+  );
+}
+.receipt-machine-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+.receipt-moving-button {
+  padding: 8px 18px;
+  border: 1px solid rgba(242, 160, 196, 0.4);
+  border-radius: 999px;
+  font: 8px var(--mono);
+  letter-spacing: 0.2em;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(242, 160, 196, 0.35),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: receipt-button-slide 2s linear infinite;
+}
+@keyframes receipt-roll {
+  from {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  to {
+    max-height: 520px;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+}
+@keyframes receipt-print {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes receipt-button-slide {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-paper,
+  .receipt-line,
+  .receipt-moving-button,
+  .receipt-cosmos > i,
+  .receipt-eye {
+    animation: none !important;
+  }
+  .receipt-paper {
+    max-height: 520px;
+    padding: 20px;
+  }
+  .receipt-line {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------
    A scroll is the trip. Colour fields, an eye and dust move with every
    wheel/touch; nothing in the journey is a static black gap. Everything
    below animates only transform/opacity so phones stay smooth.
@@ -12496,16 +12755,16 @@ main:has(.drop-experience) {
    art wall pulls back and the copy rises. `translate`/`scale` are separate
    from `transform`, so existing hover transforms still work unchanged. */
 .art-universe .art-node {
-  translate: calc(var(--journey, 0) * -8px) calc(var(--journey, 0) * -42px);
-  scale: calc(1 + var(--journey, 0) * 0.26);
+  translate: calc(var(--journey, 0) * -26px) calc(var(--journey, 0) * -120px);
+  scale: calc(1 + var(--journey, 0) * 0.45);
 }
 .journey-artwall img {
-  translate: calc(var(--journey, 0) * -46px) calc(var(--journey, 0) * -16px);
-  scale: calc(1 + var(--journey, 0) * 0.16);
+  translate: calc(var(--journey, 0) * -90px) calc(var(--journey, 0) * -60px);
+  scale: calc(1 + var(--journey, 0) * 0.4);
 }
 .showroom-hero-copy {
-  translate: 0 calc(var(--journey, 0) * -28px);
-  opacity: calc(1 - var(--journey, 0) * 0.22);
+  translate: 0 calc(var(--journey, 0) * -80px);
+  opacity: calc(1 - var(--journey, 0) * 0.35);
 }
 
 /* The pull-down menu is part of the universe, not a flat black sheet. */
@@ -12638,7 +12897,7 @@ body {
 }
 
 .journey-track {
-  height: 220vh;
+  height: 135vh;
 }
 .hero-eye {
   position: absolute;
@@ -12883,19 +13142,23 @@ body {
   -webkit-mask: none !important;
   mask: none !important;
 }
-/* The sun sits in the exact middle of the header, not merely in a grid cell. */
+/* The sun sits in the exact middle of the header grid. Keep the two side
+   clusters inside their own columns so they never cover the logo. */
 .site-header {
   position: relative;
 }
 .site-header .brand-link {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  justify-self: center;
 }
-.site-header .brand-link.is-tilting {
-  transform: translate(-50%, -50%) perspective(600px) rotateX(var(--xp-rx))
-    rotateY(var(--xp-ry)) translateZ(4px);
+.site-header .desktop-navigation {
+  justify-self: start;
+  gap: clamp(8px, 1.2vw, 18px);
+  min-width: 0;
+}
+.site-header .header-actions {
+  justify-self: end;
+  gap: clamp(8px, 1.2vw, 20px);
+  min-width: 0;
 }
 .site-header .brand-logo {
   animation: none !important;

@@ -45,6 +45,8 @@ class ProductSeed:
 BASE_PRODUCTS: list[ProductSeed] = []
 
 PSYCHEDELIC_ROOT = "/images/drops/crew-new-options"
+# The two retained concepts still use their approved original photography.
+RETAINED_ROOT = "/images/drops/psychedelic-minds"
 PSYCHEDELIC_COLORWAYS = (
     ("White", "#eae5d8"),
     ("Deep Red", "#b05058"),
@@ -80,9 +82,9 @@ PSYCHEDELIC_PRODUCTS = [
             "from the supplied concept plate."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodie-product-photos/02-life-in-scroll-hoodie.webp",
+        image_url=f"{RETAINED_ROOT}/hoodie-product-photos/02-life-in-scroll-hoodie.webp",
         gallery_urls=(
-            f"{PSYCHEDELIC_ROOT}/print-plates/02-life-in-scroll-dtg-back-print.webp",
+            f"{RETAINED_ROOT}/print-plates/02-life-in-scroll-dtg-back-print.webp",
         ),
         is_new=True,
         sku_prefix="CREW-PM02",
@@ -115,10 +117,10 @@ PSYCHEDELIC_PRODUCTS = [
         ),
         colors=PSYCHEDELIC_COLORWAYS,
         image_url=(
-            f"{PSYCHEDELIC_ROOT}/hoodie-product-photos/04-lost-in-the-frequency-hoodie.webp"
+            f"{RETAINED_ROOT}/hoodie-product-photos/04-lost-in-the-frequency-hoodie.webp"
         ),
         gallery_urls=(
-            f"{PSYCHEDELIC_ROOT}/print-plates/04-lost-in-the-frequency-dtg-back-print.webp",
+            f"{RETAINED_ROOT}/print-plates/04-lost-in-the-frequency-dtg-back-print.webp",
         ),
         is_new=True,
         sku_prefix="CREW-PM04",

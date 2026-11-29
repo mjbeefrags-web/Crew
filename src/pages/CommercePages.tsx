@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { catalogService, commerceService } from "../app/services";
 import { ProductCard } from "../components/ProductCard";
+import { ReceiptMachine } from "../components/ReceiptMachine";
 import { useCommerceStore } from "../state/commerceStore";
 import { useUiStore } from "../state/uiStore";
 import { API_MODE } from "../config/runtime";
@@ -621,48 +622,27 @@ export function OrderConfirmationPage() {
   const order = orderQuery.data;
   return (
     <div className="storefront-page order-confirmation-page">
-      <section className="order-confirmation-card">
-        <span className="order-confirmation-mark">✓</span>
-        <p className="store-eyebrow">
-          CREWWW / {API_MODE ? "LOCAL ORDER SERVICE" : "LOCAL DEMONSTRATION"}
-        </p>
-        <h1>
-          It’s in the <em>preview.</em>
-        </h1>
-        {orderQuery.isPending ? (
-          <p role="status">Loading the order…</p>
-        ) : order ? (
-          <>
-            <p>
-              {API_MODE
-                ? "The local store created your order and ran the mock payment flow. No charge or shipment was made."
-                : `Demo order ${order.id} has been saved in this browser. No payment or delivery was initiated.`}
-            </p>
-            <div className="confirmation-summary">
-              {order.lines.map((line, index) => (
-                <span key={`${line.productId}-${index}`}>
-                  {line.quantity} × {line.productId} / {line.color} /{" "}
-                  {line.size}
-                </span>
-              ))}
-              <b>TOTAL / {formatCurrency(order.total, order.currency)}</b>
-            </div>
-            <Link
-              className="primary-store-button"
-              to={API_MODE ? "/account/orders" : `/account/orders/${order.id}`}
-            >
-              VIEW {API_MODE ? "ORDERS" : "PREVIEW ORDER"} ↗
-            </Link>
-          </>
-        ) : (
-          <>
-            <p>This order is not available in the current session.</p>
-            <Link className="text-link" to="/shop">
-              RETURN TO THE SHOP ↗
-            </Link>
-          </>
-        )}
-      </section>
+      {order ? (
+        <ReceiptMachine order={order} apiMode={API_MODE} />
+      ) : (
+        <ReceiptMachine
+          order={{
+            id: "PENDING",
+            createdAt: new Date().toISOString(),
+            email: "",
+            lines: [],
+            subtotal: 0,
+            delivery: 0,
+            discount: 0,
+            total: 0,
+            currency: "USD",
+            paymentMethod: "mock-card",
+            status: "demo-confirmed",
+          }}
+          loading={orderQuery.isPending}
+          apiMode={API_MODE}
+        />
+      )}
     </div>
   );
 }
