@@ -39,7 +39,13 @@ const app = (
 // hydrated — otherwise React diffs the home page against the requested route.
 const normalize = (value: string) => value.replace(/\/+$/, "") || "/";
 const prerenderedRoute = container.dataset.route;
+// The immersive room is stateful and mounts WebGL; mounting fresh avoids
+// hydrating markup that changes with URL-driven product state.
+const clientOnly = window.location.pathname.startsWith(
+  "/drops/psychedelic-minds",
+);
 const canHydrate =
+  !clientOnly &&
   container.hasChildNodes() &&
   !!prerenderedRoute &&
   normalize(prerenderedRoute) === normalize(window.location.pathname);

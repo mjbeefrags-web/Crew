@@ -60,7 +60,7 @@ try {
 
   let written = 0;
   for (const route of routes) {
-    const html = await render(route);
+    const html = (await render(route)).replace(/^(?:<link[^>]*>)+/, "");
     const document = template.replace(
       marker,
       `<div id="root" data-prerendered="true" data-route="${route}">${html}</div>`,
