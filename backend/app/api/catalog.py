@@ -29,12 +29,14 @@ from app.schemas import (
     ProductVariantOut,
 )
 
+ALLOWED_SIZES = frozenset({"S", "M", "L", "XL"})
+
 router = APIRouter(tags=["catalog"])
 admin = APIRouter(prefix="/admin", tags=["administration"])
 
 
 def product_payload(product: Product) -> ProductOut:
-    variants = product.variants
+    variants = [variant for variant in product.variants if variant.size in ALLOWED_SIZES]
     prices = [variant.sale_price_minor or variant.price_minor for variant in variants]
     colors = product.colors or [
         {"name": item.color, "value": item.color_value} for item in variants
