@@ -182,6 +182,27 @@ export function ShowroomPage() {
     );
   };
 
+  // Opening the URL should land on the hoodies, not on the intro above them.
+  // Skip any other explicit hash (e.g. returning from a product inspection).
+  useEffect(() => {
+    if (import.meta.env.VITEST) return undefined;
+    const hash = window.location.hash;
+    if (hash && hash !== "#collection") return undefined;
+    const target = document.getElementById("collection");
+    if (!target) return undefined;
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+    const frame = window.requestAnimationFrame(() => {
+      root.style.scrollBehavior = "auto";
+      target.scrollIntoView({ block: "start", behavior: "auto" });
+      root.style.scrollBehavior = previous;
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      root.style.scrollBehavior = previous;
+    };
+  }, []);
+
   useEffect(() => {
     const openBag = (event: Event) => {
       cartOpenerRef.current =
