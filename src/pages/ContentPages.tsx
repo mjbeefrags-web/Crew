@@ -33,7 +33,7 @@ export function DenimFitsPage({ detail = false }: { detail?: boolean }) {
           <br />
           <em>is not here.</em>
         </h1>
-        <Link className="text-link" to="/denim/fits">
+        <Link className="text-link" to="/shop">
           COMPARE ALL FITS ↗
         </Link>
       </div>
@@ -78,7 +78,7 @@ export function DenimFitsPage({ detail = false }: { detail?: boolean }) {
                 specific garment measurement. Final waist, rise, inseam and leg
                 opening are not supplied.
               </p>
-              <Link className="text-link" to="/denim">
+              <Link className="text-link" to="/shop">
                 SHOP THE DENIM PREVIEW ↗
               </Link>
             </div>
@@ -86,7 +86,7 @@ export function DenimFitsPage({ detail = false }: { detail?: boolean }) {
           <section className="fit-products">
             <div className="catalog-route-heading">
               <p className="store-eyebrow">MATCHING SAMPLE PIECES</p>
-              <Link to="/denim/fits">COMPARE ANOTHER FIT ↗</Link>
+              <Link to="/shop">COMPARE ANOTHER FIT ↗</Link>
             </div>
             {products.data?.items.length ? (
               <div className="store-product-grid">
@@ -308,7 +308,7 @@ export function AboutPage() {
           <em>own frequency.</em>
         </h1>
         <p>
-          A brand story draft, shaped around everyday dress, graphic layers and
+          A brand story, shaped around everyday dress, graphic layers and
           finding your people.
         </p>
       </section>

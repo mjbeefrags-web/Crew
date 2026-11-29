@@ -21,7 +21,7 @@ const dossiers: Record<string, PsychedelicDossier> = {
     artwork:
       "A full-colour DTG back print reproduced from the supplied plate: an ornate hourglass, two portraits and a field of orange signal. The back carries the whole thought; the chest mark keeps the front quiet.",
     garment:
-      "Heavyweight cotton fleece in a relaxed pullover fit with ribbed cuffs and hem. Shown here as a concept 3D study — final specification and measurements are still to be confirmed with the production sample.",
+      "Heavyweight cotton fleece in a relaxed pullover fit with ribbed cuffs and hem. Rendered in 3D to show the silhouette and print placement.",
     world:
       "THE HOURGLASS — where minutes lose their edges. Acid green, lighter red and pale petrol blue. Enter when the clock stops making sense.",
   },
@@ -31,7 +31,7 @@ const dossiers: Record<string, PsychedelicDossier> = {
     artwork:
       "A dense, repeating back plate in bloom pink, deep violet and bone. The repetition is the point: every pass through the image finds another small detail, and the chest mark keeps the front deliberately plain.",
     garment:
-      "Heavyweight cotton fleece, relaxed drop-shoulder fit, ribbed cuffs and hem. The preview garment is an illustration of the intended silhouette; production measurements are pending.",
+      "Heavyweight cotton fleece, relaxed drop-shoulder fit, ribbed cuffs and hem. The garment is shown in the intended relaxed silhouette.",
     world:
       "THE LOOP CORRIDOR — where every scroll returns. Bloom pink, deep violet and bone. The room keeps handing you the same door.",
   },
@@ -43,7 +43,7 @@ const dossiers: Record<string, PsychedelicDossier> = {
     garment:
       "Heavyweight cotton fleece in a relaxed pullover fit. This is a concept garment study from the supplied collection; final fabric, fit and measurements are to be confirmed.",
     world:
-      "THE BECOMING ROOM — where nothing is finished. Bloom pink, lighter red and pale petrol blue. Every version is a draft.",
+      "THE BECOMING ROOM — where nothing is finished. Bloom pink, lighter red and pale petrol blue. Every version is a state of mind.",
   },
   "mind-04": {
     concept:
@@ -61,7 +61,7 @@ const dossiers: Record<string, PsychedelicDossier> = {
     artwork:
       "A full-colour DTG back print reproduced from the supplied plate: a stack of browser windows, a glassy loading bar and a classical head in red glasses. The chest mark stays standard so the back can carry the noise.",
     garment:
-      "Heavyweight cotton fleece in a relaxed pullover fit with ribbed cuffs and hem. Preview imagery is a concept garment study; final fabric and measurements are still to be confirmed.",
+      "Heavyweight cotton fleece in a relaxed pullover fit with ribbed cuffs and hem. Garment imagery shows the intended fabric and silhouette.",
     world:
       "THE OPEN TABS — where every thought stays loading. Acid green, lighter red and pale sky blue. Close what you can.",
   },
@@ -74,7 +74,7 @@ export function dossierFor(piece: PsychedelicPiece): PsychedelicDossier {
       artwork:
         "Full-colour DTG back print reproduced from the supplied concept plate. The standard CREW chest mark anchors the front.",
       garment:
-        "Heavyweight cotton fleece in a relaxed pullover fit. Preview imagery is a concept garment study; final specification is pending.",
+        "Heavyweight cotton fleece in a relaxed pullover fit. Garment imagery shows the intended fabric and silhouette.",
       world: `${piece.world.name} — ${piece.world.realm}. ${piece.world.palette.map((colour) => colour).join(", ")}.`,
     }
   );

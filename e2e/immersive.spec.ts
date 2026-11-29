@@ -46,11 +46,16 @@ test("visual captures for the new editorial sections", async ({ page }) => {
       path: `docs/visual-checks/transmission-rail-${viewport.suffix}.png`,
       animations: "disabled",
     });
-    const matrix = page.locator(".colorway-matrix");
+    // The colourway matrix is a desktop instrument; phones get the
+    // product-led landing instead, so capture that surface there.
+    const matrix =
+      viewport.width < 720
+        ? page.locator(".phone-shop")
+        : page.locator(".colorway-matrix");
     await matrix.scrollIntoViewIfNeeded();
     await page.waitForTimeout(1000);
     await matrix.screenshot({
-      path: `docs/visual-checks/colorway-matrix-${viewport.suffix}.png`,
+      path: `docs/visual-checks/${viewport.width < 720 ? "phone-shop" : "colorway-matrix"}-${viewport.suffix}.png`,
       animations: "disabled",
     });
   }

@@ -4,6 +4,7 @@ import { API_MODE } from "../config/runtime";
 import { apiCommerceService } from "../services/apiCommerceService";
 
 const CART_KEY = "arcfield-bag"; // Retained for backward compatibility with the M2.1 Crewww showroom.
+const BAG_KEY = "crewww-bag-v1";
 const WISHLIST_KEY = "arcfield-wishlist";
 
 function readArray<T>(key: string, guard: (value: unknown) => value is T): T[] {
@@ -31,6 +32,7 @@ const isLine = (value: unknown): value is CartLine =>
 
 function persistCart(lines: CartLine[]) {
   try {
+    window.localStorage.setItem(BAG_KEY, JSON.stringify(lines));
     window.localStorage.setItem(CART_KEY, JSON.stringify(lines));
   } catch {
     /* keep the in-memory bag usable */
@@ -40,6 +42,23 @@ function persistCart(lines: CartLine[]) {
       detail: lines.reduce((total, line) => total + line.quantity, 0),
     }),
   );
+}
+
+function mergeLines(current: CartLine[], line: CartLine): CartLine[] {
+  const items = [...current];
+  const match = items.findIndex(
+    (item) =>
+      item.productId === line.productId &&
+      item.size === line.size &&
+      item.color === line.color,
+  );
+  if (match >= 0)
+    items[match] = {
+      ...items[match],
+      quantity: items[match].quantity + line.quantity,
+    };
+  else items.push(line);
+  return items;
 }
 
 function persistWishlist(items: string[]) {
@@ -63,8 +82,14 @@ type CommerceState = {
   resetForTests: () => void;
 };
 
-const initialCart = () =>
-  API_MODE ? [] : readArray<CartLine>(CART_KEY, isLine);
+// The bag is mirrored locally in both modes: the server cart is authoritative
+// when it responds, but a reload must never empty a shopper's selection while
+// the request is in flight (or if the guest session cannot be restored).
+const initialCart = () => {
+  const mirror = readArray<CartLine>(BAG_KEY, isLine);
+  const legacy = readArray<CartLine>(CART_KEY, isLine);
+  return mirror.length ? mirror : legacy;
+};
 const initialWishlist = () =>
   API_MODE
     ? []
@@ -87,6 +112,7 @@ const setRemoteBag = (
   lines: CartLine[],
   set: (next: Partial<CommerceState>) => void,
 ) => {
+  persistCart(lines);
   set({ cartLines: lines });
   window.dispatchEvent(
     new CustomEvent("arcfield:bag-updated", {
@@ -99,39 +125,17 @@ export const useCommerceStore = create<CommerceState>((set, get) => ({
   cartLines: initialCart(),
   wishlist: initialWishlist(),
   addCartLine: (line) => {
+    const optimistic = mergeLines(get().cartLines, line);
+    persistCart(optimistic);
+    set({ cartLines: optimistic });
     if (API_MODE) {
       void apiCommerceService
         .addCartLine(line)
         .then((lines) => setRemoteBag(lines, set))
         .catch(signalApiFailure);
-      return;
     }
-    const items = [...get().cartLines];
-    const match = items.findIndex(
-      (item) =>
-        item.productId === line.productId &&
-        item.size === line.size &&
-        item.color === line.color,
-    );
-    if (match >= 0)
-      items[match] = {
-        ...items[match],
-        quantity: items[match].quantity + line.quantity,
-      };
-    else items.push(line);
-    persistCart(items);
-    set({ cartLines: items });
   },
   setLineQuantity: (index, quantity) => {
-    if (API_MODE) {
-      const line = get().cartLines[index];
-      if (!line) return;
-      void apiCommerceService
-        .setCartLineQuantity(line, Math.max(1, Math.floor(quantity)))
-        .then((lines) => setRemoteBag(lines, set))
-        .catch(signalApiFailure);
-      return;
-    }
     const items = get().cartLines.map((line, lineIndex) =>
       lineIndex === index
         ? { ...line, quantity: Math.max(1, Math.floor(quantity)) }
@@ -139,31 +143,38 @@ export const useCommerceStore = create<CommerceState>((set, get) => ({
     );
     persistCart(items);
     set({ cartLines: items });
-  },
-  removeCartLine: (index) => {
     if (API_MODE) {
       const line = get().cartLines[index];
+      if (!line) return;
+      void apiCommerceService
+        .setCartLineQuantity(line, Math.max(1, Math.floor(quantity)))
+        .then((lines) => setRemoteBag(lines, set))
+        .catch(signalApiFailure);
+    }
+  },
+  removeCartLine: (index) => {
+    const removedLine = get().cartLines[index];
+    const items = get().cartLines.filter((_, lineIndex) => lineIndex !== index);
+    persistCart(items);
+    set({ cartLines: items });
+    if (API_MODE) {
+      const line = removedLine;
       if (!line) return;
       void apiCommerceService
         .removeCartLine(line)
         .then((lines) => setRemoteBag(lines, set))
         .catch(signalApiFailure);
-      return;
     }
-    const items = get().cartLines.filter((_, lineIndex) => lineIndex !== index);
-    persistCart(items);
-    set({ cartLines: items });
   },
   clearCart: () => {
+    persistCart([]);
+    set({ cartLines: [] });
     if (API_MODE) {
       void apiCommerceService
         .clearCart()
         .then((lines) => setRemoteBag(lines, set))
         .catch(signalApiFailure);
-      return;
     }
-    persistCart([]);
-    set({ cartLines: [] });
   },
   toggleWishlist: (productId) => {
     if (API_MODE) {

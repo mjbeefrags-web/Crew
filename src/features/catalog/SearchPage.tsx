@@ -127,8 +127,8 @@ export function SearchPage() {
             <p>Search names, categories, collections or fit.</p>
             <div className="quick-search-links">
               <Link to="/new-arrivals">New arrivals ↗</Link>
-              <Link to="/denim">Denim fits ↗</Link>
-              <Link to="/kids">Kids ↗</Link>
+              <Link to="/drops">The drops ?</Link>
+              <Link to="/new-arrivals">Just landed ?</Link>
             </div>
           </div>
         ) : query.isPending ? (

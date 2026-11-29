@@ -28,6 +28,7 @@ import { FEATURES } from "../config/features";
 import { routeSeo } from "../config/seo";
 import { useSeo } from "../lib/useSeo";
 import { useDialogFocus } from "../lib/useDialogFocus";
+import { WorldTransitionOverlay } from "../lib/worldTransition";
 import { apiCommerceService } from "../services/apiCommerceService";
 import { apiAuthService } from "../services/apiAuthService";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
@@ -210,6 +211,7 @@ export function SiteLayout() {
     setMenuOpen(false);
     setActiveMenu(null);
     setTripOpen(false);
+    document.body.dataset.route = location.pathname;
   }, [location.pathname, location.search]);
 
   // Follow-scroll navigation. The header slides out of the way while reading
@@ -341,6 +343,7 @@ export function SiteLayout() {
         SKIP TO CONTENT
       </a>
       <ExperienceLayer />
+      <WorldTransitionOverlay />
       {FEATURES.commandPalette && <CommandPalette />}
       {!isTrip && (
         <div className="ambient-layer" aria-hidden="true">
@@ -348,6 +351,20 @@ export function SiteLayout() {
           <i />
           <i />
         </div>
+      )}
+      {!isTrip && location.pathname !== "/" && (
+        <Link
+          to="/cart"
+          className="art-bag"
+          aria-label={`Shopping bag, ${bagCount} items`}
+        >
+          <span className="art-bag-planet" aria-hidden="true">
+            <i />
+            <b />
+          </span>
+          <span className="art-bag-label">BAG</span>
+          <span className="art-bag-count">{bagCount}</span>
+        </Link>
       )}
       <div className="announcement">
         <span>CREWWW / MAKE YOUR OWN FREQUENCY</span>
@@ -358,9 +375,7 @@ export function SiteLayout() {
         <i aria-hidden="true" className="announcement-preview-sep">
           ·
         </i>
-        <span className="announcement-preview">
-          PREVIEW STORE / SAMPLE DATA
-        </span>
+        <span className="announcement-preview">FIVE WORLDS / ONE WARDROBE</span>
       </div>
       <header
         ref={headerRef}
@@ -737,7 +752,7 @@ export function SiteLayout() {
         </div>
         <div className="footer-bottom">
           <span>© CREWWW STUDIO 2026</span>
-          <span>PREVIEW STORE · SAMPLE PRODUCT DATA</span>
+          <span>GRAPHIC FLEECE / YOUR OWN FREQUENCY</span>
           <Link to="/design-system">DESIGN NOTES ↗</Link>
         </div>
       </footer>

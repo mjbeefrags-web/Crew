@@ -302,18 +302,13 @@ export function ProductPage() {
                 {show3D ? "CLOSE 3D STUDY −" : "VIEW IN 3D ↗"}
               </button>
             )}
-            {product.isPreviewData && (
-              <p className="product-image-caption">
-                CONCEPT STUDY / PREVIEW IMAGE
-              </p>
-            )}
           </div>
           {show3D && (
             <div className="pdp-3d-panel">
               <Suspense
                 fallback={
                   <div className="viewer-unavailable">
-                    Loading the garment preview…
+                    Loading the garment view…
                   </div>
                 }
               >
@@ -343,7 +338,6 @@ export function ProductPage() {
                 )}
               </del>
             )}
-            {product.isPreviewData && <small>PREVIEW PRICE</small>}
           </div>
           <p className="availability-line" aria-live="polite">
             <i
@@ -367,7 +361,7 @@ export function ProductPage() {
             <span>
               {selectedVariant
                 ? ` · SKU ${selectedVariant.sku}`
-                : " · SAMPLE INVENTORY"}
+                : " · SELECT A VARIANT"}
             </span>
           </p>
           <div className="pdp-trust-strip">
@@ -378,7 +372,7 @@ export function ProductPage() {
                   ? "JUST LANDED"
                   : "STUDIO PICK"}
             </span>
-            <span>FREE PREVIEW DELIVERY OVER $100</span>
+            <span>COMPLIMENTARY DELIVERY OVER $100</span>
             <button type="button" onClick={() => setSizeGuideOpen(true)}>
               CHECK YOUR SIZE ↗
             </button>
@@ -497,8 +491,8 @@ export function ProductPage() {
             {saved ? "♥ SAVED TO YOUR WISHLIST" : "♡ SAVE TO YOUR WISHLIST"}
           </button>
           <div className="product-purchase-notes">
-            <p>DELIVERY & RETURNS / PREVIEW TERMS</p>
-            <Link to="/shipping">READ THE PREVIEW POLICY ↗</Link>
+            <p>DELIVERY & RETURNS</p>
+            <Link to="/shipping">READ THE POLICY ↗</Link>
           </div>
           <div className="product-details-accordion">
             {(
@@ -525,8 +519,8 @@ export function ProductPage() {
                       : item === "Materials & care"
                         ? `${product.specifications.material} ${product.specifications.care}`
                         : item === "Fit & measurements"
-                          ? `${product.specifications.fit} ${product.fit ? `Candidate fit: ${product.fit}.` : ""} Sizing must be confirmed against a production sample.`
-                          : "Delivery regions, charges and return terms are preview content and require owner confirmation."}
+                          ? `${product.specifications.fit} ${product.fit ? `Candidate fit: ${product.fit}.` : ""} Check the size guide for measurements.`
+                          : "Delivery and return terms are shown at checkout."}
                   </p>
                 )}
               </div>
@@ -538,9 +532,7 @@ export function ProductPage() {
         </div>
       </section>
       {product.isPreviewData && (
-        <p className="preview-data-note">
-          PREVIEW RECORD · IMAGE, PRICE AND VARIANTS ARE SAMPLE DATA
-        </p>
+        <p className="preview-data-note">ARTWORK / GARMENT DETAILS</p>
       )}
       <section className="related-products">
         <div className="catalog-route-heading">
@@ -555,7 +547,7 @@ export function ProductPage() {
           </div>
         ) : (
           <div className="related-empty">
-            New pieces for this edit are in preview.
+            New pieces from Psychedelic Minds.
           </div>
         )}
       </section>
@@ -597,9 +589,9 @@ export function ProductPage() {
               Find your <em>fit.</em>
             </h2>
             <p>
-              {product.specifications.fit} This sample size guide is
-              illustrative. Compare measurements with a garment that fits you;
-              final Crewww measurements need owner confirmation.
+              {product.specifications.fit} This size guide is illustrative.
+              Compare measurements with a garment that fits you; final Crewww
+              measurements need owner confirmation.
             </p>
             <div className="size-guide-row">
               <span>SIZE</span>

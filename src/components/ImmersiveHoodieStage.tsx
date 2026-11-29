@@ -194,6 +194,32 @@ export function ImmersiveHoodieStage({
         }
         stageRef.current = stage;
         setStatus("ready");
+        // The overlay can mount before its grid has measured, leaving the
+        // drawing buffer at the canvas default 300x150. Force a real size on
+        // the next layout passes; the shared stage also self-corrects.
+        const forceSize = () => {
+          const live = canvasRef.current;
+          if (!live) return;
+          const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
+          live.width = Math.max(
+            1,
+            Math.floor((live.clientWidth || window.innerWidth) * ratio),
+          );
+          live.height = Math.max(
+            1,
+            Math.floor((live.clientHeight || window.innerHeight) * ratio),
+          );
+          stage.resize();
+          stage.requestRender();
+        };
+        const raf = window.requestAnimationFrame(forceSize);
+        const timer = window.setTimeout(forceSize, 160);
+        disposables.add({
+          dispose: () => {
+            window.cancelAnimationFrame(raf);
+            window.clearTimeout(timer);
+          },
+        });
       },
       () => setStatus("failed"),
     );
@@ -284,9 +310,9 @@ export function ImmersiveHoodieStage({
       {status === "failed" ? (
         <div className="immersive-fallback">
           {fallbackUrl ? (
-            <img src={fallbackUrl} alt={`${name} garment preview`} />
+            <img src={fallbackUrl} alt={`${name} garment view`} />
           ) : (
-            <p>3D preview is unavailable in this browser.</p>
+            <p>3D view is unavailable in this browser.</p>
           )}
         </div>
       ) : (

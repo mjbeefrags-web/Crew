@@ -355,7 +355,7 @@ export function DropObjectStage({
               <img
                 className="drop-object-poster"
                 src={piece.photo ?? piece.artwork}
-                alt={`${piece.name} garment preview`}
+                alt={`${piece.name} garment view`}
               />
             }
           >

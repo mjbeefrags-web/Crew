@@ -7,6 +7,60 @@ import type { ProductQuery } from "../../domain/service";
 import type { CatalogRoute } from "../../data/mock/storefront";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { useSeo } from "../../lib/useSeo";
+import { useWorldNavigate } from "../../lib/worldTransition";
+
+/** The room's eyes, reused as a clickable portal on the shop hero. */
+function ShopEyePortal({ compact = false }: { compact?: boolean }) {
+  const enterWorld = useWorldNavigate();
+  const enter = () => enterWorld("/drops/psychedelic-minds?entered=1");
+  return (
+    <button
+      type="button"
+      className={`shop-eye-portal${compact ? " shop-eye-portal--compact" : ""}`}
+      onClick={enter}
+      aria-label="Enter the Psychedelic Minds room"
+    >
+      <span className="psychedelic-eyes" aria-hidden="true">
+        <span className="psychedelic-eye">
+          <i />
+          <b />
+        </span>
+        <span className="psychedelic-eye">
+          <i />
+          <b />
+        </span>
+      </span>
+      <span className="shop-eye-planets" aria-hidden="true">
+        {PORTAL_PLANETS.map((planet) => (
+          <i
+            key={planet.kind}
+            className={`brand-planet brand-planet--${planet.kind}`}
+            style={
+              {
+                "--orbit-radius": `${planet.radius}px`,
+                "--orbit-duration": `${(5 * (planet.radius / 118) ** 1.5).toFixed(2)}s`,
+                "--planet-color": planet.color,
+                "--planet-size": `${planet.size}px`,
+              } as CSSProperties
+            }
+          >
+            {planet.kind === "earth" && <i className="brand-moon" />}
+          </i>
+        ))}
+      </span>
+      <span className="shop-eye-portal-label">
+        ENTER THE ROOM <span aria-hidden="true">↗</span>
+      </span>
+    </button>
+  );
+}
+
+const PORTAL_PLANETS = [
+  { kind: "earth", color: "#6fc5d6", radius: 118, size: 11 },
+  { kind: "mars", color: "#e0705a", radius: 152, size: 10 },
+  { kind: "saturn", color: "#e8c98a", radius: 188, size: 14 },
+  { kind: "jupiter", color: "#c9ef68", radius: 224, size: 12 },
+] as const;
 
 const PAGE_STEP = 12;
 const SORTS: readonly ProductQuery["sort"][] = [
@@ -140,11 +194,7 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
     ...new Set(loadedProducts.map((product) => product.collection)),
   ];
   const activeFilters = [
-    collectionFilter
-      ? collectionFilter
-          .replace("CREWWW / ", "")
-          .replace("DEMO / ", "SAMPLE / ")
-      : "",
+    collectionFilter ? collectionFilter.replace("CREWWW / ", "") : "",
     size,
     color,
     fit,
@@ -155,10 +205,7 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
   ].filter(Boolean);
   const removeFilter = (filter: string) => {
     if (
-      filter ===
-        collectionFilter
-          .replace("CREWWW / ", "")
-          .replace("DEMO / ", "SAMPLE / ") &&
+      filter === collectionFilter.replace("CREWWW / ", "") &&
       collectionFilter
     )
       update("collection", "");
@@ -178,9 +225,18 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
         style={{ "--route-image": `url("${route.image}")` } as CSSProperties}
       >
         <div className="route-campaign-shade" />
-        <div className="route-campaign-copy">
+        <div
+          className={`route-campaign-copy${route.path === "/shop" ? " shop-eye-hero" : ""}`}
+        >
           <p className="store-eyebrow">{route.eyebrow}</p>
-          <h1>{route.title}</h1>
+          {route.path === "/shop" ? (
+            <>
+              <h1 className="visually-hidden">{route.title}</h1>
+              <ShopEyePortal />
+            </>
+          ) : (
+            <h1>{route.title}</h1>
+          )}
           <p>{route.description}</p>
         </div>
         <span className="route-campaign-index">
@@ -190,6 +246,11 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
           ).toUpperCase()}
         </span>
       </section>
+      {route.path === "/shop" && (
+        <div className="shop-eye-sticky" aria-hidden="false">
+          <ShopEyePortal compact />
+        </div>
+      )}
       <div className="catalog-breadcrumb">
         <Link to="/">HOME</Link>
         <span> / </span>
@@ -204,40 +265,6 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
           SEARCH THE EDIT <span>↗</span>
         </Link>
       </div>
-
-      {route.path === "/denim" && (
-        <nav className="fit-shortcuts" aria-label="Denim fit guide">
-          <span>FIND YOUR FIT</span>
-          <Link to="/denim/fits">COMPARE ALL FIVE FITS ↗</Link>
-          {["Straight", "Slim", "Relaxed", "Wide-leg", "Baggy"].map((item) => (
-            <Link
-              key={item}
-              to={`/denim/fits/${item.toLowerCase().replace(" ", "-")}`}
-            >
-              {item}
-            </Link>
-          ))}
-        </nav>
-      )}
-      {route.path === "/clothes" && (
-        <nav className="catalog-subcategories" aria-label="Clothing categories">
-          {[
-            "tops",
-            "bottoms",
-            "t-shirts",
-            "hoodies",
-            "sweatshirts",
-            "shirts",
-            "jackets",
-            "trousers",
-            "shorts",
-          ].map((item) => (
-            <Link key={item} to={`/clothes/${item}`}>
-              {item.replace("-", " ")}
-            </Link>
-          ))}
-        </nav>
-      )}
 
       <section
         className="catalog-results"
@@ -286,9 +313,7 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
                 <option value="">All collections</option>
                 {collections.map((collection) => (
                   <option key={collection} value={collection}>
-                    {collection
-                      .replace("CREWWW / ", "")
-                      .replace("DEMO / ", "SAMPLE / ")}
+                    {collection.replace("CREWWW / ", "")}
                   </option>
                 ))}
               </select>
@@ -453,7 +478,7 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
           {productsQuery.isError && (
             <div className="catalog-empty" role="alert">
               <span>THE EDIT IS UNAVAILABLE</span>
-              <p>Try loading the sample catalog again.</p>
+              <p>Try loading the collection again.</p>
               <button
                 type="button"
                 onClick={() => void productsQuery.refetch()}

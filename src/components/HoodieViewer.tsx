@@ -263,11 +263,11 @@ export function HoodieViewer({
         <img
           className="viewer-fallback"
           src={fallbackUrl}
-          alt={`${label} garment preview`}
+          alt={`${label} garment view`}
         />
       ) : (
         <div className="viewer-unavailable">
-          3D preview is unavailable in this browser.
+          3D view is unavailable in this browser.
         </div>
       )}
       {!unsupported && !staticFallback && (

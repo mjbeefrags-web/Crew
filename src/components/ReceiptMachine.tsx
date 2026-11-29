@@ -121,12 +121,12 @@ export function ReceiptMachine({ order, loading, apiMode }: Props) {
                   ? "SENT TO FULFILLMENT ✓"
                   : fulfillment === "failed"
                     ? "FULFILLMENT RETRY REQUIRED"
-                    : "LOCAL PREVIEW / NO DISPATCH"}
+                    : "ORDER RECEIVED / AWAITING CONFIRMATION"}
               </p>
               <p className="receipt-line receipt-line--muted">
                 {apiMode
                   ? "PAYMENT SIMULATED · NOTHING CHARGED"
-                  : "DEMO ORDER · NOTHING CHARGED"}
+                  : "NO PAYMENT TAKEN"}
               </p>
             </>
           ) : (

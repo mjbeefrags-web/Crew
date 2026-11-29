@@ -100,7 +100,7 @@ export function FitFinder({
           )}
           <p className="fit-finder-disclaimer">
             Illustrative guidance only. Final Crewww measurements and fit must
-            be confirmed against a production sample.
+            be checked in the size guide.
           </p>
         </div>
       )}

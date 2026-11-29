@@ -336,6 +336,9 @@ export function PsychedelicDropPage() {
           CONCEPT 02 / <b>{piece.world.name}</b> / ROOM{" "}
           {String(active + 1).padStart(2, "0")}
         </p>
+        <Link to="/shop" className="psychedelic-shop-link">
+          SHOP ↗
+        </Link>
         <button type="button" onClick={toggleSound} aria-pressed={soundOn}>
           {soundOn ? "SOUND ON ◖◗" : "SOUND OFF ◖◗"}
         </button>
@@ -641,6 +644,22 @@ export function PsychedelicDropPage() {
           </Suspense>
         </main>
       )}
+
+      <section className="drop-shop-bridge" aria-labelledby="drop-shop-title">
+        <div className="drop-shop-bridge-inner">
+          <p className="store-eyebrow">CREWWW / ALL FIVE WORLDS</p>
+          <h2 id="drop-shop-title">
+            The drop continues <em>in the shop.</em>
+          </h2>
+          <p>
+            Every concept, every colourway, in one place. The room ends here —
+            the wardrobe doesn’t.
+          </p>
+          <Link className="primary-store-button" to="/shop">
+            GO TO THE SHOP ↗
+          </Link>
+        </div>
+      </section>
 
       {immersive && (
         <Suspense fallback={null}>

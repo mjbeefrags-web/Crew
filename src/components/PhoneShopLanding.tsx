@@ -1,34 +1,14 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../domain/product";
 import { formatCurrency } from "../utils/formatCurrency";
-import { psychedelicPieces } from "../data/psychedelic";
 import { CollectionAtmosphere } from "./CollectionAtmosphere";
-
-const PsychedelicField = lazy(() =>
-  import("../scenes/PsychedelicField").then((module) => ({
-    default: module.PsychedelicField,
-  })),
-);
 
 type Props = {
   products: readonly Product[];
   onOpen: (product: Product) => void;
   onQuickAdd: (product: Product) => void;
   registerCard: (id: string, node: HTMLButtonElement | null) => void;
-};
-
-const mood = {
-  a: psychedelicPieces[1].world.palette[0],
-  b: psychedelicPieces[1].world.palette[1],
-  c: psychedelicPieces[1].world.palette[2],
 };
 
 /**
@@ -102,9 +82,11 @@ export function PhoneShopLanding({
         <i />
         <i />
         <CollectionAtmosphere />
-        <Suspense fallback={null}>
-          <PsychedelicField mood={mood} energy={0.55} accent={mood.a} />
-        </Suspense>
+        {/* CSS-only eyes: the phone shop must not download three.js. */}
+        <span className="phone-shop-eyes">
+          <i />
+          <i />
+        </span>
       </div>
       <header className="phone-shop-heading">
         <p>

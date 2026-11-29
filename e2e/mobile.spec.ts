@@ -26,14 +26,25 @@ test.describe("mobile drop experience", () => {
     await expect(card).toHaveClass(/is-collapsed/);
   });
 
-  test("home keeps a single-column product grid and usable targets", async ({
+  test("home opens on the product-led phone shop with usable targets", async ({
     page,
   }) => {
     await page.goto("/");
-    const firstTile = page.locator(".product-tile").first();
+    const firstTile = page.locator(".phone-shop-card").first();
     await expect(firstTile).toBeVisible();
     const box = await firstTile.boundingBox();
     const viewport = page.viewportSize()!;
-    expect(box!.width).toBeGreaterThan(viewport.width * 0.8);
+    // The phone landing is a two-column art grid, not the desktop catalogue.
+    expect(box!.width).toBeGreaterThan(viewport.width * 0.35);
+    expect(box!.width).toBeLessThan(viewport.width * 0.75);
+    const add = firstTile.locator(".shop-add");
+    await expect(add).toBeVisible();
+    // Cards are scroll-transformed, so measure the untransformed hit area.
+    const size = await add.evaluate((el) => ({
+      width: (el as HTMLElement).offsetWidth,
+      height: (el as HTMLElement).offsetHeight,
+    }));
+    expect(size.width).toBeGreaterThanOrEqual(44);
+    expect(size.height).toBeGreaterThanOrEqual(44);
   });
 });

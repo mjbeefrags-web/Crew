@@ -12,11 +12,13 @@ type BrandMarkProps = {
  * inner worlds move faster than outer ones instead of everything spinning at
  * the same arbitrary speed.
  */
+// Real solar-system worlds, painted with the CREWWW concept palette.
+// T ∝ r^1.5 still governs their orbital speed.
 const PLANETS = [
-  { color: "#b69cff", radius: 96, size: 9 },
-  { color: "#f2a0c4", radius: 134, size: 11 },
-  { color: "#ff9d5c", radius: 178, size: 8 },
-  { color: "#c9ef68", radius: 226, size: 12 },
+  { kind: "earth", color: "#6fc5d6", radius: 96, size: 14 },
+  { kind: "mars", color: "#e0705a", radius: 134, size: 13 },
+  { kind: "saturn", color: "#e8c98a", radius: 178, size: 19 },
+  { kind: "jupiter", color: "#c9ef68", radius: 226, size: 16 },
 ] as const;
 
 /** Orbital period in seconds, normalised so the inner planet takes 5s. */
@@ -33,8 +35,8 @@ export function BrandMark({ inverse = false }: BrandMarkProps) {
       <span className="brand-solar" aria-hidden="true">
         {PLANETS.map((planet, index) => (
           <i
-            key={planet.color}
-            className={`brand-planet brand-planet--${index + 1}`}
+            key={planet.kind}
+            className={`brand-planet brand-planet--${planet.kind} brand-planet--${index + 1}`}
             style={
               {
                 "--orbit-radius": `${planet.radius}px`,
@@ -43,7 +45,9 @@ export function BrandMark({ inverse = false }: BrandMarkProps) {
                 "--planet-size": `${planet.size}px`,
               } as CSSProperties
             }
-          />
+          >
+            {planet.kind === "earth" && <i className="brand-moon" />}
+          </i>
         ))}
         <i className="brand-star brand-star--one">✦</i>
         <i className="brand-star brand-star--two">✧</i>

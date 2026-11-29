@@ -28,7 +28,7 @@ export function ProductCard({ product }: { product: Product }) {
       quantity: 1,
     });
     setSizeOpen(false);
-    showNotice(`${product.name} · ${chosenSize} added to your preview cart.`);
+    showNotice(`${product.name} · ${chosenSize} added to your bag.`);
   };
 
   // The `+` on the product image is a one-press add. It uses the first
@@ -78,7 +78,7 @@ export function ProductCard({ product }: { product: Product }) {
             </div>
           )}
         </Link>
-        {product.isPreviewData && <span className="preview-tag">SAMPLE</span>}
+
         {product.isNew && <span className="store-product-tag">NEW</span>}
         {product.bestSeller && (
           <span className="store-product-favorite">CREW FAVORITE</span>

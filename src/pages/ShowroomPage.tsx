@@ -90,10 +90,10 @@ export function ShowroomPage() {
   const [newOnly, setNewOnly] = useState(searchParams.get("new") === "1");
   const [bestOnly, setBestOnly] = useState(searchParams.get("best") === "1");
   const [minPrice, setMinPrice] = useState(
-    Number(searchParams.get("minPrice") || 100),
+    Number(searchParams.get("minPrice") || 0),
   );
   const [maxPrice, setMaxPrice] = useState(
-    Number(searchParams.get("maxPrice") || 10000),
+    Number(searchParams.get("maxPrice") || 200),
   );
   const wishlist = useCommerceStore((state) => state.wishlist);
   const cartLines = useCommerceStore((state) => state.cartLines);
@@ -169,8 +169,8 @@ export function ShowroomPage() {
     setAvailableOnly(false);
     setNewOnly(false);
     setBestOnly(false);
-    setMinPrice(100);
-    setMaxPrice(10000);
+    setMinPrice(0);
+    setMaxPrice(200);
     trackEvent("world_destination", { destination });
     if (window.location.hash !== "#collection")
       window.history.pushState(
@@ -387,8 +387,8 @@ export function ShowroomPage() {
     set("available", availableOnly ? "1" : "");
     set("new", newOnly ? "1" : "");
     set("best", bestOnly ? "1" : "");
-    set("minPrice", String(minPrice), "100");
-    set("maxPrice", String(maxPrice), "10000");
+    set("minPrice", String(minPrice), "0");
+    set("maxPrice", String(maxPrice), "200");
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
@@ -597,8 +597,8 @@ export function ShowroomPage() {
     setAvailableOnly(false);
     setNewOnly(false);
     setBestOnly(false);
-    setMinPrice(100);
-    setMaxPrice(10000);
+    setMinPrice(0);
+    setMaxPrice(200);
     setSort("featured");
   };
   const toggleWish = (product: Product) => {
@@ -1111,16 +1111,16 @@ export function ShowroomPage() {
             <fieldset className="filter-group price-filter">
               <legend>Price range</legend>
               <span>
-                {formatCurrency(minPrice, "EGP")} –{" "}
-                {formatCurrency(maxPrice, "EGP")}
+                {formatCurrency(minPrice, "USD")} –{" "}
+                {formatCurrency(maxPrice, "USD")}
               </span>
               <label>
                 FROM
                 <input
                   type="range"
                   min="100"
-                  max={Math.max(100, maxPrice - 100)}
-                  step="100"
+                  max={Math.max(10, maxPrice - 10)}
+                  step="10"
                   value={minPrice}
                   aria-label="Minimum price"
                   onChange={(event) => setMinPrice(Number(event.target.value))}
@@ -1130,9 +1130,9 @@ export function ShowroomPage() {
                 TO
                 <input
                   type="range"
-                  min={Math.min(900, minPrice + 100)}
-                  max="10000"
-                  step="100"
+                  min={Math.min(180, minPrice + 10)}
+                  max="200"
+                  step="10"
                   value={maxPrice}
                   aria-label="Maximum price"
                   onChange={(event) => setMaxPrice(Number(event.target.value))}
@@ -1361,7 +1361,7 @@ export function ShowroomPage() {
                   VIEW REFERENCE PHOTO ↗
                 </a>
               </div>
-              <div className="studio-controls" aria-label="3D garment preview">
+              <div className="studio-controls" aria-label="3D garment view">
                 <span>DRAG TO ROTATE</span>
                 <span>COLOR VARIANT UPDATES VIEW</span>
               </div>

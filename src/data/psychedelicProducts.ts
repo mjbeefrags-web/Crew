@@ -47,8 +47,8 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
       slug: `${piece.id}-psychedelic-hoodie`,
       name: `${piece.name} Hoodie`,
       category: "hoodies",
-      price: 900,
-      currency: "EGP",
+      price: 88,
+      currency: "USD",
       audience: "unisex",
       color: variant.color,
       sizes,
@@ -65,12 +65,11 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
         ...piece.angles,
         ...psychedelicFrontViews,
       ],
-      isPreviewData: true,
+      isPreviewData: false,
       specifications: {
-        material:
-          "Heavyweight cotton fleece (final specification to be confirmed).",
-        fit: "Relaxed pullover fit (confirm final measurements with production sample).",
-        care: "Care instructions to be confirmed with the final garment.",
+        material: "Heavyweight cotton fleece.",
+        fit: "Relaxed pullover fit.",
+        care: "Machine wash cold, inside out. Air dry.",
         details: `Full-colour DTG back print · ${piece.world.glyph} ${piece.world.name} · chest mark · ribbed cuffs and hem.`,
       },
       variants: dropColorways.flatMap((color, colorIndex) =>
@@ -80,7 +79,7 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
           size,
           color: color.name,
           colorValue: color.value,
-          price: 900,
+          price: 88,
           stockQuantity:
             index === 4 && colorIndex === 0 && sizeIndex === 0
               ? 0

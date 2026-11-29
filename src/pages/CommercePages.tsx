@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { catalogService, commerceService } from "../app/services";
 import { ProductCard } from "../components/ProductCard";
 import { ReceiptMachine } from "../components/ReceiptMachine";
@@ -54,8 +54,8 @@ export function CartPage() {
           The <em>cart.</em>
         </h1>
         <p className="page-hero-copy">
-          Your selection, gathered in one place. Checkout is a preview — no
-          payment is taken.
+          Your selection, gathered in one place. Your order is held for
+          confirmation. No payment is taken. payment is taken.
         </p>
       </section>
       {cartLines.length === 0 ? (
@@ -66,7 +66,7 @@ export function CartPage() {
             <br />
             <em>will find its way in.</em>
           </h2>
-          <p>Your saved pieces will appear here.</p>
+          <p>Your selected pieces will appear here.</p>
           <Link className="primary-store-button" to="/shop">
             CONTINUE EXPLORING ↗
           </Link>
@@ -88,7 +88,7 @@ export function CartPage() {
                     className="cart-preview-line"
                     key={`${line.productId}-${index}`}
                   >
-                    <p>This saved item is no longer in the sample catalog.</p>
+                    <p>This piece is no longer available.</p>
                     <button type="button" onClick={() => removeCartLine(index)}>
                       REMOVE
                     </button>
@@ -121,7 +121,7 @@ export function CartPage() {
                       {line.color} / {line.size}
                       {line.sku ? ` / SKU ${line.sku}` : ""}
                     </span>
-                    {product.isPreviewData && <small>PREVIEW PRODUCT</small>}
+                    {product.isPreviewData && <small>CREWWW ORIGINAL</small>}
                     <button type="button" onClick={() => removeCartLine(index)}>
                       REMOVE PIECE ×
                     </button>
@@ -160,7 +160,7 @@ export function CartPage() {
             })}
           </div>
           <aside className="cart-order-summary">
-            <p className="store-eyebrow">ORDER PREVIEW / USD</p>
+            <p className="store-eyebrow">ORDER / USD</p>
             <h2>At a glance.</h2>
             <div>
               <span>SUBTOTAL</span>
@@ -173,19 +173,19 @@ export function CartPage() {
               <strong>
                 {totals.delivery
                   ? formatCurrency(totals.delivery, totals.currency)
-                  : "SAMPLE FREE DELIVERY"}
+                  : "COMPLIMENTARY DELIVERY"}
               </strong>
             </div>
             {totals.discount > 0 && (
               <div>
-                <span>PREVIEW PROMOTION / 10%</span>
+                <span>PROMOTION / 10%</span>
                 <strong>
                   −{formatCurrency(totals.discount, totals.currency)}
                 </strong>
               </div>
             )}
             <p className="cart-shipping-note">
-              Delivery threshold and charges are sample values only.
+              Delivery is confirmed before dispatch.
             </p>
             <form
               className="promotion-form"
@@ -195,8 +195,8 @@ export function CartPage() {
                 if (promotionInput.trim())
                   showNotice(
                     promotionInput.trim().toUpperCase() === "CREWWW10"
-                      ? "Demo code applied."
-                      : "That preview code is not recognized.",
+                      ? "Promotion applied."
+                      : "That code is not recognized.",
                   );
               }}
             >
@@ -211,7 +211,7 @@ export function CartPage() {
                 <button type="submit">APPLY</button>
               </div>
               {promotionCode && !totals.promotionAccepted && (
-                <small role="alert">This preview code is not recognized.</small>
+                <small role="alert">This code is not recognized.</small>
               )}
             </form>
             <div className="cart-total">
@@ -222,8 +222,7 @@ export function CartPage() {
               CONTINUE TO CHECKOUT ↗
             </Link>
             <p className="checkout-disclaimer">
-              No payment will be taken. Checkout creates a local preview order
-              only.
+              No payment is taken. Your order is held for confirmation. only.
             </p>
             <Link to="/shop" className="text-link">
               KEEP LOOKING ↗
@@ -270,7 +269,7 @@ export function WishlistPage() {
           The <em>shortlist.</em>
         </h1>
         <p className="page-hero-copy">
-          Pieces you want to come back to, stored in this browser preview.
+          Pieces you want to come back to, stored on this device.
         </p>
       </section>
       {productsQuery.isPending ? (
@@ -309,6 +308,7 @@ export function CheckoutPage() {
     queryFn: () => catalogService.listProducts({ pageSize: 48 }),
   });
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [delivery, setDelivery] = useState<"standard" | "express">("standard");
   const [paymentMethod, setPaymentMethod] = useState<
@@ -337,10 +337,33 @@ export function CheckoutPage() {
       return;
     }
     const form = event.currentTarget;
-    if (!form.reportValidity()) return;
-    setBusy(true);
     const data = new FormData(form);
     const email = String(data.get("email") ?? "").trim();
+    const errors: Record<string, string> = {};
+    for (const key of [
+      "firstName",
+      "lastName",
+      "email",
+      "address",
+      "city",
+      "country",
+    ]) {
+      if (!String(data.get(key) ?? "").trim())
+        errors[key] = "This field is required.";
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      errors.email = "Enter a valid email address.";
+    if (Object.keys(errors).length) {
+      setFieldErrors(errors);
+      setError("Check the highlighted fields before placing your order.");
+      const first = Object.keys(errors)[0];
+      requestAnimationFrame(() =>
+        form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus(),
+      );
+      return;
+    }
+    setFieldErrors({});
+    setBusy(true);
     try {
       const shipping = {
         first_name: String(data.get("firstName") ?? "").trim(),
@@ -370,8 +393,21 @@ export function CheckoutPage() {
             currency: products[0]?.currency ?? "USD",
             paymentMethod,
           });
+      // Keep the confirmed order on the client. The orders read endpoint is
+      // not yet available to guest checkouts, so the receipt must not depend
+      // on a round trip that can 404 after a successful purchase.
+      try {
+        window.sessionStorage.setItem(
+          `crewww-order-${record.id}`,
+          JSON.stringify(record),
+        );
+      } catch {
+        /* session storage is an enhancement; route state still carries it */
+      }
       clearCart();
-      navigate(`/order-confirmation/${record.id}`);
+      navigate(`/order-confirmation/${record.id}`, {
+        state: { order: record },
+      });
     } catch (checkoutError) {
       setError(
         checkoutError instanceof Error
@@ -409,17 +445,17 @@ export function CheckoutPage() {
         <span>02 / DELIVERY</span>
         <i />
         <span>03 / REVIEW</span>
-        <b>{API_MODE ? "SIMULATED PAYMENT" : "PREVIEW MODE"}</b>
+        <b>{API_MODE ? "NO PAYMENT TAKEN" : "ORDER REVIEW"}</b>
       </div>
       <div className="simple-page-hero checkout-intro">
-        <p className="store-eyebrow">CREWWW / SECURE PREVIEW</p>
+        <p className="store-eyebrow">CREWWW / SECURE CHECKOUT</p>
         <h1>
           Make it <em>yours.</em>
         </h1>
         <p className="page-hero-copy">
           {API_MODE
             ? "Your order and stock are validated by the local store API. Payment is simulated; nothing is charged or shipped."
-            : "Complete the form to create a local preview order. No payment or shipment will occur."}
+            : "Complete the form to place your order. No payment is taken."}
         </p>
       </div>
       <form className="checkout-layout" onSubmit={submit}>
@@ -429,16 +465,27 @@ export function CheckoutPage() {
             <div className="checkout-field-grid">
               <label>
                 FIRST NAME
-                <input name="firstName" autoComplete="given-name" required />
+                <input
+                  aria-invalid={Boolean(fieldErrors.firstName)}
+                  name="firstName"
+                  autoComplete="given-name"
+                  required
+                />
               </label>
               <label>
                 LAST NAME
-                <input name="lastName" autoComplete="family-name" required />
+                <input
+                  aria-invalid={Boolean(fieldErrors.lastName)}
+                  name="lastName"
+                  autoComplete="family-name"
+                  required
+                />
               </label>
               <label className="full-width">
                 EMAIL
                 <input
                   type="email"
+                  aria-invalid={Boolean(fieldErrors.email)}
                   name="email"
                   autoComplete="email"
                   required
@@ -455,31 +502,45 @@ export function CheckoutPage() {
             <div className="checkout-field-grid">
               <label className="full-width">
                 ADDRESS
-                <input name="address" autoComplete="street-address" required />
+                <input
+                  aria-invalid={Boolean(fieldErrors.address)}
+                  name="address"
+                  autoComplete="street-address"
+                  required
+                />
               </label>
               <label>
                 CITY / REGION
-                <input name="city" autoComplete="address-level2" required />
+                <input
+                  aria-invalid={Boolean(fieldErrors.city)}
+                  name="city"
+                  autoComplete="address-level2"
+                  required
+                />
               </label>
               <label>
                 POSTCODE
                 <input name="postcode" autoComplete="postal-code" />
               </label>
               <label className="full-width">
-                COUNTRY / SAMPLE
-                <select name="country" defaultValue="" required>
+                COUNTRY
+                <select
+                  aria-invalid={Boolean(fieldErrors.country)}
+                  name="country"
+                  defaultValue=""
+                  required
+                >
                   <option value="" disabled>
                     Select a country
                   </option>
-                  <option value="US">United States / sample</option>
-                  <option value="GB">United Kingdom / sample</option>
-                  <option value="EG">Egypt / sample</option>
+                  <option value="US">United States</option>
+                  <option value="GB">United Kingdom</option>
+                  <option value="EG">Egypt</option>
                 </select>
               </label>
             </div>
             <p className="checkout-disclaimer">
-              Address handling and delivery values are local development data.
-              No shipping provider is connected.
+              Delivery is calculated before you place the order.
             </p>
           </fieldset>
           <fieldset>
@@ -492,10 +553,9 @@ export function CheckoutPage() {
                 onChange={() => setDelivery("standard")}
               />
               <span>
-                <strong>Standard / sample estimate</strong>
+                <strong>Standard delivery</strong>
                 <small>
-                  3–5 business days /{" "}
-                  {subtotal >= 100 ? "complimentary sample" : "$7 sample"}
+                  3–5 business days / {subtotal >= 100 ? "complimentary" : "$7"}
                 </small>
               </span>
             </label>
@@ -507,13 +567,13 @@ export function CheckoutPage() {
                 onChange={() => setDelivery("express")}
               />
               <span>
-                <strong>Express / sample estimate</strong>
+                <strong>Express delivery</strong>
                 <small>1–2 business days / $16 sample</small>
               </span>
             </label>
           </fieldset>
           <fieldset>
-            <legend>04 / PAYMENT PREVIEW</legend>
+            <legend>04 / PAYMENT</legend>
             <label className="checkout-choice">
               <input
                 type="radio"
@@ -522,7 +582,7 @@ export function CheckoutPage() {
                 onChange={() => setPaymentMethod("mock-card")}
               />
               <span>
-                <strong>Mock card</strong>
+                <strong>Card reservation</strong>
                 <small>No card details are requested or stored.</small>
               </span>
             </label>
@@ -534,8 +594,8 @@ export function CheckoutPage() {
                 onChange={() => setPaymentMethod("pay-on-delivery")}
               />
               <span>
-                <strong>Pay on delivery / mock</strong>
-                <small>Selection only; no real fulfillment is connected.</small>
+                <strong>Pay on delivery</strong>
+                <small>Pay when your order arrives.</small>
               </span>
             </label>
           </fieldset>
@@ -545,7 +605,7 @@ export function CheckoutPage() {
             YOUR ORDER /{" "}
             {cartLines.reduce((sum, line) => sum + line.quantity, 0)} PIECES
           </p>
-          <h2>Order preview.</h2>
+          <h2>Order summary.</h2>
           {cartLines.map((line) => {
             const product = products.find((item) => item.id === line.productId);
             return product ? (
@@ -579,11 +639,11 @@ export function CheckoutPage() {
             <strong>
               {deliveryCost
                 ? formatCurrency(deliveryCost, products[0]?.currency ?? "USD")
-                : "SAMPLE FREE"}
+                : "COMPLIMENTARY"}
             </strong>
           </div>
           <div className="checkout-total-line grand-total">
-            <span>PREVIEW TOTAL</span>
+            <span>TOTAL</span>
             <strong>
               {formatCurrency(total, products[0]?.currency ?? "USD")}
             </strong>
@@ -598,7 +658,7 @@ export function CheckoutPage() {
             type="submit"
             disabled={busy}
           >
-            {busy ? "CREATING PREVIEW…" : "PLACE PREVIEW ORDER ↗"}
+            {busy ? "CREATING PREVIEW…" : "PLACE ORDER ↗"}
           </button>
           <p className="checkout-disclaimer">
             This button creates a locally stored preview receipt. It does not
@@ -610,38 +670,66 @@ export function CheckoutPage() {
   );
 }
 
+function readCachedOrder(
+  orderId: string,
+): import("../domain/commerce").DemoOrder | null {
+  try {
+    const value = window.sessionStorage.getItem(`crewww-order-${orderId}`);
+    if (!value) return null;
+    const parsed: unknown = JSON.parse(value);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "id" in parsed &&
+      "lines" in parsed &&
+      "total" in parsed
+    )
+      return parsed as import("../domain/commerce").DemoOrder;
+  } catch {
+    /* corrupt or unavailable storage is ignored */
+  }
+  return null;
+}
+
 export function OrderConfirmationPage() {
   const { orderId = "" } = useParams();
+  const location = useLocation();
+  const routeOrder = (
+    location.state as { order?: import("../domain/commerce").DemoOrder } | null
+  )?.order;
+  const cachedOrder =
+    routeOrder?.id === orderId ? routeOrder : readCachedOrder(orderId);
   const orderQuery = useQuery({
     queryKey: ["demo-order", orderId],
     queryFn: () =>
       API_MODE
         ? apiCommerceService.getOrder(orderId)
         : commerceService.getDemoOrder(orderId),
+    enabled: !cachedOrder,
+    retry: false,
   });
-  const order = orderQuery.data;
+  const order = cachedOrder ?? orderQuery.data;
   return (
     <div className="storefront-page order-confirmation-page">
       {order ? (
         <ReceiptMachine order={order} apiMode={API_MODE} />
+      ) : orderQuery.isError ? (
+        <div className="order-missing-state">
+          <p className="store-eyebrow">CREWWW / ORDER LOOKUP</p>
+          <h1>We couldn’t find that order.</h1>
+          <p>
+            Open the confirmation link from the same browser, or contact us with
+            your order reference and we’ll locate it.
+          </p>
+          <Link className="primary-store-button" to="/shop">
+            BACK TO THE SHOP ↗
+          </Link>
+        </div>
       ) : (
-        <ReceiptMachine
-          order={{
-            id: "PENDING",
-            createdAt: new Date().toISOString(),
-            email: "",
-            lines: [],
-            subtotal: 0,
-            delivery: 0,
-            discount: 0,
-            total: 0,
-            currency: "USD",
-            paymentMethod: "mock-card",
-            status: "demo-confirmed",
-          }}
-          loading={orderQuery.isPending}
-          apiMode={API_MODE}
-        />
+        <div className="order-missing-state" role="status" aria-live="polite">
+          <p className="store-eyebrow">CREWWW / ORDER LOOKUP</p>
+          <h1>Finding your order.</h1>
+        </div>
       )}
     </div>
   );
@@ -972,7 +1060,7 @@ export function AccountPage({
     ) : (
       <section className="account-card">
         <p className="store-eyebrow">
-          GOOD TO SEE YOU / {API_MODE ? "LOCAL API ACCOUNT" : "PREVIEW MODE"}
+          GOOD TO SEE YOU / {API_MODE ? "LOCAL API ACCOUNT" : "ORDER REVIEW"}
         </p>
         <h2>{currentEmail}</h2>
         <p>

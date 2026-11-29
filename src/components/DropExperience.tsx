@@ -762,7 +762,7 @@ export function DropExperience({
               src={activeDrop.artwork ?? activeDrop.plate}
               alt={activeDrop.name}
             />
-            <p>3D preview unavailable — the artwork plate is shown instead.</p>
+            <p>3D view unavailable — the artwork plate is shown instead.</p>
           </div>
         )}
 

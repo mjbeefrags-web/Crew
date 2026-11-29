@@ -21,8 +21,7 @@ export const fits: readonly {
   image: string;
 }[] = [];
 
-const previewNote =
-  "Preview collection · imagery, sizing and pricing are sample data while the store is being built.";
+const previewNote = "Five worlds. One wardrobe.";
 
 /** Only the psychedelic edit remains: a shop and a new-arrivals view. */
 export const catalogRoutes: readonly CatalogRoute[] = [

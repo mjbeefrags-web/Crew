@@ -84,6 +84,8 @@ export function createStage(
   let contextLost = false;
   let disposed = false;
   let needsRender = true;
+  let lastWidth = 0;
+  let lastHeight = 0;
   let frameId = 0;
   let lastFrame = 0;
   let elapsed = 0;
@@ -100,6 +102,13 @@ export function createStage(
   const loop = (now: number) => {
     if (disposed || contextLost) return;
     frameId = window.requestAnimationFrame(loop);
+    // Some overlays mount at 1x1 and are resized by a later layout pass that
+    // ResizeObserver misses. Keep the drawing buffer in sync with the element.
+    if (
+      Math.abs(canvas.clientWidth - lastWidth) > 1 ||
+      Math.abs(canvas.clientHeight - lastHeight) > 1
+    )
+      resize();
     if (now - lastFrame < minFrameTime) return;
     const delta =
       lastFrame === 0 ? 1 / 60 : Math.min((now - lastFrame) / 1000, 0.05);
@@ -117,10 +126,20 @@ export function createStage(
 
   const resize = () => {
     if (disposed) return;
-    const bounds = canvas.getBoundingClientRect();
-    const width = Math.max(1, bounds.width);
-    const height = Math.max(1, bounds.height);
+    const width = Math.max(
+      1,
+      canvas.clientWidth || canvas.getBoundingClientRect().width,
+    );
+    const height = Math.max(
+      1,
+      canvas.clientHeight || canvas.getBoundingClientRect().height,
+    );
+    const ratio = renderer.getPixelRatio();
+    canvas.width = Math.floor(width * ratio);
+    canvas.height = Math.floor(height * ratio);
     renderer.setSize(width, height, false);
+    lastWidth = width;
+    lastHeight = height;
     options.onResize?.(width, height);
     needsRender = true;
   };
