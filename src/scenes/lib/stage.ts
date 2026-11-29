@@ -45,6 +45,7 @@ export function createStage(
     return null;
 
   let renderer: WebGLRenderer;
+  performance.mark?.("crewww-webgl-init-start");
   try {
     renderer = new WebGLRenderer({
       canvas,
@@ -55,6 +56,12 @@ export function createStage(
   } catch {
     return null;
   }
+  performance.mark?.("crewww-webgl-init-end");
+  performance.measure?.(
+    "crewww-webgl-init",
+    "crewww-webgl-init-start",
+    "crewww-webgl-init-end",
+  );
 
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = options.toneMapping ?? ACESFilmicToneMapping;
