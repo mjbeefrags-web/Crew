@@ -26,12 +26,18 @@ import {
 import { formatCurrency } from "../utils/formatCurrency";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { PhoneShopLanding } from "../components/PhoneShopLanding";
+import { CollectionAtmosphere } from "../components/CollectionAtmosphere";
 import { useQuery } from "@tanstack/react-query";
 import { catalogService } from "../app/services";
 import { API_MODE } from "../config/runtime";
 import { FEATURES } from "../config/features";
 import { trackEvent } from "../lib/insights";
-import { isSoundEnabled, startAmbience, stopAmbience } from "../lib/sound";
+import {
+  isSoundEnabled,
+  playSound,
+  startAmbience,
+  stopAmbience,
+} from "../lib/sound";
 
 const HoodieViewer = lazy(() =>
   import("../components/HoodieViewer").then((module) => ({
@@ -84,10 +90,10 @@ export function ShowroomPage() {
   const [newOnly, setNewOnly] = useState(searchParams.get("new") === "1");
   const [bestOnly, setBestOnly] = useState(searchParams.get("best") === "1");
   const [minPrice, setMinPrice] = useState(
-    Number(searchParams.get("minPrice") || 0),
+    Number(searchParams.get("minPrice") || 100),
   );
   const [maxPrice, setMaxPrice] = useState(
-    Number(searchParams.get("maxPrice") || 250),
+    Number(searchParams.get("maxPrice") || 10000),
   );
   const wishlist = useCommerceStore((state) => state.wishlist);
   const cartLines = useCommerceStore((state) => state.cartLines);
@@ -163,8 +169,8 @@ export function ShowroomPage() {
     setAvailableOnly(false);
     setNewOnly(false);
     setBestOnly(false);
-    setMinPrice(0);
-    setMaxPrice(250);
+    setMinPrice(100);
+    setMaxPrice(10000);
     trackEvent("world_destination", { destination });
     if (window.location.hash !== "#collection")
       window.history.pushState(
@@ -182,8 +188,9 @@ export function ShowroomPage() {
     );
   };
 
-  // Opening the URL should land on the hoodies, not on the intro above them.
-  // Skip any other explicit hash (e.g. returning from a product inspection).
+  // Opening the URL starts at the top, then glides down to the hoodie shop.
+  // The hero's scroll-linked chapters and ambient layers animate on the way,
+  // so every transition arrives smoothly instead of jumping to the grid.
   useEffect(() => {
     if (import.meta.env.VITEST) return undefined;
     const hash = window.location.hash;
@@ -191,15 +198,48 @@ export function ShowroomPage() {
     const target = document.getElementById("collection");
     if (!target) return undefined;
     const root = document.documentElement;
-    const previous = root.style.scrollBehavior;
-    const frame = window.requestAnimationFrame(() => {
-      root.style.scrollBehavior = "auto";
-      target.scrollIntoView({ block: "start", behavior: "auto" });
-      root.style.scrollBehavior = previous;
-    });
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+
+    const reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    let frame = 0;
+    let timer = 0;
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+    };
+    const glide = (start: number, from: number, to: number) => {
+      const duration = 1700;
+      const step = (now: number) => {
+        if (cancelled) return;
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        window.scrollTo(0, from + (to - from) * eased);
+        if (progress < 1) frame = window.requestAnimationFrame(step);
+        else root.style.scrollBehavior = previousScrollBehavior;
+      };
+      frame = window.requestAnimationFrame(step);
+    };
+    if (reduced) {
+      window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY);
+      root.style.scrollBehavior = previousScrollBehavior;
+      return undefined;
+    }
+    timer = window.setTimeout(() => {
+      const from = window.scrollY;
+      const to = target.getBoundingClientRect().top + from;
+      glide(performance.now(), from, to);
+    }, 420);
+    window.addEventListener("wheel", stop, { passive: true, once: true });
+    window.addEventListener("touchstart", stop, { passive: true, once: true });
     return () => {
+      window.clearTimeout(timer);
       window.cancelAnimationFrame(frame);
-      root.style.scrollBehavior = previous;
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      root.style.scrollBehavior = previousScrollBehavior;
     };
   }, []);
 
@@ -337,8 +377,8 @@ export function ShowroomPage() {
     set("available", availableOnly ? "1" : "");
     set("new", newOnly ? "1" : "");
     set("best", bestOnly ? "1" : "");
-    set("minPrice", String(minPrice), "0");
-    set("maxPrice", String(maxPrice), "250");
+    set("minPrice", String(minPrice), "100");
+    set("maxPrice", String(maxPrice), "10000");
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
@@ -547,8 +587,8 @@ export function ShowroomPage() {
     setAvailableOnly(false);
     setNewOnly(false);
     setBestOnly(false);
-    setMinPrice(0);
-    setMaxPrice(250);
+    setMinPrice(100);
+    setMaxPrice(10000);
     setSort("featured");
   };
   const toggleWish = (product: Product) => {
@@ -571,12 +611,28 @@ export function ShowroomPage() {
       `${activeProduct.name} · ${activeColor} · ${activeSize} added to your cart.`,
     );
   };
+  const quickAdd = (product: Product) => {
+    const size =
+      product.sizes.find((item) => item !== "ONE SIZE") ??
+      product.sizes[0] ??
+      "M";
+    const color = product.color || product.colors[0]?.name || "Black";
+    addCartLine({ productId: product.id, size, color, quantity: 1 });
+    playSound("select");
+    trackEvent("add_to_bag", {
+      productId: product.id,
+      productSlug: product.slug,
+      query: `${color}/${size}`,
+    });
+    showToast(`${product.name} · ${color} · ${size} added to your cart.`);
+  };
 
   return (
     <div className="showroom">
       <PhoneShopLanding
         products={catalogProducts}
         onOpen={openStudio}
+        onQuickAdd={quickAdd}
         registerCard={(id, node) => {
           cardRefs.current[id] = node;
         }}
@@ -890,6 +946,7 @@ export function ShowroomPage() {
         data-reveal
         aria-labelledby="collection-title"
       >
+        <CollectionAtmosphere />
         <div className="collection-heading">
           <div>
             <p className="showroom-eyebrow">
@@ -1043,16 +1100,16 @@ export function ShowroomPage() {
             <fieldset className="filter-group price-filter">
               <legend>Price range</legend>
               <span>
-                {formatCurrency(minPrice, "USD")} –{" "}
-                {formatCurrency(maxPrice, "USD")}
+                {formatCurrency(minPrice, "EGP")} –{" "}
+                {formatCurrency(maxPrice, "EGP")}
               </span>
               <label>
                 FROM
                 <input
                   type="range"
-                  min="0"
-                  max={Math.max(0, maxPrice - 10)}
-                  step="10"
+                  min="100"
+                  max={Math.max(100, maxPrice - 100)}
+                  step="100"
                   value={minPrice}
                   aria-label="Minimum price"
                   onChange={(event) => setMinPrice(Number(event.target.value))}
@@ -1062,9 +1119,9 @@ export function ShowroomPage() {
                 TO
                 <input
                   type="range"
-                  min={Math.min(50, minPrice + 10)}
-                  max="250"
-                  step="10"
+                  min={Math.min(900, minPrice + 100)}
+                  max="10000"
+                  step="100"
                   value={maxPrice}
                   aria-label="Maximum price"
                   onChange={(event) => setMaxPrice(Number(event.target.value))}
@@ -1160,6 +1217,15 @@ export function ShowroomPage() {
                         onClick={() => toggleWish(product)}
                       >
                         {wishlist.includes(product.id) ? "♥" : "♡"}
+                      </button>
+                      <button
+                        type="button"
+                        className="shop-add"
+                        aria-label={`Add ${product.name} to bag`}
+                        title="Quick add to bag"
+                        onClick={() => quickAdd(product)}
+                      >
+                        +
                       </button>
                       {product.isNew && (
                         <span className="product-tag">NEW SEASON</span>

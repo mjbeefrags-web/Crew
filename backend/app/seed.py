@@ -58,14 +58,14 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-01-psychedelic-hoodie",
         name="TIME DOESN'T EXIST HERE Hoodie",
-        price_minor=8800,
+        price_minor=90000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
             "five minutes in my head, five hours outside. Full-colour DTG artwork "
             "from the supplied concept plate."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/time-doesnt-exist-here-black.webp",
+        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/time-doesnt-exist-here-deep-red.webp",
         gallery_urls=(
             f"{PSYCHEDELIC_ROOT}/art/time-doesnt-exist-here.webp",
         ),
@@ -75,14 +75,14 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-02-psychedelic-hoodie",
         name="Life in Scroll Hoodie",
-        price_minor=8800,
+        price_minor=90000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
             "A never-ending feed. A life on repeat. Full-colour DTG artwork "
             "from the supplied concept plate."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{RETAINED_ROOT}/hoodie-product-photos/02-life-in-scroll-hoodie.webp",
+        image_url=f"{RETAINED_ROOT}/alternate-colorway-views/02-life-in-scroll-view-d.webp",
         gallery_urls=(
             f"{RETAINED_ROOT}/print-plates/02-life-in-scroll-dtg-back-print.webp",
         ),
@@ -92,14 +92,14 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-03-psychedelic-hoodie",
         name="UNFINISHED EVOLUTION Hoodie",
-        price_minor=8800,
+        price_minor=90000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
             "still becoming something. Full-colour DTG artwork from the "
             "supplied concept plate."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/unfinished-evolution-black.webp",
+        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/unfinished-evolution-white.webp",
         gallery_urls=(
             f"{PSYCHEDELIC_ROOT}/art/unfinished-evolution.webp",
         ),
@@ -109,7 +109,7 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-04-psychedelic-hoodie",
         name="Lost in the Frequency Hoodie",
-        price_minor=8800,
+        price_minor=90000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
             "Reality is loud. Music takes you somewhere else. Full-colour DTG "
@@ -117,7 +117,7 @@ PSYCHEDELIC_PRODUCTS = [
         ),
         colors=PSYCHEDELIC_COLORWAYS,
         image_url=(
-            f"{RETAINED_ROOT}/hoodie-product-photos/04-lost-in-the-frequency-hoodie.webp"
+            f"{RETAINED_ROOT}/alternate-colorway-views/04-lost-in-the-frequency-view-c.webp"
         ),
         gallery_urls=(
             f"{RETAINED_ROOT}/print-plates/04-lost-in-the-frequency-dtg-back-print.webp",
@@ -128,7 +128,7 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-05-psychedelic-hoodie",
         name="TOO MANY TABS Hoodie",
-        price_minor=8800,
+        price_minor=90000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
             "one brain. a hundred unfinished thoughts. Full-colour DTG artwork from the supplied "
@@ -212,7 +212,7 @@ async def seed() -> None:
                     audience="unisex",
                     description=product_seed.description,
                     collection_id=collection.id,
-                    currency="USD",
+                    currency="EGP",
                     image_url=image_url,
                     gallery_urls=list(product_seed.gallery_urls),
                     specifications={
@@ -222,7 +222,7 @@ async def seed() -> None:
                         "details": "Product details shown are provisional.",
                     },
                     colors=colors,
-                    featured=not product_seed.sku_prefix,
+                    featured=True,
                     is_new=product_seed.is_new,
                     best_seller=product_seed.best_seller,
                     status="sample",
@@ -244,8 +244,12 @@ async def seed() -> None:
                 product.image_url = image_url
                 product.gallery_urls = list(product_seed.gallery_urls)
                 product.colors = colors
+                product.currency = "EGP"
+                product.featured = True
                 product.is_new = product_seed.is_new
                 product.best_seller = product_seed.best_seller
+                for variant in product.variants:
+                    variant.price_minor = product_seed.price_minor
             existing_skus = {variant.sku for variant in product.variants}
             for color_option in colors:
                 variant_color = color_option["name"]

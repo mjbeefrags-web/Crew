@@ -150,8 +150,8 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
     fit,
     wash,
     inStock ? "In stock" : "",
-    minPrice ? `From ${formatCurrency(Number(minPrice), "USD")}` : "",
-    maxPrice ? `To ${formatCurrency(Number(maxPrice), "USD")}` : "",
+    minPrice ? `From ${formatCurrency(Number(minPrice), "EGP")}` : "",
+    maxPrice ? `To ${formatCurrency(Number(maxPrice), "EGP")}` : "",
   ].filter(Boolean);
   const removeFilter = (filter: string) => {
     if (
@@ -362,12 +362,12 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
                 <input
                   aria-label="Minimum price"
                   type="number"
-                  min="0"
+                  min="100"
                   value={minPrice}
                   onChange={(event) =>
                     update("min", event.target.value, { replace: true })
                   }
-                  placeholder="$0"
+                  placeholder="100"
                 />
               </label>
               <label>
@@ -375,12 +375,12 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
                 <input
                   aria-label="Maximum price"
                   type="number"
-                  min="0"
+                  min="100"
                   value={maxPrice}
                   onChange={(event) =>
                     update("max", event.target.value, { replace: true })
                   }
-                  placeholder="$250"
+                  placeholder="10000"
                 />
               </label>
             </fieldset>

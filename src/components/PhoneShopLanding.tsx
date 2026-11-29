@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import type { Product } from "../domain/product";
 import { formatCurrency } from "../utils/formatCurrency";
 import { psychedelicPieces } from "../data/psychedelic";
+import { CollectionAtmosphere } from "./CollectionAtmosphere";
 
 const PsychedelicField = lazy(() =>
   import("../scenes/PsychedelicField").then((module) => ({
@@ -20,6 +21,7 @@ const PsychedelicField = lazy(() =>
 type Props = {
   products: readonly Product[];
   onOpen: (product: Product) => void;
+  onQuickAdd: (product: Product) => void;
   registerCard: (id: string, node: HTMLButtonElement | null) => void;
 };
 
@@ -34,7 +36,12 @@ const mood = {
  * every scroll step transforms a card, the room's plasma breathes behind them,
  * and the last screen hands the visitor to the immersive drop room.
  */
-export function PhoneShopLanding({ products, onOpen, registerCard }: Props) {
+export function PhoneShopLanding({
+  products,
+  onOpen,
+  onQuickAdd,
+  registerCard,
+}: Props) {
   const rootRef = useRef<HTMLElement | null>(null);
   // Prerender has no window, so it cannot know the viewport. Start as false
   // and switch after hydration to avoid a React #418 mismatch.
@@ -94,6 +101,7 @@ export function PhoneShopLanding({ products, onOpen, registerCard }: Props) {
         <i />
         <i />
         <i />
+        <CollectionAtmosphere />
         <Suspense fallback={null}>
           <PsychedelicField mood={mood} energy={0.55} accent={mood.a} />
         </Suspense>
@@ -115,26 +123,37 @@ export function PhoneShopLanding({ products, onOpen, registerCard }: Props) {
             key={product.id}
             style={{ "--card-index": index } as CSSProperties}
           >
-            <button
-              type="button"
-              className="phone-shop-card-button"
-              ref={(node) => registerCard(product.id, node)}
-              onClick={() => onOpen(product)}
-              aria-label={`Inspect ${product.name}`}
-            >
-              <img
-                src={product.imageUrl}
-                alt={`${product.name}, ${product.color}`}
-                width={500}
-                height={625}
-                loading={index < 2 ? "eager" : "lazy"}
-                decoding="async"
-              />
-              <span className="phone-shop-price">
-                {formatCurrency(product.price, product.currency)}
-              </span>
-              <span className="phone-shop-inspect">INSPECT ↗</span>
-            </button>
+            <div className="phone-shop-card-media">
+              <button
+                type="button"
+                className="phone-shop-card-button"
+                ref={(node) => registerCard(product.id, node)}
+                onClick={() => onOpen(product)}
+                aria-label={`Inspect ${product.name}`}
+              >
+                <img
+                  src={product.imageUrl}
+                  alt={`${product.name}, ${product.color}`}
+                  width={500}
+                  height={625}
+                  loading={index < 2 ? "eager" : "lazy"}
+                  decoding="async"
+                />
+                <span className="phone-shop-price">
+                  {formatCurrency(product.price, product.currency)}
+                </span>
+                <span className="phone-shop-inspect">INSPECT ↗</span>
+              </button>
+              <button
+                type="button"
+                className="shop-add"
+                aria-label={`Add ${product.name} to bag`}
+                title="Quick add to bag"
+                onClick={() => onQuickAdd(product)}
+              >
+                +
+              </button>
+            </div>
             <div className="phone-shop-meta">
               <h2>{product.name}</h2>
               <div className="phone-shop-swatches" aria-hidden="true">

@@ -13942,3 +13942,473 @@ body {
     opacity: 1;
   }
 }
+
+/* Breathing solar system + watching eyes behind the hoodie edit.
+   Only transform/opacity animate; blur is static. */
+.collection {
+  position: relative;
+  isolation: isolate;
+}
+.collection > :not(.collection-atmosphere):not(.catalog-tools) {
+  position: relative;
+  z-index: 1;
+}
+.collection > .catalog-tools {
+  z-index: 10;
+}
+.collection-atmosphere {
+  --look-x: 0px;
+  --look-y: 0px;
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.atmo-glow {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  left: -16%;
+  top: -12%;
+  border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform, opacity;
+  animation: atmo-breathe 12s ease-in-out infinite alternate;
+}
+.atmo-glow--a {
+  background: radial-gradient(circle, #b05058, transparent 66%);
+}
+.atmo-glow--b {
+  left: 36%;
+  top: 18%;
+  background: radial-gradient(circle, #c9ef68, transparent 63%);
+  animation-duration: 15s;
+  animation-delay: -5s;
+}
+.atmo-glow--c {
+  left: 61%;
+  top: 48%;
+  background: radial-gradient(circle, #3d7f92, transparent 65%);
+  animation-duration: 18s;
+  animation-delay: -9s;
+}
+@keyframes atmo-breathe {
+  from {
+    transform: scale(0.86) translate3d(0, 2%, 0);
+    opacity: 0.2;
+  }
+  to {
+    transform: scale(1.12) translate3d(0, -2%, 0);
+    opacity: 0.42;
+  }
+}
+.atmo-solar {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  width: min(86vw, 940px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0.82;
+}
+.atmo-sun {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(92px, 14vw, 190px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 42% 38%,
+    #fff5c8,
+    #f2a0c4 38%,
+    #b05058 70%,
+    transparent 73%
+  );
+  box-shadow: 0 0 90px 30px rgba(242, 160, 196, 0.2);
+  animation: atmo-sun 9s ease-in-out infinite alternate;
+}
+@keyframes atmo-sun {
+  from {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0.7;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 1;
+  }
+}
+.atmo-plane {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(66deg);
+  transform-style: preserve-3d;
+}
+.atmo-ring {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  animation: atmo-orbit var(--orbit-duration) linear infinite;
+}
+.atmo-ring b {
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--planet);
+  box-shadow: 0 0 18px 4px color-mix(in srgb, var(--planet) 55%, transparent);
+  transform: translate(-50%, -50%);
+}
+.atmo-ring--1 {
+  inset: 12%;
+  --orbit-duration: 14s;
+  --planet: #c9ef68;
+}
+.atmo-ring--2 {
+  inset: 26%;
+  --orbit-duration: 21s;
+  --planet: #f2a0c4;
+  animation-direction: reverse;
+}
+.atmo-ring--3 {
+  inset: 39%;
+  --orbit-duration: 28s;
+  --planet: #83d6ef;
+}
+@keyframes atmo-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.atmo-eyes {
+  position: absolute;
+  inset: 0;
+  filter: blur(1.1px);
+}
+.atmo-eye {
+  position: absolute;
+  width: 76px;
+  height: 34px;
+  left: 50%;
+  top: 50%;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(244, 238, 228, 0.13);
+  transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
+  animation: atmo-eye-breathe var(--eye-duration, 8s) ease-in-out infinite
+    alternate;
+  animation-delay: var(--eye-delay, 0s);
+}
+.atmo-eye b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 35%,
+    #fff,
+    var(--iris) 46%,
+    #100c14 76%
+  );
+  box-shadow: 0 0 13px 3px color-mix(in srgb, var(--iris) 50%, transparent);
+  transform: translate(calc(-50% + var(--look-x)), calc(-50% + var(--look-y)));
+}
+.atmo-eye::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: #100c14;
+  transform: translateY(-102%);
+  animation: atmo-blink var(--blink, 9s) ease-in-out infinite;
+  animation-delay: var(--blink-delay, 0s);
+}
+.atmo-eye:nth-child(1) {
+  left: 8%;
+  top: 9%;
+  --iris: #c9ef68;
+  --tilt: -12deg;
+  --eye-delay: -1s;
+  --blink-delay: -2s;
+}
+.atmo-eye:nth-child(2) {
+  left: 27%;
+  top: 5%;
+  --iris: #f2a0c4;
+  --tilt: 8deg;
+  --eye-duration: 9s;
+  --blink-delay: -5s;
+}
+.atmo-eye:nth-child(3) {
+  left: 52%;
+  top: 7%;
+  --iris: #83d6ef;
+  --tilt: -4deg;
+  --eye-delay: -3s;
+  --blink: 11s;
+}
+.atmo-eye:nth-child(4) {
+  left: 77%;
+  top: 10%;
+  --iris: #b05058;
+  --tilt: 14deg;
+  --eye-duration: 7s;
+  --blink-delay: -7s;
+}
+.atmo-eye:nth-child(5) {
+  left: 93%;
+  top: 27%;
+  --iris: #c9ef68;
+  --tilt: 72deg;
+  --eye-delay: -5s;
+  --blink: 10s;
+}
+.atmo-eye:nth-child(6) {
+  left: 6%;
+  top: 52%;
+  --iris: #f2a0c4;
+  --tilt: 74deg;
+  --eye-duration: 10s;
+  --blink-delay: -3s;
+}
+.atmo-eye:nth-child(7) {
+  left: 94%;
+  top: 66%;
+  --iris: #83d6ef;
+  --tilt: 78deg;
+  --eye-delay: -2s;
+  --blink: 12s;
+}
+.atmo-eye:nth-child(8) {
+  left: 19%;
+  top: 91%;
+  --iris: #b05058;
+  --tilt: -8deg;
+  --eye-duration: 9s;
+  --blink-delay: -6s;
+}
+.atmo-eye:nth-child(9) {
+  left: 82%;
+  top: 93%;
+  --iris: #c9ef68;
+  --tilt: 9deg;
+  --eye-delay: -4s;
+  --blink: 10s;
+}
+@keyframes atmo-eye-breathe {
+  from {
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(0.9);
+    opacity: 0.22;
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1.08);
+    opacity: 0.5;
+  }
+}
+@keyframes atmo-blink {
+  0%,
+  92%,
+  100% {
+    transform: translateY(-102%);
+  }
+  95% {
+    transform: translateY(0);
+  }
+}
+.phone-shop-backdrop .collection-atmosphere {
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .collection-atmosphere *,
+  .collection-atmosphere *::after {
+    animation: none !important;
+  }
+  .atmo-solar {
+    opacity: 0.5;
+  }
+}
+
+/* Professional, sticky shop toolbar and refined filter panel. */
+.catalog-tools {
+  position: sticky;
+  top: 76px;
+  z-index: 10;
+  gap: 18px;
+  padding: 13px 18px;
+  margin-bottom: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 14px;
+  background: rgba(20, 17, 24, 0.86);
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.34);
+}
+.catalog-search {
+  gap: 12px;
+  width: min(460px, 55%);
+}
+.catalog-search > span {
+  font-size: 20px;
+  color: #c9ef68;
+}
+.catalog-search input {
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.catalog-search-kbd {
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #d6c6da;
+  font: 10px var(--mono, monospace);
+  cursor: pointer;
+}
+.sort-control {
+  color: #a99cad;
+  font: 700 10px var(--mono, monospace);
+  letter-spacing: 0.14em;
+}
+.sort-control select,
+.select-filter select {
+  padding: 9px 28px 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3eaf4;
+}
+.filter-panel {
+  padding-right: 26px;
+}
+.filter-title {
+  padding: 6px 0 18px;
+  font: 700 11px var(--mono, monospace);
+  letter-spacing: 0.18em;
+}
+.filter-title button {
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: transparent;
+  color: #d6c6da;
+  font: 10px var(--mono, monospace);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.filter-group {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+.filter-group legend,
+.filter-group > span:first-child {
+  margin-bottom: 6px;
+  color: #f0e7f2;
+  font: 700 10px var(--mono, monospace);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.filter-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #c9bdcd;
+  font: 11px var(--mono, monospace);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+.filter-choice:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.filter-choice.selected {
+  border-color: rgba(201, 239, 104, 0.55);
+  background: rgba(201, 239, 104, 0.13);
+  color: #f5f1e8;
+}
+.select-filter select {
+  width: 100%;
+}
+.color-choice {
+  width: 26px;
+  height: 26px;
+  border: 2px solid transparent;
+  outline: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.color-choice.selected {
+  border-color: #fff;
+  outline: 2px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 2px;
+}
+.price-filter > span {
+  color: #c9ef68;
+  font: 11px var(--mono, monospace);
+}
+.price-filter label {
+  color: #a99cad;
+  font: 9px var(--mono, monospace);
+  letter-spacing: 0.12em;
+}
+.toggle-filter label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 28px;
+  color: #c9bdcd;
+  font: 11px var(--mono, monospace);
+}
+.tile-image-wrap,
+.phone-shop-card-media {
+  position: relative;
+}
+.shop-add {
+  position: absolute;
+  z-index: 4;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(245, 241, 232, 0.95);
+  color: #121016;
+  font: 700 24px/1 var(--mono, monospace);
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease;
+}
+.shop-add:hover,
+.shop-add:focus-visible {
+  transform: scale(1.09);
+  background: #c9ef68;
+}
+.phone-shop-card-media .shop-add {
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+}
