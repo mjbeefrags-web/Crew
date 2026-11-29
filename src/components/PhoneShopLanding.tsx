@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import type { Product } from "../domain/product";
 import { formatCurrency } from "../utils/formatCurrency";
 import { CollectionAtmosphere } from "./CollectionAtmosphere";
+import { useWorldNavigate } from "../lib/worldTransition";
+import { psychedelicPieces } from "../data/psychedelic";
 
 type Props = {
   products: readonly Product[];
@@ -23,6 +25,7 @@ export function PhoneShopLanding({
   registerCard,
 }: Props) {
   const rootRef = useRef<HTMLElement | null>(null);
+  const enterWorld = useWorldNavigate();
   // Prerender has no window, so it cannot know the viewport. Start as false
   // and switch after hydration to avoid a React #418 mismatch.
   const [isPhone, setIsPhone] = useState(false);
@@ -97,6 +100,40 @@ export function PhoneShopLanding({
         </h1>
         <p>Heavy fleece, expressive graphics, room to make it yours.</p>
       </header>
+
+      <section
+        className="phone-eye-gate"
+        aria-label="Enter the psychedelic room"
+        style={
+          {
+            "--eye-art": `url(${psychedelicPieces[0].artwork})`,
+          } as CSSProperties
+        }
+      >
+        <p className="phone-eye-kicker">FIVE WORLDS / ONE WARDROBE</p>
+        <button
+          type="button"
+          className="shop-eye-portal phone-eye-portal"
+          onClick={() => enterWorld("/drops/psychedelic-minds?entered=1")}
+          aria-label="Enter the Psychedelic Minds room"
+        >
+          <span className="psychedelic-eyes" aria-hidden="true">
+            <span className="psychedelic-eye">
+              <i />
+              <b />
+            </span>
+            <span className="psychedelic-eye">
+              <i />
+              <b />
+            </span>
+          </span>
+          <span className="shop-eye-portal-label">
+            ENTER THE ROOM <span aria-hidden="true">↗</span>
+          </span>
+        </button>
+        <p className="phone-eye-line">The print is a door.</p>
+        <p className="phone-eye-hint">Scroll for the hoodies ↓</p>
+      </section>
 
       <div className="phone-shop-grid">
         {products.map((product, index) => (

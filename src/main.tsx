@@ -21,6 +21,24 @@ const queryClient = new QueryClient({
   },
 });
 
+// After a deploy, a stale HTML copy can request chunk filenames that no
+// longer exist. Reload once from the network so the visitor lands on the
+// current build instead of the error boundary.
+let recovering = false;
+window.addEventListener(
+  "error",
+  (event) => {
+    const node = event.target as HTMLElement | null;
+    if (recovering || !node) return;
+    if (node.tagName !== "SCRIPT" && node.tagName !== "LINK") return;
+    recovering = true;
+    const url = new URL(window.location.href);
+    url.searchParams.set("__crewww_recover", String(Date.now()));
+    window.location.replace(url.toString());
+  },
+  true,
+);
+
 const container = document.getElementById("root")!;
 const app = (
   <React.StrictMode>

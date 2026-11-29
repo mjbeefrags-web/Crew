@@ -15456,3 +15456,185 @@ body[data-route^="/products/"] .art-bag {
     animation: none;
   }
 }
+
+/* Phone first screen: the eyes invite you in before the clothes appear. */
+.phone-eye-gate {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.phone-eye-gate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--eye-art);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.16;
+  filter: saturate(1.25);
+}
+.phone-eye-gate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 44%,
+    rgba(11, 12, 11, 0.05) 0%,
+    #0b0c0b 78%
+  );
+}
+.phone-eye-gate > * {
+  position: relative;
+  z-index: 1;
+}
+.phone-eye-kicker {
+  margin: 0;
+  color: #a8a89c;
+  font: 500 9px var(--mono);
+  letter-spacing: 0.22em;
+}
+.phone-eye-portal {
+  width: min(86vw, 340px);
+  height: 160px;
+  margin: 0;
+}
+.phone-eye-portal .psychedelic-eye {
+  width: 32%;
+}
+.phone-eye-line {
+  margin: 0;
+  color: #f1f0e8;
+  font: 400 30px/1 var(--display);
+}
+.phone-eye-hint {
+  margin: 0;
+  color: #c9ef68;
+  font: 500 9px var(--mono);
+  letter-spacing: 0.18em;
+  animation: phone-hint-bob 2.4s ease-in-out infinite;
+}
+@keyframes phone-hint-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(5px);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-eye-hint {
+    animation: none;
+  }
+}
+
+/* Professional hoodie picker inside the room: five clear, labelled choices. */
+.trip-picker {
+  display: block;
+  margin-top: 14px;
+}
+.trip-picker-title {
+  margin: 0 0 8px;
+  color: #a8a89c;
+  font: 500 9px var(--mono);
+  letter-spacing: 0.18em;
+}
+.trip-picker-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.trip-picker .trip-picker-list > button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 96px;
+  padding: 6px;
+  border: 1px solid rgba(235, 232, 217, 0.2);
+  background: #141614;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.trip-picker .trip-picker-list > button:hover,
+.trip-picker .trip-picker-list > button:focus-visible {
+  border-color: #c9ef68;
+}
+.trip-picker .trip-picker-list > button.is-active {
+  border-color: #c9ef68;
+  background: #1b2016;
+  box-shadow: inset 0 0 0 1px rgba(201, 239, 104, 0.35);
+}
+.trip-picker-image {
+  display: block;
+  height: 52px;
+  overflow: hidden;
+  background: #22251f;
+}
+.trip-picker-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+}
+.trip-picker-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.trip-picker-copy b {
+  color: #f1f0e8;
+  font: 600 9px/1.25 var(--mono);
+  letter-spacing: 0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trip-picker-copy small {
+  color: #9d9e94;
+  font: 8px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@media (max-width: 720px) {
+  .trip-picker-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scroll-snap-type: x mandatory;
+  }
+  .trip-picker .trip-picker-list > button {
+    flex: 0 0 132px;
+    scroll-snap-align: start;
+  }
+}
+
+/* The garment is always visible in the viewer, even if WebGL stays blank. */
+.immersive-backdrop-garment {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: min(80vw, 620px);
+  max-height: 76vh;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+.immersive-hoodie .immersive-canvas {
+  position: absolute;
+  z-index: 1;
+}

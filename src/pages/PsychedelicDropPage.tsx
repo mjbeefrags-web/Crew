@@ -555,23 +555,33 @@ export function PsychedelicDropPage() {
               </div>
             </section>
 
-            <nav className="trip-picker" aria-label="Choose a garment world">
-              {psychedelicPieces.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={index === active ? "is-active" : ""}
-                  onClick={() => choose(index)}
-                  aria-label={`${item.name} — ${item.world.name}`}
-                  aria-current={index === active}
-                >
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <em aria-hidden="true">{item.world.glyph}</em>
-                  <b>{item.world.name}</b>
-                  <small>{item.name}</small>
-                  <i style={{ background: item.accent }} />
-                </button>
-              ))}
+            <nav className="trip-picker" aria-label="Choose a hoodie">
+              <p className="trip-picker-title">CHOOSE A HOODIE / FIVE WORLDS</p>
+              <div className="trip-picker-list">
+                {psychedelicPieces.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={index === active ? "is-active" : ""}
+                    onClick={() => choose(index)}
+                    aria-label={`${item.name}, ${item.world.name}`}
+                    aria-current={index === active}
+                  >
+                    <span className="trip-picker-image">
+                      <img
+                        src={item.photo ?? item.artwork}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </span>
+                    <span className="trip-picker-copy">
+                      <b>{item.name}</b>
+                      <small>{item.world.name}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
             </nav>
 
             <div className="trip-moods" aria-label="Room frequency">
@@ -599,20 +609,8 @@ export function PsychedelicDropPage() {
               ))}
             </div>
 
-            <div className="trip-dots" aria-hidden="true">
-              {psychedelicPieces.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-label={`Enter world ${String(index + 1).padStart(2, "0")}`}
-                  aria-current={index === active}
-                  className={index === active ? "is-active" : ""}
-                  onClick={() => choose(index)}
-                />
-              ))}
-            </div>
             <p className="trip-scroll-note">
-              SCROLL TO ZOOM · ARROW KEYS TO CHANGE WORLD · HOVER THE GARMENT
+              SCROLL TO ZOOM · USE ← → TO CHANGE WORLD
             </p>
           </section>
 

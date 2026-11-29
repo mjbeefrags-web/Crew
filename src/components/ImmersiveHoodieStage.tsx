@@ -307,6 +307,14 @@ export function ImmersiveHoodieStage({
         </button>
       </div>
 
+      {fallbackUrl && status !== "failed" && (
+        <img
+          className="immersive-backdrop-garment"
+          src={fallbackUrl}
+          alt=""
+          aria-hidden="true"
+        />
+      )}
       {status === "failed" ? (
         <div className="immersive-fallback">
           {fallbackUrl ? (
