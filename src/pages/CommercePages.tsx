@@ -567,7 +567,7 @@ export function CheckoutPage() {
               />
               <span>
                 <strong>Express delivery</strong>
-                <small>1–2 business days / $16 sample</small>
+                <small>1–2 business days / $16</small>
               </span>
             </label>
           </fieldset>
@@ -651,8 +651,8 @@ export function CheckoutPage() {
             {busy ? "CREATING PREVIEW…" : "PLACE ORDER ↗"}
           </button>
           <p className="checkout-disclaimer">
-            This button creates a locally stored preview receipt. It does not
-            process a payment.
+            Your order is confirmed for cash on delivery. No online payment is
+            taken.
           </p>
         </aside>
       </form>
