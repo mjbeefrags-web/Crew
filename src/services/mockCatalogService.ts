@@ -7,7 +7,10 @@ const demoCatalog = [
   ...featuredProducts,
   ...previewProducts,
   ...psychedelicProducts,
-];
+].filter(
+  (product, index, all) =>
+    all.findIndex((candidate) => candidate.id === product.id) === index,
+);
 
 function matchesQuery(
   product: (typeof demoCatalog)[number],

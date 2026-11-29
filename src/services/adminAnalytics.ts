@@ -34,11 +34,11 @@ const CHART_COLORS = [
 
 /** Editorial attribution used until drops are modeled as purchasable SKUs. */
 const dropProductSlugs: Record<string, string[]> = {
-  "time-doesnt-exist-here": ["vivre-la-vie-hoodie", "passion-racing-hoodie"],
-  "life-in-scroll": ["cherry-blossom-hoodie", "new-york-hoodie"],
-  "unfinished-evolution": ["crew-script-hoodie", "joy-of-outdoors-hoodie"],
-  "lost-in-the-frequency": ["tokyo-graphic-hoodie", "crane-garden-hoodie"],
-  "too-many-tabs": ["vivre-la-vie-hoodie", "crew-script-hoodie"],
+  "time-doesnt-exist-here": ["mind-01-psychedelic-hoodie"],
+  "life-in-scroll": ["mind-02-psychedelic-hoodie"],
+  "unfinished-evolution": ["mind-03-psychedelic-hoodie"],
+  "lost-in-the-frequency": ["mind-04-psychedelic-hoodie"],
+  "too-many-tabs": ["mind-05-psychedelic-hoodie"],
 };
 
 const isPaid = (order: AdminOrder) =>

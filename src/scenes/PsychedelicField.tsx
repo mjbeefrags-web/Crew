@@ -63,18 +63,22 @@ const fragmentShader = (tier: DeviceTier) => /* glsl */ `
     return 1.0 - smoothstep(0.11, 0.19, length(q));
   }
 
-  float irisShape(vec2 p, vec2 centre, vec2 look) {
+  float irisShape(vec2 p, vec2 centre, vec2 look, float contraction) {
     vec2 q = p - centre - look * vec2(0.035, 0.024);
     float eye = eyeShape(p, centre);
-    return eye * (1.0 - smoothstep(0.028, 0.055, length(q * vec2(1.0, 1.2))));
+    // Inhale tightens the iris; exhale lets the radial patterns spread.
+    float radius = mix(0.062, 0.043, contraction);
+    return eye * (1.0 - smoothstep(radius * 0.55, radius, length(q * vec2(1.0, 1.2))));
   }
 
   void main() {
     vec2 uv = vUv;
     vec2 p = (uv - 0.5) * vec2(1.7, 1.0);
     float t = uTime * 0.18;
-    float breath = 1.0 + sin(uTime * 0.55) * 0.045;
-    p *= breath;
+    // One deliberate 6.5s inhale/exhale cycle (2*PI/6.5 ~= 0.967).
+    float breathPhase = uTime * 0.967;
+    float breath = 0.5 + 0.5 * sin(breathPhase);
+    p *= 1.0 + (breath - 0.5) * 0.11;
 
     vec2 warp = p;
     for (int i = 0; i < WARP_STEPS; i++) {
@@ -100,13 +104,21 @@ const fragmentShader = (tier: DeviceTier) => /* glsl */ `
     vec2 leftEye = vec2(-0.42, 0.10);
     vec2 rightEye = vec2(0.42, 0.10);
     float eyes = max(eyeShape(warp, leftEye), eyeShape(warp, rightEye));
-    float iris = max(irisShape(warp, leftEye, uPointer), irisShape(warp, rightEye, uPointer));
-    color = mix(color, vec3(0.94, 0.93, 0.87), eyes * 0.24);
-    color = mix(color, uAccent, iris * 0.85);
+    float iris = max(
+      irisShape(warp, leftEye, uPointer, breath),
+      irisShape(warp, rightEye, uPointer, breath)
+    );
+    // Concentric iris fibres breathe with the same phase, without spin.
+    float irisRings = 0.5 + 0.5 * sin(length((warp - leftEye) * vec2(1.0, 1.2)) * 78.0 - breathPhase * 0.8);
+    color = mix(color, vec3(0.90, 0.92, 0.88), eyes * 0.22);
+    color = mix(color, uAccent, iris * (0.62 + 0.28 * irisRings));
+    color *= 0.86 + 0.22 * breath;
 
     color.r *= 1.0 + 0.035 * sin(r * 22.0 - t * 3.0);
     color.b *= 1.0 + 0.035 * cos(r * 19.0 + t * 2.7);
 
+    // Keep the field deep and midnight so the garment stays the focal point.
+    color = mix(vec3(0.005, 0.010, 0.028), color, 0.82);
     float vignette = smoothstep(1.1, 0.16, r);
     float grain = hash(uv * 900.0 + fract(uTime) * 17.0);
     color = color * vignette + grain * 0.022;

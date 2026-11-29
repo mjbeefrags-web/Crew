@@ -1,14 +1,28 @@
+import type { CSSProperties } from "react";
+
 type BrandMarkProps = {
   inverse?: boolean;
 };
 
 /**
- * The supplied CREW mark, built from the two approved logo plates.
+ * The supplied CREW mark sits at the centre of its own little solar system.
  *
- * The dark and lime marks are stacked and cross-faded so the logo breathes
- * between the two colours. A glow expands with the same rhythm while stars
- * orbit the mark and one star travels through it.
+ * The dark and lime plates cross-fade on one breath. Planets and star rings
+ * orbit the mark with periods following Kepler's third law (T ∝ r^1.5), so
+ * inner worlds move faster than outer ones instead of everything spinning at
+ * the same arbitrary speed.
  */
+const PLANETS = [
+  { color: "#b69cff", radius: 96, size: 9 },
+  { color: "#f2a0c4", radius: 134, size: 11 },
+  { color: "#ff9d5c", radius: 178, size: 8 },
+  { color: "#c9ef68", radius: 226, size: 12 },
+] as const;
+
+/** Orbital period in seconds, normalised so the inner planet takes 5s. */
+const orbitalPeriod = (radius: number): number =>
+  Number((5 * (radius / PLANETS[0].radius) ** 1.5).toFixed(2));
+
 export function BrandMark({ inverse = false }: BrandMarkProps) {
   return (
     <span
@@ -16,7 +30,21 @@ export function BrandMark({ inverse = false }: BrandMarkProps) {
       role="img"
       aria-label="Crewww"
     >
-      <span className="brand-orbit" aria-hidden="true">
+      <span className="brand-solar" aria-hidden="true">
+        {PLANETS.map((planet, index) => (
+          <i
+            key={planet.color}
+            className={`brand-planet brand-planet--${index + 1}`}
+            style={
+              {
+                "--orbit-radius": `${planet.radius}px`,
+                "--orbit-duration": `${orbitalPeriod(planet.radius)}s`,
+                "--planet-color": planet.color,
+                "--planet-size": `${planet.size}px`,
+              } as CSSProperties
+            }
+          />
+        ))}
         <i className="brand-star brand-star--one">✦</i>
         <i className="brand-star brand-star--two">✧</i>
         <i className="brand-star brand-star--three">✦</i>

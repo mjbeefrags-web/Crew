@@ -60,37 +60,41 @@ describe("foundation routes", () => {
     );
     // The skip link stays the first Tab stop on initial load; focus moves to
     // <main> only on later route changes. Typing here is therefore safe.
-    await user.type(search, "Cherry");
+    await user.type(search, "Tabs");
     const collection = within(
       screen.getByRole("region", { name: /find your crew/i }),
     );
     expect(
-      collection.getByRole("heading", { name: "Cherry Blossom Hoodie" }),
+      collection.getByRole("heading", { name: "TOO MANY TABS Hoodie" }),
     ).toBeInTheDocument();
     // The showroom mounts a lazy 3D scene and several art rails, so filtered
     // result updates can take longer than the 1s default on slow CI machines.
     await waitFor(
       () =>
         expect(
-          collection.queryByRole("heading", { name: "Vivre La Vie Hoodie" }),
+          collection.queryByRole("heading", { name: "Life in Scroll Hoodie" }),
         ).not.toBeInTheDocument(),
       { timeout: 5000 },
     );
     await user.clear(screen.getByRole("textbox", { name: /search pieces/i }));
     await user.click(
-      screen.getByRole("button", { name: /inspect joy of outdoors hoodie/i }),
+      screen.getByRole("button", {
+        name: /inspect time doesn't exist here hoodie/i,
+      }),
     );
     expect(
       screen.getByRole("dialog", {
-        name: /joy of outdoors hoodie inspection studio/i,
+        name: /time doesn't exist here hoodie inspection studio/i,
       }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole("group", {
-        name: /joy of outdoors hoodie 3d product viewer/i,
+        name: /time doesn't exist here hoodie 3d product viewer/i,
       }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Select Mocha" }));
+    await user.click(
+      screen.getByRole("button", { name: "Select Petrol Blue" }),
+    );
     await user.click(screen.getByRole("button", { name: /^L$/ }));
     await user.click(screen.getByRole("button", { name: /add to cart/i }));
     await user.click(
@@ -101,8 +105,10 @@ describe("foundation routes", () => {
     );
     expect(
       screen.getByRole("dialog", { name: /shopping cart/i }),
-    ).toHaveTextContent("Mocha / L / QTY 1");
-    expect(window.localStorage.getItem("arcfield-bag")).toContain("product-03");
+    ).toHaveTextContent("Petrol Blue / L / QTY 1");
+    expect(window.localStorage.getItem("arcfield-bag")).toContain(
+      "mind-01-psychedelic-hoodie",
+    );
   }, 20000);
 
   it("renders the design-system preview", () => {
@@ -149,7 +155,7 @@ describe("foundation routes", () => {
   it("provides the expanded typed mock catalog", async () => {
     await expect(
       mockCatalogService.listFeaturedProducts(),
-    ).resolves.toHaveLength(8);
+    ).resolves.toHaveLength(5);
     await expect(
       mockCatalogService.getProduct("missing-product"),
     ).resolves.toBeNull();

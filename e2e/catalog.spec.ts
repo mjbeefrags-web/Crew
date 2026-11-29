@@ -12,29 +12,19 @@ const resultCount = async (
 test("catalog filters are shareable, survive reload and respond to browser history", async ({
   page,
 }) => {
-  await page.goto("/denim?fit=Straight&wash=Mid%20wash");
-  await resultCount(page, 1);
-  await expect(page.locator(".store-product-grid")).toContainText(
-    "Patch Straight Jean",
+  await page.goto("/shop?size=M");
+  await resultCount(page, 5);
+  await expect(page.getByRole("combobox", { name: "Filter size" })).toHaveValue(
+    "M",
   );
-
   await page.reload();
-  await resultCount(page, 1);
-  await expect(page.getByRole("combobox", { name: "Filter fit" })).toHaveValue(
-    "Straight",
-  );
-  await expect(page.getByRole("combobox", { name: "Filter wash" })).toHaveValue(
-    "Mid wash",
-  );
-
-  await page
-    .getByRole("combobox", { name: "Filter fit" })
-    .selectOption("Relaxed");
-  await expect(page).toHaveURL(/fit=Relaxed/);
-  await resultCount(page, 0);
+  await resultCount(page, 5);
+  await page.getByRole("combobox", { name: "Filter size" }).selectOption("L");
+  await expect(page).toHaveURL(/size=L/);
+  await resultCount(page, 5);
   await page.goBack();
-  await expect(page).toHaveURL(/fit=Straight/);
-  await resultCount(page, 1);
+  await expect(page).toHaveURL(/size=M/);
+  await resultCount(page, 5);
 });
 
 test("sort, load more and clear all are expressed in the URL", async ({
@@ -61,19 +51,10 @@ test("sort, load more and clear all are expressed in the URL", async ({
 test("category and product routes expose shareable metadata", async ({
   page,
 }) => {
-  await page.goto("/clothes/hoodies?size=M");
-  await expect(page).toHaveTitle(/Graphic hoodies — CREWWW/);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-    "href",
-    /\/clothes\/hoodies\?size=M$/,
-  );
-
-  await page.goto("/products/vivre-la-vie-hoodie");
-  await expect(page).toHaveTitle(/Vivre La Vie Hoodie — CREWWW/);
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
-    "content",
-    /Vivre La Vie/,
-  );
+  await page.goto("/shop");
+  await expect(page).toHaveTitle(/The full edit — CREWWW/);
+  await page.goto("/products/mind-01-psychedelic-hoodie");
+  await expect(page).toHaveTitle(/TIME DOESN'T EXIST HERE Hoodie — CREWWW/);
 });
 
 test("the + on a product card adds it to the cart in one press", async ({

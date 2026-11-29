@@ -93,16 +93,26 @@ function sampleProducts(): AdminProduct[] {
 }
 
 function sampleOrders(now: Date, products: AdminProduct[]): AdminOrder[] {
-  const sellable = products.filter((product) => product.status === "sample");
+  const sellable = products.filter((product) => product.variants.length > 0);
   const orders: AdminOrder[] = [];
+  if (!sellable.length) return orders;
   for (let day = 44; day >= 0; day -= 1) {
     const count = Math.floor(random(day + 11) * 3) + (day % 7 === 0 ? 0 : 1);
     for (let index = 0; index < count; index += 1) {
       const seed = day * 17 + index * 41;
-      const product = sellable[Math.floor(random(seed + 3) * sellable.length)];
+      const product =
+        sellable[
+          Math.min(
+            sellable.length - 1,
+            Math.floor(random(seed + 3) * sellable.length),
+          )
+        ];
       const variant =
         product.variants[
-          Math.floor(random(seed + 5) * product.variants.length)
+          Math.min(
+            product.variants.length - 1,
+            Math.floor(random(seed + 5) * product.variants.length),
+          )
         ];
       const quantity = random(seed + 7) > 0.76 ? 2 : 1;
       const unitPriceMinor = variant.salePriceMinor ?? variant.priceMinor;
@@ -215,18 +225,18 @@ function sampleEvents(now: Date): AdminEvent[] {
 
 function dropProductSlugsFor(slug: string): string[] {
   const mapping: Record<string, string[]> = {
-    "time-doesnt-exist-here": ["vivre-la-vie-hoodie", "passion-racing-hoodie"],
-    "life-in-scroll": ["cherry-blossom-hoodie", "new-york-hoodie"],
-    "unfinished-evolution": ["crew-script-hoodie", "joy-of-outdoors-hoodie"],
-    "lost-in-the-frequency": ["tokyo-graphic-hoodie", "crane-garden-hoodie"],
-    "too-many-tabs": ["vivre-la-vie-hoodie", "crew-script-hoodie"],
+    "time-doesnt-exist-here": ["mind-01-psychedelic-hoodie"],
+    "life-in-scroll": ["mind-02-psychedelic-hoodie"],
+    "unfinished-evolution": ["mind-03-psychedelic-hoodie"],
+    "lost-in-the-frequency": ["mind-04-psychedelic-hoodie"],
+    "too-many-tabs": ["mind-05-psychedelic-hoodie"],
   };
   return mapping[slug] ?? [];
 }
 
 function sampleCarts(now: Date, products: AdminProduct[]) {
   return Array.from({ length: 160 }, (_, index) => {
-    const product = products[index % 8];
+    const product = products[index % products.length];
     const itemCount = 1 + Math.floor(random(index + 71) * 3);
     const daysAgo = Math.floor(random(index + 29) * 30);
     return {

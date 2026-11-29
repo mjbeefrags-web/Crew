@@ -40,105 +40,32 @@ class ProductSeed:
         return f"{self.slug}-{color.lower()}-{size.lower()}"
 
 
-BASE_PRODUCTS = [
-    ProductSeed(
-        slug="vivre-la-vie-hoodie",
-        name="Vivre La Vie Hoodie",
-        price_minor=7400,
-        collection="CREWWW / GRAPHIC HOODIES",
-        description=(
-            "Back graphic featuring the Vivre La Vie artwork, from the supplied "
-            "Crewww reference set."
-        ),
-        colors=(("Black", "#171719"),),
-        is_new=True,
-    ),
-    ProductSeed(
-        slug="passion-racing-hoodie",
-        name="Passion Racing Hoodie",
-        price_minor=8200,
-        collection="CREWWW / GRAPHIC HOODIES",
-        description="Automotive graphic hoodie shown in the supplied product photography.",
-        colors=(("Black", "#171719"),),
-        is_new=True,
-    ),
-    ProductSeed(
-        slug="joy-of-outdoors-hoodie",
-        name="Joy of Outdoors Hoodie",
-        price_minor=7800,
-        collection="CREWWW / OUTSIDE HOURS",
-        description="Mocha fleece with a large outdoors inspired back graphic.",
-        colors=(("Mocha", "#795247"), ("Black", "#171719")),
-        best_seller=True,
-    ),
-    ProductSeed(
-        slug="crane-garden-hoodie",
-        name="Crane Garden Hoodie",
-        price_minor=8600,
-        collection="CREWWW / GRAPHIC HOODIES",
-        description="Black fleece with a crane and garden illustration across the back.",
-        colors=(("Black", "#171719"),),
-        is_new=True,
-    ),
-    ProductSeed(
-        slug="cherry-blossom-hoodie",
-        name="Cherry Blossom Hoodie",
-        price_minor=7600,
-        collection="CREWWW / GRAPHIC HOODIES",
-        description="Pink fleece with a cherry blossom and branch illustration.",
-        colors=(("Rose", "#d7a4ae"),),
-        best_seller=True,
-    ),
-    ProductSeed(
-        slug="new-york-hoodie",
-        name="New York Hoodie",
-        price_minor=7200,
-        collection="CREWWW / CITY NOTES",
-        description="Pink fleece with a New York city graphic at the chest.",
-        colors=(("Rose", "#d7a4ae"),),
-    ),
-    ProductSeed(
-        slug="tokyo-graphic-hoodie",
-        name="Tokyo Graphic Hoodie",
-        price_minor=8400,
-        collection="CREWWW / CITY NOTES",
-        description="Graphic pink hoodie from the supplied Tokyo design reference.",
-        colors=(("Rose", "#d7a4ae"),),
-        is_new=True,
-    ),
-    ProductSeed(
-        slug="crew-script-hoodie",
-        name="Crew Script Hoodie",
-        price_minor=6800,
-        collection="CREWWW / ESSENTIALS",
-        description="Forest green pullover with a bold script treatment across the back.",
-        colors=(("Forest", "#254c43"),),
-        best_seller=True,
-    ),
-]
+# Only the five psychedelic concepts are sold. Other sample hoodies, denim,
+# kids and accessories have been retired from the catalogue.
+BASE_PRODUCTS: list[ProductSeed] = []
 
-PSYCHEDELIC_ROOT = "/images/drops/psychedelic-minds"
+PSYCHEDELIC_ROOT = "/images/drops/crew-new-options"
 PSYCHEDELIC_COLORWAYS = (
     ("White", "#eae5d8"),
-    ("Deep Red", "#7d2026"),
+    ("Deep Red", "#b05058"),
     ("Black", "#171719"),
     ("Chocolate Brown", "#4b332b"),
-    ("Petrol Blue", "#1d4b56"),
+    ("Petrol Blue", "#3d7f92"),
 )
 PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-01-psychedelic-hoodie",
-        name="Out of Focus Hoodie",
+        name="TIME DOESN'T EXIST HERE Hoodie",
         price_minor=8800,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
-            "Physically here. Mentally somewhere else. Full-colour DTG artwork "
+            "five minutes in my head, five hours outside. Full-colour DTG artwork "
             "from the supplied concept plate."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodie-product-photos/01-out-of-focus-hoodie.webp",
+        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/time-doesnt-exist-here-black.webp",
         gallery_urls=(
-            f"{PSYCHEDELIC_ROOT}/print-plates/01-out-of-focus-dtg-back-print.webp",
+            f"{PSYCHEDELIC_ROOT}/art/time-doesnt-exist-here.webp",
         ),
         is_new=True,
         sku_prefix="CREW-PM01",
@@ -162,17 +89,17 @@ PSYCHEDELIC_PRODUCTS = [
     ),
     ProductSeed(
         slug="mind-03-psychedelic-hoodie",
-        name="The Gift Theory Hoodie",
+        name="UNFINISHED EVOLUTION Hoodie",
         price_minor=8800,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
-            "The more gifts, the merrier. Full-colour DTG artwork from the "
+            "still becoming something. Full-colour DTG artwork from the "
             "supplied concept plate."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodie-product-photos/03-the-gift-theory-hoodie.webp",
+        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/unfinished-evolution-black.webp",
         gallery_urls=(
-            f"{PSYCHEDELIC_ROOT}/print-plates/03-the-gift-theory-dtg-back-print.webp",
+            f"{PSYCHEDELIC_ROOT}/art/unfinished-evolution.webp",
         ),
         is_new=True,
         sku_prefix="CREW-PM03",
@@ -198,17 +125,17 @@ PSYCHEDELIC_PRODUCTS = [
     ),
     ProductSeed(
         slug="mind-05-psychedelic-hoodie",
-        name="Outsourced Mind Hoodie",
+        name="TOO MANY TABS Hoodie",
         price_minor=8800,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
-            "Keep your mind yours. Full-colour DTG artwork from the supplied "
+            "one brain. a hundred unfinished thoughts. Full-colour DTG artwork from the supplied "
             "concept plate."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodie-product-photos/05-outsourced-mind-hoodie.webp",
+        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/too-many-tabs-black.webp",
         gallery_urls=(
-            f"{PSYCHEDELIC_ROOT}/print-plates/05-outsourced-mind-dtg-back-print.webp",
+            f"{PSYCHEDELIC_ROOT}/art/too-many-tabs.webp",
         ),
         is_new=True,
         sku_prefix="CREW-PM05",
@@ -216,7 +143,7 @@ PSYCHEDELIC_PRODUCTS = [
 ]
 
 PRODUCTS = [*BASE_PRODUCTS, *PSYCHEDELIC_PRODUCTS]
-SIZES = ["S", "M", "L", "XL", "XXL"]
+SIZES = ["S", "M", "L", "XL"]
 
 
 async def seed() -> None:
@@ -243,6 +170,17 @@ async def seed() -> None:
             if row is None:
                 session.add(Category(name=name.replace("-", " ").title(), slug=name))
         await session.flush()
+
+        # Retire anything outside the psychedelic edit without breaking order
+        # history: archived products leave the public catalogue but their
+        # variants and past order items stay intact.
+        kept_slugs = {product_seed.slug for product_seed in PRODUCTS}
+        for product in (await session.scalars(select(Product))).all():
+            if product.slug not in kept_slugs and product.status != "archived":
+                product.status = "archived"
+                product.featured = False
+                product.is_new = False
+                product.best_seller = False
 
         for index, product_seed in enumerate(PRODUCTS):
             product = await session.scalar(

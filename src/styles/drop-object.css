@@ -5,9 +5,16 @@
    concept to artwork to loadout.
    ------------------------------------------------------------------ */
 
+/* Reserve the final height before the 3D stage hydrates so the footer never
+   jumps half a viewport (the dominant CLS source in the baseline). */
+#main-content[data-psychedelic="true"] {
+  min-height: 340vh;
+}
+
 .psychedelic-journey {
   position: relative;
   z-index: 2;
+  min-height: 240vh;
 }
 
 .drop-object {
@@ -15,8 +22,9 @@
   position: relative;
   z-index: 2;
   height: 240vh;
+  min-height: 240vh;
   content-visibility: auto;
-  contain-intrinsic-size: 240vh;
+  contain-intrinsic-size: auto 240vh;
   color: #f2efe6;
   border-top: 1px solid rgba(242, 239, 230, 0.14);
   background:

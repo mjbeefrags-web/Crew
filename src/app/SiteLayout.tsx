@@ -38,36 +38,15 @@ const shopColumns = [
     links: [
       ["Shop all", "/shop"],
       ["New arrivals", "/new-arrivals"],
-      ["Best sellers", "/best-sellers"],
       ["Current drops", "/drops"],
     ],
   },
   {
-    label: "CLOTHES / TOPS",
-    links: [
-      ["All tops", "/clothes/tops"],
-      ["T-shirts", "/clothes/t-shirts"],
-      ["Hoodies", "/clothes/hoodies"],
-      ["Sweatshirts", "/clothes/sweatshirts"],
-      ["Shirts", "/clothes/shirts"],
-      ["Jackets", "/clothes/jackets"],
-    ],
-  },
-  {
-    label: "CLOTHES / BOTTOMS",
-    links: [
-      ["All bottoms", "/clothes/bottoms"],
-      ["Trousers", "/clothes/trousers"],
-      ["Shorts", "/clothes/shorts"],
-    ],
-  },
-  {
-    label: "FINISHING PIECES",
-    links: [
-      ["Shoes", "/shoes"],
-      ["About Crewww", "/about"],
-      ["Find stores", "/find-stores"],
-    ],
+    label: "PSYCHEDELIC MINDS",
+    links: psychedelicPieces.map((piece) => [
+      piece.name,
+      `/drops/psychedelic-minds?piece=${piece.id}&entered=1`,
+    ]),
   },
 ] as const;
 
@@ -448,16 +427,6 @@ export function SiteLayout() {
           >
             NEW ARRIVALS
           </NavLink>
-          <button
-            type="button"
-            aria-expanded={activeMenu === "shop"}
-            aria-haspopup="menu"
-            aria-controls="mega-menu"
-            onClick={() => setActiveMenu(activeMenu === "shop" ? null : "shop")}
-            onMouseEnter={() => setActiveMenu("shop")}
-          >
-            CLOTHES <span aria-hidden="true">⌄</span>
-          </button>
           <NavLink
             to="/drops"
             aria-current={location.pathname === "/drops" ? "page" : undefined}
@@ -621,10 +590,23 @@ export function SiteLayout() {
           aria-modal="true"
           aria-label="Mobile navigation"
           ref={drawerRef}
+          style={
+            {
+              "--menu-art": `url(${psychedelicThumb(psychedelicPieces[0].artwork)})`,
+              "--menu-art-two": `url(${psychedelicThumb(psychedelicPieces[2].artwork)})`,
+              "--menu-art-three": `url(${psychedelicThumb(psychedelicPieces[4].artwork)})`,
+            } as CSSProperties
+          }
           onClick={(event) => {
             if (event.target === event.currentTarget) setMenuOpen(false);
           }}
         >
+          <div className="mobile-menu-universe" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <span className="mobile-menu-eye" />
+          </div>
           <nav
             className={`mobile-navigation${menuOpen ? " is-open" : ""}`}
             id="mobile-navigation"
@@ -640,10 +622,7 @@ export function SiteLayout() {
                 "Psychedelic drop",
                 "Shop all",
                 "New arrivals",
-                "Clothes",
                 "Drops",
-                "Best sellers",
-                "Shoes",
                 "About",
                 "Find stores",
                 "Contact",
@@ -653,10 +632,7 @@ export function SiteLayout() {
                     "Psychedelic drop": "/drops/psychedelic-minds",
                     "Shop all": "/shop",
                     "New arrivals": "/new-arrivals",
-                    Clothes: "/clothes",
                     Drops: "/drops",
-                    "Best sellers": "/best-sellers",
-                    Shoes: "/shoes",
                     About: "/about",
                     "Find stores": "/find-stores",
                     Contact: "/contact",
@@ -688,7 +664,16 @@ export function SiteLayout() {
           </nav>
         </div>
       )}
-      <main id="main-content" ref={mainRef} tabIndex={-1}>
+      <main
+        id="main-content"
+        ref={mainRef}
+        tabIndex={-1}
+        data-psychedelic={
+          location.pathname.startsWith("/drops/psychedelic-minds")
+            ? "true"
+            : undefined
+        }
+      >
         <ErrorBoundary key={location.pathname}>
           <Suspense
             fallback={
@@ -723,7 +708,6 @@ export function SiteLayout() {
             <Link to="/shop">All pieces</Link>
             <Link to="/new-arrivals">New arrivals</Link>
             <Link to="/drops">Drops</Link>
-            <Link to="/best-sellers">Best sellers</Link>
           </div>
           <div>
             <span>THE WORLD</span>

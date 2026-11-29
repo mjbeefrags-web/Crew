@@ -34,6 +34,9 @@ class ResponseCache:
         self.redis = redis
         self.memory: dict[str, tuple[float, bytes]] = {}
         self.lock = asyncio.Lock()
+        # Per-key fetch locks stop every concurrent request in one worker from
+        # re-querying Postgres when a hot key expires (the thundering herd).
+        self.fetch_locks: dict[str, asyncio.Lock] = {}
         self.hits = 0
         self.misses = 0
         self._invalidation_task: asyncio.Task[None] | None = None
@@ -45,6 +48,29 @@ class ResponseCache:
     def _forget(self, prefix: str = CACHE_PREFIX) -> None:
         for key in [key for key in self.memory if key.startswith(prefix)]:
             self.memory.pop(key, None)
+
+    def fetch_lock(self, key: str) -> asyncio.Lock:
+        """Serialise refills of one key inside this process."""
+        return self.fetch_locks.setdefault(key, asyncio.Lock())
+
+    async def acquire_stampede_lock(self, key: str, ttl: int = 5) -> bool:
+        """Claim the right to refill a key across workers, using Redis NX."""
+        if self.redis is None:
+            return True
+        try:
+            return bool(
+                await self.redis.set(f"{key}:lock", "1", nx=True, ex=ttl)
+            )
+        except Exception:
+            return True
+
+    async def release_stampede_lock(self, key: str) -> None:
+        if self.redis is None:
+            return
+        try:
+            await self.redis.delete(f"{key}:lock")
+        except Exception:
+            pass
 
     async def get(self, key: str) -> Any | None:
         entry = self.memory.get(key)
@@ -172,12 +198,30 @@ def cached(ttl: int = DEFAULT_TTL):
             hit = await cache.get(key)
             if hit is not None:
                 return hit
-            value = await handler(request, *args, **kwargs)
-            payload = orjson.dumps(
-                jsonable_encoder(value), option=orjson.OPT_NON_STR_KEYS
-            )
-            await cache.set(key, payload, ttl)
-            return value
+
+            async with cache.fetch_lock(key):
+                # Another request may have filled the key while we waited.
+                hit = await cache.get(key)
+                if hit is not None:
+                    return hit
+                acquired = await cache.acquire_stampede_lock(key)
+                if not acquired:
+                    # Another worker owns the refill. Give it a moment, then
+                    # serve fresh data if available instead of hammering DB.
+                    await asyncio.sleep(0.05)
+                    hit = await cache.get(key)
+                    if hit is not None:
+                        return hit
+                try:
+                    value = await handler(request, *args, **kwargs)
+                finally:
+                    if acquired:
+                        await cache.release_stampede_lock(key)
+                payload = orjson.dumps(
+                    jsonable_encoder(value), option=orjson.OPT_NON_STR_KEYS
+                )
+                await cache.set(key, payload, ttl)
+                return value
 
         return wrapper
 

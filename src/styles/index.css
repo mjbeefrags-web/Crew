@@ -12492,6 +12492,124 @@ main:has(.drop-experience) {
    wheel/touch; nothing in the journey is a static black gap. Everything
    below animates only transform/opacity so phones stay smooth.
    ------------------------------------------------------------------ */
+/* Every pixel of the scroll changes something: portals drift inward, the
+   art wall pulls back and the copy rises. `translate`/`scale` are separate
+   from `transform`, so existing hover transforms still work unchanged. */
+.art-universe .art-node {
+  translate: calc(var(--journey, 0) * -8px) calc(var(--journey, 0) * -42px);
+  scale: calc(1 + var(--journey, 0) * 0.26);
+}
+.journey-artwall img {
+  translate: calc(var(--journey, 0) * -46px) calc(var(--journey, 0) * -16px);
+  scale: calc(1 + var(--journey, 0) * 0.16);
+}
+.showroom-hero-copy {
+  translate: 0 calc(var(--journey, 0) * -28px);
+  opacity: calc(1 - var(--journey, 0) * 0.22);
+}
+
+/* The pull-down menu is part of the universe, not a flat black sheet. */
+.mobile-navigation-backdrop {
+  background:
+    linear-gradient(180deg, rgba(14, 15, 14, 0.86), rgba(18, 12, 20, 0.94)),
+    #0d0f0d;
+}
+.mobile-menu-universe {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.mobile-menu-universe > i {
+  position: absolute;
+  inset: -20%;
+  display: block;
+  opacity: 0.16;
+  background-position: center;
+  background-size: cover;
+  filter: blur(24px) saturate(1.5);
+  animation: menu-art-drift 14s ease-in-out infinite alternate;
+}
+.mobile-menu-universe > i:nth-child(1) {
+  background-image: var(--menu-art);
+}
+.mobile-menu-universe > i:nth-child(2) {
+  background-image: var(--menu-art-two);
+  animation-delay: -5s;
+  opacity: 0.13;
+}
+.mobile-menu-universe > i:nth-child(3) {
+  background-image: var(--menu-art-three);
+  animation-delay: -9s;
+  opacity: 0.11;
+}
+.mobile-menu-eye {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 78vw;
+  max-width: 520px;
+  aspect-ratio: 2.4 / 1;
+  border: 1px solid rgba(242, 160, 196, 0.22);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse,
+    rgba(123, 32, 38, 0.25),
+    rgba(182, 156, 255, 0.08) 55%,
+    transparent 72%
+  );
+  animation: menu-eye-breathe 7s ease-in-out infinite;
+}
+.mobile-menu-eye::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 17%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    #b05058 0 40%,
+    #c9ef68 42% 54%,
+    transparent 60%
+  );
+  box-shadow: 0 0 32px 8px rgba(176, 80, 88, 0.35);
+}
+.mobile-navigation {
+  position: relative;
+  z-index: 1;
+}
+@keyframes menu-art-drift {
+  from {
+    transform: translate3d(-4%, 2%, 0) scale(1);
+    opacity: 0.1;
+  }
+  to {
+    transform: translate3d(4%, -3%, 0) scale(1.12);
+    opacity: 0.22;
+  }
+}
+@keyframes menu-eye-breathe {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scaleX(0.86);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate(-50%, -50%) scaleX(1.08);
+    opacity: 1;
+  }
+}
+@media (hover: none) {
+  .mobile-menu-universe > i {
+    filter: blur(14px) saturate(1.3);
+  }
+}
+
 /* The logo face carries the whole navigation and menu system. */
 .primary-navigation a,
 .primary-navigation button,
@@ -12757,13 +12875,27 @@ body {
 .brand-logo {
   position: relative;
   display: block;
-  width: 160px;
-  height: 30px;
-  max-width: 160px;
+  width: clamp(112px, 13vw, 168px);
+  height: clamp(38px, 4.4vw, 52px);
+  max-width: none;
   aspect-ratio: auto;
   background: none !important;
   -webkit-mask: none !important;
   mask: none !important;
+}
+/* The sun sits in the exact middle of the header, not merely in a grid cell. */
+.site-header {
+  position: relative;
+}
+.site-header .brand-link {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.site-header .brand-link.is-tilting {
+  transform: translate(-50%, -50%) perspective(600px) rotateX(var(--xp-rx))
+    rotateY(var(--xp-ry)) translateZ(4px);
 }
 .site-header .brand-logo {
   animation: none !important;
@@ -12828,10 +12960,40 @@ body {
     transform: translate(-50%, -50%) scale(1.18);
   }
 }
-.brand-orbit {
+.brand-solar {
   position: absolute;
-  inset: -75% -45%;
+  inset: -160% -90%;
   pointer-events: none;
+}
+.brand-planet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--planet-size, 9px);
+  height: var(--planet-size, 9px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 30%,
+    #fff8,
+    var(--planet-color, #b69cff) 60%,
+    #0008
+  );
+  box-shadow: 0 0 14px 3px
+    color-mix(in srgb, var(--planet-color, #b69cff) 55%, transparent);
+  animation: brand-orbit var(--orbit-duration, 8s) linear infinite;
+}
+.brand-planet::after {
+  content: "";
+  position: absolute;
+  inset: -45% -85%;
+  border: 1px solid
+    color-mix(in srgb, var(--planet-color, #b69cff) 70%, transparent);
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+.brand-planet--3::after {
+  inset: -70% -40%;
+  transform: rotate(62deg);
 }
 .brand-star {
   position: absolute;

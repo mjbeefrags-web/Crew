@@ -58,14 +58,7 @@ const OrderConfirmationPage = lazy(() =>
 const WishlistPage = lazy(() => commerce((module) => module.WishlistPage));
 const AboutPage = lazy(() => content((module) => module.AboutPage));
 const ContactPage = lazy(() => content((module) => module.ContactPage));
-const DenimFitsPage = lazy(() => content((module) => module.DenimFitsPage));
-const EditorialDetailPage = lazy(() =>
-  content((module) => module.EditorialDetailPage),
-);
 const FAQPage = lazy(() => content((module) => module.FAQPage));
-const LookbookIndexPage = lazy(() =>
-  content((module) => module.LookbookIndexPage),
-);
 const PolicyPage = lazy(() => content((module) => module.PolicyPage));
 const StoreFinderPage = lazy(() => content((module) => module.StoreFinderPage));
 const SupportPage = lazy(() => content((module) => module.SupportPage));
@@ -125,17 +118,12 @@ export function App() {
         ))}
         <Route path="search" element={<SearchPage />} />
         <Route path="products/:slug" element={<ProductPage />} />
-        <Route path="denim/fits" element={<DenimFitsPage />} />
-        <Route path="denim/fits/:fitSlug" element={<DenimFitsPage detail />} />
         <Route path="drops" element={<DropsIndexPage />} />
         <Route
           path="drops/psychedelic-minds"
           element={<PsychedelicDropPage />}
         />
         <Route path="drops/:slug" element={<DropPage />} />
-        <Route path="lookbook" element={<LookbookIndexPage />} />
-        <Route path="lookbook/:slug" element={<EditorialDetailPage />} />
-        <Route path="looks/:slug" element={<EditorialDetailPage shoppable />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="find-stores" element={<StoreFinderPage />} />
         <Route
