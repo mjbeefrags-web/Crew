@@ -15375,3 +15375,20 @@ body[data-route^="/products/"] .art-bag {
   padding: 6px 9px;
   font-size: 10px;
 }
+
+/* The bag stays put so it is clickable; the planet inside keeps breathing. */
+.art-bag {
+  animation: none !important;
+}
+.art-bag-planet {
+  animation: bag-planet-breath 4.5s ease-in-out infinite;
+}
+@keyframes bag-planet-breath {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(12deg);
+  }
+}

@@ -20,7 +20,12 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   private retry = () => {
-    this.setState((state) => ({ failed: false, attempts: state.attempts + 1 }));
+    // A stale HTML file can reference chunk names that no longer exist after
+    // a deploy. Reload from the network with a cache-busting parameter so the
+    // visitor gets the current build instead of retrying the same broken URL.
+    const url = new URL(window.location.href);
+    url.searchParams.set("__crewww_retry", String(Date.now()));
+    window.location.replace(url.toString());
   };
 
   render() {

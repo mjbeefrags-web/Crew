@@ -102,7 +102,6 @@ export function SiteLayout() {
   const clearNotice = useUiStore((state) => state.clearNotice);
   const location = useLocation();
   const navigate = useNavigate();
-  const isHome = location.pathname === "/";
   const isTrip = location.pathname === "/drops/psychedelic-minds";
 
   // One metadata claim per route; data-specific pages (product, catalogue)
@@ -326,15 +325,11 @@ export function SiteLayout() {
   }, [menuOpen]);
 
   const openShop = () => {
-    if (isHome) {
-      setMenuOpen(false);
-      setActiveMenu(null);
-      document.getElementById("collection")?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
-      });
-    } else navigate("/shop");
+    // SHOP always opens the shop page. Scrolling the home page confused
+    // shoppers who expected the collection they were promised.
+    setMenuOpen(false);
+    setActiveMenu(null);
+    navigate("/shop");
   };
 
   return (
