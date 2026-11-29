@@ -12,11 +12,31 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown) {
     console.error("[crewww] route render failed", error);
-    // A failed lazy chunk is the most common cause; a plain retry is the
-    // highest-value recovery. Report to any globally installed tracker.
     window.dispatchEvent(
       new CustomEvent("crewww:error", { detail: { error } }),
     );
+    // A failed lazy chunk usually means the visitor has an older HTML file
+    // naming bundles that no longer exist. Reload once from the network with
+    // a cache-busting parameter so they land on the current build.
+    const key = "crewww:recover";
+    let attempts = 0;
+    try {
+      attempts = Number(window.sessionStorage.getItem(key) ?? "0");
+    } catch {
+      /* storage may be unavailable */
+    }
+    if (attempts < 1) {
+      try {
+        window.sessionStorage.setItem(key, String(attempts + 1));
+      } catch {
+        /* continue without persisted attempt count */
+      }
+      window.setTimeout(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("__crewww_recover", String(Date.now()));
+        window.location.replace(url.toString());
+      }, 450);
+    }
   }
 
   private retry = () => {

@@ -73,3 +73,11 @@ else {
   container.replaceChildren();
   ReactDOM.createRoot(container).render(app);
 }
+
+// A successful boot clears the one-shot recovery flag so a later deploy can
+// still auto-recover in the same browser session.
+try {
+  window.sessionStorage.removeItem("crewww:recover");
+} catch {
+  /* storage may be unavailable */
+}
