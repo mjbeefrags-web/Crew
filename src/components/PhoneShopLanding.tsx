@@ -36,12 +36,9 @@ const mood = {
  */
 export function PhoneShopLanding({ products, onOpen, registerCard }: Props) {
   const rootRef = useRef<HTMLElement | null>(null);
-  const [isPhone, setIsPhone] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(max-width: 720px)").matches,
-  );
+  // Prerender has no window, so it cannot know the viewport. Start as false
+  // and switch after hydration to avoid a React #418 mismatch.
+  const [isPhone, setIsPhone] = useState(false);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return undefined;
