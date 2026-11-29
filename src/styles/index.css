@@ -15392,3 +15392,67 @@ body[data-route^="/products/"] .art-bag {
     transform: scale(1.08) rotate(12deg);
   }
 }
+
+/* Phone performance: keep the solar system, drop the expensive paint work. */
+@media (max-width: 720px) {
+  .brand-planet {
+    box-shadow: none !important;
+    animation:
+      brand-orbit var(--orbit-duration, 8s) linear infinite,
+      planet-breathe-cheap 6.5s ease-in-out infinite !important;
+  }
+  .brand-planet::after {
+    display: none;
+  }
+  .brand-planet--saturn::after {
+    display: block;
+    border-width: 1px;
+    box-shadow: none;
+  }
+  .brand-moon {
+    animation: none !important;
+  }
+  .shop-eye-planets .brand-planet:nth-child(n + 3) {
+    display: none;
+  }
+  .header-aura i {
+    filter: blur(12px) saturate(1.2) !important;
+  }
+  .header-aura i:nth-child(n + 3) {
+    display: none;
+  }
+  .art-bag-planet,
+  .psychedelic-eye {
+    animation: none !important;
+  }
+}
+@keyframes planet-breathe-cheap {
+  0%,
+  100% {
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* One gentle breath for the whole system; the four stars keep their dance. */
+.brand-solar {
+  animation: solar-breathe 8s ease-in-out infinite;
+}
+@keyframes solar-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.025);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-solar {
+    animation: none;
+  }
+}

@@ -57,7 +57,7 @@ export function DenimFitsPage({ detail = false }: { detail?: boolean }) {
         </h1>
         <p className="page-hero-copy">
           {selectedFit?.description ??
-            "Compare five candidate silhouettes. Names, measurements and guidance are demonstration content, not approved garment specs."}
+            "Compare five silhouettes. Measurements and guidance require product-owner approval."}
         </p>
       </section>
       {detail ? (
@@ -79,13 +79,13 @@ export function DenimFitsPage({ detail = false }: { detail?: boolean }) {
                 opening are not supplied.
               </p>
               <Link className="text-link" to="/shop">
-                SHOP THE DENIM PREVIEW ↗
+                SHOP THE EDIT ↗
               </Link>
             </div>
           </section>
           <section className="fit-products">
             <div className="catalog-route-heading">
-              <p className="store-eyebrow">MATCHING SAMPLE PIECES</p>
+              <p className="store-eyebrow">MATCHING PIECES</p>
               <Link to="/shop">COMPARE ANOTHER FIT ↗</Link>
             </div>
             {products.data?.items.length ? (
@@ -164,7 +164,7 @@ export function LookbookIndexPage({
         </h1>
         <p>
           {isDrop
-            ? "Campaign worlds and collection ideas, clearly marked as preview content."
+            ? "Campaign worlds and collection ideas, clearly marked as concept material."
             : "Lookbook studies, styling notes and shoppable campaign references."}
         </p>
       </section>
@@ -175,7 +175,7 @@ export function LookbookIndexPage({
               to={isDrop ? `/drops/${story.slug}` : `/lookbook/${story.slug}`}
             >
               <img src={story.image} alt="" loading="lazy" />
-              <span>{story.eyebrow} · PREVIEW</span>
+              <span>{story.eyebrow} · CONCEPT</span>
               <h2>{story.title}</h2>
               <p>{story.description}</p>
               <b>OPEN THE STORY ↗</b>
@@ -184,7 +184,7 @@ export function LookbookIndexPage({
         ))}
       </section>
       <p className="demo-data-note">
-        All current stories and imagery are campaign-development previews.
+        All current stories and imagery are campaign-development concepts.
         Product and brand copy require owner review.
       </p>
     </div>
@@ -257,21 +257,21 @@ export function EditorialDetailPage({
         </div>
         <div>
           <p>
-            This editorial page is an interactive layout preview. Image, story
-            and product context can be replaced with approved campaign material
+            This editorial page is an interactive layout study. Image, story and
+            product context can be replaced with approved campaign material
             before launch.
           </p>
           <p>
             We keep the shopping route visible: visit product details, review
-            options and save a piece to your preview cart. Prices and
-            availability are not live.
+            options and save a piece to your bag. Prices and availability are
+            not live.
           </p>
         </div>
       </section>
       {(shoppable || type === "drop") && (
         <section className="editorial-products">
           <div className="catalog-route-heading">
-            <p className="store-eyebrow">THE PIECES / SAMPLE LINKS</p>
+            <p className="store-eyebrow">THE PIECES</p>
             <Link to="/shop">OPEN THE FULL EDIT ↗</Link>
           </div>
           <div className="store-product-grid">
@@ -348,7 +348,7 @@ export function AboutPage() {
         ))}
       </section>
       <Link className="text-link about-shop-link" to="/shop">
-        SHOP THE CURRENT PREVIEW ↗
+        SHOP THE EDIT ↗
       </Link>
     </div>
   );
@@ -373,12 +373,12 @@ export function StoreFinderPage({ detail = false }: { detail?: boolean }) {
       <div className="storefront-page store-detail-page">
         <section className="simple-page-hero">
           <p className="store-eyebrow">
-            CREWWW / LOCATION PREVIEW / NOT A LIVE BRANCH
+            CREWWW / LOCATION CONCEPT / NOT A LIVE BRANCH
           </p>
           <h1>{store.name}</h1>
           <p className="page-hero-copy">
-            This record is a navigation and detail-page placeholder. No
-            confirmed address, hours or phone number were supplied.
+            This record is a navigation and detail-page concept. No confirmed
+            address, hours or phone number were supplied.
           </p>
         </section>
         <section className="store-detail-grid">
@@ -396,7 +396,7 @@ export function StoreFinderPage({ detail = false }: { detail?: boolean }) {
           <div>
             <p className="store-eyebrow">CONTACT</p>
             <p>{store.phone}</p>
-            <p>DIRECTIONS ARE NOT AVAILABLE FOR SAMPLE LOCATIONS.</p>
+            <p>DIRECTIONS ARE NOT AVAILABLE FOR LISTED LOCATIONS.</p>
           </div>
         </section>
         <Link className="text-link" to="/find-stores">
@@ -405,7 +405,7 @@ export function StoreFinderPage({ detail = false }: { detail?: boolean }) {
       </div>
     ) : (
       <div className="catalog-skeleton" role="status">
-        LOADING STORE PREVIEW…
+        LOADING LOCATIONS…
       </div>
     );
   }
@@ -419,8 +419,8 @@ export function StoreFinderPage({ detail = false }: { detail?: boolean }) {
           <em>to meet.</em>
         </h1>
         <p>
-          Search sample location cards. No live branches, hours, phone numbers
-          or directions have been confirmed.
+          Search listed locations. No live branches, hours, phone numbers or
+          directions have been confirmed.
         </p>
         <form
           onSubmit={(event) => {
@@ -434,7 +434,7 @@ export function StoreFinderPage({ detail = false }: { detail?: boolean }) {
               id="store-finder-search"
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              placeholder="Try “Sample district”"
+              placeholder="Try Cairo"
             />
             <button type="submit">SEARCH ↗</button>
           </div>
@@ -443,14 +443,14 @@ export function StoreFinderPage({ detail = false }: { detail?: boolean }) {
       <section className="store-preview-list">
         <div className="catalog-route-heading">
           <p className="store-eyebrow">
-            {storesQuery.data?.length ?? 0} PREVIEW LOCATIONS
+            {storesQuery.data?.length ?? 0} LISTED LOCATIONS
           </p>
           <span>NOT VERIFIED STORE DATA</span>
         </div>
         {storesQuery.data?.length ? (
           storesQuery.data.map((store, index) => (
             <article key={store.slug}>
-              <span>0{index + 1} / PREVIEW</span>
+              <span>0{index + 1} / LOCATION</span>
               <div>
                 <h2>{store.name}</h2>
                 <p>
@@ -462,7 +462,7 @@ export function StoreFinderPage({ detail = false }: { detail?: boolean }) {
           ))
         ) : (
           <div className="catalog-empty">
-            <span>NO SAMPLE LOCATIONS MATCH</span>
+            <span>NO LOCATIONS MATCH</span>
             <p>Try a different area or clear your search.</p>
             <button
               type="button"
@@ -499,7 +499,7 @@ export function ContactPage() {
       setMessage(
         API_MODE
           ? "Your message was stored by the local API. No team email was sent."
-          : "Saved to this browser preview. The Crewww team was not contacted.",
+          : "Saved in this browser. The Crewww team was not contacted.",
       );
       form.reset();
     } catch {
@@ -516,8 +516,8 @@ export function ContactPage() {
           Say <em>hello.</em>
         </h1>
         <p className="page-hero-copy">
-          Send a sample enquiry. It will be stored locally in this preview and
-          will not reach a team inbox.
+          Send an enquiry. It will be stored locally and will not reach a team
+          inbox.
         </p>
       </section>
       <div className="contact-layout">
@@ -526,7 +526,7 @@ export function ContactPage() {
           <h2>
             We're listening
             <br />
-            <em>in preview mode.</em>
+            <em>locally.</em>
           </h2>
           <Link to="/support" className="text-link">
             OPEN CUSTOMER SUPPORT ↗
@@ -561,7 +561,7 @@ export function ContactPage() {
             />
           </label>
           <button className="primary-store-button" disabled={busy}>
-            {busy ? "SAVING PREVIEW…" : "SEND PREVIEW ENQUIRY ↗"}
+            {busy ? "SAVING…" : "SEND ENQUIRY ↗"}
           </button>
           {message && (
             <p className="form-message" role="status">
@@ -578,11 +578,11 @@ export function ContactPage() {
 const helpTopics = [
   [
     "Products and fit",
-    "Product names, sizes, fit notes and materials in this preview are sample data. Confirm every detail against the final product.",
+    "Product names, sizes, fit notes and materials are shown for guidance. Confirm every detail against the final product.",
   ],
   [
     "Orders and payment",
-    "Checkout creates a local demonstration receipt only. No payment is captured and no inventory is reserved.",
+    "Checkout creates a local receipt only. No payment is captured and no inventory is reserved.",
   ],
   [
     "Shipping",
@@ -594,7 +594,7 @@ const helpTopics = [
   ],
   [
     "Stores",
-    "The locator currently contains sample cards, not verified branches or directions.",
+    "The locator currently contains concept cards, not verified branches or directions.",
   ],
 ];
 
@@ -602,7 +602,7 @@ export function SupportPage() {
   return (
     <div className="storefront-page support-page">
       <section className="simple-page-hero">
-        <p className="store-eyebrow">CREWWW / HELP DESK PREVIEW</p>
+        <p className="store-eyebrow">CREWWW / HELP DESK</p>
         <h1>
           Here when
           <br />
@@ -645,7 +645,7 @@ export function FAQPage() {
           The <em>FAQ.</em>
         </h1>
         <p className="page-hero-copy">
-          Answers in this experience are preview copy and need business review.
+          Answers in this experience need business review.
         </p>
       </section>
       <section className="faq-list">
@@ -664,7 +664,7 @@ export function FAQPage() {
         ))}
       </section>
       <Link className="text-link" to="/contact">
-        STILL NEED HELP? CONTACT PREVIEW ↗
+        STILL NEED HELP? CONTACT ↗
       </Link>
     </div>
   );
@@ -678,7 +678,7 @@ export function PolicyPage({
   const content = {
     shipping: [
       "Shipping notes",
-      "Delivery regions, timing and charges will be added after market, carrier and fulfillment details are confirmed. The values shown in checkout are sample estimates only.",
+      "Delivery regions, timing and charges will be added after market, carrier and fulfillment details are confirmed. The values shown in checkout are estimates only.",
     ],
     returns: [
       "Returns & exchanges",
@@ -686,19 +686,17 @@ export function PolicyPage({
     ],
     privacy: [
       "Privacy, in draft",
-      "This frontend preview stores demo cart, saved pieces, sample form submissions and simulated account data in local browser storage. No production analytics or backend account service is part of M3.",
+      "This build stores your bag, saved pieces and enquiries in local browser storage. No production account service is connected.",
     ],
     terms: [
       "Terms, in draft",
-      "This page is a placeholder for owner and legal counsel review. Sample prices, products, checkout, account and store information are not offers or services.",
+      "This page is a placeholder for owner and legal counsel review. Prices, products, checkout, account and store information are not offers or services.",
     ],
   }[kind];
   return (
     <article className="storefront-page policy-page">
       <section className="simple-page-hero">
-        <p className="store-eyebrow">
-          CREWWW / {kind.toUpperCase()} / PREVIEW DRAFT
-        </p>
+        <p className="store-eyebrow">CREWWW / {kind.toUpperCase()} / REVIEW</p>
         <h1>{content[0]}</h1>
         <p className="page-hero-copy">
           The approved live policy has not been supplied.
@@ -707,12 +705,12 @@ export function PolicyPage({
       <section className="policy-body">
         <p>{content[1]}</p>
         <p>
-          Do not use this demonstration content as final customer policy. Add
-          verified business details, jurisdiction, contact route and effective
-          date before launch.
+          Do not use this content as final customer policy. Add verified
+          business details, jurisdiction, contact route and effective date
+          before launch.
         </p>
         <Link to="/contact" className="text-link">
-          ASK A PREVIEW QUESTION ↗
+          ASK A QUESTION ↗
         </Link>
       </section>
     </article>

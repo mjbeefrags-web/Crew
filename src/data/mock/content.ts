@@ -3,8 +3,8 @@ import type { EditorialStory, StorePreview } from "../../domain/content";
 export const storePreviews: readonly StorePreview[] = [
   {
     slug: "location-preview-01",
-    name: "CREWWW / Location preview 01",
-    area: "Sample district",
+    name: "CREWWW / Location 01",
+    area: "Cairo",
     address: "Address pending owner confirmation",
     hours: ["Opening hours pending confirmation"],
     phone: "Contact details pending confirmation",
@@ -12,8 +12,8 @@ export const storePreviews: readonly StorePreview[] = [
   },
   {
     slug: "location-preview-02",
-    name: "CREWWW / Location preview 02",
-    area: "Sample district",
+    name: "CREWWW / Location 02",
+    area: "Cairo",
     address: "Address pending owner confirmation",
     hours: ["Opening hours pending confirmation"],
     phone: "Contact details pending confirmation",
@@ -21,8 +21,8 @@ export const storePreviews: readonly StorePreview[] = [
   },
   {
     slug: "location-preview-03",
-    name: "CREWWW / Location preview 03",
-    area: "Sample district",
+    name: "CREWWW / Location 03",
+    area: "Cairo",
     address: "Address pending owner confirmation",
     hours: ["Opening hours pending confirmation"],
     phone: "Contact details pending confirmation",
@@ -45,7 +45,7 @@ export const stories: readonly EditorialStory[] = [
     title: "Off the clock",
     eyebrow: "LOOKBOOK / 02",
     description:
-      "A visual note on the hours around the plan, with sample wardrobe references.",
+      "A visual note on the hours around the plan, with wardrobe references.",
     image: "/images/editorial/lookbook-02.webp",
     type: "lookbook",
   },

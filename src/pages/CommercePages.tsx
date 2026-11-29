@@ -747,7 +747,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
       setMessage(
         API_MODE
           ? "Password recovery is not enabled until a verified email delivery service is configured."
-          : `Password recovery preview for ${email}. No email was sent.`,
+          : `Password recovery is not available locally. No email was sent.`,
       );
       return;
     }
@@ -800,9 +800,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
     } catch {
       /* in-memory navigation still works */
     }
-    setMessage(
-      "Demo account saved in this browser. No real account was created.",
-    );
+    setMessage("Account saved in this browser. No online account was created.");
     navigate("/account");
   };
   return (
@@ -816,7 +814,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
         <p>
           {API_MODE
             ? "Local API accounts use hashed passwords and revocable sessions. Email verification is not configured."
-            : "Account actions in this milestone are a local frontend preview, not verified identity or account services."}
+            : "Account actions are local in this build; no verified identity service is connected."}
         </p>
         <form onSubmit={(event) => void onSubmit(event)}>
           {mode === "register" && (
@@ -874,12 +872,12 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
               : mode === "register"
                 ? API_MODE
                   ? "CREATE ACCOUNT"
-                  : "CREATE PREVIEW ACCOUNT"
+                  : "CREATE ACCOUNT"
                 : mode === "forgot"
                   ? "REQUEST RECOVERY"
                   : API_MODE
                     ? "SIGN IN"
-                    : "SIGN IN TO PREVIEW"}{" "}
+                    : "SIGN IN"}{" "}
             ↗
           </button>
         </form>
@@ -979,9 +977,7 @@ export function AccountPage({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            useUiStore
-              .getState()
-              .showNotice("Profile preview saved in this browser.");
+            useUiStore.getState().showNotice("Profile saved in this browser.");
           }}
         >
           <label>
@@ -992,7 +988,7 @@ export function AccountPage({
             DISPLAY NAME
             <input placeholder="Add a display name" />
           </label>
-          <button className="primary-store-button">SAVE PREVIEW PROFILE</button>
+          <button className="primary-store-button">SAVE PROFILE</button>
         </form>
       </section>
     ) : section === "addresses" ? (
@@ -1000,7 +996,7 @@ export function AccountPage({
         <p className="store-eyebrow">ADDRESS BOOK / LOCAL ONLY</p>
         <h2>Saved places.</h2>
         <p>
-          Addresses entered at demo checkout are not synchronized here. No
+          Addresses saved at checkout are now managed in your profile. No
           address book service is connected.
         </p>
         <Link className="text-link" to="/checkout">
@@ -1009,7 +1005,7 @@ export function AccountPage({
       </section>
     ) : section === "orders" ? (
       <section className="account-card">
-        <p className="store-eyebrow">ORDER HISTORY / PREVIEW</p>
+        <p className="store-eyebrow">ORDER HISTORY</p>
         <h2>Paper trail.</h2>
         {ordersQuery.data?.length ? (
           <div className="account-order-list">
@@ -1026,18 +1022,16 @@ export function AccountPage({
             ))}
           </div>
         ) : (
-          <p>No preview orders are saved in this browser yet.</p>
+          <p>No orders are saved in this browser yet.</p>
         )}
       </section>
     ) : section === "order-detail" ? (
       <section className="account-card">
-        <p className="store-eyebrow">ORDER DETAIL / PREVIEW</p>
+        <p className="store-eyebrow">ORDER DETAIL</p>
         <h2>{orderQuery.data?.id ?? "Order not found."}</h2>
         {orderQuery.data ? (
           <>
-            <p>
-              Preview status: {orderQuery.data.status}. No payment was made.
-            </p>
+            <p>Status: {orderQuery.data.status}. No payment was made.</p>
             {orderQuery.data.lines.map((line, index) => (
               <p key={`${line.productId}-${index}`}>
                 {line.quantity} × {line.productId} / {line.size} / {line.color}
