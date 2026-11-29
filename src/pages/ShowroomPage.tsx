@@ -195,8 +195,14 @@ export function ShowroomPage() {
     if (import.meta.env.VITEST) return undefined;
     const hash = window.location.hash;
     if (hash && hash !== "#collection") return undefined;
-    const target = document.getElementById("collection");
-    if (!target) return undefined;
+    const onPhone =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 720px)").matches;
+    // Phones open on the same art hero, then glide to the two-column shop.
+    const findTarget = () =>
+      (onPhone ? document.querySelector<HTMLElement>(".phone-shop") : null) ??
+      document.getElementById("collection");
+    if (!findTarget()) return undefined;
     const root = document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
     root.style.scrollBehavior = "auto";
@@ -223,11 +229,15 @@ export function ShowroomPage() {
       frame = window.requestAnimationFrame(step);
     };
     if (reduced) {
-      window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY);
+      const target = findTarget();
+      if (target)
+        window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY);
       root.style.scrollBehavior = previousScrollBehavior;
       return undefined;
     }
     timer = window.setTimeout(() => {
+      const target = findTarget();
+      if (!target) return;
       const from = window.scrollY;
       const to = target.getBoundingClientRect().top + from;
       glide(performance.now(), from, to);
@@ -629,14 +639,6 @@ export function ShowroomPage() {
 
   return (
     <div className="showroom">
-      <PhoneShopLanding
-        products={catalogProducts}
-        onOpen={openStudio}
-        onQuickAdd={quickAdd}
-        registerCard={(id, node) => {
-          cardRefs.current[id] = node;
-        }}
-      />
       <div className="journey-track" ref={journeyTrackRef}>
         <div className="journey-sticky">
           <section
@@ -895,6 +897,15 @@ export function ShowroomPage() {
           </section>
         </div>
       </div>
+
+      <PhoneShopLanding
+        products={catalogProducts}
+        onOpen={openStudio}
+        onQuickAdd={quickAdd}
+        registerCard={(id, node) => {
+          cardRefs.current[id] = node;
+        }}
+      />
 
       {/* Breathing threshold between the world and the scroll journey. The
           colour fields react to scroll velocity; the spacer itself never
