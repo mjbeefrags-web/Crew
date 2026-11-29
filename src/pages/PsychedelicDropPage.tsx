@@ -39,6 +39,11 @@ const DropObjectStage = lazy(() =>
     default: module.DropObjectStage,
   })),
 );
+const ImmersiveHoodieStage = lazy(() =>
+  import("../components/ImmersiveHoodieStage").then((module) => ({
+    default: module.ImmersiveHoodieStage,
+  })),
+);
 
 /**
  * Concept 02 — not a product page but a room you enter. Every hoodie owns a
@@ -128,6 +133,7 @@ export function PsychedelicDropPage() {
   const entered = searchParams.get("entered") === "1";
 
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [immersive, setImmersive] = useState(false);
   const stageRef = useRef<HTMLElement | null>(null);
   const productRef = useRef<HTMLElement | null>(null);
   const addCartLine = useCommerceStore((state) => state.addCartLine);
@@ -197,6 +203,7 @@ export function PsychedelicDropPage() {
         chosenProduct.sizes[0],
     );
     setSearchParams(nextParams);
+    setImmersive(false);
     playSound("portal");
   };
 
@@ -497,6 +504,21 @@ export function PsychedelicDropPage() {
                   fetchPriority="high"
                 />
                 <span className="trip-sheen" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="trip-enter-3d"
+                  onClick={() => {
+                    setImmersive(true);
+                    playSound("unlock");
+                    trackEvent("product_view", {
+                      dropSlug: `psychedelic-minds/${piece.id}`,
+                      productSlug: product.slug,
+                      query: "immersive-3d",
+                    });
+                  }}
+                >
+                  ENTER 3D ↗
+                </button>
               </div>
               <span className="trip-image-tag">
                 <b>
@@ -618,6 +640,25 @@ export function PsychedelicDropPage() {
             />
           </Suspense>
         </main>
+      )}
+
+      {immersive && (
+        <Suspense fallback={null}>
+          <ImmersiveHoodieStage
+            pieceId={piece.id}
+            name={piece.name}
+            color={selectedColor.value}
+            colorways={dropColorways}
+            colorIndex={colorIndex}
+            onColorChange={(next) => {
+              setParam("colour", dropColorways[next]?.name ?? null);
+              playSound("select");
+            }}
+            fallbackUrl={piece.photo ?? piece.artwork}
+            onClose={() => setImmersive(false)}
+            onEquip={equip}
+          />
+        </Suspense>
       )}
     </div>
   );

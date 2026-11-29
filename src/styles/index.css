@@ -10124,6 +10124,31 @@ main,
   mix-blend-mode: screen;
   opacity: 0.55;
 }
+.trip-enter-3d {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  padding: 0.7rem 1.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  background: rgba(12, 10, 16, 0.58);
+  color: #fff;
+  font: 700 0.72rem/1 var(--font-mono, monospace);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+.trip-enter-3d:hover,
+.trip-enter-3d:focus-visible {
+  background: rgba(255, 255, 255, 0.9);
+  color: #121016;
+  transform: translateX(-50%) translateY(-2px);
+}
 .trip-halo {
   z-index: 0;
   background: radial-gradient(
@@ -13104,5 +13129,142 @@ body {
   .catalog-tools,
   .mobile-buy-bar {
     backdrop-filter: none;
+  }
+}
+
+/* Full-screen 3D item inspection. The canvas is transparent on purpose: the
+   room's breathing plasma keeps running behind the garment. */
+.immersive-hoodie {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  outline: none;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(6, 5, 10, 0.18),
+    rgba(6, 5, 10, 0.62) 78%
+  );
+}
+.immersive-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.immersive-canvas:active {
+  cursor: grabbing;
+}
+.immersive-hud,
+.immersive-controls {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(0.9rem, 2vw, 1.6rem) clamp(1rem, 3vw, 2.4rem);
+  pointer-events: none;
+}
+.immersive-hud {
+  align-items: flex-start;
+}
+.immersive-title {
+  display: grid;
+  gap: 0.35rem;
+  font: 600 0.68rem/1.2 var(--font-mono, monospace);
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.72);
+  text-transform: uppercase;
+}
+.immersive-title b {
+  font-size: clamp(1rem, 2.4vw, 1.6rem);
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.immersive-hud button,
+.immersive-controls button {
+  pointer-events: auto;
+}
+.immersive-close,
+.immersive-equip {
+  padding: 0.65rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(10, 8, 14, 0.55);
+  color: #fff;
+  font: 700 0.7rem/1 var(--font-mono, monospace);
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+.immersive-close:hover,
+.immersive-equip:hover {
+  background: #fff;
+  color: #121016;
+}
+.immersive-controls {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  font: 600 0.68rem/1 var(--font-mono, monospace);
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.78);
+}
+.immersive-swatches {
+  display: flex;
+  gap: 0.55rem;
+}
+.immersive-swatches button {
+  width: 26px;
+  height: 26px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  outline: 1px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+}
+.immersive-swatches button[aria-pressed="true"] {
+  border-color: #fff;
+  outline: 1px solid #fff;
+  outline-offset: 2px;
+}
+.immersive-hint {
+  margin-left: auto;
+  opacity: 0.65;
+}
+.immersive-loading {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font: 600 0.7rem/1 var(--font-mono, monospace);
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.8);
+}
+.immersive-fallback {
+  position: absolute;
+  inset: 12% 20%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font: 600 0.8rem/1.6 var(--font-mono, monospace);
+  letter-spacing: 0.12em;
+  color: #fff;
+}
+.immersive-fallback img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 30px 70px rgba(0, 0, 0, 0.65));
+}
+@media (max-width: 640px) {
+  .immersive-fallback {
+    inset: 18% 8%;
+  }
+  .immersive-hint {
+    display: none;
   }
 }
