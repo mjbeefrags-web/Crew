@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CREWWW — Owner Console Guide</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #1a1a17; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 4pt; letter-spacing: -0.02em; }
+  h2 { font-size: 15pt; margin: 20pt 0 6pt; border-top: 2px solid #1a1a17; padding-top: 7pt; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; }
+  p { margin: 4pt 0 8pt; }
+  .kicker { font-size: 8pt; letter-spacing: .16em; text-transform: uppercase; color: #6b6a60; }
+  .lede { font-size: 12pt; color: #3d3d36; max-width: 165mm; }
+  .box { background: #f1f0e8; border-left: 4px solid #8fa93d; padding: 8pt 10pt; margin: 10pt 0; }
+  .warn { border-left-color: #b05058; background: #f7efec; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9pt; }
+  th { text-align: left; background: #1a1a17; color: #f1f0e8; padding: 5pt 6pt; }
+  td { border-bottom: 1px solid #d5d3c8; padding: 5pt 6pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7f6f1; }
+  ul, ol { margin: 4pt 0 10pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  code { background: #ecebe3; padding: 1pt 4pt; font-size: 9pt; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .card { border: 1px solid #d5d3c8; padding: 8pt 10pt; }
+  .card b { display: block; font-size: 9pt; letter-spacing: .06em; color: #6b6a60; margin-bottom: 3pt; }
+  footer { margin-top: 18pt; border-top: 1px solid #d5d3c8; padding-top: 6pt; font-size: 8pt; color: #6b6a60; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<p class="kicker">CREWWW / OWNER CONSOLE / CLIENT GUIDE</p>
+<h1>Run the store yourself.</h1>
+<p class="lede">This guide explains every screen in the CREWWW owner console, what each number means, and the exact clicks needed to add products, read orders, check stock and understand customer behaviour. No code, terminal or deployment access is needed for daily operations.</p>
+
+<div class="box">
+  <b>Open the console</b><br />
+  Go to <code>/admin</code> on the storefront and sign in with the owner account.
+  Local and current owner login: <code>admin@crewww.example.com</code> / <code>CrewwwOwner!2026</code>.
+  Change this password before the store is handed to anyone else.
+</div>
+
+<h2>1. What the console controls</h2>
+<table>
+  <tr><th>Area</th><th>Where</th><th>What you can do without code</th></tr>
+  <tr><td>Overview dashboard</td><td>/admin</td><td>Read sales, stock, traffic and conversion; switch charts; export orders; ask the advisor.</td></tr>
+  <tr><td>Catalogue</td><td>/admin → Catalogue control</td><td>Add a new hoodie with price, variants, stock and photo; remove a product.</td></tr>
+  <tr><td>Orders</td><td>Dashboard → Latest activity / order table</td><td>Read orders, see payment and order state, change order status, export a CSV.</td></tr>
+  <tr><td>Customers</td><td>Admin API-backed table</td><td>View customer accounts and activate or deactivate them.</td></tr>
+  <tr><td>System</td><td>/admin/system</td><td>Check service health and refresh cached data.</td></tr>
+</table>
+
+<h2>2. The nine headline numbers (KPI cards)</h2>
+<p>These sit at the top of the dashboard and update from the live database, not from a spreadsheet.</p>
+<table>
+  <tr><th>Card</th><th>Meaning</th></tr>
+  <tr><td>PAID REVENUE</td><td>Money from paid orders in the selected window. The sub-line shows paid orders versus all orders.</td></tr>
+  <tr><td>NET REVENUE</td><td>Paid revenue after cancelled and refunded orders are excluded.</td></tr>
+  <tr><td>AVERAGE ORDER</td><td>Paid revenue divided by paid orders.</td></tr>
+  <tr><td>UNITS SOLD</td><td>Total quantity of paid items.</td></tr>
+  <tr><td>CUSTOMERS</td><td>Distinct buyers, with repeat buyers and fit checks shown underneath.</td></tr>
+  <tr><td>CART → ORDER PROXY</td><td>Paid orders divided by active carts plus orders. A directional conversion signal, not exact tracking. Turns amber when below 35%.</td></tr>
+  <tr><td>INVENTORY VALUE</td><td>Value of stock currently on hand.</td></tr>
+  <tr><td>STOCK RISK</td><td>Count of low-stock and out-of-stock variants. Turns amber when any exist.</td></tr>
+  <tr><td>LIVE VISITORS</td><td>Visitors active right now and events in the last five minutes.</td></tr>
+</table>
+<p>Use the <b>date-range control</b> above the dashboard to change the window from 7 to 365 days. Every KPI and chart follows that choice.</p>
+
+<h2>3. The trend chart</h2>
+<p>The large chart is the main "did we grow?" view. Three buttons switch the line:</p>
+<ul>
+  <li><b>REVENUE</b> — daily paid money with a seven-day moving average.</li>
+  <li><b>ORDERS</b> — number of orders per day.</li>
+  <li><b>UNITS</b> — number of garments sold per day.</li>
+</ul>
+<p>Read the moving average as the real trend; single-day spikes are usually a drop launch or a promotion. Hover a point for the exact date and figure.</p>
+
+<div class="page-break"></div>
+<h2>4. The merchandising panels — what customers actually do</h2>
+<div class="grid">
+  <div class="card"><b>What actually sold</b>Ranked products by paid revenue.</div>
+  <div class="card"><b>Revenue by family</b>Which concept collection earns the most.</div>
+  <div class="card"><b>Stories pulling attention</b>Drop/story pages with the most engagement.</div>
+  <div class="card"><b>What people inspect</b>Product pages viewed most often.</div>
+  <div class="card"><b>What they type in</b>Real search terms — use these for naming and SEO.</div>
+  <div class="card"><b>What customers reach for</b>Size mix of carts and orders.</div>
+  <div class="card"><b>Colourway demand</b>Which colours are inspected and bought.</div>
+  <div class="card"><b>Where orders sit</b>Order states: pending, confirmed, dispatched, etc.</div>
+  <div class="card"><b>Where the cash is held</b>Inventory value grouped by product family.</div>
+  <div class="card"><b>Who is in the building</b>Live visitors right now.</div>
+</div>
+<p>Two more charts track traffic quality: <b>Attention over time</b> (page views) and <b>Interest turning into intent</b> (views → add-to-bag). If views rise but intent falls, the product page or price is the problem, not the marketing.</p>
+
+<h2>5. Add a product in five minutes</h2>
+<ol>
+  <li>Open <b>Catalogue control → Ship the next arrival yourself.</b></li>
+  <li>Fill in <b>NAME</b>. Leave <b>SLUG</b> empty unless you want a custom URL — it is generated from the name automatically.</li>
+  <li>Choose <b>CATEGORY</b> and <b>COLLECTION</b>. Only the five psychedelic concepts are sold; do not add other categories.</li>
+  <li>Write the <b>STORY</b> — this is the product description shoppers read.</li>
+  <li>Enter the <b>PRICE</b> and <b>STOCK PER VARIANT</b>. Stock is created for every colour × size combination.</li>
+  <li>Upload a <b>PRODUCT PHOTO</b> (JPG, PNG or WebP, under 5 MB). The preview appears before publishing.</li>
+  <li>Press <b>ADD NEW ARRIVAL</b>. The product is live immediately — check it on the shop page.</li>
+</ol>
+<p>To retire a product, press <b>REMOVE</b> on its card in the same panel. This archives it instead of deleting history, so old orders stay intact.</p>
+
+<h2>6. Orders, customers and exports</h2>
+<ul>
+  <li><b>Latest activity</b> shows recent orders with their state. Open an order to see items and totals.</li>
+  <li>Change an order's <b>status</b> as you pack and dispatch it.</li>
+  <li>Press <b>EXPORT ORDERS CSV</b> to download the current range for accounting or shipping software.</li>
+  <li>The <b>customers</b> table lists accounts; deactivating a customer blocks sign-in without deleting their order history.</li>
+</ul>
+
+<div class="warn box">
+  <b>Honest limits of this build</b><br />
+  Payment is <b>cash on delivery only</b>, for <b>Egypt only</b>, with delivery to all governorates. No card is charged online. Customer email is not sent yet; no shipping carrier is connected; store locations are concept cards until real branches are supplied. Cash must be collected by your team on delivery.
+</div>
+
+<h2>7. The AI advisor</h2>
+<p>The panel titled <b>"What should we do next?"</b> reads the same live numbers you see on the dashboard. Ask plain questions such as "Which size should we restock?" or "Why did conversion drop?" It returns suggestions backed by the console's own tools. It is an assistant, not an automatic action — nothing changes until you make the change yourself.</p>
+
+<h2>8. System page</h2>
+<p><code>/admin/system</code> shows service health and lets you refresh cached data. Use it if a number looks stale after you publish a product or change an order.</p>
+
+<h2>9. A safe daily routine</h2>
+<ol>
+  <li>Check <b>LIVE VISITORS</b> and <b>Attention over time</b> — is traffic normal?</li>
+  <li>Check <b>STOCK RISK</b> and the <b>Stock risk</b> list — reorder anything below your threshold.</li>
+  <li>Open <b>Where orders sit</b> — dispatch everything confirmed.</li>
+  <li>Look at <b>What they type in</b> — rename or describe products customers cannot find.</li>
+  <li>Ask the advisor one question and act on only what you can verify in the tables.</li>
+</ol>
+
+<footer>CREWWW Owner Console Guide · generated for the client · local and production layouts are identical · v1</footer>
+</body>
+</html>
