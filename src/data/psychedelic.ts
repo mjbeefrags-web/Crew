@@ -28,6 +28,7 @@ export type PsychedelicPiece = {
 };
 
 const assetRoot = "/images/drops/psychedelic-minds";
+const newRoot = "/images/drops/crew-new-options";
 
 /**
  * Small WebP companion generated for every DTG plate. Decorative surfaces
@@ -35,7 +36,23 @@ const assetRoot = "/images/drops/psychedelic-minds";
  * master print, which is only needed on the drop room and PDP.
  */
 export const psychedelicThumb = (artwork: string): string =>
-  artwork.replace("/print-plates/", "/print-plates/thumbs/");
+  artwork.includes("/print-plates/")
+    ? artwork.replace("/print-plates/", "/print-plates/thumbs/")
+    : artwork.replace("/art/", "/art/thumbs/");
+
+/** The five supplied colourways of each new CREW concept hoodie. */
+export const newConceptColourways = [
+  "black",
+  "white",
+  "deep-red",
+  "chocolate-brown",
+  "petrol-blue",
+] as const;
+
+const newHoodies = (slug: string): readonly string[] =>
+  newConceptColourways.map(
+    (colour) => `${newRoot}/hoodies/${slug}-${colour}.webp`,
+  );
 
 const anglesFor = (slug: string): readonly string[] =>
   ["a", "b", "c", "d"].map(
@@ -50,20 +67,20 @@ export const psychedelicFrontViews = [
 export const psychedelicPieces: readonly PsychedelicPiece[] = [
   {
     id: "mind-01",
-    signal: "DRIFT",
-    name: "Out of Focus",
-    line: "Physically here. Mentally somewhere else.",
-    lore: "Edges dissolve. The room stays, you do not.",
+    signal: "TIME",
+    name: "TIME DOESN'T EXIST HERE",
+    line: "five minutes in my head, five hours outside.",
+    lore: "The hourglass runs both ways. Nothing in it keeps still.",
     world: {
-      name: "THE DRIFT FIELD",
-      realm: "where edges forget themselves",
-      glyph: "◌",
-      palette: ["#c9ef68", "#7d2026", "#1d4b56"],
+      name: "THE HOURGLASS",
+      realm: "where minutes lose their edges",
+      glyph: "⌛",
+      palette: ["#c9ef68", "#b05058", "#3d7f92"],
     },
-    artwork: `${assetRoot}/print-plates/01-out-of-focus-dtg-back-print.webp`,
-    photo: `${assetRoot}/hoodie-product-photos/01-out-of-focus-hoodie.webp`,
+    artwork: `${newRoot}/art/time-doesnt-exist-here.webp`,
+    photo: `${newRoot}/hoodies/time-doesnt-exist-here-black.webp`,
     photoApproved: true,
-    angles: anglesFor("01-out-of-focus"),
+    angles: newHoodies("time-doesnt-exist-here"),
     accent: "#c9ef68",
   },
   {
@@ -86,20 +103,21 @@ export const psychedelicPieces: readonly PsychedelicPiece[] = [
   },
   {
     id: "mind-03",
-    signal: "GIVE",
-    name: "The Gift Theory",
-    line: "The more gifts, the merrier.",
-    lore: "Abundance is its own kind of permission.",
+    signal: "BECOMING",
+    name: "UNFINISHED EVOLUTION",
+    line: "still becoming something.",
+    lore: "Every version of you is a rough cut. Keep editing.",
     world: {
-      name: "THE GIVEN ROOM",
-      realm: "where abundance becomes proof",
-      glyph: "✦",
-      palette: ["#ffd27a", "#7d2026", "#254c43"],
+      name: "THE BECOMING ROOM",
+      realm: "where nothing is finished",
+      glyph: "⟡",
+      palette: ["#f2a0c4", "#b05058", "#3d7f92"],
     },
-    artwork: `${assetRoot}/print-plates/03-the-gift-theory-dtg-back-print.webp`,
-    photo: `${assetRoot}/hoodie-product-photos/03-the-gift-theory-hoodie.webp`,
-    angles: anglesFor("03-the-gift-theory"),
-    accent: "#ffd27a",
+    artwork: `${newRoot}/art/unfinished-evolution.webp`,
+    photo: `${newRoot}/hoodies/unfinished-evolution-black.webp`,
+    photoApproved: true,
+    angles: newHoodies("unfinished-evolution"),
+    accent: "#f2a0c4",
   },
   {
     id: "mind-04",
@@ -121,28 +139,29 @@ export const psychedelicPieces: readonly PsychedelicPiece[] = [
   },
   {
     id: "mind-05",
-    signal: "KEEP",
-    name: "Outsourced Mind",
-    line: "Keep your mind yours.",
-    lore: "The one thing you do not hand over.",
+    signal: "OPEN",
+    name: "TOO MANY TABS",
+    line: "one brain. a hundred unfinished thoughts.",
+    lore: "Somewhere in all that noise is the thought you came for.",
     world: {
-      name: "THE BORROWED MIND",
-      realm: "where thinking gets outsourced",
-      glyph: "◉",
-      palette: ["#b69cff", "#7d2026", "#c9ef68"],
+      name: "THE OPEN TABS",
+      realm: "where every thought stays loading",
+      glyph: "⊞",
+      palette: ["#c9ef68", "#b05058", "#8fd0e6"],
     },
-    artwork: `${assetRoot}/print-plates/05-outsourced-mind-dtg-back-print.webp`,
-    photo: `${assetRoot}/hoodie-product-photos/05-outsourced-mind-hoodie.webp`,
-    angles: anglesFor("05-outsourced-mind"),
-    accent: "#b69cff",
+    artwork: `${newRoot}/art/too-many-tabs.webp`,
+    photo: `${newRoot}/hoodies/too-many-tabs-black.webp`,
+    photoApproved: true,
+    angles: newHoodies("too-many-tabs"),
+    accent: "#8fd0e6",
   },
 ];
 
 export const psychedelicMoods = [
-  { name: "ACID", a: "#c9ef68", b: "#7d2026", c: "#1d4b56" },
+  { name: "ACID", a: "#c9ef68", b: "#b05058", c: "#3d7f92" },
   { name: "BLOOM", a: "#f2a0c4", b: "#5c2b6e", c: "#ffd27a" },
   { name: "DEEP", a: "#83d6ef", b: "#2b1b4d", c: "#c9ef68" },
-  { name: "EMBER", a: "#ff9d5c", b: "#7d2026", c: "#f2d67a" },
+  { name: "EMBER", a: "#ff9d5c", b: "#b05058", c: "#f2d67a" },
 ] as const;
 
 export const getPsychedelicPiece = (

@@ -4,6 +4,7 @@ COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
+COPY scripts ./scripts
 COPY public ./public
 ARG VITE_DATA_MODE=api
 ARG VITE_API_BASE_URL=

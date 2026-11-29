@@ -31,3 +31,17 @@ render-deploy-helper.html
 .wrangler
 .dev.vars*
 !.dev.vars.example
+
+# Client-supplied source material and internal working notes (never publish)
+docs/material 2/
+frontend-asset-plan.md
+GitHub_Commands_Professional_Guide.pdf
+
+# Credentials and private keys, if any are accidentally dropped in the repo
+*.pem
+*.key
+*.pfx
+*.dump
+*.sql.gz
+*railway*token*
+*cloudflare*token*

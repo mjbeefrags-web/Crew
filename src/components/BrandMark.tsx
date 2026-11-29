@@ -3,8 +3,11 @@ type BrandMarkProps = {
 };
 
 /**
- * The approved CREWWW logo plate, used as a CSS mask so its fill can follow the
- * psychedelic palette without shipping a separate image per colourway.
+ * The supplied CREW mark, built from the two approved logo plates.
+ *
+ * The dark and lime marks are stacked and cross-faded so the logo breathes
+ * between the two colours. A glow expands with the same rhythm while stars
+ * orbit the mark and one star travels through it.
  */
 export function BrandMark({ inverse = false }: BrandMarkProps) {
   return (
@@ -13,7 +16,29 @@ export function BrandMark({ inverse = false }: BrandMarkProps) {
       role="img"
       aria-label="Crewww"
     >
-      <span className="brand-logo" aria-hidden="true" />
+      <span className="brand-orbit" aria-hidden="true">
+        <i className="brand-star brand-star--one">✦</i>
+        <i className="brand-star brand-star--two">✧</i>
+        <i className="brand-star brand-star--three">✦</i>
+        <i className="brand-star brand-star--through" />
+      </span>
+      <span className="brand-logo" aria-hidden="true">
+        <i className="brand-logo-breath" />
+        <img
+          className="brand-logo-mark brand-logo-mark--dark"
+          src="/images/brand/logo-mark-dark.png"
+          alt=""
+          width={919}
+          height={498}
+        />
+        <img
+          className="brand-logo-mark brand-logo-mark--lime"
+          src="/images/brand/logo-mark-lime.png"
+          alt=""
+          width={1136}
+          height={525}
+        />
+      </span>
     </span>
   );
 }

@@ -1,5 +1,29 @@
 # Crewww storefront
 
+## Run it locally (3 commands, any machine)
+
+You only need **Docker Desktop** (or Docker Engine on Linux) and Git. Node,
+Python, PostgreSQL and Redis are **not** required on your machine.
+
+```bash
+git clone -b tier1-perf-smoothness https://github.com/mjbeefrags-web/Crew.git
+cd Crew
+cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+docker compose up --build -d
+```
+
+Open **http://localhost:8080**. Admin login after the first build:
+`admin@crewww.example.com` / `CrewwwOwner!2026`.
+
+That single command builds the site and API, starts PostgreSQL and Redis, runs
+migrations and seeds the catalogue. To stop: `docker compose down`. To see
+logs: `docker compose logs -f`. On a fresh clone the first build takes a few
+minutes; later starts take seconds.
+
+The repo also ships a production overlay (`compose.prod.yaml`) and an optional
+monitoring stack — see [DOCKER.md](DOCKER.md) and
+[docs/operations/scaling.md](docs/operations/scaling.md).
+
 ## Deploy with `!deploy`
 
 After making changes, run:
@@ -49,8 +73,7 @@ Redis on the host for this workflow.
 > can stay on `5432` without conflict — that is also where the optional
 > [live-data mirror](#live-data-mirror-deployed-data-on-this-laptop) lives.
 
-## Quick start (one command)
-
+## Quick start (more detail)
 ```powershell
 Copy-Item .env.example .env
 docker compose up --build -d

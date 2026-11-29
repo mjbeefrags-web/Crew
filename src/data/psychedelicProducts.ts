@@ -8,7 +8,7 @@ import { psychedelicFrontViews, psychedelicPieces } from "./psychedelic";
  * edit keeps its approved count, but they are shareable product pages and the
  * psychedelic room adds the garment the visitor actually selected.
  */
-const sizes = ["S", "M", "L", "XL", "XXL"] as const;
+const sizes = ["S", "M", "L", "XL"] as const;
 
 export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
   (piece, index) => ({

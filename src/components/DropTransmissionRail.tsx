@@ -22,8 +22,8 @@ export function DropTransmissionRail() {
         </div>
         <div>
           <p>
-            Out of Focus. Life in Scroll. The Gift Theory. Lost in the
-            Frequency. Outsourced Mind. Each one opens a different room.
+            TIME DOESN'T EXIST HERE. Life in Scroll. UNFINISHED EVOLUTION. Lost
+            in the Frequency. TOO MANY TABS. Each one opens a different room.
           </p>
           <Link to="/drops/psychedelic-minds">ENTER THE WHOLE WORLD ↗</Link>
         </div>

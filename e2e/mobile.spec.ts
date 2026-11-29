@@ -6,7 +6,7 @@ test.describe("mobile drop experience", () => {
   test("details panel does not block the object and can be expanded", async ({
     page,
   }) => {
-    await page.goto("/drops/the-gift-theory");
+    await page.goto("/drops/unfinished-evolution");
 
     const card = page.locator(".drop-item-card");
     await expect(card).toBeVisible();

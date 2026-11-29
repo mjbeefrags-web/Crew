@@ -57,18 +57,14 @@ const shopColumns = [
     label: "CLOTHES / BOTTOMS",
     links: [
       ["All bottoms", "/clothes/bottoms"],
-      ["Denim & fits", "/denim"],
       ["Trousers", "/clothes/trousers"],
       ["Shorts", "/clothes/shorts"],
-      ["Kids", "/kids"],
     ],
   },
   {
     label: "FINISHING PIECES",
     links: [
-      ["Accessories", "/accessories"],
       ["Shoes", "/shoes"],
-      ["Lookbook", "/lookbook"],
       ["About Crewww", "/about"],
       ["Find stores", "/find-stores"],
     ],
@@ -397,6 +393,12 @@ export function SiteLayout() {
           <i />
           <i />
           <i />
+          <span className="nav-eye" />
+          <span className="nav-eye-plants">
+            <b>✧</b>
+            <b>✦</b>
+            <b>✧</b>
+          </span>
         </div>
         <div className="header-art-rail" aria-hidden="true">
           {psychedelicPieces.map((piece) => (
@@ -445,18 +447,6 @@ export function SiteLayout() {
             }
           >
             NEW ARRIVALS
-          </NavLink>
-          <NavLink
-            to="/kids"
-            aria-current={location.pathname === "/kids" ? "page" : undefined}
-          >
-            KIDS
-          </NavLink>
-          <NavLink
-            to="/denim"
-            aria-current={location.pathname === "/denim" ? "page" : undefined}
-          >
-            DENIM
           </NavLink>
           <button
             type="button"
@@ -525,15 +515,6 @@ export function SiteLayout() {
               </Link>
             </div>
           </div>
-          <NavLink
-            className="desktop-story-link"
-            to="/lookbook"
-            aria-current={
-              location.pathname === "/lookbook" ? "page" : undefined
-            }
-          >
-            STORIES
-          </NavLink>
         </nav>
         <Link className="brand-link" to="/" aria-label="Crewww home">
           <BrandMark />
@@ -549,8 +530,19 @@ export function SiteLayout() {
               ADMIN
             </Link>
           )}
-          <Link to="/search" aria-label="Search Crewww">
-            SEARCH
+          <Link
+            to="/search"
+            aria-label="Search Crewww"
+            className="header-search-link"
+          >
+            <span className="header-search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="M15.5 15.5 21 21" />
+              </svg>
+              <i className="header-search-spark">✦</i>
+            </span>
+            <span className="header-search-label">SEARCH</span>
           </Link>
           <Link className="header-utility-account" to="/account">
             ACCOUNT
@@ -648,14 +640,10 @@ export function SiteLayout() {
                 "Psychedelic drop",
                 "Shop all",
                 "New arrivals",
-                "Kids",
-                "Denim",
                 "Clothes",
                 "Drops",
                 "Best sellers",
-                "Accessories",
                 "Shoes",
-                "Lookbook",
                 "About",
                 "Find stores",
                 "Contact",
@@ -665,14 +653,10 @@ export function SiteLayout() {
                     "Psychedelic drop": "/drops/psychedelic-minds",
                     "Shop all": "/shop",
                     "New arrivals": "/new-arrivals",
-                    Kids: "/kids",
-                    Denim: "/denim",
                     Clothes: "/clothes",
                     Drops: "/drops",
                     "Best sellers": "/best-sellers",
-                    Accessories: "/accessories",
                     Shoes: "/shoes",
-                    Lookbook: "/lookbook",
                     About: "/about",
                     "Find stores": "/find-stores",
                     Contact: "/contact",
@@ -738,14 +722,11 @@ export function SiteLayout() {
             <span>SHOP</span>
             <Link to="/shop">All pieces</Link>
             <Link to="/new-arrivals">New arrivals</Link>
-            <Link to="/kids">Kids</Link>
-            <Link to="/denim">Denim</Link>
             <Link to="/drops">Drops</Link>
             <Link to="/best-sellers">Best sellers</Link>
           </div>
           <div>
             <span>THE WORLD</span>
-            <Link to="/lookbook">Lookbook</Link>
             <Link to="/about">Our story</Link>
             <Link to="/find-stores">Find stores</Link>
             <Link to="/contact">Contact</Link>

@@ -181,6 +181,12 @@ function Dashboard({
             kpis.lowStockSkus + kpis.outOfStockSkus > 0 ? "watch" : "neutral"
           }
         />
+        <KpiCard
+          label="LIVE VISITORS"
+          value={String(data.live?.activeUsers ?? 0)}
+          note={`${data.live?.eventsLast5m ?? 0} events in the last 5 min`}
+          tone="good"
+        />
       </section>
 
       <section className="admin-grid admin-grid-primary">
@@ -291,6 +297,62 @@ function Dashboard({
         </Panel>
       </section>
 
+      <section className="admin-grid admin-grid-primary">
+        <Panel eyebrow="LIVE / RIGHT NOW" title="Who is in the building." wide>
+          <div className="admin-live-row">
+            <span>
+              <strong>{data.live?.activeUsers ?? 0}</strong> active visitors
+            </span>
+            <span>
+              <strong>{data.live?.eventsLast5m ?? 0}</strong> events / 5 min
+            </span>
+            <span>
+              <strong>{data.live?.eventsLast1h ?? 0}</strong> events / hour
+            </span>
+          </div>
+          <BarChart
+            rows={(data.live?.topProductsNow ?? []).map((row) => ({
+              key: row.slug,
+              label: row.slug.replaceAll("-", " "),
+              count: row.views,
+              revenueMinor: 0,
+              units: 0,
+            }))}
+            valueKey="count"
+            format={(row) => `${row.count} views now`}
+          />
+        </Panel>
+        <Panel eyebrow="ON-SITE / VIEWS" title="Attention over time.">
+          <BarChart
+            rows={(data.eventSeries ?? []).map((point) => ({
+              key: point.date,
+              label: point.date.slice(5),
+              count: point.views,
+              revenueMinor: 0,
+              units: 0,
+            }))}
+            valueKey="count"
+            format={(row) => `${row.count} views`}
+          />
+        </Panel>
+        <Panel
+          eyebrow="ON-SITE / ACTIONS"
+          title="Interest turning into intent."
+        >
+          <BarChart
+            rows={(data.eventSeries ?? []).map((point) => ({
+              key: point.date,
+              label: point.date.slice(5),
+              count: point.adds,
+              revenueMinor: 0,
+              units: 0,
+            }))}
+            valueKey="count"
+            format={(row) => `${row.count} adds`}
+          />
+        </Panel>
+      </section>
+
       <section className="admin-insights" aria-label="Owner brief">
         <div className="admin-insights-heading">
           <p className="store-eyebrow">OWNER BRIEF / RULES-BASED</p>
@@ -335,6 +397,45 @@ function Dashboard({
       />
 
       <section className="admin-tables">
+        <article className="admin-table-panel">
+          <header>
+            <p className="store-eyebrow">PRODUCTS / VIEWS VS SALES</p>
+            <h2>What is working, and what is only being looked at.</h2>
+          </header>
+          <div className="admin-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>PRODUCT</th>
+                  <th className="align-right">VIEWS</th>
+                  <th className="align-right">BAG ADDS</th>
+                  <th className="align-right">SOLD</th>
+                  <th className="align-right">VIEW → BAG</th>
+                  <th className="align-right">REVENUE</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data.productPerformance ?? []).map((row) => (
+                  <tr key={row.slug}>
+                    <td>{row.name}</td>
+                    <td className="align-right">{row.views}</td>
+                    <td className="align-right">{row.adds}</td>
+                    <td className="align-right">{row.units}</td>
+                    <td className="align-right">
+                      {formatPercent(row.viewToBagRate)}
+                    </td>
+                    <td className="align-right">{money(row.revenueMinor)}</td>
+                  </tr>
+                ))}
+                {!data.productPerformance?.length && (
+                  <tr>
+                    <td colSpan={6}>No on-site events recorded yet.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </article>
         <article className="admin-table-panel">
           <header>
             <p className="store-eyebrow">ORDERS / RECENT</p>

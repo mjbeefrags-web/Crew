@@ -123,7 +123,7 @@ const baseData: AdminData = {
       id: "e1",
       type: "drop_view",
       createdAt: iso(1),
-      dropSlug: "out-of-focus",
+      dropSlug: "time-doesnt-exist-here",
     },
     {
       id: "e2",
@@ -135,7 +135,7 @@ const baseData: AdminData = {
       id: "e3",
       type: "drop_view",
       createdAt: iso(60),
-      dropSlug: "outsourced-mind",
+      dropSlug: "too-many-tabs",
     },
     {
       id: "e4",
@@ -217,9 +217,11 @@ describe("computeAdminMetrics", () => {
     const metrics = computeAdminMetrics(baseData, 7, NOW);
     expect(metrics.kpis.conversionProxy).toBe(0.5);
     expect(metrics.kpis.fitChecks).toBe(1);
-    expect(metrics.drops.map((row) => row.key)).toContain("out-of-focus");
+    expect(metrics.drops.map((row) => row.key)).toContain(
+      "time-doesnt-exist-here",
+    );
     expect(
-      metrics.drops.find((row) => row.key === "outsourced-mind")?.count,
+      metrics.drops.find((row) => row.key === "too-many-tabs")?.count,
     ).toBe(0);
   });
 

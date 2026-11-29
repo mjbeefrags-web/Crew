@@ -17,13 +17,13 @@ export type PsychedelicDossier = {
 const dossiers: Record<string, PsychedelicDossier> = {
   "mind-01": {
     concept:
-      "A study of being physically present and mentally elsewhere. The figure loses its edges first; the room stays sharp. This is the hoodie for the moment you stop answering and let the signal drift.",
+      "Five minutes in my head, five hours outside. An hourglass that runs both ways, with two selves on either side of the glass. Time is the one thing this room refuses to measure properly.",
     artwork:
-      "A full-colour DTG back print reproduced from the supplied plate: a dissolving portrait, acid-green signal and an oxblood shadow. The back carries the whole thought; the chest mark keeps the front quiet.",
+      "A full-colour DTG back print reproduced from the supplied plate: an ornate hourglass, two portraits and a field of orange signal. The back carries the whole thought; the chest mark keeps the front quiet.",
     garment:
       "Heavyweight cotton fleece in a relaxed pullover fit with ribbed cuffs and hem. Shown here as a concept 3D study — final specification and measurements are still to be confirmed with the production sample.",
     world:
-      "THE DRIFT FIELD — where edges forget themselves. Acid green, oxblood and petrol blue. Enter when your body is in the room but your head has already left.",
+      "THE HOURGLASS — where minutes lose their edges. Acid green, lighter red and pale petrol blue. Enter when the clock stops making sense.",
   },
   "mind-02": {
     concept:
@@ -37,13 +37,13 @@ const dossiers: Record<string, PsychedelicDossier> = {
   },
   "mind-03": {
     concept:
-      "An offering wrapped in repetition. Abundance as permission, not proof. The more gifts, the merrier — until the giving becomes its own loop and the receipt is the only thing left.",
+      "Still becoming something. A rough cut of a person surrounded by every version of themselves on screen. The edit is never finished, and that is the point.",
     artwork:
-      "A warm, ornamental back print in gold, oxblood and forest green. Full-colour DTG keeps the small gifts inside the graphic legible on cloth. The standard CREW chest mark anchors the front.",
+      "A full-colour DTG back print reproduced from the supplied plate: a wall of television screens, a figure mid-transformation and a rippling floor. The standard CREW chest mark anchors the front.",
     garment:
       "Heavyweight cotton fleece in a relaxed pullover fit. This is a concept garment study from the supplied collection; final fabric, fit and measurements are to be confirmed.",
     world:
-      "THE GIVEN ROOM — where abundance becomes proof. Gold, oxblood and forest green. Everything is offered; nothing is free.",
+      "THE BECOMING ROOM — where nothing is finished. Bloom pink, lighter red and pale petrol blue. Every version is a draft.",
   },
   "mind-04": {
     concept:
@@ -57,13 +57,13 @@ const dossiers: Record<string, PsychedelicDossier> = {
   },
   "mind-05": {
     concept:
-      "A warning disguised as a graphic. Think for me, write it for me, decide for me. The mind is the one thing you do not hand over, even when every room offers to think on your behalf.",
+      "One brain. A hundred unfinished thoughts. A hundred open tabs, a loading bar and a head full of windows that never quite close. This is attention in the wild.",
     artwork:
-      "A borrowed-brain plate in violet, oxblood and acid green. Full-colour DTG back print, reproduced from the supplied artwork; the chest mark stays standard so the back can carry the warning.",
+      "A full-colour DTG back print reproduced from the supplied plate: a stack of browser windows, a glassy loading bar and a classical head in red glasses. The chest mark stays standard so the back can carry the noise.",
     garment:
       "Heavyweight cotton fleece in a relaxed pullover fit with ribbed cuffs and hem. Preview imagery is a concept garment study; final fabric and measurements are still to be confirmed.",
     world:
-      "THE BORROWED MIND — where thinking gets outsourced. Violet, oxblood and acid green. Keep the one thing that is yours.",
+      "THE OPEN TABS — where every thought stays loading. Acid green, lighter red and pale sky blue. Close what you can.",
   },
 };
 

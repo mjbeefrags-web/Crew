@@ -37,6 +37,14 @@
   font-style: italic;
   font-display: swap;
 }
+/* Rounded CREW wordmark face, matched to the supplied logo plates. */
+@font-face {
+  font-family: "Chewy";
+  src: url("/fonts/chewy-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   font-family: "DM Sans", "Helvetica Neue", sans-serif;
@@ -52,7 +60,7 @@
   --stone: #d9d4c8;
   --muted: #777a72;
   --line: rgba(21, 26, 23, 0.19);
-  --display: "Instrument Serif", Georgia, serif;
+  --display: "Chewy", "Instrument Serif", Georgia, serif;
   --sans: "DM Sans", "Helvetica Neue", sans-serif;
   --mono: "DM Mono", "Courier New", monospace;
 }
@@ -1497,7 +1505,7 @@ button {
   --stone: #d0d0c6;
   --muted: #909287;
   --line: rgba(229, 230, 216, 0.17);
-  --display: "Instrument Serif", Georgia, serif;
+  --display: "Chewy", "Instrument Serif", Georgia, serif;
   --sans: "DM Sans", "Helvetica Neue", sans-serif;
   --mono: "DM Mono", "Courier New", monospace;
 }
@@ -11763,7 +11771,10 @@ main:has(.drop-experience) {
    become a horizontal scrollport: scrollIntoView was nudging it sideways and
    dragging fixed overlays with it. `clip` removes that scroll container. */
 .showroom {
+  /* Keep horizontal clipping, but never become a scroll container: sticky
+     journey needs the viewport as its scrollport. */
   overflow-x: clip;
+  overflow-y: visible;
 }
 
 /* Breathing threshold between the world hero and the scroll journey.
@@ -12452,12 +12463,607 @@ main:has(.drop-experience) {
 }
 
 /* ------------------------------------------------------------------
+   A scroll is the trip. Colour fields, an eye and dust move with every
+   wheel/touch; nothing in the journey is a static black gap. Everything
+   below animates only transform/opacity so phones stay smooth.
+   ------------------------------------------------------------------ */
+/* The logo face carries the whole navigation and menu system. */
+.primary-navigation a,
+.primary-navigation button,
+.header-actions > a,
+.mobile-navigation-links a,
+.mobile-navigation-bottom a,
+.mega-menu a,
+.mega-menu button,
+.trip-popover a,
+.footer-link-groups a,
+.hero-cta,
+.primary-store-button,
+.quick-add {
+  font-family: var(--display);
+  letter-spacing: 0.08em;
+}
+
+/* Clip decorative bleed without turning the root into a scroll container.
+   Explicit overflow-y is required: `clip` on one axis otherwise computes the
+   other axis to `auto`, which breaks position: sticky. */
+html,
+body {
+  overflow-x: clip;
+  overflow-y: visible;
+  max-width: 100%;
+}
+
+.journey-track {
+  height: 220vh;
+}
+.hero-eye {
+  position: absolute;
+  z-index: 0;
+  left: 54%;
+  top: 52%;
+  width: min(58vw, 640px);
+  aspect-ratio: 2.3 / 1;
+  border: 1px solid rgba(242, 160, 196, 0.24);
+  border-radius: 50%;
+  pointer-events: none;
+  overflow: visible;
+  transform: translate(-50%, -50%) rotate(-8deg)
+    scale(calc(0.82 + var(--journey, 0) * 0.26));
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(123, 32, 38, 0.2),
+    transparent 70%
+  );
+  animation: hero-eye-breathe 8s ease-in-out infinite;
+}
+.hero-eye::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #0b0d0b;
+  transform: scaleY(0);
+  transform-origin: center;
+  animation: nav-eye-blink 7s ease-in-out infinite;
+}
+.hero-eye-iris {
+  position: absolute;
+  left: calc(50% + var(--journey, 0) * 22%);
+  top: 50%;
+  width: 23%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #171719 0 38%,
+    #b05058 40% 58%,
+    #c9ef68 60% 66%,
+    transparent 70%
+  );
+  box-shadow: 0 0 44px 12px rgba(176, 80, 88, 0.3);
+  transform: translate(-50%, -50%)
+    translateX(calc(var(--xp-velocity, 0) * 26px));
+}
+.hero-eye-star {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-style: normal;
+  font-size: 10px;
+  color: var(--lichen);
+  text-shadow: 0 0 10px rgba(201, 239, 104, 0.7);
+  animation: brand-orbit 12s linear infinite;
+}
+.hero-eye-star--one {
+  --orbit-radius: 230px;
+  --orbit-duration: 12s;
+}
+.hero-eye-star--two {
+  --orbit-radius: 290px;
+  --orbit-duration: 17s;
+  animation-direction: reverse;
+  color: #f2a0c4;
+}
+.hero-eye-star--three {
+  --orbit-radius: 190px;
+  --orbit-duration: 9s;
+  color: #b69cff;
+}
+@keyframes hero-eye-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    filter: saturate(1);
+  }
+  50% {
+    opacity: 1;
+    filter: saturate(1.5);
+  }
+}
+.journey-track .showroom-hero::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at calc(22% + var(--journey, 0) * 50%) 38%,
+      rgba(182, 156, 255, 0.2),
+      transparent 54%
+    ),
+    radial-gradient(
+      ellipse at calc(78% - var(--journey, 0) * 45%) 64%,
+      rgba(242, 160, 196, 0.18),
+      transparent 52%
+    );
+  transform: translate3d(calc(var(--xp-velocity, 0) * 30px), 0, 0)
+    scale(calc(1 + var(--journey, 0) * 0.14));
+  animation: hero-eye-breathe 10s ease-in-out infinite;
+}
+/* The threshold is now a dense transition, not a black gap. */
+.scroll-breath {
+  height: clamp(180px, 28vh, 320px);
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    #2a1526 0%,
+    #141017 56%,
+    #0b0c0b 100%
+  );
+}
+.scroll-breath::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  max-width: 460px;
+  aspect-ratio: 2.4 / 1;
+  border: 1px solid rgba(242, 160, 196, 0.3);
+  border-radius: 50%;
+  transform: translate(-50%, -50%)
+    scale(calc(0.82 + var(--xp-progress, 0) * 0.3));
+  background: radial-gradient(
+    ellipse,
+    rgba(123, 32, 38, 0.28),
+    transparent 70%
+  );
+  animation: hero-eye-breathe 6s ease-in-out infinite;
+}
+.scroll-breath::after {
+  opacity: calc(0.55 + var(--xp-velocity, 0) * 0.4);
+  transform: translateY(-50%) scaleX(calc(0.72 + var(--xp-progress, 0) * 0.45));
+}
+/* A subtle full-page field keeps every section alive while scrolling. */
+.xp-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.42;
+}
+.xp-ambient i {
+  position: absolute;
+  inset: -30%;
+  display: block;
+  background: radial-gradient(
+    ellipse at calc(20% + var(--xp-progress, 0) * 60%) 40%,
+    rgba(182, 156, 255, 0.14),
+    transparent 52%
+  );
+  transform: translate3d(calc(var(--xp-velocity, 0) * 36px), 0, 0)
+    scale(calc(1 + var(--xp-progress, 0) * 0.15));
+  animation: hero-eye-breathe 11s ease-in-out infinite;
+}
+.xp-ambient i:nth-child(2) {
+  background: radial-gradient(
+    ellipse at calc(80% - var(--xp-progress, 0) * 55%) 70%,
+    rgba(242, 160, 196, 0.12),
+    transparent 50%
+  );
+  animation-delay: -4s;
+}
+.xp-ambient i:nth-child(3) {
+  background: radial-gradient(
+    ellipse at calc(50% + var(--xp-velocity, 0) * 20%) 90%,
+    rgba(201, 239, 104, 0.08),
+    transparent 48%
+  );
+  animation-delay: -8s;
+}
+.xp-ambient-eye {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 320px;
+  max-width: 60vw;
+  aspect-ratio: 2.6 / 1;
+  border: 1px solid rgba(242, 160, 196, 0.16);
+  border-radius: 50%;
+  transform: translate(-50%, -50%)
+    scale(calc(0.9 + var(--xp-progress, 0) * 0.3));
+  animation: hero-eye-breathe 9s ease-in-out infinite;
+}
+@media (hover: none) {
+  .xp-ambient {
+    opacity: 0.24;
+  }
+  .hero-eye-star {
+    animation-duration: 24s;
+  }
+}
+
+/* ------------------------------------------------------------------
    Mobile motion budget.
    A throttled phone cannot keep 30+ infinite compositor animations and
    blurred chrome running while it scrolls. Touch visitors keep the same
    content and interactions; decorative motion is frozen into a static
    frame. Feedback animations (loading, travel, sound) are untouched.
    ------------------------------------------------------------------ */
+.admin-live-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  margin-bottom: 18px;
+  color: var(--store-muted, #a5a69b);
+  font: 9px var(--mono);
+  letter-spacing: 0.12em;
+}
+.admin-live-row strong {
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--lichen);
+  font-size: 18px;
+  letter-spacing: 0;
+}
+
+/* ------------------------------------------------------------------
+   CREW logo: the supplied dark and lime plates cross-fade on one breath,
+   with stars orbiting the mark and a star travelling through it.
+   ------------------------------------------------------------------ */
+.brand-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-logo {
+  position: relative;
+  display: block;
+  width: 160px;
+  height: 30px;
+  max-width: 160px;
+  aspect-ratio: auto;
+  background: none !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+}
+.site-header .brand-logo {
+  animation: none !important;
+}
+.brand-logo-mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.brand-logo-mark--lime {
+  opacity: 1;
+  animation: brand-mark-lime 6s ease-in-out infinite;
+}
+.brand-logo-mark--dark {
+  opacity: 0;
+  animation: brand-mark-dark 6s ease-in-out infinite;
+}
+.brand-logo-breath {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 108%;
+  height: 130%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.7);
+  background: radial-gradient(
+    ellipse,
+    rgba(201, 239, 104, 0.28),
+    transparent 68%
+  );
+  animation: brand-breath 6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes brand-mark-lime {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes brand-mark-dark {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes brand-breath {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+}
+.brand-orbit {
+  position: absolute;
+  inset: -75% -45%;
+  pointer-events: none;
+}
+.brand-star {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--lichen);
+  text-shadow: 0 0 7px rgba(201, 239, 104, 0.75);
+  animation:
+    brand-orbit var(--orbit-duration, 9s) linear infinite,
+    brand-twinkle 2.4s ease-in-out infinite;
+}
+.brand-star--one {
+  --orbit-radius: 62px;
+  --orbit-duration: 9s;
+  color: #f2a0c4;
+}
+.brand-star--two {
+  --orbit-radius: 48px;
+  --orbit-duration: 7s;
+  animation-direction: reverse, normal;
+}
+.brand-star--three {
+  --orbit-radius: 76px;
+  --orbit-duration: 13s;
+  color: #b69cff;
+}
+@keyframes brand-orbit {
+  from {
+    transform: rotate(0deg) translateX(var(--orbit-radius, 50px)) rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg) translateX(var(--orbit-radius, 50px))
+      rotate(-360deg);
+  }
+}
+@keyframes brand-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    filter: brightness(1);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.6);
+  }
+}
+.brand-star--through {
+  --orbit-radius: 0px;
+  position: absolute;
+  left: -10%;
+  top: 46%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff9e6;
+  box-shadow: 0 0 9px 3px rgba(201, 239, 104, 0.65);
+  animation: brand-star-through 6s linear infinite;
+}
+@keyframes brand-star-through {
+  0% {
+    opacity: 0;
+    transform: translate(-24px, 8px) scale(0.4);
+  }
+  18% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0;
+    transform: translate(172px, -10px) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The navigation itself gets the same breathing eye as the art worlds. */
+.nav-eye {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190px;
+  height: 66px;
+  border: 1px solid rgba(242, 160, 196, 0.4);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse,
+    rgba(110, 40, 80, 0.32),
+    transparent 68%
+  );
+  animation: nav-eye-breathe 8s ease-in-out infinite;
+}
+.nav-eye::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #b05058;
+  box-shadow: 0 0 18px 4px rgba(176, 80, 88, 0.55);
+  transform: translate(-50%, -50%);
+  animation: nav-eye-pupil 8s ease-in-out infinite;
+}
+.nav-eye::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: #0e0f0d;
+  transform: scaleY(0);
+  transform-origin: center;
+  animation: nav-eye-blink 7s ease-in-out infinite;
+}
+.nav-eye-plants {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  animation: brand-orbit 15s linear infinite;
+}
+.nav-eye-plants b {
+  position: absolute;
+  font-size: 8px;
+  font-weight: 400;
+  color: var(--lichen);
+  opacity: 0.6;
+}
+.nav-eye-plants b:nth-child(1) {
+  transform: translate(-95px, -6px);
+}
+.nav-eye-plants b:nth-child(2) {
+  transform: translate(94px, 8px);
+  color: #f2a0c4;
+}
+.nav-eye-plants b:nth-child(3) {
+  transform: translate(0, 42px);
+  color: #b69cff;
+}
+@keyframes nav-eye-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) scaleX(0.86);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scaleX(1.08);
+  }
+}
+@keyframes nav-eye-pupil {
+  0%,
+  100% {
+    transform: translate(-70%, -50%);
+  }
+  50% {
+    transform: translate(-30%, -50%);
+  }
+}
+@keyframes nav-eye-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(0);
+  }
+  95% {
+    transform: scaleY(1);
+  }
+}
+
+/* Animated search lens. */
+.header-search-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.header-search-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.header-search-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.header-search-spark {
+  position: absolute;
+  right: -7px;
+  top: -9px;
+  font-size: 9px;
+  font-style: normal;
+  opacity: 0;
+  color: var(--lichen);
+}
+.header-search-link:hover .header-search-icon,
+.header-search-link:focus-visible .header-search-icon {
+  transform: rotate(-14deg) scale(1.2);
+}
+.header-search-link:hover .header-search-icon svg circle,
+.header-search-link:focus-visible .header-search-icon svg circle {
+  stroke: #f2a0c4;
+}
+.header-search-link:hover .header-search-spark,
+.header-search-link:focus-visible .header-search-spark {
+  opacity: 1;
+  animation: search-spark 0.65s ease-out;
+}
+@keyframes search-spark {
+  from {
+    transform: scale(0.4) rotate(-40deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1.1) rotate(10deg);
+    opacity: 1;
+  }
+}
+@media (max-width: 680px) {
+  .header-actions a[aria-label="Search Crewww"] {
+    display: inline-flex;
+  }
+  .header-search-label {
+    display: none;
+  }
+  .brand-logo {
+    width: 118px;
+    height: 24px;
+  }
+  .nav-eye {
+    width: 130px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo-mark,
+  .brand-logo-breath,
+  .brand-star,
+  .nav-eye,
+  .nav-eye::before,
+  .nav-eye::after,
+  .nav-eye-plants {
+    animation: none !important;
+  }
+}
+
 @media (hover: none), (max-width: 680px) {
   .art-sculpture,
   .motion-swatch i,

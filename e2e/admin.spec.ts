@@ -17,14 +17,14 @@ test("owner console renders demo metrics, charts and tables", async ({
   );
   await expect(
     page.locator(".admin-kpi-grid:not(.admin-model-kpi-grid) .admin-kpi-card"),
-  ).toHaveCount(8);
+  ).toHaveCount(9);
   await expect(page.getByText("PAID REVENUE", { exact: true })).toBeVisible();
   await expect(page.locator(".admin-time-series")).toBeVisible();
   await expect(page.locator(".admin-bar-row").first()).toBeVisible();
   await expect(page.locator(".admin-insight")).not.toHaveCount(0);
-  await expect(page.locator(".admin-table-panel table")).toHaveCount(3);
+  await expect(page.locator(".admin-table-panel table")).toHaveCount(4);
   await expect(
-    page.locator(".admin-table-panel tbody tr").first(),
+    page.locator(".admin-table-panel").nth(1).locator("tbody tr").first(),
   ).toContainText("SAMPLE-");
 });
 
@@ -66,5 +66,5 @@ test("owner console is reachable directly and survives refresh", async ({
   await page.reload();
   await expect(
     page.locator(".admin-kpi-grid:not(.admin-model-kpi-grid) .admin-kpi-card"),
-  ).toHaveCount(8);
+  ).toHaveCount(9);
 });

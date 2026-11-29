@@ -44,7 +44,7 @@ export function DropsIndexPage() {
         <Link className="text-link" to="/drops/psychedelic-minds">
           ENTER THE PSYCHEDELIC ROOM ↗
         </Link>
-        <Link className="drops-classic-link" to="/drops/out-of-focus">
+        <Link className="drops-classic-link" to="/drops/time-doesnt-exist-here">
           PRESS START / CLASSIC CHAMBER ↗
         </Link>
       </section>

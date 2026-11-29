@@ -1,7 +1,26 @@
+import { API_BASE_URL, API_MODE } from "../config/runtime";
 import type { AdminEvent, AdminEventType } from "../domain/admin";
 
 const INSIGHTS_KEY = "crewww-insights";
+const SESSION_KEY = "crewww-session-id";
 const MAX_EVENTS = 600;
+
+function sessionId(): string {
+  if (typeof window === "undefined") return "prerender";
+  try {
+    let id = window.localStorage.getItem(SESSION_KEY);
+    if (!id) {
+      id =
+        typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `session-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      window.localStorage.setItem(SESSION_KEY, id);
+    }
+    return id;
+  } catch {
+    return "session-unknown";
+  }
+}
 
 function isEvent(value: unknown): value is AdminEvent {
   return Boolean(
@@ -25,6 +44,38 @@ export function readInsightEvents(): AdminEvent[] {
   }
 }
 
+/** Fire-and-forget delivery. Analytics must never block or break commerce. */
+function send(event: AdminEvent) {
+  if (!API_MODE || typeof window === "undefined") return;
+  try {
+    const body = JSON.stringify({
+      session_id: sessionId(),
+      type: event.type,
+      product_id: event.productId ?? null,
+      product_slug: event.productSlug ?? null,
+      sku: event.sku ?? null,
+      drop_slug: event.dropSlug ?? null,
+      destination: event.destination ?? null,
+      query: event.query ?? null,
+    });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(
+        `${API_BASE_URL}/api/v1/analytics/events`,
+        new Blob([body], { type: "application/json" }),
+      );
+      return;
+    }
+    void fetch(`${API_BASE_URL}/api/v1/analytics/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    /* no-op */
+  }
+}
+
 export function trackEvent(
   type: AdminEventType,
   meta: Partial<AdminEvent> = {},
@@ -44,7 +95,16 @@ export function trackEvent(
   } catch {
     /* analytics must never break commerce */
   }
+  send(event);
   window.dispatchEvent(new CustomEvent("crewww:insight", { detail: event }));
+}
+
+/** A quiet heartbeat lets the owner console show how many people are here. */
+export function startHeartbeat() {
+  if (!API_MODE || typeof window === "undefined") return () => undefined;
+  trackEvent("heartbeat");
+  const timer = window.setInterval(() => trackEvent("heartbeat"), 60_000);
+  return () => window.clearInterval(timer);
 }
 
 export function clearInsightEvents() {

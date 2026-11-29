@@ -34,8 +34,10 @@ test("search, filter combinations, clear and sort the catalog", async ({
   ).toBeVisible();
   await page
     .getByRole("combobox", { name: "Filter by size" })
-    .selectOption("XS");
-  await resultCount(page, 0);
+    .selectOption("L");
+  await expect(
+    page.getByRole("heading", { name: "Joy of Outdoors Hoodie" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "CLEAR ALL" }).click();
   await resultCount(page, 8);
 
@@ -356,16 +358,7 @@ test("browser console, local assets and key showroom states are clean", async ({
   await expect(
     page.getByRole("heading", { name: /the block is yours/i }),
   ).toBeVisible();
-  const brandMask = await page
-    .locator(".brand-link .brand-logo")
-    .evaluate((element) => {
-      const style = getComputedStyle(element);
-      return (
-        style.getPropertyValue("mask-image") ||
-        style.getPropertyValue("-webkit-mask-image")
-      );
-    });
-  expect(brandMask).toContain("logo-light.png");
+  await expect(page.locator(".brand-link .brand-logo-mark")).toHaveCount(2);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.screenshot({ path: "docs/visual-checks/m2.1-hero-1440.png" });
   await page.locator("#collection").scrollIntoViewIfNeeded();

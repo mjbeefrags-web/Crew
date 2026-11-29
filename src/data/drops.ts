@@ -25,29 +25,30 @@ export type Drop = {
 
 export const dropColorways: DropColorway[] = [
   { name: "White", value: "#eae5d8" },
-  { name: "Deep Red", value: "#7d2026" },
+  { name: "Deep Red", value: "#b05058" },
   { name: "Black", value: "#171719" },
   { name: "Chocolate Brown", value: "#4b332b" },
-  { name: "Petrol Blue", value: "#1d4b56" },
+  { name: "Petrol Blue", value: "#3d7f92" },
 ];
 
-export const psychedelicCover = "/images/drops/drop-21.webp";
-export const psychedelicLineup = "/images/drops/drop-31.webp";
+export const psychedelicCover =
+  "/images/drops/crew-new-options/art/time-doesnt-exist-here.webp";
+export const psychedelicLineup =
+  "/images/drops/crew-new-options/art/too-many-tabs.webp";
 export const crewMark = "/images/brand/logo.png";
 
 export const drops: Drop[] = [
   {
     id: "drop-01",
-    slug: "out-of-focus",
+    slug: "time-doesnt-exist-here",
     number: "01 / 05",
-    name: "Out of Focus",
-    line: "Physically here. Mentally somewhere else.",
-    lore: "The first transmission. A figure dissolving at the edges, caught between the room you are standing in and the place your head already went. Full-colour DTG back print with the CREW chest mark.",
-    plate:
-      "/images/drops/psychedelic-minds/print-plates/01-out-of-focus-dtg-back-print.webp",
-    artwork: "/images/drops/drop-22.webp",
+    name: "TIME DOESN'T EXIST HERE",
+    line: "five minutes in my head, five hours outside.",
+    lore: "The hourglass runs both ways. Full-colour DTG back print with the CREW chest mark.",
+    plate: "/images/drops/crew-new-options/art/time-doesnt-exist-here.webp",
+    artwork: "/images/drops/crew-new-options/art/time-doesnt-exist-here.webp",
     colorways: dropColorways,
-    signal: "DRIFT",
+    signal: "TIME",
   },
   {
     id: "drop-02",
@@ -64,16 +65,15 @@ export const drops: Drop[] = [
   },
   {
     id: "drop-03",
-    slug: "the-gift-theory",
+    slug: "unfinished-evolution",
     number: "03 / 05",
-    name: "The Gift Theory",
-    line: "The more gifts, the merrier.",
-    lore: "An offering wrapped in repetition. The gift theory says abundance is its own kind of permission. Full-colour DTG back graphic with the standard CREW chest logo.",
-    plate:
-      "/images/drops/psychedelic-minds/print-plates/03-the-gift-theory-dtg-back-print.webp",
-    artwork: "/images/drops/drop-26.webp",
+    name: "UNFINISHED EVOLUTION",
+    line: "still becoming something.",
+    lore: "Every version of you is a rough cut. Full-colour DTG back print with the standard CREW chest logo.",
+    plate: "/images/drops/crew-new-options/art/unfinished-evolution.webp",
+    artwork: "/images/drops/crew-new-options/art/unfinished-evolution.webp",
     colorways: dropColorways,
-    signal: "GIVE",
+    signal: "BECOMING",
   },
   {
     id: "drop-04",
@@ -90,16 +90,15 @@ export const drops: Drop[] = [
   },
   {
     id: "drop-05",
-    slug: "outsourced-mind",
+    slug: "too-many-tabs",
     number: "05 / 05",
-    name: "Outsourced Mind",
-    line: "Keep your mind yours.",
-    lore: "The last transmission in the set. A warning disguised as a graphic: think for me, write it for me, decide for me. The mind is the one thing you do not hand over.",
-    plate:
-      "/images/drops/psychedelic-minds/print-plates/05-outsourced-mind-dtg-back-print.webp",
-    artwork: "/images/drops/drop-30.webp",
+    name: "TOO MANY TABS",
+    line: "one brain. a hundred unfinished thoughts.",
+    lore: "The last transmission in the set. A hundred open tabs, one brain, and the one thought you came for somewhere in the noise.",
+    plate: "/images/drops/crew-new-options/art/too-many-tabs.webp",
+    artwork: "/images/drops/crew-new-options/art/too-many-tabs.webp",
     colorways: dropColorways,
-    signal: "KEEP",
+    signal: "OPEN",
   },
 ];
 

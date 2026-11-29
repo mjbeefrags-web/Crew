@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { startHeartbeat, trackEvent } from "../lib/insights";
 
 /**
  * The site-wide experience layer.
@@ -48,6 +49,8 @@ function scrollToHash(hash: string) {
 
 /** Elements outside this component that consume the published variables. */
 const EXTERNAL_VAR_TARGETS = [
+  ".xp-ambient",
+  ".journey-track",
   ".xp-hud",
   ".site-header",
   ".mobile-navigation-backdrop",
@@ -70,6 +73,12 @@ export function ExperienceLayer() {
   const firstRender = useRef(true);
 
   chapterRef.current = chapter;
+
+  useEffect(() => startHeartbeat(), []);
+
+  useEffect(() => {
+    trackEvent("page_view", { destination: location.pathname });
+  }, [location.pathname]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -354,6 +363,12 @@ export function ExperienceLayer() {
 
   return (
     <>
+      <div className="xp-ambient" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <span className="xp-ambient-eye" />
+      </div>
       <aside className="xp-hud" aria-hidden="true">
         <span className="xp-hud-count" ref={countRef}>
           000

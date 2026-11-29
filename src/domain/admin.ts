@@ -69,6 +69,8 @@ export type AdminCustomer = {
 };
 
 export type AdminEventType =
+  | "page_view"
+  | "heartbeat"
   | "product_view"
   | "add_to_bag"
   | "drop_view"
@@ -109,6 +111,29 @@ export type AdminData = {
   wishlistCount: number;
   newsletterCount: number;
   contactCount: number;
+  live?: {
+    generatedAt: string;
+    activeUsers: number;
+    eventsLast5m: number;
+    eventsLast1h: number;
+    topProductsNow: Array<{ slug: string; views: number }>;
+  };
+  productPerformance?: Array<{
+    slug: string;
+    name: string;
+    views: number;
+    adds: number;
+    units: number;
+    revenueMinor: number;
+    viewToBagRate: number;
+  }>;
+  eventSeries?: Array<{
+    date: string;
+    views: number;
+    adds: number;
+    searches: number;
+    sessions: number;
+  }>;
   limitations: string[];
 };
 

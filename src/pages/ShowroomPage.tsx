@@ -55,7 +55,7 @@ const categories = [
   "Trousers",
   "Accessories",
 ];
-const sizes = ["XS", "S", "M", "L", "XL", "XXL", "ONE SIZE"];
+const sizes = ["S", "M", "L", "XL"];
 export function ShowroomPage() {
   const catalogQuery = useQuery({
     queryKey: ["showroom-products"],
@@ -222,7 +222,9 @@ export function ShowroomPage() {
       const progress = Math.max(0, Math.min(1, -bounds.top / distance));
       const scale = `scaleX(${progress.toFixed(3)})`;
       // Direct style writes: no React render, no whole-document style recalc.
-      heroRef.current?.style.setProperty("--journey", progress.toFixed(3));
+      const journeyValue = progress.toFixed(3);
+      track.style.setProperty("--journey", journeyValue);
+      heroRef.current?.style.setProperty("--journey", journeyValue);
       if (worldFillRef.current) worldFillRef.current.style.transform = scale;
       if (railFillRef.current) railFillRef.current.style.transform = scale;
       if (hintRef.current) {
@@ -564,6 +566,12 @@ export function ShowroomPage() {
             }
           >
             <div className="hero-flicker" aria-hidden="true" />
+            <div className="hero-eye" aria-hidden="true">
+              <span className="hero-eye-iris" />
+              <i className="hero-eye-star hero-eye-star--one">✦</i>
+              <i className="hero-eye-star hero-eye-star--two">✧</i>
+              <i className="hero-eye-star hero-eye-star--three">✦</i>
+            </div>
             <div className="journey-artwall" aria-hidden="true">
               {psychedelicPieces.map((piece, index) => (
                 <img

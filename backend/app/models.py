@@ -308,6 +308,31 @@ class Payment(Base):
     order: Mapped[Order] = relationship(back_populates="payments")
 
 
+class AnalyticsEvent(Base):
+    """First-party, privacy-light behaviour events used by the owner dashboard."""
+
+    __tablename__ = "analytics_events"
+    __table_args__ = (
+        Index("ix_analytics_events_type_created", "type", "created_at"),
+        Index("ix_analytics_events_product_created", "product_id", "created_at"),
+        Index("ix_analytics_events_session_created", "session_id", "created_at"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
+    session_id: Mapped[str] = mapped_column(String(64), index=True)
+    type: Mapped[str] = mapped_column(String(48), index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        server_default=func.now(),
+    )
+    product_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    product_slug: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    sku: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    drop_slug: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    destination: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    query: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
 class NewsletterSubscription(Base):
     __tablename__ = "newsletter_subscriptions"
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)

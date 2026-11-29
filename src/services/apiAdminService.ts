@@ -1,6 +1,7 @@
 import type {
   AdminCustomer,
   AdminData,
+  AdminEvent,
   AdminOrder,
   AdminProduct,
   AiAdvice,
@@ -135,6 +136,20 @@ function normalizeCustomer(raw: RawCustomer): AdminCustomer {
   };
 }
 
+function normalizeEvent(raw: Record<string, unknown>): AdminEvent {
+  return {
+    id: text(raw.id),
+    type: text(raw.type, "page_view") as AdminEvent["type"],
+    createdAt: text(raw.createdAt),
+    ...(raw.productId ? { productId: text(raw.productId) } : {}),
+    ...(raw.productSlug ? { productSlug: text(raw.productSlug) } : {}),
+    ...(raw.sku ? { sku: text(raw.sku) } : {}),
+    ...(raw.dropSlug ? { dropSlug: text(raw.dropSlug) } : {}),
+    ...(raw.destination ? { destination: text(raw.destination) } : {}),
+    ...(raw.query ? { query: text(raw.query) } : {}),
+  };
+}
+
 function normalizeMetrics(raw: Record<string, any>): ServerMetrics {
   const kpis: Record<string, number> = {};
   for (const [key, value] of Object.entries(raw.kpis ?? {})) {
@@ -223,10 +238,30 @@ export const apiAdminService: AdminService = {
     });
   },
   async load(): Promise<AdminData> {
-    const [orders, products, customers] = await Promise.all([
+    const [
+      orders,
+      products,
+      customers,
+      eventsResult,
+      liveResult,
+      performanceResult,
+      seriesResult,
+    ] = await Promise.all([
       apiRequest<RawOrder[]>("/api/v1/admin/orders"),
       apiRequest<RawProduct[]>("/api/v1/admin/products"),
       apiRequest<RawCustomer[]>("/api/v1/admin/customers"),
+      apiRequest<{ events: Record<string, unknown>[] }>(
+        "/api/v1/admin/analytics/events?days=30&limit=600",
+      ).catch(() => ({ events: [] })),
+      apiRequest<AdminData["live"]>("/api/v1/admin/analytics/live").catch(
+        () => undefined,
+      ),
+      apiRequest<{ products: NonNullable<AdminData["productPerformance"]> }>(
+        "/api/v1/admin/analytics/products?days=30",
+      ).catch(() => ({ products: [] })),
+      apiRequest<{ points: NonNullable<AdminData["eventSeries"]> }>(
+        "/api/v1/admin/analytics/series?days=30",
+      ).catch(() => ({ points: [] })),
     ]);
     return {
       source: "api",
@@ -234,14 +269,16 @@ export const apiAdminService: AdminService = {
       orders: orders.map(normalizeOrder),
       products: products.map(normalizeProduct),
       customers: customers.map(normalizeCustomer),
-      events: [],
+      events: eventsResult.events.map(normalizeEvent),
       carts: [],
       wishlistCount: 0,
       newsletterCount: 0,
       contactCount: 0,
+      live: liveResult,
+      productPerformance: performanceResult.products,
+      eventSeries: seriesResult.points,
       limitations: [
         "The API currently returns the newest 200 orders and customers; historic metrics are limited to that window.",
-        "Cart, wishlist, drop and on-site behaviour events are not exposed by the API yet, so those panels stay empty.",
       ],
     };
   },
