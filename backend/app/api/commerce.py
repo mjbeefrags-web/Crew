@@ -530,19 +530,18 @@ async def checkout(
                     await session.scalars(select(CartItem).where(CartItem.cart_id == cart_id))
                 ).all():
                     await session.delete(cart_item)
-            payment = await payment_provider.authorize(
-                order.total_minor, order.currency, idempotency_key
-            )
+            # Cash on delivery: no card is charged. Stock is reserved now and
+            # payment is collected when the carton reaches the customer.
             order.payments.append(
                 Payment(
-                    provider="mock",
-                    provider_reference=payment.reference,
-                    status=payment.status,
+                    provider="cash",
+                    provider_reference=f"COD-{idempotency_key[:12]}",
+                    status="pending",
                     amount_minor=order.total_minor,
                     currency=order.currency,
                 )
             )
-            order.status = "processing" if payment.status == "succeeded" else "pending_payment"
+            order.status = "confirmed"
             await session.flush()
     except IntegrityError as exc:
         await session.rollback()

@@ -16,7 +16,7 @@ type Props = {
 
 const SENT_KEY = "crewww-fulfillment-sent";
 
-/** A checkout receipt that rolls out of a breathing payment machine. */
+/** A kraft-carton terminal that rolls the receipt out into the cosmos. */
 export function ReceiptMachine({ order, loading, apiMode }: Props) {
   const [fulfillment, setFulfillment] = useState<FulfillmentStatus>(
     fulfillmentEndpoint() ? "sending" : "not_configured",
@@ -59,12 +59,22 @@ export function ReceiptMachine({ order, loading, apiMode }: Props) {
         <i />
         <i />
         <span className="receipt-eye" />
+        <span className="receipt-orbit receipt-orbit--one" />
+        <span className="receipt-orbit receipt-orbit--two" />
       </div>
 
       <div className="receipt-machine-body">
         <div className="receipt-machine-top">
           <span className="receipt-machine-brand">CREWWW / ORDER TERMINAL</span>
           <span className="receipt-machine-light" aria-hidden="true" />
+        </div>
+
+        <div className="carton" aria-hidden="true">
+          <i className="carton-flap carton-flap--back" />
+          <i className="carton-flap carton-flap--left" />
+          <i className="carton-flap carton-flap--right" />
+          <i className="carton-flap carton-flap--front" />
+          <span className="carton-mark">CREWWW</span>
         </div>
 
         <div className="receipt-slot" aria-hidden="true">
@@ -111,28 +121,35 @@ export function ReceiptMachine({ order, loading, apiMode }: Props) {
               <p className="receipt-line receipt-line--total">
                 TOTAL {formatCurrency(order.total, order.currency)}
               </p>
-              <p className="receipt-line receipt-line--muted">
-                PAYMENT /{" "}
-                {order.paymentMethod.replaceAll("-", " ").toUpperCase()}
-              </p>
               <span className="receipt-rule" />
               <p className="receipt-line receipt-line--status">
+                CASH ON DELIVERY · PAY WHEN IT ARRIVES
+              </p>
+              <p className="receipt-line receipt-line--muted">
+                DELIVERED ACROSS EGYPT · ALL GOVERNORATES
+              </p>
+              <p className="receipt-line receipt-line--muted">
                 {fulfillment === "sent"
                   ? "SENT TO FULFILLMENT ✓"
                   : fulfillment === "failed"
                     ? "FULFILLMENT RETRY REQUIRED"
-                    : "ORDER RECEIVED / AWAITING CONFIRMATION"}
+                    : "ORDER CONFIRMED / AWAITING DISPATCH"}
               </p>
               <p className="receipt-line receipt-line--muted">
                 {apiMode
-                  ? "PAYMENT SIMULATED · NOTHING CHARGED"
-                  : "NO PAYMENT TAKEN"}
+                  ? "NO PAYMENT TAKEN ONLINE"
+                  : "DEMO ORDER · NOTHING CHARGED"}
               </p>
             </>
           ) : (
             <p className="receipt-line">ORDER NOT AVAILABLE IN THIS SESSION.</p>
           )}
         </div>
+
+        <div className="receipt-stamp" aria-hidden="true">
+          CASH ON DELIVERY
+        </div>
+        <div className="receipt-machine-meta">EGYPT · NATIONWIDE DELIVERY</div>
 
         <div className="receipt-machine-actions">
           <span className="receipt-moving-button" aria-hidden="true">

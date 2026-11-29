@@ -16,6 +16,81 @@ class UserOut(BaseModel):
     is_active: bool
 
 
+class AddressBase(BaseModel):
+    label: str = Field(min_length=1, max_length=60)
+    full_name: str = Field(min_length=1, max_length=160)
+    phone: str = Field(default="", max_length=32)
+    line1: str = Field(min_length=1, max_length=200)
+    line2: str = Field(default="", max_length=200)
+    city: str = Field(min_length=1, max_length=120)
+    region: str = Field(default="", max_length=120)
+    postal_code: str = Field(default="", max_length=32)
+    country_code: str = Field(min_length=2, max_length=3)
+    is_default_shipping: bool = False
+    is_default_billing: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def strip_text(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                key: item.strip() if isinstance(item, str) else item
+                for key, item in value.items()
+            }
+        return value
+
+    @field_validator("country_code")
+    @classmethod
+    def uppercase_country(cls, value: str) -> str:
+        code = value.upper()
+        if not code.isalpha():
+            raise ValueError("country_code must contain letters only")
+        return code
+
+
+class AddressIn(AddressBase):
+    pass
+
+
+class AddressOut(AddressBase):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProfileOut(BaseModel):
+    id: UUID
+    email: EmailStr
+    first_name: str
+    last_name: str
+    phone: str
+    role: str
+    addresses: list[AddressOut]
+    default_shipping_address_id: UUID | None = None
+    default_billing_address_id: UUID | None = None
+
+
+class ProfileUpdateIn(BaseModel):
+    first_name: str | None = Field(default=None, min_length=1, max_length=100)
+    last_name: str | None = Field(default=None, min_length=1, max_length=100)
+    phone: str | None = Field(default=None, max_length=32)
+
+    @model_validator(mode="before")
+    @classmethod
+    def strip_text(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                key: item.strip() if isinstance(item, str) else item
+                for key, item in value.items()
+            }
+        return value
+
+
+class DefaultAddressIn(BaseModel):
+    kind: Literal["shipping", "billing"]
+
+
 class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
@@ -221,14 +296,14 @@ class ShippingIn(BaseModel):
     city: str = Field(min_length=2, max_length=100)
     region: str = Field(default="", max_length=100)
     postal_code: str = Field(default="", max_length=30)
-    country_code: str = Field(min_length=2, max_length=2)
+    country_code: Literal["EG"] = "EG"
 
 
 class CheckoutIn(BaseModel):
     lines: list[CartLineIn] = Field(min_length=1, max_length=30)
     shipping: ShippingIn
     delivery_method: Literal["standard", "express"] = "standard"
-    payment_method: Literal["mock-card", "pay-on-delivery"] = "mock-card"
+    payment_method: Literal["cash-on-delivery"] = "cash-on-delivery"
 
     @model_validator(mode="after")
     def unique_variants(self) -> "CheckoutIn":

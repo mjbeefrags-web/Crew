@@ -1,0 +1,148 @@
+{
+  "info": {
+    "name": "CREWWW — Profile & Addresses",
+    "description": "Local API profile system. Set baseUrl to http://127.0.0.1:8000. Register or Login first; the token is saved automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "token", "value": "" },
+    { "key": "email", "value": "postman.user@example.com" },
+    { "key": "password", "value": "a-safe-password-123" },
+    { "key": "addressId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"first_name\": \"Postman\",\n  \"last_name\": \"Tester\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/register"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201 || pm.response.code === 200) {",
+              "  pm.collectionVariables.set('token', pm.response.json().access_token);",
+              "}",
+              "pm.test('status is 201', () => pm.response.to.have.status(201));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('token', pm.response.json().access_token);",
+              "}",
+              "pm.test('status is 200', () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get profile",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "url": "{{baseUrl}}/api/v1/me/profile"
+      }
+    },
+    {
+      "name": "Update profile",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"A.\",\n  \"last_name\": \"Lovelace\",\n  \"phone\": \"+44 7700 900123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/me/profile"
+      }
+    },
+    {
+      "name": "Add address",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"label\": \"Home\",\n  \"full_name\": \"Ada Lovelace\",\n  \"phone\": \"+44 7700 900123\",\n  \"line1\": \"12 Signal Street\",\n  \"line2\": \"Flat 2\",\n  \"city\": \"London\",\n  \"region\": \"\",\n  \"postal_code\": \"E1 6AN\",\n  \"country_code\": \"gb\",\n  \"is_default_shipping\": true,\n  \"is_default_billing\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/me/addresses"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  var body = pm.response.json();",
+              "  pm.collectionVariables.set('addressId', body.addresses[body.addresses.length - 1].id);",
+              "}",
+              "pm.test('address saved', () => pm.response.to.have.status(201));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update address",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"label\": \"Studio\",\n  \"full_name\": \"Ada Lovelace\",\n  \"phone\": \"+44 7700 900123\",\n  \"line1\": \"9 Workshop Lane\",\n  \"line2\": \"\",\n  \"city\": \"Manchester\",\n  \"region\": \"\",\n  \"postal_code\": \"M1 1AE\",\n  \"country_code\": \"GB\",\n  \"is_default_shipping\": true,\n  \"is_default_billing\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/me/addresses/{{addressId}}"
+      }
+    },
+    {
+      "name": "Set default address",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "body": { "mode": "raw", "raw": "{\n  \"kind\": \"shipping\"\n}" },
+        "url": "{{baseUrl}}/api/v1/me/addresses/{{addressId}}/default"
+      }
+    },
+    {
+      "name": "Delete address",
+      "request": {
+        "method": "DELETE",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "url": "{{baseUrl}}/api/v1/me/addresses/{{addressId}}"
+      }
+    }
+  ]
+}

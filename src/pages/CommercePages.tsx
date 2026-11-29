@@ -9,6 +9,10 @@ import { useUiStore } from "../state/uiStore";
 import { API_MODE } from "../config/runtime";
 import { apiCommerceService } from "../services/apiCommerceService";
 import { apiAuthService } from "../services/apiAuthService";
+import {
+  AddressBookPanel,
+  ProfilePanel,
+} from "../features/account/ProfilePanels";
 import { useAuthStore } from "../state/authStore";
 import { formatCurrency } from "../utils/formatCurrency";
 
@@ -311,9 +315,8 @@ export function CheckoutPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [delivery, setDelivery] = useState<"standard" | "express">("standard");
-  const [paymentMethod, setPaymentMethod] = useState<
-    "mock-card" | "pay-on-delivery"
-  >("mock-card");
+  const [paymentMethod, setPaymentMethod] =
+    useState<"cash-on-delivery">("cash-on-delivery");
   const products = productsQuery.data?.items ?? [];
   const subtotal = commerceService.calculateCartTotals(
     cartLines,
@@ -527,20 +530,16 @@ export function CheckoutPage() {
                 <select
                   aria-invalid={Boolean(fieldErrors.country)}
                   name="country"
-                  defaultValue=""
+                  defaultValue="EG"
                   required
                 >
-                  <option value="" disabled>
-                    Select a country
-                  </option>
-                  <option value="US">United States</option>
-                  <option value="GB">United Kingdom</option>
                   <option value="EG">Egypt</option>
                 </select>
               </label>
             </div>
             <p className="checkout-disclaimer">
-              Delivery is calculated before you place the order.
+              We deliver to every governorate in Egypt. Delivery is confirmed
+              before you place the order.
             </p>
           </fieldset>
           <fieldset>
@@ -553,7 +552,7 @@ export function CheckoutPage() {
                 onChange={() => setDelivery("standard")}
               />
               <span>
-                <strong>Standard delivery</strong>
+                <strong>Standard delivery ? anywhere in Egypt</strong>
                 <small>
                   3–5 business days / {subtotal >= 100 ? "complimentary" : "$7"}
                 </small>
@@ -578,24 +577,15 @@ export function CheckoutPage() {
               <input
                 type="radio"
                 name="paymentMethod"
-                checked={paymentMethod === "mock-card"}
-                onChange={() => setPaymentMethod("mock-card")}
+                checked={paymentMethod === "cash-on-delivery"}
+                onChange={() => setPaymentMethod("cash-on-delivery")}
               />
               <span>
-                <strong>Card reservation</strong>
-                <small>No card details are requested or stored.</small>
-              </span>
-            </label>
-            <label className="checkout-choice">
-              <input
-                type="radio"
-                name="paymentMethod"
-                checked={paymentMethod === "pay-on-delivery"}
-                onChange={() => setPaymentMethod("pay-on-delivery")}
-              />
-              <span>
-                <strong>Pay on delivery</strong>
-                <small>Pay when your order arrives.</small>
+                <strong>Cash on delivery</strong>
+                <small>
+                  Pay in cash when your parcel arrives ? anywhere in Egypt. No
+                  card details needed.
+                </small>
               </span>
             </label>
           </fieldset>
@@ -978,7 +968,11 @@ export function AccountPage({
     }
   };
   const profileContent =
-    section === "profile" ? (
+    section === "profile" && API_MODE ? (
+      <ProfilePanel />
+    ) : section === "addresses" && API_MODE ? (
+      <AddressBookPanel />
+    ) : section === "profile" ? (
       <section className="account-card">
         <p className="store-eyebrow">PROFILE / LOCAL ONLY</p>
         <h2>Your details.</h2>

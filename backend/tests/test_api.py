@@ -237,8 +237,8 @@ async def test_guest_cart_and_server_priced_transactional_checkout(client):
     order = checkout.json()
     assert order["subtotal_minor"] == 15998
     assert order["total_minor"] == 15998  # sample free delivery threshold
-    assert order["status"] == "processing"
-    assert order["payment_status"] == "succeeded"
+    assert order["status"] == "confirmed"
+    assert order["payment_status"] == "pending"
     assert (await client.get(f"/api/v1/orders/{order['id']}")).status_code == 200
     replay = await client.post(
         "/api/v1/checkout",
@@ -387,7 +387,7 @@ async def test_authenticated_checkout_uses_owner_scoped_session_transaction(clie
         },
     )
     assert result.status_code == 201
-    assert result.json()["status"] == "processing"
+    assert result.json()["status"] == "confirmed"
     orders = (await client.get("/api/v1/orders", headers=headers)).json()
     assert orders[0]["id"] == result.json()["id"]
 

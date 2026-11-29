@@ -76,7 +76,7 @@ function mapOrder(order: ApiOrder): DemoOrder {
     discount: 0,
     total: order.total_minor / 100,
     currency: order.currency,
-    paymentMethod: "mock-card",
+    paymentMethod: "cash-on-delivery",
     status: "demo-confirmed",
   };
 }
@@ -140,7 +140,7 @@ export const apiCommerceService = {
     lines: readonly CartLine[],
     shipping: Shipping,
     deliveryMethod: "standard" | "express",
-    paymentMethod: "mock-card" | "pay-on-delivery",
+    paymentMethod: "cash-on-delivery",
   ): Promise<DemoOrder> {
     const key = crypto.randomUUID();
     const order = await apiRequest<ApiOrder>(

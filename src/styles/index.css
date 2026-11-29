@@ -15051,3 +15051,327 @@ body[data-route^="/products/"] .art-bag {
 .shop-eye-planets .brand-planet {
   z-index: 1;
 }
+
+/* Professional account: profile and saved address book. */
+.account-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+.account-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #a8a89c;
+  font: 500 10px var(--mono);
+  letter-spacing: 0.14em;
+}
+.account-form-grid input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--store-line, rgba(235, 232, 217, 0.17));
+  border-radius: 0;
+  background: #151715;
+  color: #f1f0e8;
+  font: 15px var(--sans);
+  letter-spacing: 0;
+}
+.account-form-grid input:focus-visible {
+  outline: 2px solid #f1f0e8;
+  outline-offset: 2px;
+}
+.account-form-grid input[readonly] {
+  opacity: 0.65;
+}
+.account-form-grid .primary-store-button {
+  align-self: end;
+  min-height: 46px;
+}
+.account-form-grid .address-check {
+  flex-direction: row;
+  align-items: center;
+  min-height: 46px;
+  gap: 10px;
+}
+.account-form-grid .address-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: #c9ef68;
+}
+.account-note {
+  margin: 20px 0 0;
+  color: #9d9e94;
+  font: 13px/1.6 var(--sans);
+}
+.profile-address-list {
+  display: grid;
+  gap: 14px;
+  margin: 24px 0;
+}
+.profile-address {
+  padding: 18px;
+  border: 1px solid rgba(235, 232, 217, 0.16);
+  background: #171917;
+}
+.profile-address-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.profile-address-head strong {
+  color: #f1f0e8;
+  font: 600 12px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.profile-address-head em {
+  color: #111210;
+  background: #c9ef68;
+  padding: 4px 8px;
+  font: 600 9px var(--mono);
+  font-style: normal;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.profile-address > p {
+  margin: 14px 0;
+  color: #c9c8bd;
+  font: 14px/1.65 var(--sans);
+}
+.address-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.address-actions button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(235, 232, 217, 0.24);
+  background: transparent;
+  color: #f1f0e8;
+  font: 500 10px var(--mono);
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.address-actions button:hover:not(:disabled),
+.address-actions button:focus-visible {
+  border-color: #c9ef68;
+  color: #c9ef68;
+}
+.address-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 600px) {
+  .account-form-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .account-form-grid .primary-store-button {
+    width: 100%;
+  }
+}
+
+/* Cash-on-delivery carton terminal: paper rolls out of a real box in space. */
+.receipt-machine {
+  --kraft: #b98a52;
+  --kraft-dark: #7c542d;
+}
+.receipt-machine-body {
+  background:
+    linear-gradient(180deg, rgba(185, 138, 82, 0.1), transparent 40%), #161815 !important;
+  border-color: rgba(201, 239, 104, 0.35) !important;
+}
+.receipt-cosmos .receipt-orbit {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(70vw, 620px);
+  aspect-ratio: 2.4 / 1;
+  border: 1px solid rgba(242, 160, 196, 0.25);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  pointer-events: none;
+}
+.receipt-cosmos .receipt-orbit--two {
+  width: min(52vw, 460px);
+  transform: translate(-50%, -50%) rotate(28deg);
+  border-color: rgba(201, 239, 104, 0.22);
+  animation: receipt-orbit-breathe 9s ease-in-out infinite;
+}
+@keyframes receipt-orbit-breathe {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(28deg) scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(34deg) scale(1.07);
+    opacity: 1;
+  }
+}
+.carton {
+  position: absolute;
+  z-index: 1;
+  top: 62px;
+  left: 50%;
+  width: 230px;
+  height: 86px;
+  transform: translateX(-50%);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(124, 84, 45, 0.08) 0 2px,
+      transparent 2px 8px
+    ),
+    linear-gradient(180deg, #c99a61, #a87642);
+  border: 1px solid var(--kraft-dark);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+.carton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.16) 50%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+.carton-mark {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  color: #3c2a18;
+  font: 700 15px var(--mono);
+  letter-spacing: 0.3em;
+  opacity: 0.65;
+}
+.carton-flap {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 34px;
+  background: linear-gradient(180deg, #d6ab77, #b5854f);
+  border: 1px solid var(--kraft-dark);
+  transform-origin: top center;
+  animation: carton-flap-open 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.carton-flap--back {
+  top: 0;
+  transform-origin: bottom center;
+  animation-name: carton-flap-back;
+}
+.carton-flap--front {
+  bottom: 0;
+  transform-origin: bottom center;
+}
+@keyframes carton-flap-open {
+  from {
+    transform: rotateX(-120deg);
+  }
+  to {
+    transform: rotateX(8deg);
+  }
+}
+@keyframes carton-flap-back {
+  from {
+    transform: rotateX(120deg);
+  }
+  to {
+    transform: rotateX(-8deg);
+  }
+}
+.receipt-paper {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  clip-path: inset(0 0 100% 0);
+  animation: receipt-unroll 1.35s 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes receipt-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-14px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+  }
+}
+.receipt-stamp {
+  position: absolute;
+  right: 16px;
+  bottom: 150px;
+  z-index: 4;
+  padding: 8px 12px;
+  border: 2px solid #b05058;
+  color: #b05058;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.12em;
+  transform: rotate(-11deg);
+  opacity: 0.9;
+  animation: receipt-stamp-in 0.4s 1.3s ease both;
+  pointer-events: none;
+}
+@keyframes receipt-stamp-in {
+  from {
+    opacity: 0;
+    transform: rotate(-11deg) scale(1.7);
+  }
+  to {
+    opacity: 0.9;
+    transform: rotate(-11deg) scale(1);
+  }
+}
+.receipt-machine-meta {
+  margin: 10px 0 4px;
+  color: #c9ef68;
+  font: 500 9px var(--mono);
+  letter-spacing: 0.18em;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .carton-flap,
+  .receipt-paper,
+  .receipt-stamp,
+  .receipt-orbit--two {
+    animation: none !important;
+  }
+  .receipt-paper {
+    clip-path: none;
+  }
+}
+
+/* Keep the carton in the machine's flow so it never covers the printed lines. */
+.receipt-machine .carton {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  z-index: 1;
+  width: min(100%, 230px);
+  height: 62px;
+  margin: 12px auto 0;
+}
+.receipt-machine .receipt-slot {
+  z-index: 2;
+  margin-top: -1px;
+}
+.receipt-machine .receipt-paper {
+  position: relative;
+  z-index: 2;
+  margin-top: 0;
+}
+.receipt-machine .receipt-stamp {
+  right: 8px;
+  bottom: 205px;
+  padding: 6px 9px;
+  font-size: 10px;
+}

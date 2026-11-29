@@ -25,6 +25,40 @@ async function establish(
   return response.user;
 }
 
+export type ProfileAddress = {
+  id: string;
+  label: string;
+  full_name: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  region: string;
+  postal_code: string;
+  country_code: string;
+  is_default_shipping: boolean;
+  is_default_billing: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CustomerProfile = {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  role: string;
+  addresses: ProfileAddress[];
+  default_shipping_address_id: string | null;
+  default_billing_address_id: string | null;
+};
+
+export type AddressInput = Omit<
+  ProfileAddress,
+  "id" | "created_at" | "updated_at"
+>;
+
 export const apiAuthService = {
   login: (email: string, password: string) =>
     establish("login", { email, password }),
@@ -47,6 +81,35 @@ export const apiAuthService = {
       useAuthStore.getState().clearSession();
     }
   },
+  getProfile: () => apiRequest<CustomerProfile>("/api/v1/me/profile"),
+  updateProfile: (values: {
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+  }) =>
+    apiRequest<CustomerProfile>("/api/v1/me/profile", {
+      method: "PATCH",
+      body: JSON.stringify(values),
+    }),
+  createAddress: (values: AddressInput) =>
+    apiRequest<CustomerProfile>("/api/v1/me/addresses", {
+      method: "POST",
+      body: JSON.stringify(values),
+    }),
+  updateAddress: (id: string, values: AddressInput) =>
+    apiRequest<CustomerProfile>(`/api/v1/me/addresses/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(values),
+    }),
+  setDefaultAddress: (id: string, kind: "shipping" | "billing") =>
+    apiRequest<CustomerProfile>(`/api/v1/me/addresses/${id}/default`, {
+      method: "PATCH",
+      body: JSON.stringify({ kind }),
+    }),
+  deleteAddress: (id: string) =>
+    apiRequest<CustomerProfile>(`/api/v1/me/addresses/${id}`, {
+      method: "DELETE",
+    }),
   async currentUser(): Promise<AuthUser | null> {
     try {
       const session = await apiRequest<AuthSession>(

@@ -16,7 +16,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from redis.asyncio import Redis
 
 from app.api import admin as admin_routes
-from app.api import analytics, auth, catalog, commerce, system
+from app.api import analytics, auth, catalog, commerce, profile, system
 from app.core.cache import ResponseCache
 from app.core.config import Settings, get_settings
 from app.db.session import SessionFactory
@@ -148,6 +148,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(catalog.router, prefix=config.api_v1_prefix)
     app.include_router(catalog.admin, prefix=config.api_v1_prefix)
     app.include_router(commerce.router, prefix=config.api_v1_prefix)
+    app.include_router(profile.router, prefix=config.api_v1_prefix)
     app.include_router(admin_routes.router)
     app.include_router(analytics.public)
     app.include_router(analytics.admin)

@@ -228,7 +228,9 @@ export function ShowroomPage() {
       };
       frame = window.requestAnimationFrame(step);
     };
-    if (reduced) {
+    // A 1.7s scroll glide costs ~100 long-task samples on a throttled phone.
+    // Phones land at the shop instantly; the artwork still lives above it.
+    if (reduced || onPhone) {
       const target = findTarget();
       if (target)
         window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY);

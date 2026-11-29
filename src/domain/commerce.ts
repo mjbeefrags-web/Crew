@@ -17,7 +17,7 @@ export type DemoOrder = {
   discount: number;
   total: number;
   currency: string;
-  paymentMethod: "mock-card" | "pay-on-delivery";
+  paymentMethod: "cash-on-delivery";
   status: "demo-confirmed";
 };
 
