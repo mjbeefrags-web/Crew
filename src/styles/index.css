@@ -13693,3 +13693,252 @@ body {
     display: none;
   }
 }
+
+/* Phone landing: the shop is the first screen, two cards per row, and the
+   room's breathing plasma sits behind the grid. */
+.phone-shop {
+  display: none;
+}
+@media (max-width: 720px) {
+  .journey-track,
+  .scroll-breath,
+  .drop-entry-banner,
+  .drop-transmission-rail,
+  .concept-worlds,
+  .colorway-matrix,
+  .collection,
+  .showroom-editorial {
+    display: none !important;
+  }
+  .phone-shop {
+    position: relative;
+    display: block;
+    min-height: 100svh;
+    padding-bottom: 1rem;
+    isolation: isolate;
+  }
+  .phone-shop-backdrop {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0.85;
+    background: #0b0910;
+  }
+  .phone-shop-backdrop canvas,
+  .phone-shop-backdrop .psychedelic-field {
+    position: relative;
+    z-index: 1;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0.65;
+  }
+  .phone-shop-backdrop > i {
+    position: absolute;
+    inset: -25%;
+    z-index: 2;
+    display: block;
+    mix-blend-mode: screen;
+    background: radial-gradient(
+      circle at 35% 40%,
+      var(--world-a, #c9ef68),
+      transparent 62%
+    );
+    will-change: transform, opacity;
+    animation: phone-shop-breath 9s ease-in-out infinite alternate;
+  }
+  .phone-shop-backdrop > i:nth-child(2) {
+    background: radial-gradient(
+      circle at 70% 65%,
+      var(--world-b, #b05058),
+      transparent 60%
+    );
+    animation-delay: -3.5s;
+    animation-duration: 11s;
+  }
+  .phone-shop-backdrop > i:nth-child(3) {
+    background: radial-gradient(
+      circle at 50% 85%,
+      var(--world-c, #3d7f92),
+      transparent 64%
+    );
+    animation-delay: -6.5s;
+    animation-duration: 13s;
+  }
+  @keyframes phone-shop-breath {
+    from {
+      transform: scale(0.9) translate3d(0, 2%, 0);
+      opacity: 0.22;
+    }
+    to {
+      transform: scale(1.14) translate3d(0, -2%, 0);
+      opacity: 0.55;
+    }
+  }
+  .phone-shop-heading {
+    position: relative;
+    z-index: 1;
+    padding: 5.6rem 1.15rem 1.35rem;
+    text-align: center;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.65);
+  }
+  .phone-shop-heading p:first-child {
+    margin: 0 0 0.7rem;
+    font: 600 0.62rem/1 var(--font-mono, monospace);
+    letter-spacing: 0.22em;
+    color: rgba(255, 255, 255, 0.76);
+  }
+  .phone-shop-heading h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 11vw, 3.4rem);
+    line-height: 0.94;
+    letter-spacing: -0.05em;
+    color: #fff;
+  }
+  .phone-shop-heading h1 em {
+    font-style: normal;
+    color: var(--world-a, #c9ef68);
+  }
+  .phone-shop-heading p:last-child {
+    margin: 0.9rem auto 0;
+    max-width: 24ch;
+    font: 500 0.78rem/1.45 var(--font-mono, monospace);
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .phone-shop-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem 0.65rem;
+    padding: 0 0.75rem 1.2rem;
+  }
+  .phone-shop-card {
+    --reveal: 0;
+    min-width: 0;
+    opacity: calc(0.4 + var(--reveal) * 0.6);
+    transform: translate3d(0, calc((1 - var(--reveal)) * 34px), 0)
+      scale(calc(0.96 + var(--reveal) * 0.04));
+    transition:
+      transform 0.14s linear,
+      opacity 0.14s linear;
+  }
+  .phone-shop-card:nth-child(even) {
+    transform: translate3d(0, calc((1 - var(--reveal)) * 48px), 0)
+      scale(calc(0.95 + var(--reveal) * 0.05));
+  }
+  .phone-shop-card-button {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #15121b;
+    cursor: pointer;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  }
+  .phone-shop-card-button img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+  .phone-shop-price {
+    position: absolute;
+    left: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(10, 8, 14, 0.78);
+    color: #fff;
+    font: 700 0.7rem/1 var(--font-mono, monospace);
+  }
+  .phone-shop-inspect {
+    position: absolute;
+    right: 0.5rem;
+    top: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #121016;
+    font: 700 0.58rem/1 var(--font-mono, monospace);
+    letter-spacing: 0.08em;
+  }
+  .phone-shop-meta {
+    padding: 0.55rem 0.15rem 0;
+  }
+  .phone-shop-meta h2 {
+    margin: 0 0 0.4rem;
+    font: 600 0.72rem/1.25 var(--font-mono, monospace);
+    letter-spacing: 0.01em;
+    color: #fff;
+    text-transform: uppercase;
+  }
+  .phone-shop-swatches {
+    display: flex;
+    gap: 0.3rem;
+  }
+  .phone-shop-swatches i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    outline: 1px solid rgba(255, 255, 255, 0.45);
+  }
+  .phone-shop-portal {
+    position: relative;
+    z-index: 1;
+    padding: 3.2rem 1.2rem 5rem;
+    text-align: center;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7);
+  }
+  .phone-shop-portal > span {
+    font: 600 0.62rem/1 var(--font-mono, monospace);
+    letter-spacing: 0.22em;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .phone-shop-portal h2 {
+    margin: 0.8rem 0 0.6rem;
+    font-size: clamp(1.9rem, 9vw, 2.7rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: #fff;
+  }
+  .phone-shop-portal p {
+    margin: 0 auto 1.6rem;
+    max-width: 30ch;
+    font: 500 0.76rem/1.5 var(--font-mono, monospace);
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .phone-shop-portal a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 54px;
+    border-radius: 999px;
+    background: #f5f1e8;
+    color: #121016;
+    font: 800 0.78rem/1 var(--font-mono, monospace);
+    letter-spacing: 0.14em;
+    text-decoration: none;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+  .phone-shop-portal a span {
+    font-size: 1.1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-shop-backdrop > i {
+    animation: none;
+    opacity: 0.42;
+  }
+  .phone-shop-card,
+  .phone-shop-card:nth-child(even) {
+    transform: none;
+    opacity: 1;
+  }
+}

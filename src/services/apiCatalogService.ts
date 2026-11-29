@@ -51,7 +51,13 @@ function paramsFor(query: ProductQuery = {}): URLSearchParams {
 
 export const apiCatalogService: CatalogService = {
   async listFeaturedProducts() {
-    return apiRequest<Product[]>("/api/v1/products/featured");
+    const featured = await apiRequest<Product[]>("/api/v1/products/featured");
+    if (featured.length) return featured;
+    // The shop must never open empty: older deployments may not flag the
+    // Psychedelic Minds garments as featured yet. Fall back to the live catalog
+    // so the storefront always has the hoodies to show.
+    const page = await this.listProducts({ pageSize: 24 });
+    return page.items;
   },
   async listCollections() {
     const rows = await apiRequest<ApiCollection[]>("/api/v1/collections");

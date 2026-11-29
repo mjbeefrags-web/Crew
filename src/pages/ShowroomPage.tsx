@@ -25,6 +25,7 @@ import {
 } from "./HomepageSections";
 import { formatCurrency } from "../utils/formatCurrency";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { PhoneShopLanding } from "../components/PhoneShopLanding";
 import { useQuery } from "@tanstack/react-query";
 import { catalogService } from "../app/services";
 import { API_MODE } from "../config/runtime";
@@ -552,6 +553,13 @@ export function ShowroomPage() {
 
   return (
     <div className="showroom">
+      <PhoneShopLanding
+        products={catalogProducts}
+        onOpen={openStudio}
+        registerCard={(id, node) => {
+          cardRefs.current[id] = node;
+        }}
+      />
       <div className="journey-track" ref={journeyTrackRef}>
         <div className="journey-sticky">
           <section
@@ -863,7 +871,10 @@ export function ShowroomPage() {
       >
         <div className="collection-heading">
           <div>
-            <p className="showroom-eyebrow">THE FIRST RUN / 08 HOODIES</p>
+            <p className="showroom-eyebrow">
+              THE FIRST RUN / {String(catalogProducts.length).padStart(2, "0")}{" "}
+              HOODIES
+            </p>
             <h2 id="collection-title">
               Find your <em>crew.</em>
             </h2>
