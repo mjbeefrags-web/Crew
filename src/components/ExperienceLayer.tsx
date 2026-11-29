@@ -9,7 +9,7 @@ import { startHeartbeat, trackEvent } from "../lib/insights";
  * velocity and pointer position as CSS variables. Variables are written only
  * to the handful of elements that actually read them, never to `:root`:
  * inherited custom properties on the root force a style recalculation of the
- * whole document on every frame (see docs/performance.md).
+ * whole document on every frame (see docs/frontend.md#performance-rules).
  *
  * It also adds a route curtain, a cursor companion with contextual labels,
  * pointer tilt for `[data-tilt]` elements and a chapter rail. Reduced-motion

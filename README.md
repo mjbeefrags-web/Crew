@@ -22,7 +22,7 @@ minutes; later starts take seconds.
 
 The repo also ships a production overlay (`compose.prod.yaml`) and an optional
 monitoring stack — see [DOCKER.md](DOCKER.md) and
-[docs/operations/scaling.md](docs/operations/scaling.md).
+[docs/devops.md](docs/devops.md#operational-numbers-and-guardrails).
 
 ## Deploy with `!deploy`
 
@@ -36,7 +36,7 @@ or in OpenCode use the `/!deploy` command (the `!deploy` method). It stages
 changes, commits with your message, pushes the current branch, then watches the
 GitHub Actions `CI and deploy` workflow until Railway + Cloudflare finish.
 
-See `docs/operations/deployment-refresh.md` for the live endpoints.
+See [docs/devops.md#deploying](docs/devops.md#deploying) for the live endpoints.
 
 React 19 + Vite storefront with a FastAPI commerce API, PostgreSQL, Redis,
 Nginx, Docker Compose, migrations and an idempotent demo seed. Payments and
@@ -160,7 +160,7 @@ docker compose exec api python -m app.create_admin `
 ```
 
 Staging and production reject a non-empty bootstrap password. See
-[docs/operations/admin-user.md](./docs/operations/admin-user.md).
+[docs/backend.md#api-endpoints](./docs/backend.md#api-endpoints).
 
 ### If it does not start
 
@@ -627,8 +627,8 @@ Backups:
 ./scripts/restore-postgres.ps1 -Dump .\backups\daily\<file>.dump
 ```
 
-Full details: [docs/operations/postgres-docker.md](./docs/operations/postgres-docker.md)
-and [docs/operations/backup-restore.md](./docs/operations/backup-restore.md).
+Full details: [docs/devops.md#docker-compose](./docs/devops.md#docker-compose)
+and [docs/devops.md#backups-restore-and-database-handoff](./docs/devops.md#backups-restore-and-database-handoff).
 
 ### Use your installed PostgreSQL instead
 
@@ -644,7 +644,7 @@ DATABASE_URL=postgresql+asyncpg://crewww:password@127.0.0.1:5432/crewww
 If a container really must reach a host database, use
 `host.docker.internal` in place of `127.0.0.1` (Linux: host bridge IP or an
 `extra_hosts` entry). The database and role must already exist; see
-[docs/operations/production-checklist.md](./docs/operations/production-checklist.md#using-an-existing-postgresql-server).
+[docs/devops.md#environment-variables](./docs/devops.md#environment-variables).
 For the deployed-data mirror, see the next section.
 
 ## Live-data mirror (deployed data on this laptop)
@@ -721,9 +721,9 @@ $cs | ConvertTo-SecureString -AsPlainText -Force | ConvertFrom-SecureString |
 ```
 
 Full setup, troubleshooting, and the database audit are in
-[docs/operations/local-live-sync.md](./docs/operations/local-live-sync.md),
-[docs/operations/database-handoff.md](./docs/operations/database-handoff.md),
-and [docs/operations/backup-restore.md](./docs/operations/backup-restore.md).
+[docs/devops.md#local-development-without-docker](./docs/devops.md#local-development-without-docker)
+and
+[docs/devops.md#backups-restore-and-database-handoff](./docs/devops.md#backups-restore-and-database-handoff).
 
 ## Configuration
 
@@ -844,17 +844,15 @@ k6 run -e BASE_URL=http://127.0.0.1:8080 perf/k6/catalog.js
 
 ## Documentation
 
+The documentation is consolidated into four comprehensive guides; see
+[docs/README.md](./docs/README.md) for the index.
+
+- [Client-friendly project and API guide](./docs/clientpdf.md)
+- [Frontend guide](./docs/frontend.md)
+- [Backend / API guide](./docs/backend.md)
+- [DevOps and operations guide](./docs/devops.md)
 - [Docker workflow](./DOCKER.md)
 - [Deployment notes](./DEPLOYMENT.md)
-- [PostgreSQL in Docker](./docs/operations/postgres-docker.md)
-- [Admin accounts](./docs/operations/admin-user.md)
-- [Backups and disaster recovery](./docs/operations/backup-restore.md)
-- [Domain, DNS and TLS](./docs/operations/domain-tls.md)
-- [CI/CD and releases](./docs/operations/ci-cd.md)
-- [Production checklist](./docs/operations/production-checklist.md)
-- [Architecture decisions](./docs/architecture/technical-decisions.md)
-- [Backend architecture](./docs/architecture/backend-architecture.md)
-- [Production audit](./docs/production/production-audit.md)
 - [Performance tests](./perf/README.md)
 
 ## Current boundaries

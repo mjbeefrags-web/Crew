@@ -33,8 +33,8 @@ settings reject a non-empty bootstrap password.
 PostgreSQL runs in the `db` service. From the host, connect with your installed
 `psql` or a GUI client on `127.0.0.1:5433` (override with `POSTGRES_PORT`), or
 use `docker compose exec db psql -U crewww -d crewww`. See
-[`docs/operations/postgres-docker.md`](docs/operations/postgres-docker.md) for
-credentials, migrations, resets, backups, and troubleshooting.
+[`docs/devops.md`](docs/devops.md#docker-compose) for credentials, migrations,
+resets, backups, and troubleshooting.
 
 Docker preview opens at `/` by default through `VITE_INITIAL_ROUTE`; set it to another route when the default is not wanted.
 
@@ -66,8 +66,8 @@ docker compose -f compose.yaml -f compose.prod.yaml -f compose.observability.yam
 ```
 
 `scripts/vps/bootstrap.sh`, `deploy.sh`, `backup.sh` and `restore.sh` turn this
-into a one-command workflow. See [`docs/operations/scaling.md`](docs/operations/scaling.md)
-and [`docs/operations/monitoring.md`](docs/operations/monitoring.md).
+into a one-command workflow. See
+[`docs/devops.md#operational-numbers-and-guardrails`](docs/devops.md#operational-numbers-and-guardrails).
 
 ## Environment variables
 
