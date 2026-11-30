@@ -34,8 +34,7 @@ monitoring stack — see [DOCKER.md](DOCKER.md) and
 
 ## Deploy
 
-Deploys are **manual and approved**, not automatic. GitHub Actions secrets for
-Railway/Cloudflare are not configured, so `!deploy` cannot be relied on.
+Deploys are **manual 
 
 ```powershell
 # Backend — migrations, seed, then API
