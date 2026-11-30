@@ -48,16 +48,9 @@ function scrollToHash(hash: string) {
 }
 
 /** Elements outside this component that consume the published variables. */
-const EXTERNAL_VAR_TARGETS = [
-  ".xp-ambient",
-  ".journey-track",
-  ".xp-hud",
-  ".site-header",
-  ".mobile-navigation-backdrop",
-  ".scroll-breath",
-  ".journey-artwall",
-  ".hero-flicker",
-];
+// Only small elements read these per-frame variables. Writing them to large
+// sections invalidates thousands of descendants on every scroll frame.
+const EXTERNAL_VAR_TARGETS = [".xp-ambient", ".xp-hud", ".hero-flicker"];
 
 export function ExperienceLayer() {
   const location = useLocation();
@@ -66,6 +59,7 @@ export function ExperienceLayer() {
     null,
   );
   const cursorRef = useRef<HTMLDivElement | null>(null);
+  const glowRef = useRef<HTMLDivElement | null>(null);
   const labelRef = useRef<HTMLDivElement | null>(null);
   const countRef = useRef<HTMLSpanElement | null>(null);
   const chapterRef = useRef(chapter);
@@ -108,6 +102,7 @@ export function ExperienceLayer() {
     const written: Record<string, string> = {};
     const refreshTargets = () => {
       targets = [
+        glowRef.current,
         cursorRef.current,
         labelRef.current,
         ...EXTERNAL_VAR_TARGETS.map((selector) =>
@@ -189,8 +184,10 @@ export function ExperienceLayer() {
       lastScrollY = y;
       lastScrollTime = now;
 
-      const nextProgress = progress.toFixed(3);
-      const nextVelocity = velocity.toFixed(3);
+      // Quantised values skip most writes: 100 progress steps and 40 velocity
+      // steps are plenty for a colour field, and cut style recalcs ~10x.
+      const nextProgress = Math.round(progress * 20) / 20 + "";
+      const nextVelocity = Math.round(velocity * 5) / 5 + "";
       if (nextProgress !== lastProgress) {
         writeVar("--xp-progress", nextProgress);
         lastProgress = nextProgress;
@@ -378,6 +375,7 @@ export function ExperienceLayer() {
         </span>
         <span className="xp-hud-chapter">{chapter}</span>
       </aside>
+      <div className="xp-cursor-glow" ref={glowRef} aria-hidden="true" />
       <div className="xp-cursor" ref={cursorRef} aria-hidden="true">
         <i />
       </div>

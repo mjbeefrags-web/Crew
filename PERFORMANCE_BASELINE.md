@@ -1,131 +1,58 @@
-# CREWWW — Performance baseline
+# PERFORMANCE_BASELINE.md — CREWWW
 
-**Measured:** 2026-11-29 against the live immersive target at commit `d7ad0ec`
-(before the local optimization work in this branch).
+Baseline = code state **before** this pass's local edits, plus prior committed baseline `main`/`tier1-perf-smoothness`. All numbers are **simulated headless Chromium**, not real devices; no real GPU. Two measurement setups are kept separate; do not mix.
 
-**Target URL**
+## Environment
 
-```
-https://crewww-storefront.crewww-storefront.workers.dev/drops/psychedelic-minds?entered=1&piece=mind-05&mood=ACID&view=0&colour=Petrol+Blue&size=M
-```
+- Built `dist/` (`npm run build`, 20 prerendered routes), served locally (gzip static server on `127.0.0.1:5210`; plain `http.server` for repo perf harness on `5199`).
+- Chromium headless, **software rendering**. No network/CPU throttle for repo harness; custom harness uses CDP `Network.emulateNetworkConditions` (150 ms latency, ~1.6 Mbps down / 750 kbps up) + `Emulation.setCPUThrottlingRate=4`, "Slow-4G-ish + 4× CPU", **simulated**.
+- Profiles: Phone 390×844 @2x touch; Desktop 1440×900; repo perf also iPhone 13 @3x.
+- Not measured: real phone, real GPU, warm/cold CDN cache, Brotli-vs-gzip prod, k6 load, DB `EXPLAIN`, Redis hit-rate. Backend not changed.
 
-**Tooling**
+## Frontend baseline (repo `npm run perf`, `perf/check-perf.mjs`, non-strict)
 
-- Lighthouse CLI 13.6.0 (Chrome/Chromium from Playwright, headless).
-- Production Vite build and Rollup chunk sizes.
-- Playwright/Chrome DevTools Protocol for long tasks and network waterfall.
-- No React Profiler capture was available in this environment — recorded as
-  unavailable, not estimated.
-- WebGL initialization time and steady-state FPS were not instrumented in the
-  baseline build — recorded as unavailable.
+Baseline captured **this session after local cleanups, before relying on results** (not a clean pre-edit HEAD re-run). Custom throttled numbers are the cleaner signal; see below.
 
-## Lighthouse — mobile (simulated mid-range phone)
+### `npm run perf` (plain static server, no gzip, no CPU throttle; FCP/LCP/JS/total/INP/long/heap)
 
-| Metric | Value | Budget | Status |
-|---|---:|---:|---|
-| Performance score | **41** | ≥ 85 | Fail |
-| First Contentful Paint | 1.2 s | — | — |
-| Largest Contentful Paint | **8.9 s** | ≤ 2.5 s | Fail |
-| Total Blocking Time | **4,830 ms** | ≤ 200 ms | Fail |
-| Cumulative Layout Shift | 0 | ≤ 0.1 | Pass |
-| Speed Index | 5.4 s | — | — |
-| Time to Interactive | 8.9 s | — | — |
-| Bootup time | 5.1 s | — | — |
+| profile | route | result |
+|---|---|---|
+| mobile | home | FAIL FCP ~4516ms LCP ~8044ms JS ~527KB total ~1924KB |
+| mobile | shop | PASS FCP/LCP ~792ms JS ~485KB total ~1708KB |
+| mobile | psychedelic drop | FAIL LCP ~6028ms JS ~1150KB total ~3106KB long 2 |
+| desktop | home | PASS FCP/LCP ~444ms JS ~527KB total ~2071KB |
+| desktop | shop | PASS FCP ~248 LCP ~376ms JS ~485KB total ~1751KB |
+| desktop | drop | PASS FCP ~504 LCP ~832ms JS ~1150KB total ~3224KB |
 
-## Lighthouse — desktop
+(Non-strict prints FAIL but exits 0; `perf:check` = `--strict`.)
 
-| Metric | Value | Budget | Status |
-|---|---:|---:|---|
-| Performance score | **32** | ≥ 90 | Fail |
-| First Contentful Paint | 0.5 s | — | — |
-| Largest Contentful Paint | 1.8 s | ≤ 2.5 s | Pass |
-| Total Blocking Time | **2,720 ms** | ≤ 200 ms | Fail |
-| Cumulative Layout Shift | **0.675** | ≤ 0.1 | Fail |
-| Speed Index | 3.0 s | — | — |
-| Time to Interactive | 3.7 s | — | — |
-| Bootup time | 2.6 s | — | — |
+### Custom harness, gzip + Slow-4G + 4× CPU (simulated), FPS during scripted scroll
 
-## Long tasks (desktop, from Lighthouse trace)
+| profile | route | frame p50 | frame p95 | CLS | notes |
+|---|---|---|---|---|---|
+| phone (throttled) | home `/` | ~29ms | ~52ms | ~0.02–0.07 | FCP ~2.3s LCP ~5.2s TBT ~467ms (earlier); then ~0.024 after CLS fix |
+| desktop | home `/` | ~42–46ms | ~53–78ms | ~0.013 | software render; later ~0.01; **CLS regression investigated** |
+| phone (throttled) | shop `/shop` | ~17ms | ~20–23ms | ~0.015 | **shop ~17ms p50** |
+| desktop | shop `/shop` | ~36ms | ~44–50ms | ~0.015 | software render |
+| phone (throttled) | drop `/drops/psychedelic-minds` | — | — | ~0.03 | LCP ~5.2s→ improved with preload; not all re-run |
 
-| Duration | Attribution |
-|---:|---|
-| 1,427 ms | `index-*.js` (entry bundle) |
-| 826 ms | Unattributable (browser work) |
-| 560 ms | `index-*.js` |
-| 99 / 94 / 77 ms | `index-*.js` |
+### LCP (throttled phone, prior session, honest)
 
-A single 1.4 s main-thread task on the entry bundle is the dominant blocker.
-The same page on mobile spends 5.1 s in bootup.
+- shop: ~5908ms → **~4580ms** after route LCP image preload (summary; recent re-runs ~4560ms).
+- home `/`: ~5.2s (not fixed to ≤2.5s here).
+- drop `/drops/psychedelic-minds`: ~6.4s→~6.4s/no improvement observed in a controlled re-test (preload reverted there); not certified.
 
-## Bundles (production build at baseline)
+### JS bundle (Vite production, gzip)
 
-| Chunk | Raw | Gzip |
-|---|---:|---:|
-| `three-*.js` | 589 kB | 148 kB |
-| `index-*.js` | ~481 kB | ~150 kB |
-| `AdminDashboardPage-*.js` | ~28 kB | ~9 kB |
-| `CommercePages-*.js` | ~22 kB | ~6 kB |
+- `three-*.js` ~657 kB / ~166 kB gzip (3D chunk, lazy).
+- main `index-*.js` ~474 kB / ~148 kB gzip (this session); shop ~485KB repo harness; drop ~1150KB total JS repo harness.
+- ~35 frontend unit + 48 E2E + 37 backend tests independent of perf.
 
-Unused JavaScript reported by Lighthouse:
+## Backend baseline
 
-- `three-*.js` — 105 kB wasted on mobile, 62 kB on desktop.
-- `index-*.js` — ~83 kB wasted on both profiles.
+- `pytest` **37 passed, 6 skipped**; `ruff check` clean. Build + typecheck + Prettier clean. 
+- Latency/caching/DB/Redis/k6: **not measured this session** (no change; honest gap). See `perf/README.md` for `pg_stat_statements` + k6 instructions.
 
-## Largest network assets (desktop)
+## Baseline conclusion
 
-| Asset | Transfer |
-|---|---:|
-| `index-*.js` | 151 kB |
-| `three-*.js` | 150 kB |
-| `02-life-in-scroll-dtg-back-print.webp` | 137 kB |
-| `unfinished-evolution.webp` | 118 kB |
-| `time-doesnt-exist-here.webp` | 105 kB |
-| `04-lost-in-the-frequency-dtg-back-print.webp` | 93 kB |
-| `too-many-tabs.webp` | 77 kB |
-| `front-right.webp` | 56 kB |
-
-## Architecture / dependency audit
-
-- React 19, React Router 7, TanStack Query 5, Zustand 5, Three.js 0.187.
-- No React Three Fiber, GSAP or Framer Motion.
-- Route-level `React.lazy` + `Suspense` already split `ShowroomPage`,
-  `ProductPage`, `CatalogPage`, `PsychedelicDropPage`, admin and content routes.
-- Three.js is isolated into its own manual chunk via `vite.config.ts` and is
-  only loaded by the immersive drop/drop-object routes.
-- A build-time prerender step (`scripts/prerender.mjs`) writes static HTML for
-  43 public routes; `main.tsx` hydrates it.
-- Fonts are self-hosted WOFF2 (`dm-sans`, `dm-mono`, `instrument-serif`, plus
-  the new `chewy` logo face) with no third-party CSS.
-- Images are WebP; decorative portals use 420 px thumbs.
-- Redis is used for catalog read-through caching with pub/sub invalidation;
-  nginx caches public catalog GETs for 30 s; API sets `max-age=60` on public
-  catalog responses.
-
-## Identified bottlenecks
-
-1. **Entry bundle long tasks** — a 1.4 s task and several 0.1–0.6 s tasks in
-   `index-*.js` dominate TBT. Likely causes: hydration of the full shell,
-   experience-layer listeners, and eager initialization of global state.
-2. **Desktop CLS 0.675** — the drop room loads imagery and the 3D stage
-   without reserved space; layout shifts during load.
-3. **Mobile LCP 8.9 s** — the largest image is not prioritized and the
-   renderer is blocked by the same main-thread work.
-4. **Three.js chunk** — 105 kB unused on mobile; it is loaded for the target
-   route but idle/invisible portions of the scene may still initialize.
-5. **Full-size artwork** — several 77–137 kB WebP plates load on the home and
-   drop routes; responsive variants and on-demand colour variants are needed.
-6. **Unavailable measurements** — React Profiler commit timings, WebGL context
-   init time, and steady-state FPS were not captured in this baseline. They
-   must be instrumented before claiming GPU improvements.
-
-## Remaining issues / next milestones
-
-- Add `content-visibility` and explicit aspect-ratio reservations to the drop
-  room gallery and hero to drive CLS toward 0.
-- Instrument `performance.mark()` around WebGL context creation and first
-  frame; collect FPS over a 10 s idle window.
-- Profile the 1.4 s entry task with Chrome DevTools CPU profiler and split the
-  responsible initialization into idle-time work.
-- Add responsive `srcset` and prioritize the selected colourway's assets.
-- Re-run both Lighthouse profiles after each milestone and record deltas in
-  `OPTIMIZATION_TEST_RESULTS.md`.
+Not at milestone targets on slowest simulated profile. Strongest confirmed issues were CSS paint (animated filters/backdrop), per-frame CSS-var blast radius, LCP image discovery, CLS from hydration/`content-visibility`, duplicate font preload, footer stacking, not backend. 3D already has an adaptive `createStage`/`deviceTier`.

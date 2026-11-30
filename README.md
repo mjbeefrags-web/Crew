@@ -6,11 +6,19 @@ You only need **Docker Desktop** (or Docker Engine on Linux) and Git. Node,
 Python, PostgreSQL and Redis are **not** required on your machine.
 
 ```bash
-git clone -b tier1-perf-smoothness https://github.com/mjbeefrags-web/Crew.git
+git clone https://github.com/mjbeefrags-web/Crew.git
 cd Crew
 cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
 docker compose up --build -d
 ```
+
+> **Branch:** `main` is the live source of truth (Cloudflare + Railway).
+> `tier1-perf-smoothness` mirrors it. Do **not** clone `master` — that branch is
+> legacy and does not contain the eye portals, planets, profile/address book or
+> cash-on-delivery checkout.
+
+> **Payments:** checkout is **cash on delivery only**, shipping to **Egypt only**
+> (all governorates). No card is charged online.
 
 Open **http://localhost:8080**. Admin login after the first build:
 `admin@crewww.example.com` / `CrewwwOwner!2026`.
@@ -24,24 +32,37 @@ The repo also ships a production overlay (`compose.prod.yaml`) and an optional
 monitoring stack — see [DOCKER.md](DOCKER.md) and
 [docs/devops.md](docs/devops.md#operational-numbers-and-guardrails).
 
-## Deploy with `!deploy`
+## Deploy
 
-After making changes, run:
+Deploys are **manual and approved**, not automatic. GitHub Actions secrets for
+Railway/Cloudflare are not configured, so `!deploy` cannot be relied on.
 
 ```powershell
-.\!deploy.ps1 "feat: describe the change"
+# Backend — migrations, seed, then API
+cd backend
+railway run -- python -m alembic upgrade head
+railway run -- python -m app.seed
+railway up --ci
+cd ..
+
+# Frontend
+$env:VITE_DATA_MODE='api'
+$env:VITE_API_BASE_URL='https://crewww-api-production.up.railway.app'
+npm run build
+npx wrangler deploy
 ```
 
-or in OpenCode use the `/!deploy` command (the `!deploy` method). It stages
-changes, commits with your message, pushes the current branch, then watches the
-GitHub Actions `CI and deploy` workflow until Railway + Cloudflare finish.
-
-See [docs/devops.md#deploying](docs/devops.md#deploying) for the live endpoints.
+Live: https://crewww-storefront.crewww-storefront.workers.dev · API health:
+https://crewww-api-production.up.railway.app/api/ready. See
+[docs/devops.md](docs/devops.md) for the full runbook and
+[docs/client/CREWWW-Admin-Dashboard-Guide.pdf](docs/client/CREWWW-Admin-Dashboard-Guide.pdf)
+for the owner console.
 
 React 19 + Vite storefront with a FastAPI commerce API, PostgreSQL, Redis,
-Nginx, Docker Compose, migrations and an idempotent demo seed. Payments and
-email are intentionally mocked; this is a production-shaped demo, not a live
-commerce deployment.
+Nginx, Docker Compose, migrations and an idempotent seed. The storefront is
+prerendered for public routes and hydrates in place. Customer features include
+a saved address book, live owner analytics and a cash-on-delivery receipt
+machine. Email and the post-office hand-off are still local adapters.
 
 ## Stack
 

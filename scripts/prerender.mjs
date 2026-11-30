@@ -61,10 +61,23 @@ try {
   let written = 0;
   for (const route of routes) {
     const html = (await render(route)).replace(/^(?:<link[^>]*>)+/, "");
-    const document = template.replace(
-      marker,
-      `<div id="root" data-prerendered="true" data-route="${route}">${html}</div>`,
-    );
+    // Preload the first artwork the prerendered page paints. Without this the
+    // LCP image is only discovered after CSS/HTML parsing, adding seconds on a
+    // throttled phone.
+    const routeImage = catalogRoutes.find((item) => item.path === route)?.image;
+    const art = routeImage ?? html.match(/\/images\/drops\/[^"')]+\.webp/)?.[0];
+    // Avoid preloading artwork that the shared template already preloads.
+    const alreadyPreloaded = art ? template.includes(`href="${art}"`) : true;
+    const preloadLink =
+      art && !alreadyPreloaded
+        ? `<link rel="preload" as="image" href="${art}" fetchpriority="high" />`
+        : "";
+    const document = template
+      .replace("</head>", `${preloadLink}</head>`)
+      .replace(
+        marker,
+        `<div id="root" data-prerendered="true" data-route="${route}">${html}</div>`,
+      );
     const file =
       route === "/"
         ? path.join(outDir, "index.html")
