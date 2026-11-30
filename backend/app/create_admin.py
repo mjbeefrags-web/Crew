@@ -39,6 +39,7 @@ async def create_admin(
     first_name: str = "Store",
     last_name: str = "Administrator",
     force: bool = False,
+    role: str = "admin",
 ) -> tuple[str, bool]:
     """Create (or force-reset) an admin. Returns (email, created)."""
     email = email.strip().lower()
@@ -61,7 +62,7 @@ async def create_admin(
                         password_hash=hash_password(password),
                         first_name=first_name,
                         last_name=last_name,
-                        role="admin",
+                        role=role,
                         is_active=True,
                         email_verified=True,
                     )
@@ -72,7 +73,7 @@ async def create_admin(
                         f"{email} already exists. Re-run with --force to reset its password."
                     )
                 user.password_hash = hash_password(password)
-                user.role = "admin"
+                user.role = role
                 user.is_active = True
                 user.email_verified = True
                 user.first_name = first_name
@@ -97,6 +98,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Reset the password and promote an existing account",
     )
+    parser.add_argument(
+        "--role",
+        default="admin",
+        choices=["owner", "administrator", "admin", "operations", "content_manager", "support"],
+        help="Safe bootstrap role. Use owner for the initial Owner.",
+    )
     args = parser.parse_args(argv)
 
     password = args.password or _prompt_password()
@@ -107,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
             first_name=args.first_name,
             last_name=args.last_name,
             force=args.force,
+            role=args.role,
         )
     )
     action = "Created" if created else "Updated"

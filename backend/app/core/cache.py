@@ -58,9 +58,7 @@ class ResponseCache:
         if self.redis is None:
             return True
         try:
-            return bool(
-                await self.redis.set(f"{key}:lock", "1", nx=True, ex=ttl)
-            )
+            return bool(await self.redis.set(f"{key}:lock", "1", nx=True, ex=ttl))
         except Exception:
             return True
 
@@ -118,11 +116,7 @@ class ResponseCache:
             return
         try:
             keys = await self.redis.smembers(KEY_SET)
-            tracked = [
-                key
-                for key in keys
-                if isinstance(key, str) and key.startswith(prefix)
-            ]
+            tracked = [key for key in keys if isinstance(key, str) and key.startswith(prefix)]
             if tracked:
                 pipe = self.redis.pipeline(transaction=False)
                 pipe.delete(*tracked)
@@ -217,9 +211,7 @@ def cached(ttl: int = DEFAULT_TTL):
                 finally:
                     if acquired:
                         await cache.release_stampede_lock(key)
-                payload = orjson.dumps(
-                    jsonable_encoder(value), option=orjson.OPT_NON_STR_KEYS
-                )
+                payload = orjson.dumps(jsonable_encoder(value), option=orjson.OPT_NON_STR_KEYS)
                 await cache.set(key, payload, ttl)
                 return value
 

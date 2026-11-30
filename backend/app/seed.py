@@ -66,9 +66,7 @@ PSYCHEDELIC_PRODUCTS = [
         ),
         colors=PSYCHEDELIC_COLORWAYS,
         image_url=f"{PSYCHEDELIC_ROOT}/hoodies/time-doesnt-exist-here-deep-red.webp",
-        gallery_urls=(
-            f"{PSYCHEDELIC_ROOT}/art/time-doesnt-exist-here.webp",
-        ),
+        gallery_urls=(f"{PSYCHEDELIC_ROOT}/art/time-doesnt-exist-here.webp",),
         is_new=True,
         sku_prefix="CREW-PM01",
     ),
@@ -83,9 +81,7 @@ PSYCHEDELIC_PRODUCTS = [
         ),
         colors=PSYCHEDELIC_COLORWAYS,
         image_url=f"{RETAINED_ROOT}/alternate-colorway-views/02-life-in-scroll-view-d.webp",
-        gallery_urls=(
-            f"{RETAINED_ROOT}/print-plates/02-life-in-scroll-dtg-back-print.webp",
-        ),
+        gallery_urls=(f"{RETAINED_ROOT}/print-plates/02-life-in-scroll-dtg-back-print.webp",),
         is_new=True,
         sku_prefix="CREW-PM02",
     ),
@@ -94,14 +90,10 @@ PSYCHEDELIC_PRODUCTS = [
         name="UNFINISHED EVOLUTION Hoodie",
         price_minor=8800,
         collection="CREWWW / PSYCHEDELIC MINDS",
-        description=(
-            "still becoming something. Full-colour DTG back print."
-        ),
+        description=("still becoming something. Full-colour DTG back print."),
         colors=PSYCHEDELIC_COLORWAYS,
         image_url=f"{PSYCHEDELIC_ROOT}/hoodies/unfinished-evolution-white.webp",
-        gallery_urls=(
-            f"{PSYCHEDELIC_ROOT}/art/unfinished-evolution.webp",
-        ),
+        gallery_urls=(f"{PSYCHEDELIC_ROOT}/art/unfinished-evolution.webp",),
         is_new=True,
         sku_prefix="CREW-PM03",
     ),
@@ -128,14 +120,10 @@ PSYCHEDELIC_PRODUCTS = [
         name="TOO MANY TABS Hoodie",
         price_minor=8800,
         collection="CREWWW / PSYCHEDELIC MINDS",
-        description=(
-            "one brain. a hundred unfinished thoughts. Full-colour DTG back print."
-        ),
+        description=("one brain. a hundred unfinished thoughts. Full-colour DTG back print."),
         colors=PSYCHEDELIC_COLORWAYS,
         image_url=f"{PSYCHEDELIC_ROOT}/hoodies/too-many-tabs-black.webp",
-        gallery_urls=(
-            f"{PSYCHEDELIC_ROOT}/art/too-many-tabs.webp",
-        ),
+        gallery_urls=(f"{PSYCHEDELIC_ROOT}/art/too-many-tabs.webp",),
         is_new=True,
         sku_prefix="CREW-PM05",
     ),
@@ -182,16 +170,14 @@ async def seed() -> None:
                 product.best_seller = False
 
         for index, product_seed in enumerate(PRODUCTS):
-            product = await session.scalar(
-                select(Product).where(Product.slug == product_seed.slug)
-            )
+            product = await session.scalar(select(Product).where(Product.slug == product_seed.slug))
             collection = await session.scalar(
                 select(Collection).where(Collection.name == product_seed.collection)
             )
             if collection is None:
-                collection_slug = re.sub(
-                    r"[^a-z0-9]+", "-", product_seed.collection.lower()
-                ).strip("-")
+                collection_slug = re.sub(r"[^a-z0-9]+", "-", product_seed.collection.lower()).strip(
+                    "-"
+                )
                 collection = Collection(
                     name=product_seed.collection,
                     slug=collection_slug,

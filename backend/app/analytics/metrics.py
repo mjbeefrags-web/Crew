@@ -98,9 +98,7 @@ def _breakdown(
             row["revenue_minor"] += item["revenue_minor"]
             row["units"] += item["quantity"]
             row["count"] += 1
-    return sorted(
-        totals.values(), key=lambda row: (-row["revenue_minor"], row["label"])
-    )
+    return sorted(totals.values(), key=lambda row: (-row["revenue_minor"], row["label"]))
 
 
 async def compute_metrics(
@@ -120,9 +118,7 @@ async def compute_metrics(
     ).all()
     paid = [order for order in orders if _is_paid(order)]
     current_orders = [
-        order
-        for order in paid
-        if (created := _naive(order.created_at)) and created >= start
+        order for order in paid if (created := _naive(order.created_at)) and created >= start
     ]
     previous_orders = [
         order
@@ -132,9 +128,7 @@ async def compute_metrics(
 
     revenue = sum(order.total_minor for order in current_orders)
     previous_revenue = sum(order.total_minor for order in previous_orders)
-    units = sum(
-        item.quantity for order in current_orders for item in order.items
-    )
+    units = sum(item.quantity for order in current_orders for item in order.items)
     paid_orders = len(current_orders)
     customers: dict[str, list[datetime]] = {}
     for order in current_orders:
@@ -145,11 +139,7 @@ async def compute_metrics(
     unique_customers = len(customers)
     lifespan_days = days
     if repeat_customers:
-        gaps = [
-            (max(dates) - min(dates)).days
-            for dates in customers.values()
-            if len(dates) > 1
-        ]
+        gaps = [(max(dates) - min(dates)).days for dates in customers.values() if len(dates) > 1]
         positive = [gap for gap in gaps if gap > 0]
         if positive:
             lifespan_days = max(1, int(median(positive)))
@@ -160,17 +150,9 @@ async def compute_metrics(
     clv = round(aov * purchase_frequency * lifespan_periods)
 
     cart_count = int(
-        await session.scalar(
-            select(func.count(Cart.id)).where(Cart.created_at >= start)
-        )
-        or 0
+        await session.scalar(select(func.count(Cart.id)).where(Cart.created_at >= start)) or 0
     )
-    wishlist_count = int(
-        await session.scalar(
-            select(func.count(Wishlist.id))
-        )
-        or 0
-    )
+    wishlist_count = int(await session.scalar(select(func.count(Wishlist.id))) or 0)
     newsletter_count = int(
         await session.scalar(
             select(func.count(NewsletterSubscription.id)).where(
@@ -181,9 +163,7 @@ async def compute_metrics(
     )
     contact_count = int(
         await session.scalar(
-            select(func.count(ContactMessage.id)).where(
-                ContactMessage.created_at >= start
-            )
+            select(func.count(ContactMessage.id)).where(ContactMessage.created_at >= start)
         )
         or 0
     )
@@ -191,8 +171,7 @@ async def compute_metrics(
     variants = (await session.scalars(select(ProductVariant))).all()
     stock_units = sum(variant.stock_quantity for variant in variants)
     inventory_value = sum(
-        variant.stock_quantity
-        * (variant.sale_price_minor or variant.price_minor)
+        variant.stock_quantity * (variant.sale_price_minor or variant.price_minor)
         for variant in variants
     )
     cogs = round(revenue * cogs_ratio)
@@ -272,9 +251,7 @@ async def compute_metrics(
             "inventory_turnover_proxy": turnover,
             "sell_through": _safe_div(units, units + stock_units),
             "days_of_cover": _safe_div(stock_units, daily_units),
-            "revenue_growth": _safe_div(
-                revenue - previous_revenue, previous_revenue
-            ),
+            "revenue_growth": _safe_div(revenue - previous_revenue, previous_revenue),
             "previous_revenue_minor": previous_revenue,
         },
         "trend": trend,

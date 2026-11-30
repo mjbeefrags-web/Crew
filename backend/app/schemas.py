@@ -34,8 +34,7 @@ class AddressBase(BaseModel):
     def strip_text(cls, value: Any) -> Any:
         if isinstance(value, dict):
             return {
-                key: item.strip() if isinstance(item, str) else item
-                for key, item in value.items()
+                key: item.strip() if isinstance(item, str) else item for key, item in value.items()
             }
         return value
 
@@ -81,8 +80,7 @@ class ProfileUpdateIn(BaseModel):
     def strip_text(cls, value: Any) -> Any:
         if isinstance(value, dict):
             return {
-                key: item.strip() if isinstance(item, str) else item
-                for key, item in value.items()
+                key: item.strip() if isinstance(item, str) else item for key, item in value.items()
             }
         return value
 

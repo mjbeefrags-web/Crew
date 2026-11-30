@@ -193,11 +193,6 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
           ).toUpperCase()}
         </span>
       </section>
-      {route.path === "/shop" && (
-        <div className="shop-eye-sticky" aria-hidden="false">
-          <RinneganPortal compact showLabel={false} />
-        </div>
-      )}
       <div className="catalog-breadcrumb">
         <Link to="/">HOME</Link>
         <span> / </span>

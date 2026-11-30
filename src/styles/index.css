@@ -2159,6 +2159,35 @@ body:has(.showroom) {
   box-shadow: 0 8px 30px #08060b66;
   font: 9px var(--mono);
   letter-spacing: 0.1em;
+  /* Subtle breathing, never obstructing; motion-safe. */
+  animation: floating-bag-breathe 5.5s ease-in-out infinite;
+  transform-origin: bottom right;
+  /* Keep a safe tap target + don't swallow neighbouring UI. */
+  isolation: isolate;
+}
+@keyframes floating-bag-breathe {
+  0%,
+  100% {
+    transform: translateZ(0) scale(1);
+    opacity: 0.96;
+  }
+  50% {
+    transform: translateZ(0) scale(1.02);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-bag {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 720px) {
+  .floating-bag {
+    right: 14px;
+    bottom: 14px;
+  }
 }
 .floating-bag span {
   display: grid;
@@ -16533,5 +16562,70 @@ body[data-route^="/products/"] .art-bag {
   .psychedelic-gate .rinnegan-eye,
   .psychedelic-gate .rinnegan-iris {
     animation: none !important;
+  }
+}
+
+/* Mobile menu close affordance + transitions. */
+.mobile-navigation-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mobile-navigation-close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff12;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease,
+    opacity 0.18s ease;
+}
+.mobile-navigation-close:hover,
+.mobile-navigation-close:focus-visible {
+  background: #ffffff24;
+  outline: none;
+}
+.mobile-navigation-close:active {
+  transform: scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-navigation-close {
+    transition: none;
+  }
+}
+
+/* Search + nav smooth scroll transitions. */
+.catalog-tools {
+  position: sticky;
+  top: 76px;
+  z-index: 15;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-tools {
+    transition: none;
+  }
+}
+.site-header {
+  will-change: transform;
+}
+.menu-toggle {
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-toggle {
+    transition: none;
   }
 }

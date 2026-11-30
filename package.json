@@ -18,7 +18,9 @@
     "perf:check": "node perf/check-perf.mjs --strict",
     "deploy": "npm run build && wrangler deploy",
     "refresh:all": "node scripts/refresh-all.mjs",
-    "sync:db": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-from-neon.ps1"
+    "sync:db": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-from-neon.ps1",
+    "format:write": "prettier --write src",
+    "lint:eslint": "eslint src"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.7",

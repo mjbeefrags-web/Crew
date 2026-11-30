@@ -34,12 +34,8 @@ def upgrade() -> None:
         sa.Column("region", sa.String(length=120), nullable=False, server_default=""),
         sa.Column("postal_code", sa.String(length=32), nullable=False, server_default=""),
         sa.Column("country_code", sa.String(length=3), nullable=False, server_default="US"),
-        sa.Column(
-            "is_default_shipping", sa.Boolean(), nullable=False, server_default=sa.false()
-        ),
-        sa.Column(
-            "is_default_billing", sa.Boolean(), nullable=False, server_default=sa.false()
-        ),
+        sa.Column("is_default_shipping", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column("is_default_billing", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),

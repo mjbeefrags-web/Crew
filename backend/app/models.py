@@ -45,7 +45,7 @@ class User(TimestampMixin, Base):
     first_name: Mapped[str] = mapped_column(String(100), default="")
     last_name: Mapped[str] = mapped_column(String(100), default="")
     phone: Mapped[str] = mapped_column(String(32), default="")
-    role: Mapped[str] = mapped_column(String(20), default="customer", index=True)
+    role: Mapped[str] = mapped_column(String(32), default="customer", index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     refresh_sessions: Mapped[list["RefreshSession"]] = relationship(
@@ -63,9 +63,7 @@ class Address(TimestampMixin, Base):
     __table_args__ = (Index("ix_addresses_user", "user_id"),)
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
-    user_id: Mapped[UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     label: Mapped[str] = mapped_column(String(60), default="Home")
     full_name: Mapped[str] = mapped_column(String(160), default="")
     phone: Mapped[str] = mapped_column(String(32), default="")
@@ -376,3 +374,33 @@ class ContactMessage(Base):
     topic: Mapped[str] = mapped_column(String(80))
     message: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AdminAuditLog(Base):
+    """Append-only audit record for security-relevant admin actions (WS1-M2).
+
+    No secrets; safe contextual metadata only. Application code must never
+    update/delete rows; ordinary admins cannot mutate history.
+    """
+
+    __tablename__ = "admin_audit_log"
+    __table_args__ = (
+        Index("ix_admin_audit_actor_created", "actor_user_id", "created_at"),
+        Index("ix_admin_audit_action_created", "action", "created_at"),
+        Index("ix_admin_audit_resource", "resource", "resource_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
+    actor_user_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    actor_role: Mapped[str] = mapped_column(String(32), default="")
+    action: Mapped[str] = mapped_column(String(120))
+    resource: Mapped[str] = mapped_column(String(120), default="")
+    resource_id: Mapped[str] = mapped_column(String(120), default="")
+    outcome: Mapped[str] = mapped_column(String(20), default="success")  # success|denied|error
+    request_id: Mapped[str] = mapped_column(String(120), default="")
+    context: Mapped[dict] = mapped_column("metadata", JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

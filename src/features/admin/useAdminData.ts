@@ -4,11 +4,12 @@ import { API_MODE } from "../../config/runtime";
 import { adminService } from "../../app/services";
 import { useAuthStore } from "../../state/authStore";
 import type { MetricRange } from "../../domain/admin";
+import { isAdminRole } from "../../lib/isAdmin";
 
 export function useAdminData(rangeDays: MetricRange) {
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
-  const allowed = API_MODE ? user?.role === "admin" : true;
+  const allowed = API_MODE ? isAdminRole(user?.role) : true;
 
   useEffect(() => {
     const refresh = () => {

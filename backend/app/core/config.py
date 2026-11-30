@@ -116,13 +116,9 @@ class Settings(BaseSettings):
         if self.redis_required and not self.redis_url:
             raise ValueError("REDIS_URL is required when REDIS_REQUIRED is true")
         if self.ai_provider == "openai" and (
-            not self.ai_api_url
-            or self.ai_api_key is None
-            or not self.ai_api_key.get_secret_value()
+            not self.ai_api_url or self.ai_api_key is None or not self.ai_api_key.get_secret_value()
         ):
-            raise ValueError(
-                "AI_API_URL and AI_API_KEY are required when AI_PROVIDER is 'openai'"
-            )
+            raise ValueError("AI_API_URL and AI_API_KEY are required when AI_PROVIDER is 'openai'")
         return self
 
 

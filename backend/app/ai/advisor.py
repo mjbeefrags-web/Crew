@@ -19,8 +19,29 @@ from app.core.config import Settings
 
 _CORPUS = Path(__file__).with_name("corpus.md")
 _STOPWORDS = {
-    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is",
-    "it", "of", "on", "or", "that", "the", "to", "with", "we", "you", "your",
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "for",
+    "from",
+    "in",
+    "is",
+    "it",
+    "of",
+    "on",
+    "or",
+    "that",
+    "the",
+    "to",
+    "with",
+    "we",
+    "you",
+    "your",
 }
 
 
@@ -221,9 +242,7 @@ def _recommend(signals: dict[str, Any], sources: list[dict[str, str]]) -> list[d
             }
         )
     if sources:
-        recommendations[-1]["evidence"] += (
-            f" · RAG: {sources[0]['title']}"
-        )
+        recommendations[-1]["evidence"] += f" · RAG: {sources[0]['title']}"
     return recommendations
 
 

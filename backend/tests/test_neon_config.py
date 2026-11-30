@@ -20,12 +20,10 @@ def test_neon_urls_are_normalized_and_split(monkeypatch):
     settings = Settings(_env_file=None)
 
     assert settings.database_url == (
-        "postgresql+asyncpg://user:pass@ep-test-pooler.us-east-2.aws.neon.tech/neondb"
-        "?ssl=require"
+        "postgresql+asyncpg://user:pass@ep-test-pooler.us-east-2.aws.neon.tech/neondb?ssl=require"
     )
     assert settings.migration_database_url == (
-        "postgresql+asyncpg://user:pass@ep-test.us-east-2.aws.neon.tech/neondb"
-        "?ssl=require"
+        "postgresql+asyncpg://user:pass@ep-test.us-east-2.aws.neon.tech/neondb?ssl=require"
     )
 
 

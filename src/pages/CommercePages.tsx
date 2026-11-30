@@ -15,6 +15,7 @@ import {
 } from "../features/account/ProfilePanels";
 import { useAuthStore } from "../state/authStore";
 import { formatCurrency } from "../utils/formatCurrency";
+import { isAdminRole } from "../lib/isAdmin";
 
 export function CartPage() {
   const cartLines = useCommerceStore((state) => state.cartLines);
@@ -1061,7 +1062,7 @@ export function AccountPage({
           <Link to="/account/addresses">ADDRESSES ↗</Link>
           <Link to="/account/orders">ORDER HISTORY ↗</Link>
           <Link to="/wishlist">SAVED PIECES ↗</Link>
-          {API_MODE && authUser?.role === "admin" && (
+          {API_MODE && isAdminRole(authUser?.role) && (
             <Link to="/admin">OWNER CONSOLE ↗</Link>
           )}
         </div>
@@ -1088,7 +1089,7 @@ export function AccountPage({
           <Link to="/account/profile">Profile</Link>
           <Link to="/account/addresses">Addresses</Link>
           <Link to="/account/orders">Orders</Link>
-          {API_MODE && authUser?.role === "admin" && (
+          {API_MODE && isAdminRole(authUser?.role) && (
             <Link to="/admin">Owner console</Link>
           )}
           <button type="button" onClick={signOut}>
