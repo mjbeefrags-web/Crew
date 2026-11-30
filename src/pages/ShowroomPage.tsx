@@ -309,9 +309,11 @@ export function ShowroomPage() {
       const progress = Math.max(0, Math.min(1, -bounds.top / distance));
       const scale = `scaleX(${progress.toFixed(3)})`;
       // Direct style writes: no React render, no whole-document style recalc.
-      const journeyValue = progress.toFixed(3);
-      track.style.setProperty("--journey", journeyValue);
-      heroRef.current?.style.setProperty("--journey", journeyValue);
+      const journeyValue = String(Math.round(progress * 20) / 20);
+      if (track.style.getPropertyValue("--journey") !== journeyValue) {
+        track.style.setProperty("--journey", journeyValue);
+        heroRef.current?.style.setProperty("--journey", journeyValue);
+      }
       if (worldFillRef.current) worldFillRef.current.style.transform = scale;
       if (railFillRef.current) railFillRef.current.style.transform = scale;
       if (hintRef.current) {
