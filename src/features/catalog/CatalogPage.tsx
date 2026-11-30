@@ -3,64 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { catalogService } from "../../app/services";
 import { ProductCard } from "../../components/ProductCard";
+import { RinneganPortal } from "../../components/RinneganPortal";
 import type { ProductQuery } from "../../domain/service";
 import type { CatalogRoute } from "../../data/mock/storefront";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { useSeo } from "../../lib/useSeo";
-import { useWorldNavigate } from "../../lib/worldTransition";
-
-/** The room's eyes, reused as a clickable portal on the shop hero. */
-function ShopEyePortal({ compact = false }: { compact?: boolean }) {
-  const enterWorld = useWorldNavigate();
-  const enter = () => enterWorld("/drops/psychedelic-minds?entered=1");
-  return (
-    <button
-      type="button"
-      className={`shop-eye-portal${compact ? " shop-eye-portal--compact" : ""}`}
-      onClick={enter}
-      aria-label="Enter the Psychedelic Minds room"
-    >
-      <span className="psychedelic-eyes" aria-hidden="true">
-        <span className="psychedelic-eye">
-          <i />
-          <b />
-        </span>
-        <span className="psychedelic-eye">
-          <i />
-          <b />
-        </span>
-      </span>
-      <span className="shop-eye-planets" aria-hidden="true">
-        {PORTAL_PLANETS.map((planet) => (
-          <i
-            key={planet.kind}
-            className={`brand-planet brand-planet--${planet.kind}`}
-            style={
-              {
-                "--orbit-radius": `${planet.radius}px`,
-                "--orbit-duration": `${(5 * (planet.radius / 118) ** 1.5).toFixed(2)}s`,
-                "--planet-color": planet.color,
-                "--planet-size": `${planet.size}px`,
-              } as CSSProperties
-            }
-          >
-            {planet.kind === "earth" && <i className="brand-moon" />}
-          </i>
-        ))}
-      </span>
-      <span className="shop-eye-portal-label">
-        ENTER THE ROOM <span aria-hidden="true">↗</span>
-      </span>
-    </button>
-  );
-}
-
-const PORTAL_PLANETS = [
-  { kind: "earth", color: "#6fc5d6", radius: 118, size: 11 },
-  { kind: "mars", color: "#e0705a", radius: 152, size: 10 },
-  { kind: "saturn", color: "#e8c98a", radius: 188, size: 14 },
-  { kind: "jupiter", color: "#c9ef68", radius: 224, size: 12 },
-] as const;
 
 const PAGE_STEP = 12;
 const SORTS: readonly ProductQuery["sort"][] = [
@@ -232,7 +179,7 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
           {route.path === "/shop" ? (
             <>
               <h1 className="visually-hidden">{route.title}</h1>
-              <ShopEyePortal />
+              <RinneganPortal />
             </>
           ) : (
             <h1>{route.title}</h1>
@@ -248,7 +195,7 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
       </section>
       {route.path === "/shop" && (
         <div className="shop-eye-sticky" aria-hidden="false">
-          <ShopEyePortal compact />
+          <RinneganPortal compact showLabel={false} />
         </div>
       )}
       <div className="catalog-breadcrumb">

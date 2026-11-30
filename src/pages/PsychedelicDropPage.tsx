@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BrandMark } from "../components/BrandMark";
+import { RinneganPortal } from "../components/RinneganPortal";
 import { ScrollVerse } from "../components/ScrollVerse";
 import {
   frequenciesForPiece,
@@ -361,18 +362,15 @@ export function PsychedelicDropPage() {
             Each hoodie is a concept with a whole world inside it. Sound on if
             you want the room to breathe with you.
           </p>
-          <button
-            type="button"
-            className="trip-enter"
-            onClick={() => {
+          <RinneganPortal
+            label="Enter the room"
+            onEnter={() => {
               setParam("entered", "1");
               startAmbience();
               playSound("unlock");
               trackEvent("sound_opt_in", { query: "psychedelic-drop" });
             }}
-          >
-            ENTER THE ROOM ↗
-          </button>
+          />
           <p className="trip-note">
             NO FLASHING LIGHTS · EASY ON THE EYES · ARROW KEYS TO MOVE BETWEEN
             WORLDS

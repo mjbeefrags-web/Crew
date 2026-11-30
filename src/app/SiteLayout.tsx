@@ -83,19 +83,34 @@ export function SiteLayout() {
   const mainRef = useRef<HTMLElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
   const bagLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const tripCloseTimer = useRef<number | undefined>(undefined);
+  const openTrip = () => {
+    if (tripCloseTimer.current) window.clearTimeout(tripCloseTimer.current);
+    setTripOpen(true);
+  };
+  const closeTrip = () => {
+    if (tripCloseTimer.current) window.clearTimeout(tripCloseTimer.current);
+    // Small grace period so moving across the gap into the popover keeps it open.
+    tripCloseTimer.current = window.setTimeout(() => setTripOpen(false), 220);
+  };
   const prevBagCount = useRef(0);
+  const [bagBurst, setBagBurst] = useState(false);
   const bagLines = useCommerceStore((state) => state.cartLines);
   const bagCount = bagLines.reduce((total, line) => total + line.quantity, 0);
   useEffect(() => {
     const had = prevBagCount.current;
     prevBagCount.current = bagCount;
-    if (bagCount > had && had !== 0) {
+    if (bagCount > had) {
+      setBagBurst(true);
+      const timer = window.setTimeout(() => setBagBurst(false), 1500);
       bagLinkRef.current?.setAttribute("data-bag-pulse", "true");
       window.setTimeout(
         () => bagLinkRef.current?.removeAttribute("data-bag-pulse"),
         600,
       );
+      return () => window.clearTimeout(timer);
     }
+    return undefined;
   }, [bagCount]);
   const notice = useUiStore((state) => state.notice);
   const user = useAuthStore((state) => state.user);
@@ -350,7 +365,7 @@ export function SiteLayout() {
       {!isTrip && location.pathname !== "/" && (
         <Link
           to="/cart"
-          className="art-bag"
+          className={`art-bag${bagBurst ? " is-added" : ""}`}
           aria-label={`Shopping bag, ${bagCount} items`}
         >
           <span className="art-bag-planet" aria-hidden="true">
@@ -359,6 +374,11 @@ export function SiteLayout() {
           </span>
           <span className="art-bag-label">BAG</span>
           <span className="art-bag-count">{bagCount}</span>
+          {bagBurst && (
+            <span className="art-bag-added" aria-hidden="true">
+              ADDED 1 ✦
+            </span>
+          )}
         </Link>
       )}
       <div className="announcement">
@@ -445,8 +465,8 @@ export function SiteLayout() {
           </NavLink>
           <div
             className={`trip-nav-group${tripOpen ? " is-open" : ""}`}
-            onMouseEnter={() => setTripOpen(true)}
-            onMouseLeave={() => setTripOpen(false)}
+            onMouseEnter={openTrip}
+            onMouseLeave={closeTrip}
           >
             <NavLink
               className="desktop-trip-link"
@@ -466,6 +486,8 @@ export function SiteLayout() {
               className="trip-popover"
               id="psychedelic-popover"
               hidden={!tripOpen}
+              onMouseEnter={openTrip}
+              onMouseLeave={closeTrip}
             >
               <div className="trip-popover-head">
                 <p className="store-eyebrow">CONCEPT 02 / FIVE WORLDS</p>

@@ -10,6 +10,7 @@ import { formatCurrency } from "../utils/formatCurrency";
 export function ProductCard({ product }: { product: Product }) {
   const [failed, setFailed] = useState(false);
   const [sizeOpen, setSizeOpen] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
   const wishlist = useCommerceStore((state) => state.wishlist);
   const toggleWishlist = useCommerceStore((state) => state.toggleWishlist);
   const addCartLine = useCommerceStore((state) => state.addCartLine);
@@ -48,7 +49,9 @@ export function ProductCard({ product }: { product: Product }) {
       quantity: 1,
     });
     setSizeOpen(false);
-    showNotice(`${product.name} · ${chosenSize} added to your cart.`);
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1200);
+    showNotice(`${product.name} · ${chosenSize} added to your bag.`);
   };
 
   return (
@@ -109,12 +112,12 @@ export function ProductCard({ product }: { product: Product }) {
           {saved ? "♥" : "♡"}
         </button>
         <button
-          className="store-quick-add-plus"
+          className={`store-quick-add-plus${justAdded ? " is-added" : ""}`}
           type="button"
           aria-label={`Add ${product.name} to cart`}
           onClick={quickAddToCart}
         >
-          <span aria-hidden="true">+</span>
+          <span aria-hidden="true">{justAdded ? "✓" : "+"}</span>
         </button>
       </div>
       <div className="store-product-copy">

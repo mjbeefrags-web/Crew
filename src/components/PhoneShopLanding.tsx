@@ -29,6 +29,7 @@ export function PhoneShopLanding({
   // Prerender has no window, so it cannot know the viewport. Start as false
   // and switch after hydration to avoid a React #418 mismatch.
   const [isPhone, setIsPhone] = useState(false);
+  const [addedId, setAddedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return undefined;
@@ -165,12 +166,16 @@ export function PhoneShopLanding({
               </button>
               <button
                 type="button"
-                className="shop-add"
+                className={`shop-add${addedId === product.id ? " is-added" : ""}`}
                 aria-label={`Add ${product.name} to bag`}
                 title="Quick add to bag"
-                onClick={() => onQuickAdd(product)}
+                onClick={() => {
+                  onQuickAdd(product);
+                  setAddedId(product.id);
+                  window.setTimeout(() => setAddedId(null), 1200);
+                }}
               >
-                +
+                {addedId === product.id ? "✓" : "+"}
               </button>
             </div>
             <div className="phone-shop-meta">

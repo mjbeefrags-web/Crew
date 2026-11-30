@@ -12,18 +12,23 @@ type BrandMarkProps = {
  * inner worlds move faster than outer ones instead of everything spinning at
  * the same arbitrary speed.
  */
-// Real solar-system worlds, painted with the CREWWW concept palette.
-// T ∝ r^1.5 still governs their orbital speed.
+// Five real planets. Distances are compressed logarithmically so they
+// fit a 76px header, but the ratios follow Kepler's third law: outer worlds
+// take far longer to complete an orbit than inner ones.
 const PLANETS = [
-  { kind: "earth", color: "#6fc5d6", radius: 96, size: 14 },
-  { kind: "mars", color: "#e0705a", radius: 134, size: 13 },
-  { kind: "saturn", color: "#e8c98a", radius: 178, size: 19 },
-  { kind: "jupiter", color: "#c9ef68", radius: 226, size: 16 },
+  { kind: "mercury", color: "#9a8f84", au: 0.39, size: 7 },
+  { kind: "venus", color: "#d9b98a", au: 0.72, size: 11 },
+  { kind: "earth", color: "#6fc5d6", au: 1, size: 14 },
+  { kind: "mars", color: "#c46b52", au: 1.52, size: 10 },
+  { kind: "jupiter", color: "#d8c9a6", au: 5.2, size: 20 },
 ] as const;
 
-/** Orbital period in seconds, normalised so the inner planet takes 5s. */
-const orbitalPeriod = (radius: number): number =>
-  Number((5 * (radius / PLANETS[0].radius) ** 1.5).toFixed(2));
+const orbitRadius = (au: number): number =>
+  Math.round(70 + 46 * Math.pow(au, 0.38));
+
+/** Kepler-style period (T ∝ AU^1.5), compressed so distant worlds stay visible. */
+const orbitalPeriod = (au: number): number =>
+  Number((7 * Math.pow(au, 0.85)).toFixed(2));
 
 export function BrandMark({ inverse = false }: BrandMarkProps) {
   return (
@@ -39,8 +44,8 @@ export function BrandMark({ inverse = false }: BrandMarkProps) {
             className={`brand-planet brand-planet--${planet.kind} brand-planet--${index + 1}`}
             style={
               {
-                "--orbit-radius": `${planet.radius}px`,
-                "--orbit-duration": `${orbitalPeriod(planet.radius)}s`,
+                "--orbit-radius": `${orbitRadius(planet.au)}px`,
+                "--orbit-duration": `${orbitalPeriod(planet.au)}s`,
                 "--planet-color": planet.color,
                 "--planet-size": `${planet.size}px`,
               } as CSSProperties

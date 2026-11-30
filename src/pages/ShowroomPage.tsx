@@ -26,6 +26,7 @@ import {
 import { formatCurrency } from "../utils/formatCurrency";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { PhoneShopLanding } from "../components/PhoneShopLanding";
+import { RinneganPortal } from "../components/RinneganPortal";
 import { CollectionAtmosphere } from "../components/CollectionAtmosphere";
 import { useQuery } from "@tanstack/react-query";
 import { catalogService } from "../app/services";
@@ -55,12 +56,10 @@ type Origin = { x: number; y: number; scale: number };
 const categories = [
   "All pieces",
   "Jackets",
-  "Tops",
   "Hoodies",
   "Shirts",
-  "Denim",
   "Trousers",
-  "Accessories",
+  "Sweatpants",
 ];
 const sizes = ["S", "M", "L", "XL"];
 export function ShowroomPage() {
@@ -216,6 +215,15 @@ export function ShowroomPage() {
     const stop = () => {
       cancelled = true;
     };
+    // Images and fonts can move the collection after the glide target was
+    // measured; re-measure at the end so the shop is fully in view.
+    const settle = () => {
+      if (cancelled) return;
+      const target = findTarget();
+      if (!target) return;
+      const top = target.getBoundingClientRect().top + window.scrollY;
+      if (Math.abs(window.scrollY - top) > 4) window.scrollTo(0, top);
+    };
     const glide = (start: number, from: number, to: number) => {
       const duration = 1700;
       const step = (now: number) => {
@@ -224,7 +232,11 @@ export function ShowroomPage() {
         const eased = 1 - Math.pow(1 - progress, 3);
         window.scrollTo(0, from + (to - from) * eased);
         if (progress < 1) frame = window.requestAnimationFrame(step);
-        else root.style.scrollBehavior = previousScrollBehavior;
+        else {
+          root.style.scrollBehavior = previousScrollBehavior;
+          settle();
+          window.setTimeout(settle, 600);
+        }
       };
       frame = window.requestAnimationFrame(step);
     };
@@ -235,6 +247,7 @@ export function ShowroomPage() {
       if (target)
         window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY);
       root.style.scrollBehavior = previousScrollBehavior;
+      window.setTimeout(settle, 400);
       return undefined;
     }
     timer = window.setTimeout(() => {
@@ -960,6 +973,10 @@ export function ShowroomPage() {
         aria-labelledby="collection-title"
       >
         <CollectionAtmosphere />
+        <div className="collection-room-gate">
+          <RinneganPortal compact />
+          <p>THE PRINT IS A DOOR · ENTER THE ROOM</p>
+        </div>
         <div className="collection-heading">
           <div>
             <p className="showroom-eyebrow">
