@@ -18,7 +18,11 @@
     "perf:check": "node perf/check-perf.mjs --strict",
     "deploy": "npm run build && wrangler deploy",
     "refresh:all": "node scripts/refresh-all.mjs",
-    "sync:db": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-from-neon.ps1"
+    "sync:db": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-from-neon.ps1",
+    "format:write": "prettier --write src",
+    "lint:eslint": "eslint src",
+    "lint:format": "prettier --check src",
+    "pull-and-run": "git pull --ff-only origin main && npm ci && docker compose -f compose.yaml up -d --build --wait"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.7",

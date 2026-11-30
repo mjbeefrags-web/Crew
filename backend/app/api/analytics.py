@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import admin_user
+from app.api.deps import require_permission
+from app.core.rbac import Permission
 from app.db.session import get_session
 from app.models import AnalyticsEvent, Order, OrderItem
 
@@ -29,7 +30,7 @@ public = APIRouter(prefix="/api/v1/analytics", tags=["analytics"])
 admin = APIRouter(
     prefix="/api/v1/admin/analytics",
     tags=["analytics"],
-    dependencies=[Depends(admin_user)],
+    dependencies=[Depends(require_permission(Permission.ANALYTICS_VIEW))],
 )
 
 
@@ -68,13 +69,17 @@ async def recent_events(
 ) -> dict[str, object]:
     """Recent first-party events for the behaviour panels."""
     rows = (
-        await session.execute(
-            select(AnalyticsEvent)
-            .where(AnalyticsEvent.created_at >= _window(days))
-            .order_by(AnalyticsEvent.created_at.desc())
-            .limit(limit)
+        (
+            await session.execute(
+                select(AnalyticsEvent)
+                .where(AnalyticsEvent.created_at >= _window(days))
+                .order_by(AnalyticsEvent.created_at.desc())
+                .limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return {
         "days": days,
         "events": [
@@ -111,9 +116,7 @@ async def live_metrics(
     recent = await session.scalar(
         select(func.count()).where(AnalyticsEvent.created_at >= five_minutes)
     )
-    hourly = await session.scalar(
-        select(func.count()).where(AnalyticsEvent.created_at >= one_hour)
-    )
+    hourly = await session.scalar(select(func.count()).where(AnalyticsEvent.created_at >= one_hour))
     top_rows = (
         await session.execute(
             select(
@@ -135,9 +138,7 @@ async def live_metrics(
         "activeUsers": int(active or 0),
         "eventsLast5m": int(recent or 0),
         "eventsLast1h": int(hourly or 0),
-        "topProductsNow": [
-            {"slug": row.slug, "views": int(row.views)} for row in top_rows
-        ],
+        "topProductsNow": [{"slug": row.slug, "views": int(row.views)} for row in top_rows],
     }
 
 
@@ -173,9 +174,7 @@ async def product_performance(
             select(
                 OrderItem.product_name.label("name"),
                 func.sum(OrderItem.quantity).label("units"),
-                func.sum(OrderItem.unit_price_minor * OrderItem.quantity).label(
-                    "revenue"
-                ),
+                func.sum(OrderItem.unit_price_minor * OrderItem.quantity).label("revenue"),
             )
             .join(Order, Order.id == OrderItem.order_id)
             .where(Order.created_at >= since)

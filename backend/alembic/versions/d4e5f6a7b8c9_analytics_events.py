@@ -38,9 +38,7 @@ def upgrade() -> None:
     )
     op.create_index("ix_analytics_events_session_id", "analytics_events", ["session_id"])
     op.create_index("ix_analytics_events_type", "analytics_events", ["type"])
-    op.create_index(
-        "ix_analytics_events_type_created", "analytics_events", ["type", "created_at"]
-    )
+    op.create_index("ix_analytics_events_type_created", "analytics_events", ["type", "created_at"])
     op.create_index(
         "ix_analytics_events_product_created",
         "analytics_events",

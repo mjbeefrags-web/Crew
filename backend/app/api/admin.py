@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -13,8 +13,10 @@ from app.ai.advisor import advise, tool_manifest
 from app.analytics.metrics import compute_metrics
 from app.api.catalog import product_payload
 from app.api.commerce import order_payload
-from app.api.deps import admin_user
+from app.api.deps import admin_user, require_permission
+from app.core.audit import record_audit, request_id_from
 from app.core.config import Settings, get_settings
+from app.core.rbac import Permission, can_assign_role, is_owner, normalize_role
 from app.db.session import get_session
 from app.models import (
     InventoryAdjustment,
@@ -42,6 +44,7 @@ router = APIRouter(
 @router.get("/metrics")
 async def admin_metrics(
     session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.ANALYTICS_VIEW)),
     days: int = Query(default=30, ge=7, le=365),
     cogs_ratio: float = Query(default=0.45, ge=0, le=1),
 ) -> dict[str, object]:
@@ -50,7 +53,12 @@ async def admin_metrics(
 
 
 @router.post("/uploads")
-async def upload_image(payload: ImageUploadIn) -> dict[str, str]:
+async def upload_image(
+    payload: ImageUploadIn,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    actor: User = Depends(require_permission(Permission.PRODUCTS_UPDATE)),
+) -> dict[str, str]:
     """Store an admin-supplied product image and return its public URL."""
     allowed = {
         ".jpg": "image/jpeg",
@@ -79,11 +87,23 @@ async def upload_image(payload: ImageUploadIn) -> dict[str, str]:
     directory.mkdir(parents=True, exist_ok=True)
     name = f"{uuid4().hex}{suffix}"
     (directory / name).write_bytes(content)
+    await record_audit(
+        session,
+        actor=actor,
+        action="upload.create",
+        resource="upload",
+        resource_id=name,
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"suffix": suffix, "bytes": len(content)},
+    )
+    await session.commit()
     return {"url": f"/api/uploads/{name}", "filename": name}
 
 
 @router.get("/ai/tools")
-async def ai_tools() -> dict[str, object]:
+async def ai_tools(
+    _: User = Depends(require_permission(Permission.ANALYTICS_VIEW)),
+) -> dict[str, object]:
     return {"tools": tool_manifest()}
 
 
@@ -91,6 +111,7 @@ async def ai_tools() -> dict[str, object]:
 async def ai_advise(
     payload: AiAdviseIn,
     settings: Settings = Depends(get_settings),
+    _: User = Depends(require_permission(Permission.ANALYTICS_VIEW)),
 ) -> AiAdviceOut:
     result = await asyncio.to_thread(
         advise, settings, {"question": payload.question, "signals": payload.signals}
@@ -101,6 +122,7 @@ async def ai_advise(
 @router.get("/products", response_model=list[AdminProductOut])
 async def admin_products(
     session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.PRODUCTS_VIEW)),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=200, ge=1, le=500),
 ) -> list[AdminProductOut]:
@@ -145,6 +167,7 @@ async def admin_products(
 @router.get("/customers", response_model=list[UserOut])
 async def admin_customers(
     session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.CUSTOMERS_VIEW)),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=200, ge=1, le=500),
 ) -> list[UserOut]:
@@ -163,8 +186,9 @@ async def admin_customers(
 async def update_customer(
     user_id: UUID,
     active: bool,
+    request: Request,
     session: AsyncSession = Depends(get_session),
-    actor: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.CUSTOMERS_ACCOUNT_STATUS)),
 ) -> UserOut:
     user = await session.get(User, user_id)
     if user is None:
@@ -179,7 +203,34 @@ async def update_customer(
                 "message": "Administrators cannot disable their own account.",
             },
         )
+    if not active and normalize_role(user.role) == "owner":
+        if not is_owner(actor.role):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "owner_protected",
+                    "message": "Only an Owner can disable an Owner.",
+                },
+            )
+        if await _is_last_owner(session, user.id):
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "last_owner_protected",
+                    "message": "Cannot disable the final Owner account.",
+                },
+            )
+    before = user.is_active
     user.is_active = active
+    await record_audit(
+        session,
+        actor=actor,
+        action="customer.account_status",
+        resource="user",
+        resource_id=str(user.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"is_active_before": before, "is_active_after": active},
+    )
     await session.commit()
     return UserOut.model_validate(user)
 
@@ -187,6 +238,7 @@ async def update_customer(
 @router.get("/orders", response_model=list[OrderOut])
 async def admin_orders(
     session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.ORDERS_VIEW)),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=200, ge=1, le=500),
 ) -> list[OrderOut]:
@@ -206,8 +258,9 @@ async def admin_orders(
 async def update_order_status(
     order_id: UUID,
     payload: AdminOrderStatusIn,
+    request: Request,
     session: AsyncSession = Depends(get_session),
-    actor: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.ORDERS_UPDATE)),
 ) -> OrderOut:
     order = await session.scalar(
         select(Order)
@@ -223,6 +276,17 @@ async def update_order_status(
         "processing": {"shipped", "cancelled"},
         "shipped": {"delivered"},
     }
+    if payload.status == "cancelled":
+        from app.core.rbac import has_permission as _has
+
+        if not _has(actor.role, Permission.ORDERS_CANCEL):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "permission_denied",
+                    "message": "Cancellation permission required.",
+                },
+            )
     if payload.status not in allowed.get(order.status, set()):
         raise HTTPException(
             status_code=409,
@@ -258,6 +322,119 @@ async def update_order_status(
             reservation.status = "released"
         for payment in order.payments:
             payment.status = "refunded_mock"
+    before_status = order.status
     order.status = payload.status
+    await record_audit(
+        session,
+        actor=actor,
+        action="order.status",
+        resource="order",
+        resource_id=str(order.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"status_before": before_status, "status_after": payload.status},
+    )
     await session.commit()
     return order_payload(order)
+
+
+async def _is_last_owner(session: AsyncSession, user_id: UUID) -> bool:
+    """True if `user_id` is the only remaining active Owner."""
+    owners = (
+        await session.scalars(
+            select(User).where(User.role == "owner", User.is_active.is_(True)).with_for_update()
+        )
+    ).all()
+    return len(owners) == 1 and owners[0].id == user_id
+
+
+@router.patch("/customers/{user_id}/role", response_model=UserOut)
+async def update_customer_role(
+    user_id: UUID,
+    request: Request,
+    role: str,
+    session: AsyncSession = Depends(get_session),
+    actor: User = Depends(require_permission(Permission.ROLES_MANAGE)),
+) -> UserOut:
+    """Change a user's role. Backend-enforced; no privilege escalation."""
+    user = await session.get(User, user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=404, detail={"code": "customer_not_found", "message": "Customer not found."}
+        )
+    target_role = normalize_role(role)
+    # Cannot grant a role whose permissions exceed your own / one you lack.
+    if not can_assign_role(actor.role, target_role, user.role):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "role_assignment_forbidden",
+                "message": "You cannot grant a role with permissions you do not possess.",
+            },
+        )
+    # Protect the final Owner from demotion.
+    if (
+        normalize_role(user.role) == "owner"
+        and target_role != "owner"
+        and await _is_last_owner(session, user.id)
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "last_owner_protected",
+                "message": "Cannot demote the final Owner account.",
+            },
+        )
+    # Cannot self-escalate to Owner.
+    if user.id == actor.id and target_role == "owner" and normalize_role(actor.role) != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "no_self_escalation", "message": "Cannot grant yourself Owner."},
+        )
+    before_role = user.role
+    user.role = target_role
+    await record_audit(
+        session,
+        actor=actor,
+        action="role.assign",
+        resource="user",
+        resource_id=str(user.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"role_before": before_role, "role_after": target_role},
+    )
+    await session.commit()
+    return UserOut.model_validate(user)
+
+
+@router.get("/audit")
+async def admin_audit_log(
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.AUDIT_VIEW)),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+) -> list[dict]:
+    """Append-only audit log; read-only. No secrets."""
+    from app.models import AdminAuditLog
+
+    rows = (
+        await session.scalars(
+            select(AdminAuditLog)
+            .order_by(AdminAuditLog.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    ).all()
+    return [
+        {
+            "id": str(r.id),
+            "actor_user_id": str(r.actor_user_id) if r.actor_user_id else None,
+            "actor_role": r.actor_role,
+            "action": r.action,
+            "resource": r.resource,
+            "resource_id": r.resource_id,
+            "outcome": r.outcome,
+            "request_id": r.request_id,
+            "metadata": r.context,
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in rows
+    ]

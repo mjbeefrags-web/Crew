@@ -36,9 +36,7 @@ async def load_profile(session: AsyncSession, user_id: UUID) -> User:
 
 
 def profile_payload(user: User) -> ProfileOut:
-    addresses = sorted(
-        user.addresses, key=lambda item: (str(item.created_at), str(item.id))
-    )
+    addresses = sorted(user.addresses, key=lambda item: (str(item.created_at), str(item.id)))
     return ProfileOut(
         id=user.id,
         email=user.email,
@@ -56,9 +54,7 @@ def profile_payload(user: User) -> ProfileOut:
     )
 
 
-def clear_defaults(
-    addresses: list[Address], address_id: UUID, kind: str
-) -> None:
+def clear_defaults(addresses: list[Address], address_id: UUID, kind: str) -> None:
     field = f"is_default_{kind}"
     for address in addresses:
         if address.id != address_id:
@@ -180,9 +176,7 @@ async def delete_address(
     profile_user.addresses.remove(address)
     await session.commit()
     remaining = [item for item in profile_user.addresses if item.id != address_id]
-    if was_shipping and remaining and not any(
-        item.is_default_shipping for item in remaining
-    ):
+    if was_shipping and remaining and not any(item.is_default_shipping for item in remaining):
         remaining[0].is_default_shipping = True
     if was_billing and remaining and not any(item.is_default_billing for item in remaining):
         remaining[0].is_default_billing = True

@@ -417,7 +417,5 @@ async def test_admin_lists_support_pagination(client):
     _, admin_token = await create_user(client, role="admin", email="page-admin@example.test")
     headers = {"Authorization": f"Bearer {admin_token}"}
     for path in ("products", "orders", "customers"):
-        response = await client.get(
-            f"/api/v1/admin/{path}?page=2&page_size=1", headers=headers
-        )
+        response = await client.get(f"/api/v1/admin/{path}?page=2&page_size=1", headers=headers)
         assert response.status_code == 200

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { API_MODE } from "../config/runtime";
 import { apiRequest } from "../services/apiClient";
 import { useAuthStore } from "../state/authStore";
+import { isAdminRole } from "../lib/isAdmin";
 
 type ServiceStatus = {
   status: "healthy" | "degraded" | "unavailable" | "not_configured";
@@ -21,7 +22,7 @@ export function AdminSystemPage() {
   const query = useQuery({
     queryKey: ["admin-system-status"],
     queryFn: () => apiRequest<SystemStatus>("/api/admin/system/status"),
-    enabled: API_MODE && user?.role === "admin",
+    enabled: API_MODE && isAdminRole(user?.role),
     refetchInterval: 30_000,
     retry: false,
   });
@@ -50,7 +51,7 @@ export function AdminSystemPage() {
             checks.
           </p>
         </section>
-      ) : user?.role !== "admin" ? (
+      ) : !isAdminRole(user?.role) ? (
         <section className="empty-commerce-state">
           <span>ADMIN ACCESS REQUIRED</span>
           <h2>

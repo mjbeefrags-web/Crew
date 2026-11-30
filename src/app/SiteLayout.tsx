@@ -32,6 +32,7 @@ import { WorldTransitionOverlay } from "../lib/worldTransition";
 import { apiCommerceService } from "../services/apiCommerceService";
 import { apiAuthService } from "../services/apiAuthService";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
+import { isAdminRole } from "../lib/isAdmin";
 
 const shopColumns = [
   {
@@ -522,7 +523,7 @@ export function SiteLayout() {
         </Link>
         <nav className="header-actions" aria-label="Shopping utilities">
           <SiteSoundToggle />
-          {API_MODE && user?.role === "admin" && (
+          {API_MODE && isAdminRole(user?.role) && (
             <Link
               className="header-admin-link"
               to="/admin"
@@ -647,7 +648,19 @@ export function SiteLayout() {
           >
             <div className="mobile-navigation-top">
               <p>SHOP THE CREWWW WORLD</p>
-              <Link to="/search">SEARCH THE EDIT ↗</Link>
+              <div className="mobile-navigation-top-actions">
+                <Link to="/search" onClick={() => setMenuOpen(false)}>
+                  SEARCH THE EDIT ↗
+                </Link>
+                <button
+                  type="button"
+                  className="mobile-navigation-close"
+                  aria-label="Close menu"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  CLOSE ?
+                </button>
+              </div>
             </div>
             <div className="mobile-navigation-links">
               {[
@@ -689,7 +702,7 @@ export function SiteLayout() {
               <Link to="/account">ACCOUNT</Link>
               <Link to="/wishlist">SAVED PIECES</Link>
               <Link to="/cart">SHOPPING CART · {bagCount}</Link>
-              {API_MODE && user?.role === "admin" && (
+              {API_MODE && isAdminRole(user?.role) && (
                 <Link to="/admin">ADMIN</Link>
               )}
             </div>
@@ -762,7 +775,7 @@ export function SiteLayout() {
             <Link to="/account/orders">Orders</Link>
             <Link to="/wishlist">Wishlist</Link>
             <Link to="/cart">Cart</Link>
-            {API_MODE && user?.role === "admin" && (
+            {API_MODE && isAdminRole(user?.role) && (
               <Link to="/admin">Owner console</Link>
             )}
           </div>

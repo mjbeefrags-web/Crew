@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import current_user, get_redis
+from app.core.audit import record_audit, request_id_from
 from app.core.config import Settings, get_settings
 from app.core.security import (
     create_access_token,
@@ -92,9 +93,7 @@ async def prune_refresh_sessions(session: AsyncSession, user_id: UUID | None = N
     """Drop expired and long-revoked refresh sessions so the table stays bounded."""
     now = datetime.now(UTC)
     revoked_cutoff = now - timedelta(days=1)
-    statement = select(
-        RefreshSession.id, RefreshSession.expires_at, RefreshSession.revoked_at
-    )
+    statement = select(RefreshSession.id, RefreshSession.expires_at, RefreshSession.revoked_at)
     if user_id is not None:
         statement = statement.where(RefreshSession.user_id == user_id)
     expired_ids = [
@@ -104,9 +103,7 @@ async def prune_refresh_sessions(session: AsyncSession, user_id: UUID | None = N
         or ((as_utc(row[2]) or now) < revoked_cutoff and row[2] is not None)
     ]
     if expired_ids:
-        await session.execute(
-            delete(RefreshSession).where(RefreshSession.id.in_(expired_ids))
-        )
+        await session.execute(delete(RefreshSession).where(RefreshSession.id.in_(expired_ids)))
 
 
 async def reset_throttle(
@@ -202,9 +199,9 @@ async def register(
 
 @router.post("/login", response_model=AuthOut)
 async def login(
-    payload: LoginIn,
     request: Request,
     response: Response,
+    payload: LoginIn,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
     redis: Redis | None = Depends(get_redis),
@@ -216,6 +213,19 @@ async def login(
         or not user.is_active
         or not verify_password(payload.password, user.password_hash)
     ):
+        # Audit failed login (no password/email-secret leakage); never block 401.
+        try:
+            await record_audit(
+                session,
+                actor=user if user else None,
+                action="auth.login_failed",
+                resource="auth",
+                outcome="denied",
+                request_id=request_id_from(request.headers.get("x-request-id")),
+            )
+            await session.commit()
+        except Exception:
+            await session.rollback()
         raise HTTPException(
             status_code=401,
             detail={"code": "invalid_credentials", "message": "Email or password is incorrect."},
@@ -231,6 +241,13 @@ async def login(
     )
     await attach_guest_cart(request, user, session)
     await prune_refresh_sessions(session, user.id)
+    await record_audit(
+        session,
+        actor=user,
+        action="auth.login",
+        resource="auth",
+        request_id=request_id_from(request.headers.get("x-request-id")),
+    )
     await session.commit()
     await reset_throttle(request, redis, settings, payload.email)
     set_refresh_cookie(response, refresh, settings)

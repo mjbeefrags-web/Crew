@@ -7,8 +7,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import admin_user
+from app.api.deps import admin_user, require_permission
+from app.core.audit import record_audit, request_id_from
 from app.core.cache import cached, invalidate_catalog
+from app.core.rbac import Permission
 from app.db.session import get_session
 from app.models import (
     Category,
@@ -32,7 +34,7 @@ from app.schemas import (
 ALLOWED_SIZES = frozenset({"S", "M", "L", "XL"})
 
 router = APIRouter(tags=["catalog"])
-admin = APIRouter(prefix="/admin", tags=["administration"])
+admin = APIRouter(prefix="/admin", tags=["administration"], dependencies=[Depends(admin_user)])
 
 
 def product_payload(product: Product) -> ProductOut:
@@ -88,9 +90,7 @@ def product_payload(product: Product) -> ProductOut:
                 colorValue=variant.color_value,
                 price=variant.price_minor / 100,
                 salePrice=(
-                    variant.sale_price_minor / 100
-                    if variant.sale_price_minor is not None
-                    else None
+                    variant.sale_price_minor / 100 if variant.sale_price_minor is not None else None
                 ),
                 stockQuantity=variant.stock_quantity,
             )
@@ -210,9 +210,7 @@ async def list_products(
         rows = [row[0] for row in pairs]
     else:
         total = (
-            await session.scalar(
-                select(func.count()).select_from(Product).where(and_(*filters))
-            )
+            await session.scalar(select(func.count()).select_from(Product).where(and_(*filters)))
             or 0
         )
         rows = []
@@ -303,7 +301,7 @@ async def create_product(
     request: Request,
     payload: ProductCreateIn,
     session: AsyncSession = Depends(get_session),
-    actor: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.PRODUCTS_CREATE)),
 ) -> ProductOut:
     collection_slug = payload.collection.lower().replace(" / ", "-").replace(" ", "-")
     collection = await session.scalar(
@@ -348,6 +346,16 @@ async def create_product(
             )
     session.add(product)
     try:
+        await session.flush()
+        await record_audit(
+            session,
+            actor=actor,
+            action="product.create",
+            resource="product",
+            resource_id=str(product.id),
+            request_id=request_id_from(request.headers.get("x-request-id")),
+            metadata={"slug": product.slug, "status": product.status},
+        )
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
@@ -370,7 +378,7 @@ async def update_product(
     product_id: UUID,
     payload: ProductUpdateIn,
     session: AsyncSession = Depends(get_session),
-    _: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.PRODUCTS_UPDATE)),
 ) -> ProductOut:
     product = await session.scalar(product_statement().where(Product.id == product_id))
     if product is None:
@@ -402,6 +410,19 @@ async def update_product(
     if stock_quantity is not None:
         for variant in product.variants:
             variant.stock_quantity = stock_quantity
+    await record_audit(
+        session,
+        actor=actor,
+        action="product.update",
+        resource="product",
+        resource_id=str(product.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={
+            "fields": sorted(changes.keys()),
+            "price_changed": price_minor is not None,
+            "stock_changed": stock_quantity is not None,
+        },
+    )
     await session.commit()
     await invalidate_catalog(request)
     product = await session.scalar(product_statement().where(Product.id == product_id))
@@ -414,7 +435,7 @@ async def archive_product(
     request: Request,
     product_id: UUID,
     session: AsyncSession = Depends(get_session),
-    _: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.PRODUCTS_DELETE)),
 ) -> None:
     """Remove a product from sale without destroying order history."""
     product = await session.scalar(select(Product).where(Product.id == product_id))
@@ -423,6 +444,14 @@ async def archive_product(
             status_code=404, detail={"code": "product_not_found", "message": "Product not found."}
         )
     product.status = "archived"
+    await record_audit(
+        session,
+        actor=actor,
+        action="product.archive",
+        resource="product",
+        resource_id=str(product.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+    )
     await session.commit()
     await invalidate_catalog(request)
 
@@ -432,7 +461,7 @@ async def create_category(
     request: Request,
     payload: CategoryCreateIn,
     session: AsyncSession = Depends(get_session),
-    _: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.CONTENT_UPDATE)),
 ) -> dict[str, str]:
     if await session.scalar(select(Category.id).where(Category.slug == payload.slug)):
         raise HTTPException(
@@ -444,6 +473,16 @@ async def create_category(
         )
     category = Category(name=payload.name, slug=payload.slug)
     session.add(category)
+    await session.flush()
+    await record_audit(
+        session,
+        actor=actor,
+        action="category.create",
+        resource="category",
+        resource_id=str(category.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"slug": category.slug},
+    )
     await session.commit()
     await invalidate_catalog(request)
     return {"id": str(category.id), "name": category.name, "slug": category.slug}
@@ -454,7 +493,7 @@ async def create_collection(
     request: Request,
     payload: CollectionCreateIn,
     session: AsyncSession = Depends(get_session),
-    _: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.CONTENT_UPDATE)),
 ) -> dict[str, str]:
     if await session.scalar(select(Collection.id).where(Collection.slug == payload.slug)):
         raise HTTPException(
@@ -466,6 +505,16 @@ async def create_collection(
         )
     collection = Collection(name=payload.name, slug=payload.slug, description=payload.description)
     session.add(collection)
+    await session.flush()
+    await record_audit(
+        session,
+        actor=actor,
+        action="collection.create",
+        resource="collection",
+        resource_id=str(collection.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"slug": collection.slug},
+    )
     await session.commit()
     await invalidate_catalog(request)
     return {
@@ -482,7 +531,7 @@ async def adjust_inventory(
     variant_id: UUID,
     payload: InventoryAdjustIn,
     session: AsyncSession = Depends(get_session),
-    actor: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.INVENTORY_ADJUST)),
 ) -> None:
     variant = await session.scalar(
         select(ProductVariant).where(ProductVariant.id == variant_id).with_for_update()
@@ -508,6 +557,19 @@ async def adjust_inventory(
             actor_user_id=actor.id,
         )
     )
+    await record_audit(
+        session,
+        actor=actor,
+        action="inventory.adjust",
+        resource="variant",
+        resource_id=str(variant.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={
+            "delta": payload.delta,
+            "reason": payload.reason,
+            "stock_after": variant.stock_quantity,
+        },
+    )
     await session.commit()
     await invalidate_catalog(request)
 
@@ -522,7 +584,8 @@ def _warm_request(app: FastAPI, path: str, query: str) -> Request:
 async def warm_catalog(app: FastAPI, session: AsyncSession) -> None:
     """Fill each worker's local cache before it serves its first visitor."""
     await list_products(
-        _warm_request(app, "/api/v1/products", "page=1&page_size=24"), session,
+        _warm_request(app, "/api/v1/products", "page=1&page_size=24"),
+        session,
         category=None,
         collection=None,
         size=None,

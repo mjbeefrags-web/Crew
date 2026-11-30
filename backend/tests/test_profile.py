@@ -79,9 +79,7 @@ async def test_profile_update_saves_name_and_phone(client):
 @pytest.mark.asyncio
 async def test_address_book_defaults_and_reassignment(client):
     token = await make_user(client, "addresses@example.com")
-    first = await client.post(
-        "/api/v1/me/addresses", headers=auth(token), json=ADDRESS
-    )
+    first = await client.post("/api/v1/me/addresses", headers=auth(token), json=ADDRESS)
     assert first.status_code == 201
     first_body = first.json()
     first_id = first_body["addresses"][0]["id"]
@@ -97,14 +95,10 @@ async def test_address_book_defaults_and_reassignment(client):
         "city": "Manchester",
         "is_default_shipping": True,
     }
-    second = await client.post(
-        "/api/v1/me/addresses", headers=auth(token), json=second_address
-    )
+    second = await client.post("/api/v1/me/addresses", headers=auth(token), json=second_address)
     assert second.status_code == 201
     body = second.json()
-    second_id = next(
-        item["id"] for item in body["addresses"] if item["label"] == "Studio"
-    )
+    second_id = next(item["id"] for item in body["addresses"] if item["label"] == "Studio")
     assert body["default_shipping_address_id"] == second_id
     assert body["default_billing_address_id"] == first_id
     old = next(item for item in body["addresses"] if item["id"] == first_id)
@@ -118,9 +112,7 @@ async def test_address_book_defaults_and_reassignment(client):
     assert switched.status_code == 200
     assert switched.json()["default_shipping_address_id"] == first_id
 
-    removed = await client.delete(
-        f"/api/v1/me/addresses/{first_id}", headers=auth(token)
-    )
+    removed = await client.delete(f"/api/v1/me/addresses/{first_id}", headers=auth(token))
     assert removed.status_code == 200
     final = removed.json()
     assert len(final["addresses"]) == 1

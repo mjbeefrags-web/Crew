@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { API_MODE } from "../config/runtime";
 import { useAuthStore } from "../state/authStore";
+import { isAdminRole } from "../lib/isAdmin";
 
 /** Frontend UX gate only; the API remains the authority on admin access. */
 export function RequireAdmin() {
@@ -10,7 +11,7 @@ export function RequireAdmin() {
   if (!API_MODE) return <Outlet />;
   if (!user)
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
-  if (user.role !== "admin")
+  if (!isAdminRole(user.role))
     return (
       <div className="storefront-page">
         <section className="empty-commerce-state">

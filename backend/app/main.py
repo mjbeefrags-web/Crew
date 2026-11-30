@@ -105,11 +105,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if "/auth/" in request.url.path or "/admin/" in request.url.path:
             cache_control = "no-store"
-        elif (
-            request.method == "GET"
-            and request.url.path.startswith(
-                ("/api/v1/products", "/api/v1/categories", "/api/v1/collections")
-            )
+        elif request.method == "GET" and request.url.path.startswith(
+            ("/api/v1/products", "/api/v1/categories", "/api/v1/collections")
         ):
             # Read-through cached in Redis; browsers may hold a short copy too.
             cache_control = "public, max-age=60, stale-while-revalidate=300"

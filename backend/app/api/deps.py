@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
+from app.core.rbac import Permission, has_permission, is_admin_role
 from app.core.security import decode_access_token
 from app.db.session import get_session
 from app.models import User
@@ -52,12 +53,48 @@ async def current_user(
 
 
 async def admin_user(user: User = Depends(current_user)) -> User:
-    if user.role != "admin":
+    """Any active admin role. Backward compatible with role="admin"."""
+    if not is_admin_role(user.role):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "admin_required", "message": "Administrator access is required."},
         )
     return user
+
+
+def require_permission(permission: Permission):
+    """FastAPI dependency: deny-by-default granular backend authorization."""
+
+    async def checker(
+        user: User = Depends(current_user),
+        session: AsyncSession = Depends(get_session),
+    ) -> User:
+        if not is_admin_role(user.role) or not has_permission(user.role, permission):
+            # Best-effort audit of failed authorization; never blocks the 403.
+            try:
+                from app.core.audit import record_audit
+
+                await record_audit(
+                    session,
+                    actor=user,
+                    action="authorization.denied",
+                    resource=permission.value,
+                    outcome="denied",
+                    metadata={"required_permission": permission.value},
+                )
+                await session.commit()
+            except Exception:
+                await session.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "permission_denied",
+                    "message": "You do not have permission to perform this action.",
+                },
+            )
+        return user
+
+    return checker
 
 
 async def optional_user(
