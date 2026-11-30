@@ -242,3 +242,111 @@ async def test_no_self_escalation_to_owner(client) -> None:
     h = {"Authorization": f"Bearer {admin}"}
     r = await client.patch(f"/api/v1/admin/customers/{me['id']}/role?role=owner", headers=h)
     assert r.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_support_cannot_access_reviewed_admin_endpoints(client) -> None:
+    _, support = await create_user(client, role="support", email="s@example.com")
+    h = {"Authorization": f"Bearer {support}"}
+    # Support must NOT have these unless explicitly granted.
+    assert (
+        await client.post(
+            "/api/v1/admin/uploads", json={"filename": "x.png", "data": ""}, headers=h
+        )
+    ).status_code == 403
+    assert (await client.get("/api/v1/admin/metrics", headers=h)).status_code == 403
+    assert (await client.get("/api/v1/admin/analytics/events", headers=h)).status_code == 403
+    assert (await client.get("/api/v1/admin/analytics/live", headers=h)).status_code == 403
+    assert (await client.get("/api/v1/admin/ai/tools", headers=h)).status_code == 403
+    assert (
+        await client.post("/api/v1/admin/ai/advise", json={"question": "x"}, headers=h)
+    ).status_code == 403
+    assert (
+        await client.post("/api/v1/admin/categories", json={"name": "xy", "slug": "xy"}, headers=h)
+    ).status_code == 403
+    assert (
+        await client.post("/api/v1/admin/collections", json={"name": "xy", "slug": "xy"}, headers=h)
+    ).status_code == 403
+    assert (await client.get("/api/admin/system/status", headers=h)).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_content_manager_boundaries(client) -> None:
+    _, cm = await create_user(client, role="content_manager", email="cm@example.com")
+    h = {"Authorization": f"Bearer {cm}"}
+    assert (
+        await client.post("/api/v1/admin/categories", json={"name": "xy", "slug": "xy"}, headers=h)
+    ).status_code == 201
+    # no order mutation, no inventory, no system ops, no metrics
+    assert (
+        await client.patch(
+            "/api/v1/admin/orders/00000000-0000-0000-0000-000000000000/status",
+            json={"status": "shipped"},
+            headers=h,
+        )
+    ).status_code == 403
+    assert (
+        await client.post(
+            "/api/v1/admin/inventory/00000000-0000-0000-0000-000000000000/adjust",
+            json={"delta": 1, "reason": "restock"},
+            headers=h,
+        )
+    ).status_code == 403
+    assert (await client.get("/api/admin/system/status", headers=h)).status_code == 403
+    assert (await client.get("/api/v1/admin/metrics", headers=h)).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_operations_boundaries(client) -> None:
+    _, ops = await create_user(client, role="operations", email="ops@example.com")
+    h = {"Authorization": f"Bearer {ops}"}
+    assert (
+        await client.post(
+            "/api/v1/admin/inventory/00000000-0000-0000-0000-000000000000/adjust",
+            json={"delta": 1, "reason": "restock"},
+            headers=h,
+        )
+    ).status_code in (403, 404)
+    # operations has analytics/ops; no product create/delete, no role management
+    assert (await client.post("/api/v1/admin/products", json={}, headers=h)).status_code in (
+        403,
+        422,
+    )
+    assert (
+        await client.patch(
+            "/api/v1/admin/customers/00000000-0000-0000-0000-000000000000/role?role=owner",
+            headers=h,
+        )
+    ).status_code == 403
+    assert (await client.get("/api/v1/admin/metrics", headers=h)).status_code == 200
+    assert (await client.get("/api/admin/system/status", headers=h)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_concurrent_last_owner_invariant_serialized(client) -> None:
+    """Invariant check. Real concurrent `asyncio.gather` on sqlite cannot model
+    PostgreSQL `FOR UPDATE` serialization; the implementation row-locks active
+    owners. Concurrent-on-PostgreSQL NOT verified in this environment.
+    """
+    sessions = client._transport.app.state.test_sessions
+    o1, t1 = await create_user(client, role="owner", email="o1@example.com")
+    o2, t2 = await create_user(client, role="owner", email="o2@example.com")
+    h1 = {"Authorization": f"Bearer {t1}"}
+    h2 = {"Authorization": f"Bearer {t2}"}
+    # serialized demotion of one owner is allowed (by the other owner)...
+    assert (
+        await client.patch(f"/api/v1/admin/customers/{o1.id}/role?role=support", headers=h2)
+    ).status_code == 200
+    # ...but then the final owner cannot be removed.
+    assert (
+        await client.patch(f"/api/v1/admin/customers/{o2.id}/role?role=support", headers=h1)
+    ).status_code in (403, 409)
+    async with sessions() as session:
+        from sqlalchemy import select as _sel
+
+        from app.models import User as _U
+
+        owners = (
+            await session.scalars(_sel(_U).where(_U.role == "owner", _U.is_active.is_(True)))
+        ).all()
+    assert len(owners) == 1

@@ -16,7 +16,7 @@ from app.api.commerce import order_payload
 from app.api.deps import admin_user, require_permission
 from app.core.audit import record_audit, request_id_from
 from app.core.config import Settings, get_settings
-from app.core.rbac import Permission, can_assign_role, normalize_role
+from app.core.rbac import Permission, can_assign_role, is_owner, normalize_role
 from app.db.session import get_session
 from app.models import (
     InventoryAdjustment,
@@ -44,6 +44,7 @@ router = APIRouter(
 @router.get("/metrics")
 async def admin_metrics(
     session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.ANALYTICS_VIEW)),
     days: int = Query(default=30, ge=7, le=365),
     cogs_ratio: float = Query(default=0.45, ge=0, le=1),
 ) -> dict[str, object]:
@@ -52,7 +53,12 @@ async def admin_metrics(
 
 
 @router.post("/uploads")
-async def upload_image(payload: ImageUploadIn) -> dict[str, str]:
+async def upload_image(
+    payload: ImageUploadIn,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    actor: User = Depends(require_permission(Permission.PRODUCTS_UPDATE)),
+) -> dict[str, str]:
     """Store an admin-supplied product image and return its public URL."""
     allowed = {
         ".jpg": "image/jpeg",
@@ -81,11 +87,23 @@ async def upload_image(payload: ImageUploadIn) -> dict[str, str]:
     directory.mkdir(parents=True, exist_ok=True)
     name = f"{uuid4().hex}{suffix}"
     (directory / name).write_bytes(content)
+    await record_audit(
+        session,
+        actor=actor,
+        action="upload.create",
+        resource="upload",
+        resource_id=name,
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"suffix": suffix, "bytes": len(content)},
+    )
+    await session.commit()
     return {"url": f"/api/uploads/{name}", "filename": name}
 
 
 @router.get("/ai/tools")
-async def ai_tools() -> dict[str, object]:
+async def ai_tools(
+    _: User = Depends(require_permission(Permission.ANALYTICS_VIEW)),
+) -> dict[str, object]:
     return {"tools": tool_manifest()}
 
 
@@ -93,6 +111,7 @@ async def ai_tools() -> dict[str, object]:
 async def ai_advise(
     payload: AiAdviseIn,
     settings: Settings = Depends(get_settings),
+    _: User = Depends(require_permission(Permission.ANALYTICS_VIEW)),
 ) -> AiAdviceOut:
     result = await asyncio.to_thread(
         advise, settings, {"question": payload.question, "signals": payload.signals}
@@ -184,18 +203,23 @@ async def update_customer(
                 "message": "Administrators cannot disable their own account.",
             },
         )
-    if (
-        not active
-        and normalize_role(user.role) == "owner"
-        and await _is_last_owner(session, user.id)
-    ):
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "last_owner_protected",
-                "message": "Cannot disable the final Owner account.",
-            },
-        )
+    if not active and normalize_role(user.role) == "owner":
+        if not is_owner(actor.role):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "owner_protected",
+                    "message": "Only an Owner can disable an Owner.",
+                },
+            )
+        if await _is_last_owner(session, user.id):
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "last_owner_protected",
+                    "message": "Cannot disable the final Owner account.",
+                },
+            )
     before = user.is_active
     user.is_active = active
     await record_audit(
@@ -316,7 +340,9 @@ async def update_order_status(
 async def _is_last_owner(session: AsyncSession, user_id: UUID) -> bool:
     """True if `user_id` is the only remaining active Owner."""
     owners = (
-        await session.scalars(select(User).where(User.role == "owner", User.is_active.is_(True)))
+        await session.scalars(
+            select(User).where(User.role == "owner", User.is_active.is_(True)).with_for_update()
+        )
     ).all()
     return len(owners) == 1 and owners[0].id == user_id
 

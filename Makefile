@@ -2,7 +2,7 @@
 COMPOSE ?= docker compose -f compose.yaml
 COMPOSE_PROD ?= docker compose -f compose.yaml -f compose.prod.yaml
 COMPOSE_OBS ?= $(COMPOSE_PROD) -f compose.observability.yaml --profile observability
-SERVICE_API ?= crewww-api
+SERVICE_API ?= api
 DB_SERVICE ?= db
 
 .PHONY: up down status logs logs-api logs-web logs-db logs-redis ps health test backup restore metrics format lint typecheck build
@@ -73,3 +73,10 @@ typecheck: ## type checking
 
 build: ## production build
 	npm run build
+
+.PHONY: pull-run pull
+pull: ## git pull latest main (ff-only)
+	git pull --ff-only origin main
+
+pull-run: ## pull latest + install + run full stack smoothly
+	@bash scripts/pull-and-run.sh

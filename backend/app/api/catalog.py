@@ -34,7 +34,7 @@ from app.schemas import (
 ALLOWED_SIZES = frozenset({"S", "M", "L", "XL"})
 
 router = APIRouter(tags=["catalog"])
-admin = APIRouter(prefix="/admin", tags=["administration"])
+admin = APIRouter(prefix="/admin", tags=["administration"], dependencies=[Depends(admin_user)])
 
 
 def product_payload(product: Product) -> ProductOut:
@@ -461,7 +461,7 @@ async def create_category(
     request: Request,
     payload: CategoryCreateIn,
     session: AsyncSession = Depends(get_session),
-    _: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.CONTENT_UPDATE)),
 ) -> dict[str, str]:
     if await session.scalar(select(Category.id).where(Category.slug == payload.slug)):
         raise HTTPException(
@@ -473,6 +473,16 @@ async def create_category(
         )
     category = Category(name=payload.name, slug=payload.slug)
     session.add(category)
+    await session.flush()
+    await record_audit(
+        session,
+        actor=actor,
+        action="category.create",
+        resource="category",
+        resource_id=str(category.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"slug": category.slug},
+    )
     await session.commit()
     await invalidate_catalog(request)
     return {"id": str(category.id), "name": category.name, "slug": category.slug}
@@ -483,7 +493,7 @@ async def create_collection(
     request: Request,
     payload: CollectionCreateIn,
     session: AsyncSession = Depends(get_session),
-    _: User = Depends(admin_user),
+    actor: User = Depends(require_permission(Permission.CONTENT_UPDATE)),
 ) -> dict[str, str]:
     if await session.scalar(select(Collection.id).where(Collection.slug == payload.slug)):
         raise HTTPException(
@@ -495,6 +505,16 @@ async def create_collection(
         )
     collection = Collection(name=payload.name, slug=payload.slug, description=payload.description)
     session.add(collection)
+    await session.flush()
+    await record_audit(
+        session,
+        actor=actor,
+        action="collection.create",
+        resource="collection",
+        resource_id=str(collection.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"slug": collection.slug},
+    )
     await session.commit()
     await invalidate_catalog(request)
     return {

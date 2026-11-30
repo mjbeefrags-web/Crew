@@ -5,13 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import admin_user
+from app.api.deps import admin_user, require_permission
 from app.core.config import Settings, get_settings
+from app.core.rbac import Permission
 from app.db.session import get_session
 from app.models import User
 
 router = APIRouter(tags=["system"])
-admin = APIRouter(prefix="/api/admin", tags=["administration"])
+admin = APIRouter(prefix="/api/admin", tags=["administration"], dependencies=[Depends(admin_user)])
 # Dependency checks cross the network twice. Cache a successful result briefly
 # so health polls do not add a database and Redis round trip to every request.
 READY_TTL_SECONDS = 5.0
@@ -65,7 +66,7 @@ async def system_status(
     request: Request,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
-    _: User = Depends(admin_user),
+    _: User = Depends(require_permission(Permission.OPS_VIEW)),
 ) -> dict[str, object]:
     checked_at = datetime.now(UTC).isoformat()
     states: dict[str, dict[str, str]] = {}

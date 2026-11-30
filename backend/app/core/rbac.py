@@ -75,6 +75,8 @@ class Permission(StrEnum):
     SECURITY_ADMIN = "security.admin"
     # audit
     AUDIT_VIEW = "audit.view"
+    # analytics / reporting
+    ANALYTICS_VIEW = "analytics.view"
 
 
 # Convenience sets.
@@ -98,6 +100,7 @@ OPERATIONS_PERMISSIONS: frozenset[Permission] = {
     Permission.OPS_VIEW,
     Permission.OPS_EXECUTE,
     Permission.AUDIT_VIEW,
+    Permission.ANALYTICS_VIEW,
 }
 
 CONTENT_MANAGER_PERMISSIONS: frozenset[Permission] = {
@@ -209,6 +212,9 @@ def can_assign_role(actor_role: str | None, target_role: str, current_role: str 
         target = Role.ADMINISTRATOR.value
     # normalize + validate
     if target not in {r.value for r in Role}:
+        return False
+    # Modifying an existing Owner requires Owner.
+    if normalize_role(current_role) == Role.OWNER.value and not is_owner(actor_role):
         return False
     if target == Role.CUSTOMER.value:
         # demoting to customer is allowed for manage_users holders

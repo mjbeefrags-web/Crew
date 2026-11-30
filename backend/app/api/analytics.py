@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import admin_user
+from app.api.deps import require_permission
+from app.core.rbac import Permission
 from app.db.session import get_session
 from app.models import AnalyticsEvent, Order, OrderItem
 
@@ -29,7 +30,7 @@ public = APIRouter(prefix="/api/v1/analytics", tags=["analytics"])
 admin = APIRouter(
     prefix="/api/v1/admin/analytics",
     tags=["analytics"],
-    dependencies=[Depends(admin_user)],
+    dependencies=[Depends(require_permission(Permission.ANALYTICS_VIEW))],
 )
 
 

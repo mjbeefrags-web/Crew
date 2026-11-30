@@ -2168,19 +2168,17 @@ body:has(.showroom) {
 @keyframes floating-bag-breathe {
   0%,
   100% {
-    transform: translateZ(0) scale(1);
-    opacity: 0.96;
+    box-shadow: 0 8px 30px #08060b66;
   }
   50% {
-    transform: translateZ(0) scale(1.02);
-    opacity: 1;
+    box-shadow:
+      0 8px 30px #08060b66,
+      0 0 0 3px #e8dbeb22;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .floating-bag {
     animation: none;
-    opacity: 1;
-    transform: none;
   }
 }
 @media (max-width: 720px) {
