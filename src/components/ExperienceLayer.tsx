@@ -66,6 +66,7 @@ export function ExperienceLayer() {
     null,
   );
   const cursorRef = useRef<HTMLDivElement | null>(null);
+  const glowRef = useRef<HTMLDivElement | null>(null);
   const labelRef = useRef<HTMLDivElement | null>(null);
   const countRef = useRef<HTMLSpanElement | null>(null);
   const chapterRef = useRef(chapter);
@@ -108,6 +109,7 @@ export function ExperienceLayer() {
     const written: Record<string, string> = {};
     const refreshTargets = () => {
       targets = [
+        glowRef.current,
         cursorRef.current,
         labelRef.current,
         ...EXTERNAL_VAR_TARGETS.map((selector) =>
@@ -378,6 +380,7 @@ export function ExperienceLayer() {
         </span>
         <span className="xp-hud-chapter">{chapter}</span>
       </aside>
+      <div className="xp-cursor-glow" ref={glowRef} aria-hidden="true" />
       <div className="xp-cursor" ref={cursorRef} aria-hidden="true">
         <i />
       </div>

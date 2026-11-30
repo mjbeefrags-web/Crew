@@ -177,6 +177,47 @@ def blackhole(name: str, seed: int) -> None:
     save(name, image)
 
 
+def galaxy(name: str, seed: int) -> None:
+    axis = np.linspace(-1, 1, SIZE, dtype=np.float32)
+    xx, yy = np.meshgrid(axis, axis)
+    r = np.sqrt(xx * xx + yy * yy)
+    theta = np.arctan2(yy, xx)
+    rng = np.random.default_rng(seed)
+
+    # Two logarithmic spiral arms with soft falloff.
+    arms = np.zeros_like(r)
+    for phase in (0.0, np.pi):
+        spiral_theta = 2.6 * np.log(r + 0.045) + phase
+        delta = np.angle(np.exp(1j * (theta - spiral_theta)))
+        arms += np.exp(-((delta / 0.42) ** 2)) * np.exp(-r * 1.5)
+
+    core = np.exp(-((r / 0.16) ** 2))
+    palette = np.array([182, 156, 255], dtype=np.float32)
+    pink = np.array([242, 160, 196], dtype=np.float32)
+    blue = np.array([131, 214, 239], dtype=np.float32)
+    rgb = (
+        palette[None, None, :] * arms[:, :, None] * 0.9
+        + pink[None, None, :] * core[:, :, None]
+        + blue[None, None, :] * arms[:, :, None] * (r[:, :, None] * 0.6)
+    )
+
+    # Scattered stars with small glows across the disc.
+    for _ in range(90):
+        radius = rng.uniform(0.05, 0.98)
+        angle = rng.uniform(0, 2 * np.pi)
+        sx = int((radius * np.cos(angle) * 0.5 + 0.5) * (SIZE - 1))
+        sy = int((radius * np.sin(angle) * 0.5 + 0.5) * (SIZE - 1))
+        brightness = rng.uniform(0.35, 1.0)
+        y0 = max(0, sy - 2)
+        y1 = min(SIZE, sy + 3)
+        x0 = max(0, sx - 2)
+        x1 = min(SIZE, sx + 3)
+        rgb[y0:y1, x0:x1] += brightness * 190
+
+    alpha = np.clip((1.18 - r) * 2.6, 0, 1)
+    save(name, rgba(rgb, alpha))
+
+
 def main() -> None:
     planet_simple("planet-earth.png", [(28, 74, 132), (46, 118, 154), (66, 150, 174),
                                        (96, 142, 92), (176, 158, 108), (238, 240, 236)], 11, polar=True)
@@ -191,6 +232,7 @@ def main() -> None:
     planet_simple("planet-uranus.png", [(86, 170, 190), (126, 206, 224), (178, 230, 238)], 133, bands=True)
     planet_simple("planet-neptune.png", [(40, 70, 150), (64, 104, 186), (104, 148, 214)], 144, bands=True)
     star("sun.png", 101, (255, 248, 220), (255, 168, 72))
+    galaxy("galaxy.png", 202)
     moon("moon.png", 55)
     star("star-white.png", 66, (255, 246, 214), (255, 198, 120))
     star("star-lime.png", 77, (232, 255, 186), (176, 226, 96))

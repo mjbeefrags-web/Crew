@@ -16230,35 +16230,51 @@ body[data-route^="/products/"] .art-bag {
    Eyes are untouched. The eight logo planets use generated surface textures;
    the pink glow is now a real sun; black holes are small image sprites. */
 .brand-planet {
-  background-size: cover !important;
+  background-size: auto !important;
   background-position: center !important;
   box-shadow:
-    inset -3px -2px 7px rgba(0, 0, 0, 0.6),
-    0 0 9px rgba(255, 255, 255, 0.16) !important;
+    inset -2px -2px 6px rgba(0, 0, 0, 0.45),
+    0 0 8px rgba(255, 255, 255, 0.2) !important;
 }
+/* Cartoon planets again — vivid gradients like the original Earth. */
 .brand-planet--mercury {
-  background-image: url("/images/brand/cosmos/planet-mercury.png") !important;
+  background:
+    radial-gradient(circle at 34% 30%, #f7f3e8aa, transparent 38%),
+    radial-gradient(circle at 70% 64%, #6d645c88, transparent 40%),
+    radial-gradient(circle, #b9ada0, #7d7168 70%, #3c3531) !important;
 }
 .brand-planet--venus {
-  background-image: url("/images/brand/cosmos/planet-venus.png") !important;
+  background:
+    radial-gradient(circle at 30% 26%, #fff4d0aa, transparent 42%),
+    radial-gradient(ellipse at 62% 68%, #d9a25e 0 22%, transparent 23%),
+    radial-gradient(circle, #f0cf8f, #c99a5d 70%, #7b5730) !important;
 }
 .brand-planet--earth {
-  background-image: url("/images/brand/cosmos/planet-earth.png") !important;
+  background:
+    radial-gradient(ellipse at 28% 30%, #c9ef68 0 16%, transparent 17%),
+    radial-gradient(ellipse at 68% 62%, #b6e35c 0 20%, transparent 21%),
+    radial-gradient(ellipse at 44% 78%, #8fc95a 0 12%, transparent 13%),
+    radial-gradient(circle at 34% 24%, #ffffff99, transparent 40%),
+    radial-gradient(circle at center, #63b6d4, #1d4c78 75%, #0b1c2c 130%) !important;
 }
 .brand-planet--mars {
-  background-image: url("/images/brand/cosmos/planet-mars.png") !important;
+  background:
+    radial-gradient(circle at 35% 62%, #7a2c25 0 12%, transparent 13%),
+    radial-gradient(circle at 66% 35%, #e0705a 0 10%, transparent 11%),
+    radial-gradient(circle at 32% 26%, #ffc3a0aa, transparent 42%),
+    radial-gradient(circle at center, #e0705a, #a63f31 70%, #4d1d19 130%) !important;
 }
 .brand-planet--jupiter {
-  background-image: url("/images/brand/cosmos/planet-jupiter.png") !important;
-}
-.brand-planet--saturn {
-  background-image: url("/images/brand/cosmos/planet-saturn.png") !important;
-}
-.brand-planet--uranus {
-  background-image: url("/images/brand/cosmos/planet-uranus.png") !important;
-}
-.brand-planet--neptune {
-  background-image: url("/images/brand/cosmos/planet-neptune.png") !important;
+  background:
+    radial-gradient(circle at 30% 24%, #ffffff88, transparent 40%),
+    radial-gradient(circle at 70% 74%, #00000044, transparent 58%),
+    repeating-linear-gradient(
+      0deg,
+      #c9ef68 0 3px,
+      #e8a06f 3px 6px,
+      #f1f0e8 6px 8px,
+      #b69cff 8px 11px
+    ) !important;
 }
 .brand-moon {
   background: url("/images/brand/cosmos/moon.png") center / cover no-repeat !important;
@@ -16291,25 +16307,30 @@ body[data-route^="/products/"] .art-bag {
     opacity: 1;
   }
 }
-/* Sun replaces the pink supernova, pushed right so the eye keeps its space. */
+/* A breathing spiral galaxy sits well to the right of the eye. */
 .header-aura::after {
-  right: 12%;
-  width: 42px;
-  height: 42px;
-  margin: -21px 0 0;
+  right: 5%;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0;
   border-radius: 50%;
-  background: url("/images/brand/cosmos/sun.png") center / contain no-repeat;
-  box-shadow: 0 0 32px 12px rgba(255, 168, 72, 0.28);
-  animation: nav-sun-breathe 7s ease-in-out infinite alternate;
+  background: url("/images/brand/cosmos/galaxy.png") center / contain no-repeat;
+  box-shadow: 0 0 34px 10px rgba(182, 156, 255, 0.22);
+  animation: nav-galaxy 16s linear infinite;
+  will-change: transform, opacity;
 }
-@keyframes nav-sun-breathe {
-  from {
-    transform: scale(0.9) rotate(-8deg);
-    opacity: 0.72;
+@keyframes nav-galaxy {
+  0% {
+    transform: rotate(0deg) scale(0.9);
+    opacity: 0.6;
   }
-  to {
-    transform: scale(1.12) rotate(8deg);
+  50% {
+    transform: rotate(180deg) scale(1.1);
     opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg) scale(0.9);
+    opacity: 0.6;
   }
 }
 /* A few genuinely textured stars between the tiny painted star field. */
@@ -16321,6 +16342,17 @@ body[data-route^="/products/"] .art-bag {
   background-size: 18px 18px, 14px 14px, 12px 12px;
   background-position: 16% 30%, 74% 64%, 48% 18%;
   background-repeat: no-repeat;
+  animation:
+    nav-universe-twinkle 5.5s ease-in-out infinite alternate,
+    nav-star-drift 11s ease-in-out infinite alternate;
+}
+@keyframes nav-star-drift {
+  from {
+    background-position: 16% 30%, 74% 64%, 48% 18%;
+  }
+  to {
+    background-position: 16% 18%, 74% 76%, 48% 8%;
+  }
 }
 /* Image-based accretion discs: one larger, two little ones on the right. */
 .header-art-rail::before {
@@ -16351,6 +16383,12 @@ body[data-route^="/products/"] .art-bag {
   animation-duration: 6s;
   animation-direction: reverse;
 }
+/* Psychedelic link is neutral at rest; the lime glow belongs to the hover. */
+.site-header .desktop-trip-link {
+  color: var(--nav-dim, #e9e6dd) !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
 /* Psychedelic hover glow taken from the collection palette. */
 .site-header .primary-navigation a:hover,
 .site-header .primary-navigation button:hover,
@@ -16359,27 +16397,50 @@ body[data-route^="/products/"] .art-bag {
 .site-header .desktop-trip-link:hover {
   animation: nav-hover-glow 2.6s linear infinite !important;
 }
+/* Psychedelic starts from the same hover colour as everything else. */
+.site-header .desktop-trip-link:hover {
+  color: #f2a0c4 !important;
+  animation:
+    nav-hover-glow 2.6s linear infinite,
+    nav-trip-hue 3.2s linear infinite !important;
+}
+@keyframes nav-trip-hue {
+  0%,
+  100% {
+    filter: hue-rotate(0deg);
+  }
+  33% {
+    filter: hue-rotate(110deg);
+  }
+  66% {
+    filter: hue-rotate(230deg);
+  }
+}
 @keyframes nav-hover-glow {
   0%,
   100% {
+    color: #f2a0c4;
     text-shadow:
-      0 0 8px rgba(242, 160, 196, 0.95),
-      0 0 20px rgba(182, 156, 255, 0.7);
+      0 0 9px rgba(242, 160, 196, 0.95),
+      0 0 22px rgba(182, 156, 255, 0.7);
   }
   25% {
+    color: #83d6ef;
     text-shadow:
-      0 0 8px rgba(131, 214, 239, 0.95),
-      0 0 20px rgba(242, 160, 196, 0.6);
+      0 0 9px rgba(131, 214, 239, 0.95),
+      0 0 22px rgba(242, 160, 196, 0.6);
   }
   50% {
+    color: #c9ef68;
     text-shadow:
-      0 0 8px rgba(201, 239, 104, 0.95),
-      0 0 20px rgba(131, 214, 239, 0.6);
+      0 0 9px rgba(201, 239, 104, 0.95),
+      0 0 22px rgba(131, 214, 239, 0.6);
   }
   75% {
+    color: #e8a06f;
     text-shadow:
-      0 0 8px rgba(232, 160, 111, 0.95),
-      0 0 20px rgba(201, 239, 104, 0.6);
+      0 0 9px rgba(232, 160, 111, 0.95),
+      0 0 22px rgba(201, 239, 104, 0.6);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -16394,4 +16455,128 @@ body[data-route^="/products/"] .art-bag {
   .site-header .desktop-trip-link:hover {
     animation: none !important;
   }
+}
+
+/* Cursor-following psychedelic glow — one fixed layer, pointer values are
+   already published by ExperienceLayer in a single rAF write per frame. */
+.xp-cursor-glow {
+  --xp-cx: 50vw;
+  --xp-cy: 50vh;
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  transform: translate3d(
+    calc(var(--xp-cx) - 50%),
+    calc(var(--xp-cy) - 50%),
+    0
+  );
+  background: radial-gradient(
+    circle,
+    rgba(242, 160, 196, 0.28) 0%,
+    rgba(182, 156, 255, 0.2) 26%,
+    rgba(131, 214, 239, 0.12) 52%,
+    transparent 72%
+  );
+  animation: xp-cursor-breathe 4.8s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes xp-cursor-breathe {
+  from {
+    opacity: 0.45;
+    filter: hue-rotate(0deg);
+  }
+  to {
+    opacity: 0.85;
+    filter: hue-rotate(120deg);
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .xp-cursor-glow {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp-cursor-glow {
+    animation: none;
+  }
+}
+
+/* The top navbar eye becomes a red Sharingan; the shop eyes are untouched. */
+.nav-eye {
+  border-color: rgba(196, 44, 52, 0.7) !important;
+  background: radial-gradient(
+    ellipse,
+    rgba(196, 44, 52, 0.42),
+    rgba(88, 8, 12, 0.28) 62%,
+    transparent 78%
+  ) !important;
+}
+.nav-eye::before {
+  background:
+    radial-gradient(circle, #0a0102 0 34%, transparent 36%),
+    radial-gradient(circle, #d8262e 0 66%, #6b0710 72%, transparent 76%) !important;
+  box-shadow:
+    0 0 12px 4px rgba(214, 38, 46, 0.65),
+    inset 0 0 6px rgba(255, 120, 118, 0.7) !important;
+  animation: sharingan-beat 3.6s ease-in-out infinite !important;
+}
+.nav-eye::after {
+  background:
+    radial-gradient(circle at 30% 32%, #0a0102 0 18%, transparent 20%),
+    radial-gradient(circle at 70% 32%, #0a0102 0 18%, transparent 20%),
+    radial-gradient(circle at 50% 74%, #0a0102 0 18%, transparent 20%) !important;
+  opacity: 0.85 !important;
+  animation: sharingan-spin 12s linear infinite !important;
+}
+@keyframes sharingan-beat {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.16);
+    opacity: 1;
+  }
+}
+@keyframes sharingan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-eye::before,
+  .nav-eye::after {
+    animation: none !important;
+  }
+}
+
+/* Every transmission card gets the same hover lift and coloured glow. */
+.transmission-card {
+  transition:
+    box-shadow 0.35s ease,
+    transform 0.35s ease,
+    border-color 0.35s ease;
+}
+.transmission-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--card-accent) 70%, transparent);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.5),
+    0 0 26px color-mix(in srgb, var(--card-accent) 32%, transparent);
+}
+.transmission-card h3 {
+  transition:
+    color 0.35s ease,
+    text-shadow 0.35s ease;
+}
+.transmission-card:hover h3 {
+  color: var(--card-accent);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--card-accent) 65%, transparent);
 }
