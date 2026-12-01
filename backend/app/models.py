@@ -326,7 +326,7 @@ class Payment(Base):
     __table_args__ = (Index("ix_payments_order_status", "order_id", "status"),)
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     order_id: Mapped[UUID] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
-    provider: Mapped[str] = mapped_column(String(32), default="mock")
+    provider: Mapped[str] = mapped_column(String(32), default="cash")
     provider_reference: Mapped[str] = mapped_column(String(120), unique=True)
     status: Mapped[str] = mapped_column(String(32), default="pending")
     amount_minor: Mapped[int] = mapped_column(Integer)

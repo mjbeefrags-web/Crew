@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminOrder, AdminOrderQuery } from "../../domain/admin";
 import { adminService } from "../../app/services";
+import type { OrderStatusChange } from "../../services/adminService";
 import { formatMoneyMinor } from "../../utils/formatMoneyMinor";
 
 const STATUSES: Array<{ value: string; label: string }> = [
   { value: "", label: "All states" },
   { value: "pending_payment", label: "Pending payment" },
+  { value: "confirmed", label: "Confirmed" },
   { value: "processing", label: "Processing" },
   { value: "shipped", label: "Shipped" },
   { value: "delivered", label: "Delivered" },
@@ -14,6 +16,28 @@ const STATUSES: Array<{ value: string; label: string }> = [
 ];
 
 const PAGE_SIZE = 25;
+
+const STATUS_LABELS: Record<OrderStatusChange, string> = {
+  processing: "Mark processing",
+  shipped: "Mark shipped",
+  delivered: "Mark delivered",
+  cancelled: "Cancel order",
+};
+
+/** Order status transitions the backend permits (mirrors `allowed`). */
+function nextStatuses(status: string): OrderStatusChange[] {
+  switch (status) {
+    case "pending_payment":
+    case "confirmed":
+      return ["processing", "cancelled"];
+    case "processing":
+      return ["shipped", "cancelled"];
+    case "shipped":
+      return ["delivered"];
+    default:
+      return [];
+  }
+}
 
 type Filters = { status: string; email: string; from: string; to: string };
 
@@ -75,6 +99,26 @@ export function OrderExplorer({ currency }: { currency: string }) {
   };
 
   const selected: AdminOrder | undefined = detail.data;
+  const queryClient = useQueryClient();
+
+  const orderAction = useMutation({
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: string;
+      action: OrderStatusChange | "collect";
+    }) =>
+      action === "collect"
+        ? adminService.markPaymentCollected(id)
+        : adminService.setOrderStatus(id, action),
+    onSuccess: (_order, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["admin", "order", variables.id],
+      });
+    },
+  });
 
   return (
     <div className="admin-orders">
@@ -246,7 +290,11 @@ export function OrderExplorer({ currency }: { currency: string }) {
                   <p>
                     {shortDate(selected.createdAt)} ·{" "}
                     {selected.status.replaceAll("_", " ")} · payment{" "}
-                    {selected.paymentStatus}
+                    <span
+                      className={`admin-status status-${selected.paymentStatus}`}
+                    >
+                      {selected.paymentStatus.replaceAll("_", " ")}
+                    </span>
                   </p>
                 </div>
                 <button type="button" onClick={() => setSelectedId(null)}>
@@ -281,6 +329,38 @@ export function OrderExplorer({ currency }: { currency: string }) {
                   </tbody>
                 </table>
               </div>
+              <div className="admin-order-actions" aria-label="Order actions">
+                {nextStatuses(selected.status).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    disabled={orderAction.isPending}
+                    onClick={() =>
+                      orderAction.mutate({ id: selected.id, action: status })
+                    }
+                  >
+                    {STATUS_LABELS[status]}
+                  </button>
+                ))}
+                {selected.paymentStatus === "pending" ? (
+                  <button
+                    type="button"
+                    disabled={orderAction.isPending}
+                    onClick={() =>
+                      orderAction.mutate({ id: selected.id, action: "collect" })
+                    }
+                  >
+                    Mark payment collected
+                  </button>
+                ) : null}
+              </div>
+              {orderAction.isError ? (
+                <p className="admin-product-message" role="alert">
+                  {orderAction.error instanceof Error
+                    ? orderAction.error.message
+                    : "The order action failed."}
+                </p>
+              ) : null}
               <dl className="admin-order-totals">
                 <div>
                   <dt>SUBTOTAL</dt>

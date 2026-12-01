@@ -16,8 +16,12 @@ from app.models import (
     AdminAuditLog,
     AnalyticsEvent,
     Cart,
+    Category,
     ContactMessage,
+    InventoryReservation,
     Order,
+    Product,
+    ProductVariant,
     RefreshSession,
     User,
 )
@@ -146,6 +150,70 @@ async def test_only_filter_limits_work(factory):
     await run(settings(), session_factory=factory, only={"analytics_events"})
     assert await count(factory, AnalyticsEvent) == 1
     assert await count(factory, ContactMessage) == 2
+
+
+async def test_expire_inventory_holds_restores_stock_once(factory):
+    from app.maintenance import expire_inventory_holds
+
+    now = datetime.now(UTC)
+    async with factory() as session:
+        category = Category(name="C", slug="c")
+        session.add(category)
+        await session.flush()
+        product = Product(
+            slug="p",
+            name="P",
+            category_id=category.id,
+            audience="unisex",
+            description="",
+            currency="USD",
+            image_url="",
+        )
+        session.add(product)
+        await session.flush()
+        variant = ProductVariant(
+            product_id=product.id,
+            sku="sku-1",
+            size="M",
+            color="Black",
+            price_minor=100,
+            stock_quantity=4,  # 5 on shelf, 1 held below
+        )
+        session.add(variant)
+        await session.flush()
+        session.add(
+            InventoryReservation(
+                variant_id=variant.id,
+                order_id=None,
+                quantity=1,
+                status="held",
+                expires_at=now - timedelta(minutes=5),
+            )
+        )
+        await session.commit()
+        variant_id = variant.id
+
+    async with factory() as session:
+        result = await expire_inventory_holds(session, dry_run=False)
+        assert result.matched == 1
+
+    async with factory() as session:
+        stock = await session.scalar(
+            select(ProductVariant.stock_quantity).where(ProductVariant.id == variant_id)
+        )
+        assert stock == 5  # held unit returned to stock
+        status = await session.scalar(select(InventoryReservation.status))
+        assert status == "expired"
+
+    # Re-running is a no-op: no double restock.
+    async with factory() as session:
+        again = await expire_inventory_holds(session, dry_run=False)
+        assert again.matched == 0
+    async with factory() as session:
+        stock = await session.scalar(
+            select(ProductVariant.stock_quantity).where(ProductVariant.id == variant_id)
+        )
+        assert stock == 5
 
 
 async def test_job_is_idempotent(factory):

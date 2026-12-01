@@ -35,4 +35,12 @@ export interface AdminService {
   orders(query?: AdminOrderQuery): Promise<AdminPage<AdminOrder>>;
   /** One order with its items and payment state. */
   order(id: string): Promise<AdminOrder>;
+  /** Advance fulfilment (processing → shipped → delivered) or cancel + restock. */
+  setOrderStatus(id: string, status: OrderStatusChange): Promise<AdminOrder>;
+  /** Cash-on-delivery reconciliation: record that cash was collected. Idempotent. */
+  markPaymentCollected(id: string): Promise<AdminOrder>;
 }
+
+/** Order status transitions the backend permits from `AdminOrderStatusIn`. */
+export type OrderStatusChange =
+  "processing" | "shipped" | "delivered" | "cancelled";

@@ -14,6 +14,11 @@ scrape_configs:
 
   - job_name: api
     metrics_path: /metrics
+    # /metrics requires a bearer token. Set METRICS_TOKEN on the API and mount
+    # the same token at /etc/prometheus/metrics_token (do not commit the
+    # secret); `/metrics` answers 403 without it.
+    authorization:
+      credentials_file: /etc/prometheus/metrics_token
     static_configs:
       - targets: ["api:8000"]
 

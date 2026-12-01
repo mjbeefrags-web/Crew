@@ -13,7 +13,6 @@ from app.core.config import Settings, get_settings
 from app.core.security import digest_token
 from app.db.session import get_session
 from app.integrations.email import ConsoleEmailProvider
-from app.integrations.payments import MockPaymentProvider
 from app.models import (
     Cart,
     CartItem,
@@ -41,7 +40,8 @@ from app.schemas import (
 
 router = APIRouter(tags=["commerce"])
 COOKIE_NAME = "crewww_cart"
-payment_provider = MockPaymentProvider()
+# Payments are cash on delivery; there is no online payment provider to wire.
+# See app.integrations.payments. Email is a local safe sink.
 email_provider = ConsoleEmailProvider()
 
 

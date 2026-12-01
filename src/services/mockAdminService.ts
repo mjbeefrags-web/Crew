@@ -389,6 +389,15 @@ export const mockAdminService: AdminService = {
     if (!found) throw new Error("Order not found.");
     return found;
   },
+  async setOrderStatus(id, status): Promise<AdminOrder> {
+    // Demo mode keeps the catalogue deterministic; no persistent write.
+    const found = await this.order(id);
+    return { ...found, status };
+  },
+  async markPaymentCollected(id: string): Promise<AdminOrder> {
+    const found = await this.order(id);
+    return { ...found, paymentStatus: "collected" };
+  },
   async load(): Promise<AdminData> {
     const now = new Date();
     const products = sampleProducts();
@@ -443,8 +452,9 @@ export const mockAdminService: AdminService = {
     }, 0);
 
     // Compute product performance from orders (mirrors backend analytics).
+    const paidPayment = new Set(["succeeded", "collected", "paid"]);
     const isPaidOrder = (order: AdminOrder) =>
-      order.status !== "cancelled" && order.paymentStatus === "succeeded";
+      order.status !== "cancelled" && paidPayment.has(order.paymentStatus);
     const soldBySlug = new Map();
     for (const order of [...placedOrders, ...sampleOrders(now, products)]) {
       if (!isPaidOrder(order)) continue;

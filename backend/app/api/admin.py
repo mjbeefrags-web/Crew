@@ -23,6 +23,7 @@ from app.models import (
     InventoryAdjustment,
     InventoryReservation,
     Order,
+    Payment,
     Product,
     ProductVariant,
     User,
@@ -45,7 +46,16 @@ router = APIRouter(
     prefix="/api/v1/admin", tags=["administration"], dependencies=[Depends(admin_user)]
 )
 
-ORDER_STATUSES = {"pending_payment", "processing", "shipped", "delivered", "cancelled"}
+# "confirmed" is the status checkout writes; "pending_payment" is kept for
+# rows created before that was the case. Both are valid sources and filters.
+ORDER_STATUSES = {
+    "pending_payment",
+    "confirmed",
+    "processing",
+    "shipped",
+    "delivered",
+    "cancelled",
+}
 
 
 def _order_filters(
@@ -363,7 +373,12 @@ async def update_order_status(
             status_code=404, detail={"code": "order_not_found", "message": "Order not found."}
         )
     allowed = {
-        "pending_payment": {"cancelled"},
+        # Cancellation is permitted before fulfilment starts; both
+        # pre-fulfilment states release stock and clear the COD payment.
+        "pending_payment": {"processing", "cancelled"},
+        # Checkout writes "confirmed"; it must be able to enter fulfilment or
+        # be cancelled. Without this key every real order is a dead end.
+        "confirmed": {"processing", "cancelled"},
         "processing": {"shipped", "cancelled"},
         "shipped": {"delivered"},
     }
@@ -412,7 +427,7 @@ async def update_order_status(
         for reservation in reservations:
             reservation.status = "released"
         for payment in order.payments:
-            payment.status = "refunded_mock"
+            _apply_cancellation_to_payment(payment)
     before_status = order.status
     order.status = payload.status
     await record_audit(
@@ -426,6 +441,80 @@ async def update_order_status(
     )
     await session.commit()
     return order_payload(order)
+
+
+@router.patch("/orders/{order_id}/payment/collected", response_model=OrderOut)
+async def mark_payment_collected(
+    order_id: UUID,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    actor: User = Depends(require_permission(Permission.ORDERS_UPDATE)),
+) -> OrderOut:
+    """Cash-on-delivery reconciliation: record that the cash was collected.
+
+    Idempotent. Only a still-``pending`` COD (``provider="cash"``) payment can
+    move to ``collected``; order status is unaffected. No money is moved here;
+    this records what already happened in the real world.
+    """
+    order = await session.scalar(
+        select(Order)
+        .where(Order.id == order_id)
+        .options(selectinload(Order.items), selectinload(Order.payments))
+    )
+    if order is None:
+        raise HTTPException(
+            status_code=404, detail={"code": "order_not_found", "message": "Order not found."}
+        )
+    if not order.payments:
+        raise HTTPException(
+            status_code=409, detail={"code": "no_payment", "message": "Order has no payment."}
+        )
+    payment = order.payments[0]
+    if payment.provider != "cash":
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "not_cash_on_delivery",
+                "message": "Only cash-on-delivery payments can be marked collected.",
+            },
+        )
+    if payment.status == "collected":
+        return order_payload(order)  # already recorded; idempotent
+    if payment.status != "pending":
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "invalid_payment_transition",
+                "message": "Only a pending payment can be marked collected.",
+            },
+        )
+    payment.status = "collected"
+    await record_audit(
+        session,
+        actor=actor,
+        action="payment.collected",
+        resource="payment",
+        resource_id=str(payment.id),
+        request_id=request_id_from(request.headers.get("x-request-id")),
+        metadata={"order_id": str(order.id), "amount_minor": payment.amount_minor},
+    )
+    await session.commit()
+    await session.refresh(order, attribute_names=["items", "payments"])
+    return order_payload(order)
+
+
+def _apply_cancellation_to_payment(payment: Payment) -> None:
+    """Honest COD accounting when an order is cancelled.
+
+    Cash on delivery means nothing has been charged before delivery, so a
+    still-``pending`` payment ends as ``no_charge`` rather than a false
+    refund. If money was already collected, flag it for a refund instead of
+    silently claiming one happened. No real provider is connected.
+    """
+    if payment.status == "pending":
+        payment.status = "no_charge"
+    elif payment.status != "no_charge":
+        payment.status = "refunded_mock"
 
 
 async def _is_last_owner(session: AsyncSession, user_id: UUID) -> bool:

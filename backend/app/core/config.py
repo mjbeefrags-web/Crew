@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     bootstrap_admin_password: SecretStr | None = None
     payment_mode: Literal["mock"] = "mock"
     email_mode: Literal["console"] = "console"
+    # Protect Prometheus /metrics when ENABLE_METRICS=1. Required: without it
+    # /metrics answers 403; scrapers must send `Authorization: Bearer <token>`.
+    metrics_token: SecretStr | None = None
     # Optional advisor. `local` needs no keys and is the safe default; `openai`
     # uses any OpenAI-compatible chat completions endpoint when configured.
     ai_provider: Literal["local", "openai"] = "local"

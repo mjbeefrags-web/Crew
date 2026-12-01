@@ -6,12 +6,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from prometheus_fastapi_instrumentator import Instrumentator
 from redis.asyncio import Redis
 
@@ -65,11 +66,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await app.state.redis.aclose()
         logger.info("application_stop")
 
+    # Interactive API docs and the raw schema are a development aid, not a
+    # production surface; disable them outside non-production environments.
+    hide_docs = config.app_env == "production"
     app = FastAPI(
         title=config.app_name,
         version="0.1.0",
         debug=config.debug,
         lifespan=lifespan,
+        docs_url=None if hide_docs else "/docs",
+        redoc_url=None if hide_docs else "/redoc",
+        openapi_url=None if hide_docs else "/openapi.json",
     )
     app.state.redis = None
     app.state.catalog_cache = ResponseCache(None)
@@ -177,8 +184,42 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The analytics writer is attached to app.state by the lifespan; expose its
     # counters on the owner status endpoint rather than a new public route.
     if os.getenv("ENABLE_METRICS") == "1":
-        Instrumentator().instrument(app).expose(app, include_in_schema=False)
+        Instrumentator().instrument(app)
+
+        @app.get("/metrics", include_in_schema=False)
+        async def metrics_endpoint(
+            request: Request, _: None = Depends(require_metrics_access)
+        ) -> Response:
+            del request
+            return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
     return app
+
+
+async def require_metrics_access(
+    request: Request, settings: Settings = Depends(get_settings)
+) -> None:
+    """Protect Prometheus /metrics.
+
+    When metrics are enabled, a ``METRICS_TOKEN`` must be configured and
+    scrapers must send `Authorization: Bearer <token>`. Without it the endpoint
+    answers 403; a wrong/missing header answers 401. Keeps metrics off the
+    public origin. Nothing is exposed when ``ENABLE_METRICS`` is not ``1``.
+    """
+    expected = settings.metrics_token.get_secret_value() if settings.metrics_token else ""
+    if not expected:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "metrics_disabled",
+                "message": "Metrics require METRICS_TOKEN to be set.",
+            },
+        )
+    if request.headers.get("authorization", "") != f"Bearer {expected}":
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "metrics_unauthorized", "message": "Invalid metrics token."},
+        )
 
 
 app = create_app()

@@ -1,6 +1,6 @@
 """WS1-M3: admin pagination envelopes, order filters and order detail."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -130,8 +130,10 @@ async def test_admin_order_filters_status_email_and_dates(client) -> None:
     assert by_email.json()["total"] == 1
     assert by_email.json()["items"][0]["email"] == "buyer1@example.com"
 
-    today = date.today().isoformat()
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    # created_at and order filters are stored/compared in UTC; use the UTC
+    # date, not local date.today(), so the test is timezone-boundary safe.
+    today = datetime.now(UTC).date().isoformat()
+    yesterday = (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
     today_only = await client.get(f"/api/v1/admin/orders?from_date={today}", headers=headers)
     assert today_only.status_code == 200
     assert today_only.json()["total"] == 1

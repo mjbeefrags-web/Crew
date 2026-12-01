@@ -41,8 +41,10 @@ const dropProductSlugs: Record<string, string[]> = {
   "too-many-tabs": ["mind-05-psychedelic-hoodie"],
 };
 
+const PAID_PAYMENT_STATUSES = new Set(["succeeded", "collected", "paid"]);
 const isPaid = (order: AdminOrder) =>
-  order.status !== "cancelled" && order.paymentStatus === "succeeded";
+  order.status !== "cancelled" &&
+  PAID_PAYMENT_STATUSES.has(order.paymentStatus);
 const dayKey = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 const titleCase = (value: string) =>
   value

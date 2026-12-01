@@ -73,8 +73,10 @@ def _rows(orders: list[Order]) -> list[dict[str, Any]]:
 
 
 def _is_paid(order: Order) -> bool:
+    # A payment counts as paid when a provider confirms it (`succeeded`) or,
+    # for cash-on-delivery, when the cash has actually been collected.
     return order.status != "cancelled" and any(
-        payment.status == "succeeded" for payment in order.payments
+        payment.status in {"succeeded", "collected", "paid"} for payment in order.payments
     )
 
 

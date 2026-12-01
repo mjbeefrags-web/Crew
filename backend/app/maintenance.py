@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings, get_settings
@@ -46,6 +46,7 @@ from app.models import (
     Cart,
     ContactMessage,
     InventoryReservation,
+    ProductVariant,
     RefreshSession,
 )
 
@@ -99,7 +100,14 @@ async def purge_before(
 
 
 async def expire_inventory_holds(session: AsyncSession, *, dry_run: bool) -> PurgeResult:
-    """Release stock held by checkouts that never completed."""
+    """Release stock held by checkouts that never completed.
+
+    Only ``held`` reservations (stock not yet committed) past their expiry are
+    touched. Each one returns its quantity to ``variant.stock_quantity`` and
+    is marked ``expired``. The predicate makes re-runs safe; row locks prevent
+    a concurrent cancellation from releasing the same stock twice. Committed
+    reservations are released only by order cancellation.
+    """
     now = datetime.now(UTC)
     predicate = (InventoryReservation.status == "held") & (InventoryReservation.expires_at < now)
     table = InventoryReservation.__tablename__
@@ -111,12 +119,22 @@ async def expire_inventory_holds(session: AsyncSession, *, dry_run: bool) -> Pur
             or 0
         )
         return PurgeResult(table, count, 0, now.isoformat(), 0)
-    result = await session.execute(
-        update(InventoryReservation).where(predicate).values(status="expired")
-    )
+    reservations = (
+        await session.scalars(select(InventoryReservation).where(predicate).with_for_update())
+    ).all()
+    released = 0
+    for reservation in reservations:
+        variant = await session.scalar(
+            select(ProductVariant)
+            .where(ProductVariant.id == reservation.variant_id)
+            .with_for_update()
+        )
+        if variant is not None:
+            variant.stock_quantity += reservation.quantity
+        reservation.status = "expired"
+        released += 1
     await session.commit()
-    affected = int(result.rowcount or 0)
-    return PurgeResult(table, affected, 0, now.isoformat(), 1)
+    return PurgeResult(table, released, 0, now.isoformat(), 1)
 
 
 async def run(

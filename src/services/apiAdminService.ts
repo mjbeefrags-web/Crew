@@ -291,6 +291,22 @@ export const apiAdminService: AdminService = {
       ),
     );
   },
+  async setOrderStatus(id, status): Promise<AdminOrder> {
+    return normalizeOrder(
+      await apiRequest<RawOrder>(
+        `/api/v1/admin/orders/${encodeURIComponent(id)}/status`,
+        { method: "PATCH", body: JSON.stringify({ status }) },
+      ),
+    );
+  },
+  async markPaymentCollected(id: string): Promise<AdminOrder> {
+    return normalizeOrder(
+      await apiRequest<RawOrder>(
+        `/api/v1/admin/orders/${encodeURIComponent(id)}/payment/collected`,
+        { method: "PATCH" },
+      ),
+    );
+  },
   async load(): Promise<AdminData> {
     const [
       ordersPage,

@@ -7860,16 +7860,26 @@ body:has(.showroom) {
   text-transform: uppercase;
 }
 .admin-status.status-cancelled,
-.admin-status.status-refunded_mock {
+.admin-status.status-refunded_mock,
+.admin-status.status-no_charge {
   color: #ef9c8f;
 }
 .admin-status.status-delivered,
-.admin-status.status-succeeded {
+.admin-status.status-succeeded,
+.admin-status.status-collected {
   color: var(--store-acid);
 }
 .admin-status.status-processing,
-.admin-status.status-demo-confirmed {
+.admin-status.status-demo-confirmed,
+.admin-status.status-confirmed,
+.admin-status.status-pending {
   color: #ffd79a;
+}
+.admin-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
 }
 .admin-dashboard-footer {
   display: flex;
