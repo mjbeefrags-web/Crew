@@ -20,10 +20,7 @@ export function AstroWorldBackground() {
     let raf = 0;
 
     const mode = root.dataset.xpLivingWeight ?? "medium";
-    const heavy =
-      mode === "low" || mode === "medium"
-        ? false
-        : mode === "high";
+    const heavy = mode === "low" || mode === "medium" ? false : mode === "high";
 
     const initTexture = async () => {
       if (!canvasRef.current || !keep) return;
@@ -69,7 +66,7 @@ export function AstroWorldBackground() {
       // Stars - one rapid pass, stored in the pixel buffer. A real astro field
       // is mostly fine points of light, not glowing blobs, which is why this is
       // the cheaper path here.
-      const stars = Math.min(900, 220 + Math.round(w * h / 14000));
+      const stars = Math.min(900, 220 + Math.round((w * h) / 14000));
       for (let i = 0; i < stars; i++) {
         const x = Math.random() * canvas.width;
         const y = Math.random() * canvas.height;
@@ -153,31 +150,24 @@ export function AstroWorldBackground() {
       const drift = parseFloat(root?.dataset?.xpProgress ?? "0") ?? 0;
 
       const moonA = {
-        x: (w * 0.72) * scaleX + drift * -18 * scaleX,
-        y: (h * 0.30) * scaleY - Math.abs(drift - 0.5) * 60 * scaleY,
+        x: w * 0.72 * scaleX + drift * -18 * scaleX,
+        y: h * 0.3 * scaleY - Math.abs(drift - 0.5) * 60 * scaleY,
         r: Math.min(64, Math.round(38 + 14 * breath)),
         cx: Math.round(bx - w * 0.08 * scaleX),
         cy: Math.round(by - h * 0.02 * scaleY),
-        color: "rgba(198,170,210,0.35)",
+        color: "rgba(104,239,201,0.35)",
       };
       const moonB = {
-        x: (w * 0.22) * scaleX - drift * 14 * scaleX,
-        y: (h * 0.72) * scaleY + Math.abs(drift - 0.3) * 50 * scaleY,
+        x: w * 0.22 * scaleX - drift * 14 * scaleX,
+        y: h * 0.72 * scaleY + Math.abs(drift - 0.3) * 50 * scaleY,
         r: Math.min(52, Math.round(28 + 12 * (1 - breath))),
         cx: Math.round(bx + w * 0.06 * scaleX),
         cy: Math.round(by + h * 0.04 * scaleY),
-        color: "rgba(140,150,210,0.28)",
+        color: "rgba(210,140,150,0.28)",
       };
 
       for (const m of [moonA, moonB]) {
-        const g = ctx.createRadialGradient(
-          m.x,
-          m.y,
-          0,
-          m.x,
-          m.y,
-          m.r * 2.4,
-        );
+        const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 2.4);
         g.addColorStop(0, m.color);
         g.addColorStop(0.6, "rgba(20,15,24,0.15)");
         g.addColorStop(1, "rgba(8,6,12,0)");

@@ -139,10 +139,12 @@ export function ShowroomPage() {
         `${location.pathname}${location.search}#collection`,
       );
     const reducedMotion = prefersReducedMotion();
-    window.requestAnimationFrame(() =>
-      document
-        .getElementById("collection")
-        ?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" }),
+    window.setTimeout(
+      () =>
+        document
+          .getElementById("collection")
+          ?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" }),
+      0,
     );
   };
   const originForProduct = (productId: string): Origin | null => {
@@ -1347,6 +1349,9 @@ export function ShowroomPage() {
                     "--origin-x": `${origin.x}px`,
                     "--origin-y": `${origin.y}px`,
                     "--origin-scale": origin.scale,
+                    animation: closing
+                      ? "none"
+                      : "studio-arrive 0.28s ease both",
                   } as CSSProperties
                 }
               >
@@ -1359,6 +1364,7 @@ export function ShowroomPage() {
                   }
                 >
                   <HoodieViewer
+                    key={activeColor}
                     color={
                       activeProduct.colors.find(
                         (item) => item.name === activeColor,

@@ -358,6 +358,7 @@ export function DropObjectStage({
             }
           >
             <HoodieViewer
+              key={selectedColor.value}
               color={selectedColor.value}
               label={piece.name}
               artworkUrl={piece.artwork}

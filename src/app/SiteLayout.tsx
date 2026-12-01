@@ -440,7 +440,7 @@ export function SiteLayout() {
             <i />
           </span>
         </button>
-                  <nav
+        <nav
           className="primary-navigation desktop-navigation"
           aria-label="Primary navigation"
         >

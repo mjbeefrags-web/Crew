@@ -126,6 +126,18 @@ export function ProductPage() {
         : [],
     [product],
   );
+
+  // When the selected colour changes, move the main product photo to the
+  // matching colour-specific image when one exists in the gallery, so the
+  // approved product photo reflects the chosen colourway.
+  useEffect(() => {
+    if (!product || !color) return;
+    const colorSlug = color.toLowerCase().replace(/\s+/g, "-");
+    const matchIndex = gallery.findIndex((url) =>
+      url.toLowerCase().includes(colorSlug),
+    );
+    if (matchIndex >= 0) setImageIndex(matchIndex);
+  }, [color, gallery]);
   const activeColor = product?.colors.find((item) => item.name === color);
   const variants = product?.variants ?? [];
   const selectedVariant = variants.find(
@@ -313,6 +325,7 @@ export function ProductPage() {
                 }
               >
                 <HoodieViewer
+                  key={color}
                   color={activeColor?.value ?? "#171719"}
                   label={product.name}
                   artworkUrl={product.imageUrl}
