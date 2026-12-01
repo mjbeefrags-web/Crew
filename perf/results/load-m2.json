@@ -1,0 +1,79 @@
+{
+  "base_url": "http://127.0.0.1:8080",
+  "generated_at": "20261201T122304Z",
+  "levels": [
+    {
+      "requests": 4091,
+      "rps": 272.1,
+      "p50_ms": 29.81,
+      "p95_ms": 43.71,
+      "p99_ms": 52.74,
+      "mean_ms": 33.61,
+      "max_ms": 2072.72,
+      "error_rate": 0.7868,
+      "statuses": {
+        "200": 542,
+        "202": 330,
+        "422": 187,
+        "503": 3032
+      },
+      "server_errors": [
+        "503 /api/v1/products",
+        "503 /api/v1/products",
+        "503 /api/v1/products",
+        "503 /api/v1/products",
+        "503 /api/v1/products"
+      ],
+      "concurrency": 10,
+      "duration_seconds": 15.04
+    },
+    {
+      "requests": 1170,
+      "rps": 76.98,
+      "p50_ms": 155.58,
+      "p95_ms": 244.64,
+      "p99_ms": 8679.51,
+      "mean_ms": 398.32,
+      "max_ms": 11297.33,
+      "error_rate": 0.6145,
+      "statuses": {
+        "200": 305,
+        "202": 146,
+        "503": 719
+      },
+      "server_errors": [
+        "503 /api/v1/products",
+        "503 /api/v1/products/mind-04-psychedelic-hoodie",
+        "503 /api/v1/collections",
+        "503 /api/v1/products",
+        "503 /api/v1/products/mind-03-psychedelic-hoodie"
+      ],
+      "concurrency": 50,
+      "duration_seconds": 15.2
+    },
+    {
+      "requests": 100,
+      "rps": 4.43,
+      "p50_ms": 11406.44,
+      "p95_ms": 21203.47,
+      "p99_ms": 21964.74,
+      "mean_ms": 11304.02,
+      "max_ms": 22188.37,
+      "error_rate": 0.11,
+      "statuses": {
+        "200": 75,
+        "202": 14,
+        "503": 11
+      },
+      "server_errors": [
+        "503 /api/v1/products",
+        "503 /api/v1/products",
+        "503 /api/v1/products/mind-04-psychedelic-hoodie",
+        "503 /api/v1/collections",
+        "503 /api/v1/products"
+      ],
+      "concurrency": 100,
+      "duration_seconds": 22.57
+    }
+  ]
+}

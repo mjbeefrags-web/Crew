@@ -6,6 +6,13 @@ region from Neon and Upstash, where every network round trip costs ~100-150ms.
 Serving repeat reads from memory removes those round trips entirely. Redis is
 still the source of truth between workers, and a pub/sub message invalidates
 every worker's local copy as soon as an admin edit clears the catalog.
+
+Cache keys carry a shared generation counter instead of being tracked in a
+registry set. Invalidation increments the counter once, so every cached entry
+is retired in a single round trip; old values simply expire. Nothing ever
+enumerates the keys it has produced, which keeps both Redis memory and the
+invalidation cost independent of how many distinct query strings visitors
+have asked for (faceted catalog links and free-text searches are unbounded).
 """
 
 from __future__ import annotations
@@ -22,11 +29,17 @@ from fastapi.encoders import jsonable_encoder
 from redis.asyncio import Redis
 
 CACHE_PREFIX = "catalog:"
-KEY_SET = "catalog:keys"
+GENERATION_KEY = "catalog:generation"
 INVALIDATION_CHANNEL = "catalog:invalidate"
-# Catalog data changes through admin writes, which invalidate this prefix.
-# A longer TTL keeps repeat visits fast without serving stale data after edits.
+# Catalog data changes through admin writes, which retire the generation. A
+# longer TTL keeps repeat visits fast without serving stale data after edits.
 DEFAULT_TTL = 300
+# Bounds on per-process state. Arbitrary user searches ("?term=…") must not be
+# able to grow either the value cache or the lock registry without limit.
+MAX_MEMORY_ENTRIES = 512
+# How long a worker reuses its knowledge of the shared generation before
+# re-reading it. Local copies are still dropped immediately by pub/sub.
+GENERATION_REFRESH_SECONDS = 2.0
 
 
 class ResponseCache:
@@ -39,11 +52,51 @@ class ResponseCache:
         self.fetch_locks: dict[str, asyncio.Lock] = {}
         self.hits = 0
         self.misses = 0
+        self._generation = ""
+        self._generation_read_at = 0.0
         self._invalidation_task: asyncio.Task[None] | None = None
+
+    async def generation(self) -> str:
+        """The shared cache generation, bumped once per catalog invalidation."""
+        if self.redis is None:
+            return ""
+        now = time.monotonic()
+        if now - self._generation_read_at < GENERATION_REFRESH_SECONDS:
+            return self._generation
+        try:
+            value = await self.redis.get(GENERATION_KEY)
+        except Exception:
+            # Keep the last known generation; an unreachable Redis must not
+            # turn a cache outage into an application error.
+            return self._generation
+        if value is None:
+            self._generation = "0"
+        elif isinstance(value, bytes):
+            self._generation = value.decode()
+        else:
+            self._generation = str(value)
+        self._generation_read_at = now
+        return self._generation
+
+    async def key_for(self, handler_name: str, request: Request) -> str:
+        """A cache key scoped to the current generation of the catalog."""
+        generation = await self.generation()
+        return f"{CACHE_PREFIX}{generation}:{handler_name}:{request.url.path}:{request.url.query}"
 
     def _remember(self, key: str, payload: bytes | str, ttl: int) -> None:
         value = payload.encode() if isinstance(payload, str) else payload
+        if key not in self.memory and len(self.memory) >= MAX_MEMORY_ENTRIES:
+            self._prune()
         self.memory[key] = (time.time() + ttl, value)
+
+    def _prune(self) -> None:
+        """Drop expired entries, then the soonest-expiring ones, to stay bounded."""
+        now = time.time()
+        for key in [key for key, (expiry, _) in self.memory.items() if expiry <= now]:
+            self.memory.pop(key, None)
+        while len(self.memory) >= MAX_MEMORY_ENTRIES:
+            oldest = min(self.memory, key=lambda key: self.memory[key][0])
+            self.memory.pop(oldest, None)
 
     def _forget(self, prefix: str = CACHE_PREFIX) -> None:
         for key in [key for key in self.memory if key.startswith(prefix)]:
@@ -51,6 +104,15 @@ class ResponseCache:
 
     def fetch_lock(self, key: str) -> asyncio.Lock:
         """Serialise refills of one key inside this process."""
+        lock = self.fetch_locks.get(key)
+        if lock is not None:
+            return lock
+        if len(self.fetch_locks) >= MAX_MEMORY_ENTRIES:
+            # Only unlocked entries are safe to drop; a lock that is held is
+            # still serialising a refill for another request.
+            for candidate, existing in list(self.fetch_locks.items()):
+                if not existing.locked():
+                    self.fetch_locks.pop(candidate, None)
         return self.fetch_locks.setdefault(key, asyncio.Lock())
 
     async def acquire_stampede_lock(self, key: str, ttl: int = 5) -> bool:
@@ -76,10 +138,15 @@ class ResponseCache:
             expires_at, payload = entry
             if expires_at > time.time():
                 self.hits += 1
-                return orjson.loads(payload)
-            self.memory.pop(key, None)
+                try:
+                    return orjson.loads(payload)
+                except orjson.JSONDecodeError:
+                    # A truncated value must behave like a miss, never a 500.
+                    self.memory.pop(key, None)
+            else:
+                self.memory.pop(key, None)
 
-        payload: bytes | str | None = None
+        payload = None
         if self.redis is not None:
             try:
                 payload = await self.redis.get(key)
@@ -88,48 +155,42 @@ class ResponseCache:
 
         if payload is None:
             self.misses += 1
-            # Do not SREM on every miss: that was an extra cross-region round
-            # trip. Tracking keys left behind by expired values are harmless;
-            # clear_prefix() removes them in one pipelined delete.
             return None
 
+        try:
+            value = orjson.loads(payload)
+        except orjson.JSONDecodeError:
+            self.misses += 1
+            return None
         self.hits += 1
         self._remember(key, payload, DEFAULT_TTL)
-        return orjson.loads(payload)
+        return value
 
     async def set(self, key: str, payload: bytes, ttl: int = DEFAULT_TTL) -> None:
         self._remember(key, payload, ttl)
         if self.redis is None:
             return
         try:
-            # One round trip for both commands instead of two.
-            pipe = self.redis.pipeline(transaction=False)
-            pipe.set(key, payload, ex=ttl)
-            pipe.sadd(KEY_SET, key)
-            await pipe.execute()
+            await self.redis.set(key, payload, ex=ttl)
         except Exception:
             pass
 
     async def clear_prefix(self, prefix: str = CACHE_PREFIX) -> None:
+        """Retire every cached entry: one counter bump, no key enumeration."""
         self._forget(prefix)
         if self.redis is None:
             return
         try:
-            keys = await self.redis.smembers(KEY_SET)
-            tracked = [key for key in keys if isinstance(key, str) and key.startswith(prefix)]
-            if tracked:
-                pipe = self.redis.pipeline(transaction=False)
-                pipe.delete(*tracked)
-                pipe.srem(KEY_SET, *tracked)
-                await pipe.execute()
-            else:
-                async for key in self.redis.scan_iter(match=f"{prefix}*"):
-                    await self.redis.delete(key)
+            await self.redis.incr(GENERATION_KEY)
         except Exception:
             pass
+        finally:
+            # Re-read the new generation on the next request instead of
+            # serving this worker's stale copy until the refresh window ends.
+            self._generation_read_at = 0.0
         try:
-            # Tell every worker to drop its memory copy, even if the Redis
-            # delete above failed.
+            # Tell every worker to drop its memory copy, even if the bump
+            # above failed.
             await self.redis.publish(INVALIDATION_CHANNEL, prefix)
         except Exception:
             pass
@@ -161,6 +222,7 @@ class ResponseCache:
                     prefix = data.decode() if isinstance(data, bytes) else str(data)
                     if prefix.startswith(CACHE_PREFIX):
                         self._forget(prefix)
+                        self._generation_read_at = 0.0
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -188,7 +250,7 @@ def cached(ttl: int = DEFAULT_TTL):
         @wraps(handler)
         async def wrapper(request: Request, *args: Any, **kwargs: Any) -> Any:
             cache = cache_for(request)
-            key = f"{CACHE_PREFIX}{handler.__name__}:{request.url.path}:{request.url.query}"
+            key = await cache.key_for(handler.__name__, request)
             hit = await cache.get(key)
             if hit is not None:
                 return hit

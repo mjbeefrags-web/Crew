@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from redis.asyncio import Redis
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -83,27 +83,32 @@ def throttle_key(request: Request, settings: Settings, email: str) -> str:
     return f"auth:attempt:{client_ip(request, settings)}:{email}"
 
 
-def as_utc(value: datetime | None) -> datetime | None:
-    if value is None:
-        return None
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
-
-
 async def prune_refresh_sessions(session: AsyncSession, user_id: UUID | None = None) -> None:
-    """Drop expired and long-revoked refresh sessions so the table stays bounded."""
+    """Drop expired and long-revoked refresh sessions so the table stays bounded.
+
+    One indexed DELETE. The previous version selected every session row for the
+    user into Python and filtered there, so the work (and the memory) grew with
+    a customer's sign-in history instead of staying constant.
+    """
     now = datetime.now(UTC)
     revoked_cutoff = now - timedelta(days=1)
-    statement = select(RefreshSession.id, RefreshSession.expires_at, RefreshSession.revoked_at)
-    if user_id is not None:
-        statement = statement.where(RefreshSession.user_id == user_id)
-    expired_ids = [
-        row[0]
-        for row in await session.execute(statement)
-        if (as_utc(row[1]) or now) < now
-        or ((as_utc(row[2]) or now) < revoked_cutoff and row[2] is not None)
+    conditions = [
+        or_(
+            RefreshSession.expires_at < now,
+            and_(
+                RefreshSession.revoked_at.is_not(None),
+                RefreshSession.revoked_at < revoked_cutoff,
+            ),
+        )
     ]
-    if expired_ids:
-        await session.execute(delete(RefreshSession).where(RefreshSession.id.in_(expired_ids)))
+    if user_id is not None:
+        conditions.append(RefreshSession.user_id == user_id)
+    # synchronize_session=False: the deleted rows are expired or long-revoked
+    # sessions nobody is holding. Letting SQLAlchemy re-evaluate the predicate
+    # in Python crashes on SQLite, where timestamps come back naive.
+    await session.execute(
+        delete(RefreshSession).where(*conditions), execution_options={"synchronize_session": False}
+    )
 
 
 async def reset_throttle(

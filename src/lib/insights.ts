@@ -102,9 +102,23 @@ export function trackEvent(
 /** A quiet heartbeat lets the owner console show how many people are here. */
 export function startHeartbeat() {
   if (!API_MODE || typeof window === "undefined") return () => undefined;
-  trackEvent("heartbeat");
-  const timer = window.setInterval(() => trackEvent("heartbeat"), 60_000);
-  return () => window.clearInterval(timer);
+  // Only a tab the visitor can actually see counts as an audience. Background
+  // tabs otherwise keep writing one row a minute for as long as they stay open,
+  // which is most of the wall-clock time on a storefront and the largest avoidable
+  // write load at scale.
+  const beat = () => {
+    if (document.visibilityState === "visible") trackEvent("heartbeat");
+  };
+  beat();
+  const timer = window.setInterval(beat, 60_000);
+  const onVisibility = () => {
+    if (document.visibilityState === "visible") trackEvent("heartbeat");
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
 }
 
 export function clearInsightEvents() {

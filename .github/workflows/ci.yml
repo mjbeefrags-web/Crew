@@ -59,6 +59,9 @@ jobs:
       - name: Lint API
         working-directory: backend
         run: ruff check .
+      - name: Check API formatting
+        working-directory: backend
+        run: ruff format --check .
       - name: Test API
         working-directory: backend
         run: pytest -q
@@ -123,6 +126,9 @@ jobs:
       - name: Seed again (must stay idempotent)
         working-directory: backend
         run: python -m app.seed
+      - name: Retention job (dry run against the migrated schema)
+        working-directory: backend
+        run: python -m app.maintenance --dry-run
 
   docker:
     name: Docker images

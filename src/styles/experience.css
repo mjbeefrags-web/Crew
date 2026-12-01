@@ -265,7 +265,7 @@ html[data-xp-label="on"] .xp-label {
   background: #0c0e0b;
   color: #eee7d5;
   pointer-events: none;
-  animation: xp-curtain-wipe 0.82s cubic-bezier(0.76, 0, 0.24, 1) both;
+  animation: xp-curtain-wipe 610ms cubic-bezier(0.76, 0, 0.24, 1) both;
 }
 .xp-curtain::before {
   content: "";

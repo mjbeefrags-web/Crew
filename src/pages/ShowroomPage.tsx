@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { prefersReducedMotion } from "../lib/motion";
 import { ArtUniverse } from "../components/ArtUniverse";
 import { Button } from "../components/Button";
 import { CartIcon } from "../components/CartIcon";
@@ -137,9 +138,7 @@ export function ShowroomPage() {
         "",
         `${location.pathname}${location.search}#collection`,
       );
-    const reducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = prefersReducedMotion();
     window.requestAnimationFrame(() =>
       document
         .getElementById("collection")
@@ -177,9 +176,7 @@ export function ShowroomPage() {
         "",
         `${location.pathname}${location.search}#collection`,
       );
-    const reducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = prefersReducedMotion();
     window.requestAnimationFrame(() =>
       document
         .getElementById("collection")
@@ -519,9 +516,7 @@ export function ShowroomPage() {
     if (transitionTimerRef.current !== null)
       window.clearTimeout(transitionTimerRef.current);
     setClosing(true);
-    const reducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = prefersReducedMotion();
     const delay = reducedMotion ? 0 : 460;
     transitionTimerRef.current = window.setTimeout(() => {
       setActiveProduct(null);

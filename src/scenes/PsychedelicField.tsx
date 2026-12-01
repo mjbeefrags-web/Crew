@@ -9,7 +9,8 @@ import {
   Vector2,
 } from "three";
 import { createStage } from "./lib/stage";
-import { getDeviceTier, isLowEnd, type DeviceTier } from "../lib/deviceTier";
+import { getDeviceTier, type DeviceTier } from "../lib/deviceTier";
+import { useStaticFallback } from "../lib/useStaticFallback";
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -140,15 +141,18 @@ export function PsychedelicField({ mood, energy = 1, accent }: Props) {
   const accentRef = useRef(accent ?? mood.a);
   const pointerRef = useRef({ x: 0, y: 0 });
   const [unsupported, setUnsupported] = useState(false);
-  const [staticFallback] = useState(
-    () =>
-      isLowEnd() ||
-      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-        false),
-  );
-  moodRef.current = mood;
-  energyRef.current = energy;
-  accentRef.current = accent ?? mood.a;
+  const staticFallback = useStaticFallback();
+  // Latest-ref pattern from the React docs: write after commit, never during
+  // render, so a concurrent render can never leave a half-updated ref behind.
+  useEffect(() => {
+    moodRef.current = mood;
+  }, [mood]);
+  useEffect(() => {
+    energyRef.current = energy;
+  }, [energy]);
+  useEffect(() => {
+    accentRef.current = accent ?? mood.a;
+  }, [accent, mood]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -262,7 +266,7 @@ export function PsychedelicField({ mood, energy = 1, accent }: Props) {
       window.removeEventListener("scroll", onScroll);
       stage.dispose();
     };
-  }, []);
+  }, [staticFallback]);
 
   if (staticFallback) {
     return (

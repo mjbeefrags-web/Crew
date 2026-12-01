@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { prefersReducedMotion } from "../lib/motion";
 import { Link } from "react-router-dom";
 import type { Product } from "../domain/product";
 import type { DropColorway } from "../data/drops";
@@ -75,10 +76,7 @@ export function DropObjectStage({
   const [isActive, setIsActive] = useState(false);
   const [progress, setProgress] = useState(0);
   const [tab, setTab] = useState<DossierTab>("concept");
-  const [reduceMotion] = useState(
-    () =>
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-  );
+  const [reduceMotion] = useState(prefersReducedMotion);
 
   const dossier = useMemo(() => dossierFor(piece), [piece]);
   const selectedColor = colorways[colorIndex] ?? colorways[0];

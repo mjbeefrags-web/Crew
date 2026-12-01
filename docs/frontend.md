@@ -208,6 +208,99 @@ parameters, and selecting a row opens the order detail from
 `GET /api/v1/admin/orders/{id}`. It replaces the previous recent-orders table,
 which could never show past the first page.
 
+## Sacred geometry
+
+`src/lib/sacredGeometry.ts` constructs the figures instead of tracing them:
+
+- **Polychora** — the tesseract `{4,3,3}` (16 vertices, 32 edges), its dual the
+  16-cell `{3,3,4}` (8, 24) and the self-dual 24-cell `{3,4,3}` (24, 96), from
+  their defining vertex sets. `rotate4` turns them inside two independent 4D
+  planes and `project4` divides through by `w`, so the apparent folding of the
+  shapes in `SacredRing` is a real 4D rotation, not a 3D spin dressed up. The
+  header planets keep their own Kepler orbits; the ring is a second system in
+  front of them (`src/components/SacredRing.tsx`, canvas, paused when hidden,
+  one frame under reduced motion).
+- **Flower / Fruit of Life** — 19 circles on a hexagonal lattice (7 for the
+  Seed), and the 13 Fruit-of-Life centres used as the vertices of Metatron's
+  Cube, which is the complete graph `K13` (78 chords), matching MathWorld's
+  definition.
+- **Sri Yantra** — nine isosceles triangles, four up and five down, with bases
+  as chords of the enclosing circle at the horizontal positions measured by
+  Kulaichev. The classical figure additionally requires 18 triple intersections
+  to be concurrent, which is a modern straightedge result (Chiodo, 2021); this
+  is the traditional shape, labelled as an approximation, and no copy claims the
+  concurrency-exact figure.
+
+Both doorways use it: the route curtain (`ExperienceLayer`) and the world iris
+(`WorldTransitionOverlay`) render `SacredSigil`, whose layers draw on with
+`pathLength={1}` plus one dash-offset keyframe. `src/lib/sacredGeometry.test.ts`
+pins the vertex/edge counts, the unit-sphere radii, rotation length invariance
+and the `w`-depth ordering.
+
+### Runtime practice
+
+The scenes and route effects follow the framework docs rather than local habit:
+
+- **React** — capability reads that come from the browser (`deviceTier`) go
+  through `useStaticFallback` (`useSyncExternalStore` with a server snapshot),
+  so prerendered HTML and the first hydration render agree. Props that an
+  animation loop needs are copied into refs from `useEffect`, never during
+  render, because React may discard or replay a render.
+- **Three.js** — one shared `createStage` owns the renderer: geometries,
+  materials and textures are tracked and `dispose()`d on unmount, the pixel
+  ratio is capped per device tier, `requestAnimationFrame` stops offscreen and
+  on a hidden tab, and context loss is handled.
+- **FastAPI** — startup work lives in `lifespan`, dependencies are declared with
+  `Annotated` aliases (`CurrentUser`, `SessionDep`, `RedisDep`), and blocking
+  work stays out of `async def` handlers.
+
+### The numbers
+
+`src/lib/sacredMetrics.ts` and `src/styles/sacred-metrics.css` hold the same
+constants for TypeScript and CSS, and `src/lib/sacredMetrics.test.ts` pins each
+one against its definition:
+
+| Token | Value | Definition |
+| --- | --- | --- |
+| `--phi` | 1.6180339887 | (1 + √5) / 2 |
+| `--phi-inverse` | 0.6180339887 | φ − 1 |
+| `--phi-square` | 2.6180339887 | φ + 1 |
+| `--sqrt2/3/5` | 1.4142135624 / 1.7320508076 / 2.2360679775 | √2, √3, √5 |
+| `--fib-1…9` | 3 5 8 13 21 34 55 89 144 px | Fibonacci terms |
+| `--sg-dur-*` | 144 233 377 610 987 1597 2584 ms | the same series, as durations |
+| `--sg-ease*` | 0.236 / 0.618 / 0.382 | 1/φ and 1/φ² inside a cubic-bezier |
+| `--sg-angle-golden` | 137.507764° | 360 / φ² |
+
+Transitions across the site are pulled onto that ladder (`233 ms` for feedback,
+`377 ms` for state, `610 ms` for surfaces), and the doorway timings are the same
+numbers in JavaScript: `worldTransition` runs for 610 ms (was 720), the curtain
+wipe is 610 ms (was 820), and the route-curtain timeout matches. The ring's
+radii are `1/φ` steps (`min(w,h)/2/φ/1.35` for the orbit, `1/φ` of that for the
+Seed), not eyeballed pixels.
+
+## The living field
+
+`ExperienceLayer` also publishes `--xp-surge` (scroll speed), `--xp-drift`
+(total travel) and `--xp-breath` (a slow sine) to a fixed list of overlay nodes:
+`.xp-bloom`, `.xp-warp`, `.xp-grain` and the ambient layer. The values are
+quantised and only written when they change, and surge decays on a 90 ms timer
+once scrolling stops, so a still page settles back to calm instead of staying
+at peak intensity.
+
+`src/styles/living.css` consumes them: film grain, a warm four-colour bloom, a
+chromatic edge wash, and `animation-timeline: view()` section rises on Chromium.
+Reduced-motion visitors get none of it; low-tier hardware gets the same motion
+with cheaper blurs (`html[data-xp-living-weight="low"]`). Sections animate
+transform and saturation only — opacity belongs to the existing `[data-reveal]`
+system, so content can never be stuck invisible.
+
+Click sound: `src/config/sound.ts` points at `/audio/click.mp3` and
+`src/lib/sound.ts` decodes it once, after a gesture, and plays a short slice.
+`scripts/slice-click.mjs` cuts that slice frame-accurately from a local MP3
+(no ffmpeg needed) — the file is played at offset 0, so `start` in the config
+stays 0 unless the whole track is shipped instead. Without the file the
+synthesised "gaze" click plays, so the site is never silent by accident.
+
 ## State and data helpers
 
 - `useCommerceStore` (Zustand) holds cart lines, wishlist and UI-facing

@@ -1,0 +1,23 @@
+{
+  "base_url": "http://127.0.0.1:8080",
+  "generated_at": "20261201T123306Z",
+  "levels": [
+    {
+      "requests": 114,
+      "rps": 5.29,
+      "p50_ms": 9000.93,
+      "p95_ms": 19807.65,
+      "p99_ms": 20850.05,
+      "mean_ms": 9339.13,
+      "max_ms": 21090.64,
+      "error_rate": 0.0,
+      "statuses": {
+        "200": 100,
+        "202": 14
+      },
+      "server_errors": [],
+      "concurrency": 100,
+      "duration_seconds": 21.56
+    }
+  ]
+}

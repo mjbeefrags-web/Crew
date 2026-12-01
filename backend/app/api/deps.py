@@ -1,8 +1,9 @@
-from collections.abc import AsyncIterator
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,17 +15,18 @@ from app.models import User
 
 bearer = HTTPBearer(auto_error=False)
 
-
-async def session_dependency(
-    session: AsyncSession = Depends(get_session),
-) -> AsyncIterator[AsyncSession]:
-    yield session
+# The FastAPI docs recommend `Annotated` for every parameter and dependency:
+# the signature keeps working when called directly, and the aliases are reused
+# across routers instead of repeating `Depends(...)` defaults.
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 
 
 async def current_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-    session: AsyncSession = Depends(get_session),
-    settings: Settings = Depends(get_settings),
+    credentials: BearerCredentials,
+    session: SessionDep,
+    settings: SettingsDep,
 ) -> User:
     if credentials is None:
         raise HTTPException(
@@ -40,35 +42,47 @@ async def current_user(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "invalid_token", "message": "Your session is invalid or expired."},
+            detail={
+                "code": "invalid_token",
+                "message": "Your session is invalid or expired.",
+            },
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
     user = await session.scalar(select(User).where(User.id == user_id, User.is_active.is_(True)))
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "inactive_user", "message": "This account is unavailable."},
+            detail={
+                "code": "inactive_user",
+                "message": "This account is unavailable.",
+            },
         )
     return user
 
 
-async def admin_user(user: User = Depends(current_user)) -> User:
+CurrentUser = Annotated[User, Depends(current_user)]
+
+
+async def admin_user(user: CurrentUser) -> User:
     """Any active admin role. Backward compatible with role="admin"."""
     if not is_admin_role(user.role):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "admin_required", "message": "Administrator access is required."},
+            detail={
+                "code": "admin_required",
+                "message": "Administrator access is required.",
+            },
         )
     return user
+
+
+AdminUser = Annotated[User, Depends(admin_user)]
 
 
 def require_permission(permission: Permission):
     """FastAPI dependency: deny-by-default granular backend authorization."""
 
-    async def checker(
-        user: User = Depends(current_user),
-        session: AsyncSession = Depends(get_session),
-    ) -> User:
+    async def checker(user: CurrentUser, session: SessionDep) -> User:
         if not is_admin_role(user.role) or not has_permission(user.role, permission):
             # Best-effort audit of failed authorization; never blocks the 403.
             try:
@@ -98,9 +112,9 @@ def require_permission(permission: Permission):
 
 
 async def optional_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-    session: AsyncSession = Depends(get_session),
-    settings: Settings = Depends(get_settings),
+    credentials: BearerCredentials,
+    session: SessionDep,
+    settings: SettingsDep,
 ) -> User | None:
     if credentials is None:
         return None
@@ -114,5 +128,28 @@ async def optional_user(
     return await session.scalar(select(User).where(User.id == user_id, User.is_active.is_(True)))
 
 
-def get_redis(request: Request):
+OptionalUser = Annotated[User | None, Depends(optional_user)]
+
+
+def get_redis(request: Request) -> Redis | None:
+    """The shared async Redis client, or None when caching is not configured."""
     return getattr(request.app.state, "redis", None)
+
+
+RedisDep = Annotated[Redis | None, Depends(get_redis)]
+
+__all__ = [
+    "AdminUser",
+    "BearerCredentials",
+    "CurrentUser",
+    "OptionalUser",
+    "RedisDep",
+    "SessionDep",
+    "SettingsDep",
+    "admin_user",
+    "bearer",
+    "current_user",
+    "get_redis",
+    "optional_user",
+    "require_permission",
+]

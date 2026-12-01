@@ -103,9 +103,7 @@ def provider_credentials(settings: Settings, name: str) -> tuple[str, str] | Non
 
 
 def configured_providers(settings: Settings) -> dict[str, ProviderSpec]:
-    return {
-        name: spec for name, spec in PROVIDERS.items() if provider_credentials(settings, name)
-    }
+    return {name: spec for name, spec in PROVIDERS.items() if provider_credentials(settings, name)}
 
 
 def redirect_uri(settings: Settings, name: str, request_base: str) -> str:
@@ -308,9 +306,12 @@ def verify_exchange_code(settings: Settings, token: str) -> tuple[str, str]:
 
 def placeholder_email(provider: str, identity: Identity) -> str:
     """Reserved, non-deliverable address for providers that return no email."""
-    local = "".join(
-        character if character.isalnum() else "-"
-        for character in (identity.first_name or identity.subject).lower()
-    ).strip("-") or "member"
+    local = (
+        "".join(
+            character if character.isalnum() else "-"
+            for character in (identity.first_name or identity.subject).lower()
+        ).strip("-")
+        or "member"
+    )
     suffix = identity.subject[-8:] or secrets.token_hex(4)
     return f"{local}-{suffix}@{provider}.invalid"

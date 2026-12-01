@@ -1,0 +1,175 @@
+/* ------------------------------------------------------------------
+   Sacred geometry
+   Two surfaces:
+   - the ring of 4-polytopes orbiting the CREWWW mark (canvas);
+   - the sigil drawn at every doorway: route curtain + world iris.
+
+   Every path is drawn on with `pathLength: 1` plus a dash-offset
+   animation, so a single keyframe works for circles, lines and
+   polygons regardless of their real length.
+   ------------------------------------------------------------------ */
+
+/* Ring of 4D shapes around the logo --------------------------------- */
+.sacred-ring-frame {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: calc(50% + 8px);
+  display: block;
+  /* 144px = Fibonacci; the halo stays inside the 76px header band while its
+     lower half reads over the page. */
+  width: 144px;
+  height: 144px;
+  margin: -72px 0 0 -72px;
+  border-radius: 50%;
+  pointer-events: none;
+  /* A faint dark well so thin green lines stay legible over artwork. */
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(7, 9, 7, 0.68) 0 30%,
+    rgba(7, 9, 7, 0.3) 48%,
+    transparent 70%
+  );
+}
+.sacred-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #c9ef68;
+  opacity: 0.92;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 10px rgba(201, 239, 104, 0.28));
+}
+
+@media (max-width: 680px) {
+  /* The header mark is tiny there; the ring would read as noise. */
+  .sacred-ring-frame {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sacred-ring {
+    opacity: 0.6;
+  }
+}
+
+/* Doorway sigil ----------------------------------------------------- */
+.sacred-sigil {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(66vmin, 560px);
+  height: auto;
+  translate: -50% -50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.02;
+  overflow: visible;
+  pointer-events: none;
+}
+.sacred-sigil--curtain {
+  color: #c9ef68;
+  opacity: 0.5;
+}
+.sacred-sigil--iris {
+  width: min(40vmin, 360px);
+  color: #ef9dc1;
+  opacity: 0.45;
+}
+
+.sigil-layer {
+  transform-origin: 0 0;
+}
+.sigil-flower {
+  opacity: 0.55;
+  stroke-width: 0.012;
+}
+.sigil-seed {
+  stroke-width: 0.022;
+}
+.sigil-metatron {
+  opacity: 0.45;
+  stroke-width: 0.008;
+}
+.sigil-yantra {
+  stroke-width: 0.018;
+}
+.sigil-squares {
+  opacity: 0.6;
+  stroke-width: 0.01;
+}
+
+.sigil-layer > * {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+/* Draw order: circles first, then the cube's chords, then the yantra. */
+.xp-curtain .sigil-flower > *,
+.world-transition .sigil-flower > * {
+  animation: sigil-draw 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.xp-curtain .sigil-seed > *,
+.world-transition .sigil-seed > * {
+  animation: sigil-draw 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.06s forwards;
+}
+.xp-curtain .sigil-metatron > *,
+.world-transition .sigil-metatron > * {
+  animation: sigil-draw 0.5s linear 0.14s forwards;
+}
+.xp-curtain .sigil-yantra > *,
+.world-transition .sigil-yantra > * {
+  animation: sigil-draw 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards;
+}
+.xp-curtain .sigil-squares > *,
+.world-transition .sigil-squares > * {
+  animation: sigil-draw 0.5s linear 0.3s forwards;
+}
+
+/* A little organic scatter so 78 chords do not arrive as one slab. */
+.sigil-metatron > *:nth-child(3n) {
+  animation-delay: 0.26s;
+}
+.sigil-metatron > *:nth-child(3n + 1) {
+  animation-delay: 0.38s;
+}
+.sigil-metatron > *:nth-child(5n) {
+  animation-delay: 0.46s;
+}
+
+.sacred-sigil--curtain {
+  animation: sigil-turn 34s linear infinite;
+}
+.sacred-sigil--iris {
+  animation: sigil-turn-reverse 18s linear infinite;
+}
+
+@keyframes sigil-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sigil-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes sigil-turn-reverse {
+  to {
+    rotate: -360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sigil-layer > * {
+    stroke-dashoffset: 0;
+    animation: none !important;
+  }
+  .sacred-sigil--curtain,
+  .sacred-sigil--iris {
+    animation: none;
+  }
+}

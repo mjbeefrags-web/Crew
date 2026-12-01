@@ -83,7 +83,10 @@ export function ImmersiveHoodieStage({
   const [status, setStatus] = useState<"loading" | "ready" | "failed">(
     "loading",
   );
-  colourRef.current = color;
+  // The render loop reads this ref; keep the mirror out of the render phase.
+  useEffect(() => {
+    colourRef.current = color;
+  }, [color]);
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;

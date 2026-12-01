@@ -2,15 +2,16 @@
 
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
+from redis.asyncio import Redis
 from sqlalchemy import distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_permission
+from app.api.deps import get_redis, require_permission
 from app.core.rbac import Permission
 from app.db.session import get_session
-from app.models import AnalyticsEvent, Order, OrderItem
+from app.models import AnalyticsEvent, Order, OrderItem, Product, ProductVariant
 
 ALLOWED_TYPES = {
     "page_view",
@@ -25,6 +26,11 @@ ALLOWED_TYPES = {
     "sound_opt_in",
     "heartbeat",
 }
+
+# One browser session can legitimately produce a page view, a few product
+# views and a heartbeat each minute. Anything far above that is a script, and
+# writing every one of those rows is what turns this table into a bottleneck.
+MAX_EVENTS_PER_SESSION_MINUTE = 120
 
 public = APIRouter(prefix="/api/v1/analytics", tags=["analytics"])
 admin = APIRouter(
@@ -48,12 +54,42 @@ class AnalyticsEventIn(BaseModel):
 @public.post("/events", status_code=202)
 async def ingest_event(
     payload: AnalyticsEventIn,
+    request: Request,
     session: AsyncSession = Depends(get_session),
+    redis: Redis | None = Depends(get_redis),
 ) -> dict[str, bool]:
     """Store a first-party event. Bounded fields only; no personal data."""
     if payload.type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="Unknown analytics event type.")
-    session.add(AnalyticsEvent(**payload.model_dump()))
+    if redis is not None:
+        try:
+            key = f"analytics:rate:{payload.session_id}"
+            count = await redis.incr(key)
+            if count == 1:
+                await redis.expire(key, 60)
+            if count > MAX_EVENTS_PER_SESSION_MINUTE:
+                # Accepted but not stored: the browser sends fire-and-forget
+                # beacons, so an error here would only create retry noise.
+                return {"accepted": True}
+        except Exception:
+            # Analytics is best effort; an unavailable Redis must not drop the
+            # event that the visitor actually generated.
+            pass
+    event = payload.model_dump()
+    # Stamp the receipt time so a few seconds of batching cannot distort the
+    # dashboard's time series.
+    event["created_at"] = datetime.now(UTC).isoformat()
+    batcher = getattr(request.app.state, "analytics", None)
+    if batcher is not None and batcher.enabled and await batcher.enqueue(event):
+        return {"accepted": True}
+    # No queue available (Redis down, or a full queue): fall back to the same
+    # synchronous write this endpoint always did. An analytics outage must
+    # never cost the visitor a page.
+    event.pop("created_at", None)
+    session.add(AnalyticsEvent(**event))
+    # The request's session is rolled back on close, so an uncommitted insert
+    # here was silently discarded and the owner dashboard stayed empty.
+    await session.commit()
     return {"accepted": True}
 
 
@@ -172,17 +208,23 @@ async def product_performance(
     sold_rows = (
         await session.execute(
             select(
-                OrderItem.product_name.label("name"),
+                Product.slug.label("slug"),
                 func.sum(OrderItem.quantity).label("units"),
                 func.sum(OrderItem.unit_price_minor * OrderItem.quantity).label("revenue"),
             )
+            .select_from(OrderItem)
             .join(Order, Order.id == OrderItem.order_id)
+            .join(ProductVariant, ProductVariant.id == OrderItem.variant_id)
+            .join(Product, Product.id == ProductVariant.product_id)
             .where(Order.created_at >= since)
-            .group_by("name")
+            .group_by(Product.slug)
         )
     ).all()
+    # Keyed by product slug, like `views` and `adds`. Grouping by the free-text
+    # product_name produced keys that never matched, so units and revenue were
+    # always reported as zero.
     sold = {
-        row.name: {"units": int(row.units or 0), "revenue": int(row.revenue or 0)}
+        row.slug: {"units": int(row.units or 0), "revenue": int(row.revenue or 0)}
         for row in sold_rows
     }
 

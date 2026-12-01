@@ -111,11 +111,12 @@ describe("foundation routes", () => {
     );
   }, 20000);
 
-  it("renders the design-system preview", () => {
+  // The route is code-split, so its chunk resolves asynchronously.
+  it("renders the design-system preview", async () => {
     renderApp("/design-system");
 
     expect(
-      screen.getByRole("heading", { name: /language/i }),
+      await screen.findByRole("heading", { name: /language/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/color \/ natural tension/i)).toBeInTheDocument();
   });
@@ -135,7 +136,7 @@ describe("foundation routes", () => {
     renderApp("/design-system");
 
     await user.type(
-      screen.getByRole("textbox", { name: /email address/i }),
+      await screen.findByRole("textbox", { name: /email address/i }),
       "not-an-email",
     );
     await user.click(screen.getByRole("button", { name: /validate field/i }));

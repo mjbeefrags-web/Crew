@@ -2,7 +2,7 @@ import secrets
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -200,6 +200,12 @@ async def add_cart_item(
     settings: Settings = Depends(get_settings),
 ) -> CartOut:
     cart = await get_or_create_cart(request, response, session, user, settings)
+    # No row lock here. Adding to a bag does not change stock: checkout takes
+    # the lock and re-validates before decrementing. Locking the variant made
+    # every concurrent add for a popular size wait behind the others, which
+    # showed up as multi-second latency on a drop. The stock check below is a
+    # best-effort early rejection; the authoritative one happens under the
+    # checkout lock.
     variant = await session.scalar(
         select(ProductVariant)
         .join(Product)
@@ -209,7 +215,6 @@ async def add_cart_item(
             ProductVariant.size == payload.size,
             ProductVariant.color == payload.color,
         )
-        .with_for_update()
     )
     if variant is None:
         raise HTTPException(
@@ -575,14 +580,21 @@ async def checkout(
 
 @router.get("/orders", response_model=list[OrderOut])
 async def list_orders(
-    session: AsyncSession = Depends(get_session), user: User = Depends(current_user)
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
 ) -> list[OrderOut]:
+    # Bounded pages: an account with years of history must not return every
+    # order (and its items and payments) in one response.
     rows = (
         await session.scalars(
             select(Order)
             .where(Order.user_id == user.id)
             .options(selectinload(Order.items), selectinload(Order.payments))
             .order_by(Order.created_at.desc())
+            .limit(limit)
+            .offset(offset)
         )
     ).all()
     return [order_payload(order) for order in rows]

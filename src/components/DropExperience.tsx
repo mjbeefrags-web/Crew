@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "../lib/motion";
 import { useSearchParams } from "react-router-dom";
 import * as THREE from "three";
 import { crewMark, drops, getDrop, type Drop } from "../data/drops";
@@ -101,8 +102,14 @@ export function DropExperience({
       variant.size === selectedSize,
   );
   const soldOut = selectedVariant ? selectedVariant.stockQuantity <= 0 : false;
-  selectRef.current = onSelectDrop;
-  autoSpinRef.current = autoSpin;
+  // Latest-ref pattern: the animation loop and handlers read refs, which are
+  // synced after commit instead of mutated during render.
+  useEffect(() => {
+    selectRef.current = onSelectDrop;
+  }, [onSelectDrop]);
+  useEffect(() => {
+    autoSpinRef.current = autoSpin;
+  }, [autoSpin]);
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams);
@@ -464,9 +471,7 @@ export function DropExperience({
         camera.updateProjectionMatrix();
       },
       onFrame: (delta, elapsed) => {
-        const reduced =
-          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-          false;
+        const reduced = prefersReducedMotion();
         rings.forEach(({ mesh, offset }, index) => {
           mesh.rotation.z += delta * (index % 2 ? 0.09 : -0.07);
           mesh.position.z = -(offset * 2.4 + ((elapsed * 0.6) % 2.4));

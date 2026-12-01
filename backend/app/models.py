@@ -339,6 +339,9 @@ class AnalyticsEvent(Base):
 
     __tablename__ = "analytics_events"
     __table_args__ = (
+        # Time-only index: the live and trend queries filter on created_at
+        # alone, which the composites below cannot serve.
+        Index("ix_analytics_events_created", "created_at"),
         Index("ix_analytics_events_type_created", "type", "created_at"),
         Index("ix_analytics_events_product_created", "product_id", "created_at"),
         Index("ix_analytics_events_session_created", "session_id", "created_at"),

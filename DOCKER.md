@@ -2,6 +2,25 @@
 
 The local Compose topology runs an Nginx static frontend/reverse proxy, FastAPI API, PostgreSQL, Redis and one-shot migration/seed service. Only the website port is published, bound to `127.0.0.1`. The API, database and Redis use the internal Compose network and service DNS names (`api`, `db`, `redis`).
 
+## Any machine
+
+The stack needs only a Docker engine: Docker Desktop on Windows or macOS, or
+Docker Engine + Compose v2 on Linux. Node, Python and PostgreSQL are not
+required on the host.
+
+- **Line endings.** `.gitattributes` forces LF for `Dockerfile`, `compose*.yaml`,
+  `deploy/**` and `*.sh`. Without it, a Windows checkout with
+  `core.autocrlf=true` writes CRLF and Docker fails at the first multiline
+  instruction (`dockerfile parse error … unknown instruction`).
+- **Architecture.** Every base image (`node:24-alpine`, `nginx:1.29-alpine`,
+  `python:3.13-slim`, `postgres:17-alpine`, `redis:7-alpine`) publishes
+  `linux/amd64` and `linux/arm64`, so Apple Silicon and ARM servers build
+  natively.
+- **SELinux.** The Postgres init scripts are mounted `:ro,z`; the `z` label is
+  ignored on hosts without SELinux and fixes permission denials on Fedora/RHEL.
+- **Ports.** `WEB_HOST` defaults to `127.0.0.1`. Set `WEB_HOST=0.0.0.0` to reach
+  the site from another device on the same network.
+
 ## Start / inspect / stop
 
 ```powershell
@@ -102,7 +121,14 @@ These commands assume the default database/user. Substitute the configured value
 
 ## Current verification boundary
 
-Verified locally with Docker Desktop: image builds, migrations and seed, health
-checks for `db`, `redis`, `api` and `web`, and HTTP responses from `/api/health`,
-`/api/ready` and the storefront root through `http://localhost:8080`. Browser
-end-to-end tests and production deployments are verified separately.
+Verified locally with Docker Desktop (Windows, linux/x86_64 engine) on a clean
+build: `docker compose --env-file .env.example build`, `up -d --wait` converge
+with `db`, `redis`, `api` and `web` healthy, migrations and seed ran, and
+`/`, `/shop`, `/shop/`, `/login`, `/admin`, `/drops/psychedelic-minds`, `/healthz`,
+`/api/health`, `/api/ready` and `/api/v1/products` all returned 200 through
+`http://127.0.0.1:8080`. Uploads are writable by the non-root `app` user. Static
+assets are served as `application/javascript`.
+
+Not verified here: a full browser walkthrough of the containerised build, an
+ARM host, and production deployments. Run `make health` after `make up` to
+repeat the HTTP checks on another machine.

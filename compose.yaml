@@ -35,7 +35,9 @@ services:
       - pg_stat_statements.track=all
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+      # `z` relabels the bind mount for SELinux hosts (Fedora/RHEL). It is
+      # ignored where SELinux is absent, so the same file works everywhere.
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro,z
     # Loopback-only port for psql/pgAdmin/DBeaver on the host. 5433 avoids a
     # clash with a locally installed PostgreSQL that already owns 5432.
     ports:
@@ -111,6 +113,27 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+    restart: "no"
+    init: true
+    mem_limit: ${MIGRATE_MEM_LIMIT:-512m}
+    cpus: ${MIGRATE_CPUS:-1}
+    security_opt: ["no-new-privileges:true"]
+    logging: *default-logging
+    networks: [internal]
+
+  # Scheduled retention, run explicitly rather than on every `up`:
+  #   docker compose --profile jobs run --rm maintenance
+  # Wire that command into cron / systemd-timer / Task Scheduler (see
+  # OPERATIONS.md). It exits when the batches are done, so it is safe to run
+  # concurrently with the API and safe to interrupt or re-run.
+  maintenance:
+    image: ${CREWWW_API_IMAGE:-crewww-api:local}
+    environment: *api_environment
+    command: ["python", "-m", "app.maintenance"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    profiles: ["jobs"]
     restart: "no"
     init: true
     mem_limit: ${MIGRATE_MEM_LIMIT:-512m}

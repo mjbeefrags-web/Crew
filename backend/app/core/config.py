@@ -24,6 +24,26 @@ class Settings(BaseSettings):
     db_pool_recycle_seconds: int = Field(default=1800, ge=60)
     db_pool_timeout_seconds: int = Field(default=30, ge=1)
     db_echo: bool = False
+    # Request logging. Successful fast reads log at DEBUG so a traffic spike
+    # does not turn every catalog hit into a log line; slow requests and
+    # failures stay visible at WARNING/ERROR.
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    slow_request_ms: int = Field(default=500, ge=1)
+    # Retention windows in days, enforced by `python -m app.maintenance`.
+    # Orders, payments and inventory adjustments are never purged here: they
+    # are financial and fulfilment records, not logs.
+    analytics_retention_days: int = Field(default=180, ge=1)
+    guest_cart_retention_days: int = Field(default=30, ge=1)
+    contact_retention_days: int = Field(default=365, ge=1)
+    audit_log_retention_days: int = Field(default=730, ge=30)
+    maintenance_batch_size: int = Field(default=2000, ge=100, le=50000)
+    maintenance_max_batches: int = Field(default=50, ge=1, le=1000)
+    # Batched analytics ingestion over a bounded Redis list. See
+    # app/analytics/queue.py for the failure and shutdown behaviour.
+    analytics_batch_size: int = Field(default=200, ge=1, le=2000)
+    analytics_flush_interval: float = Field(default=2.0, gt=0, le=60)
+    analytics_queue_max: int = Field(default=20000, ge=100)
+    analytics_dead_letter_max: int = Field(default=2000, ge=100)
     redis_url: str = ""
     redis_required: bool = False
     jwt_secret: SecretStr = SecretStr("local-development-secret-change-before-production")

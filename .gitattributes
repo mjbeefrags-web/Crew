@@ -1,0 +1,28 @@
+# Files a Linux container reads. Without these rules a Windows checkout with
+# core.autocrlf=true writes CRLF into the build context, which breaks Dockerfile
+# line continuations and shell/SQL scripts inside the image.
+Dockerfile            text eol=lf
+backend/Dockerfile    text eol=lf
+*.Dockerfile          text eol=lf
+.dockerignore         text eol=lf
+compose*.yaml         text eol=lf
+compose*.yml          text eol=lf
+deploy/**             text eol=lf
+*.sh                  text eol=lf
+*.sql                 text eol=lf
+.github/workflows/**  text eol=lf
+.env.example          text eol=lf
+.env.*.example        text eol=lf
+backend/alembic.ini   text eol=lf
+backend/pyproject.toml text eol=lf
+
+# Binaries stay untouched.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.avif  binary
+*.gif   binary
+*.mp3   binary
+*.woff  binary
+*.woff2 binary

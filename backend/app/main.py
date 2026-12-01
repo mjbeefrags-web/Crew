@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from prometheus_fastapi_instrumentator import Instrumentator
 from redis.asyncio import Redis
 
+from app.analytics.queue import AnalyticsBatcher
 from app.api import admin as admin_routes
 from app.api import analytics, auth, catalog, commerce, oauth, profile, system
 from app.core.cache import ResponseCache
@@ -35,6 +36,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         app.state.catalog_cache = ResponseCache(app.state.redis)
         await app.state.catalog_cache.start()
+        # Analytics are written in batches off a bounded Redis list. With no
+        # Redis the batcher stays disabled and ingestion writes inline.
+        app.state.analytics = AnalyticsBatcher(
+            app.state.redis,
+            SessionFactory,
+            batch_size=config.analytics_batch_size,
+            flush_interval=config.analytics_flush_interval,
+            queue_max=config.analytics_queue_max,
+            dead_letter_max=config.analytics_dead_letter_max,
+        )
+        await app.state.analytics.start()
+        logging.getLogger().setLevel(config.log_level)
         if app.state.redis is not None:
             try:
                 async with SessionFactory() as session:
@@ -46,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "application_start env=%s redis_configured=%s", config.app_env, bool(config.redis_url)
         )
         yield
+        await app.state.analytics.stop()
         await app.state.catalog_cache.close()
         if app.state.redis is not None:
             await app.state.redis.aclose()
@@ -59,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.redis = None
     app.state.catalog_cache = ResponseCache(None)
+    app.state.analytics = AnalyticsBatcher(None, SessionFactory)
     app.dependency_overrides[get_settings] = lambda: config
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(
@@ -86,7 +101,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise
         duration_ms = (time.perf_counter() - started) * 1000
         response.headers["X-Request-ID"] = request_id
-        log = logger.warning if duration_ms >= 500 else logger.info
+        # Access logging must scale with incidents, not with traffic. Slow
+        # requests and every failure stay at WARNING; ordinary successful reads
+        # (the overwhelming majority of a storefront) log at DEBUG so a spike
+        # does not fill the disk. No query string or header is ever logged.
+        if duration_ms >= config.slow_request_ms or response.status_code >= 500:
+            log = logger.warning
+        elif response.status_code >= 400 or request.method != "GET":
+            log = logger.info
+        else:
+            log = logger.debug
         log(
             "request method=%s path=%s status=%s duration_ms=%.1f request_id=%s",
             request.method,
@@ -150,6 +174,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin_routes.router)
     app.include_router(analytics.public)
     app.include_router(analytics.admin)
+    # The analytics writer is attached to app.state by the lifespan; expose its
+    # counters on the owner status endpoint rather than a new public route.
     if os.getenv("ENABLE_METRICS") == "1":
         Instrumentator().instrument(app).expose(app, include_in_schema=False)
     return app

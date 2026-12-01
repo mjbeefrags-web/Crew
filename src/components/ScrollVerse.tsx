@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { onReducedMotionChange, prefersReducedMotion } from "../lib/motion";
 
 /**
  * Word-by-word verse reveal in the spirit of Cartier's "Into the Wild":
@@ -17,12 +18,9 @@ export function ScrollVerse({
   const [visible, setVisible] = useState(0);
 
   useEffect(() => {
-    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (!query) return undefined;
-    const update = () => setReduceMotion(query.matches);
+    const update = () => setReduceMotion(prefersReducedMotion());
     update();
-    query.addEventListener?.("change", update);
-    return () => query.removeEventListener?.("change", update);
+    return onReducedMotionChange(update);
   }, []);
 
   useEffect(() => {

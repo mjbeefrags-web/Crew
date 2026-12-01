@@ -1,0 +1,59 @@
+{
+  "base_url": "http://127.0.0.1:8080",
+  "generated_at": "20261201T123030Z",
+  "levels": [
+    {
+      "requests": 4060,
+      "rps": 270.12,
+      "p50_ms": 30.41,
+      "p95_ms": 43.19,
+      "p99_ms": 54.16,
+      "mean_ms": 34.06,
+      "max_ms": 1973.72,
+      "error_rate": 0.5611,
+      "statuses": {
+        "200": 1447,
+        "202": 335,
+        "429": 2278
+      },
+      "server_errors": [],
+      "concurrency": 10,
+      "duration_seconds": 15.03
+    },
+    {
+      "requests": 1465,
+      "rps": 96.24,
+      "p50_ms": 149.35,
+      "p95_ms": 219.93,
+      "p99_ms": 7468.19,
+      "mean_ms": 337.77,
+      "max_ms": 10486.8,
+      "error_rate": 0.4294,
+      "statuses": {
+        "200": 659,
+        "202": 177,
+        "429": 629
+      },
+      "server_errors": [],
+      "concurrency": 50,
+      "duration_seconds": 15.22
+    },
+    {
+      "requests": 114,
+      "rps": 5.48,
+      "p50_ms": 8789.61,
+      "p95_ms": 19084.31,
+      "p99_ms": 20073.35,
+      "mean_ms": 9105.02,
+      "max_ms": 20272.13,
+      "error_rate": 0.0,
+      "statuses": {
+        "200": 100,
+        "202": 14
+      },
+      "server_errors": [],
+      "concurrency": 100,
+      "duration_seconds": 20.8
+    }
+  ]
+}

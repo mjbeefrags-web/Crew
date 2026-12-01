@@ -95,9 +95,7 @@ async def test_admin_orders_paginate_and_report_total(client) -> None:
     headers = await owner_headers(client)
     await seed_orders(client, count=3)
 
-    page_one = await client.get(
-        "/api/v1/admin/orders?page=1&page_size=2", headers=headers
-    )
+    page_one = await client.get("/api/v1/admin/orders?page=1&page_size=2", headers=headers)
     assert page_one.status_code == 200
     body = page_one.json()
     assert body["total"] == 3
@@ -105,9 +103,7 @@ async def test_admin_orders_paginate_and_report_total(client) -> None:
     assert body["page_size"] == 2
     assert len(body["items"]) == 2
 
-    page_two = await client.get(
-        "/api/v1/admin/orders?page=2&page_size=2", headers=headers
-    )
+    page_two = await client.get("/api/v1/admin/orders?page=2&page_size=2", headers=headers)
     assert page_two.status_code == 200
     assert page_two.json()["total"] == 3
     assert len(page_two.json()["items"]) == 1
@@ -136,21 +132,15 @@ async def test_admin_order_filters_status_email_and_dates(client) -> None:
 
     today = date.today().isoformat()
     yesterday = (date.today() - timedelta(days=1)).isoformat()
-    today_only = await client.get(
-        f"/api/v1/admin/orders?from_date={today}", headers=headers
-    )
+    today_only = await client.get(f"/api/v1/admin/orders?from_date={today}", headers=headers)
     assert today_only.status_code == 200
     assert today_only.json()["total"] == 1
 
-    until_yesterday = await client.get(
-        f"/api/v1/admin/orders?to_date={yesterday}", headers=headers
-    )
+    until_yesterday = await client.get(f"/api/v1/admin/orders?to_date={yesterday}", headers=headers)
     assert until_yesterday.status_code == 200
     assert until_yesterday.json()["total"] == 2
 
-    invalid_status = await client.get(
-        "/api/v1/admin/orders?status=not-a-state", headers=headers
-    )
+    invalid_status = await client.get("/api/v1/admin/orders?status=not-a-state", headers=headers)
     assert invalid_status.status_code == 422
     assert invalid_status.json()["detail"]["code"] == "invalid_order_status"
 
@@ -183,9 +173,7 @@ async def test_admin_order_detail_and_permissions(client) -> None:
     )
     assert readable.status_code == 200
 
-    _, content = await create_user(
-        client, role="content_manager", email="content@example.com"
-    )
+    _, content = await create_user(client, role="content_manager", email="content@example.com")
     forbidden = await client.get(
         f"/api/v1/admin/orders/{order_ids[0]}",
         headers={"Authorization": f"Bearer {content}"},

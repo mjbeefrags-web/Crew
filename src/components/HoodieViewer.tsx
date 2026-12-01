@@ -18,7 +18,7 @@ import {
 import { crewMark } from "../data/drops";
 import { createStage } from "../scenes/lib/stage";
 import { createHoodieModel } from "../scenes/lib/garment";
-import { isLowEnd } from "../lib/deviceTier";
+import { useStaticFallback } from "../lib/useStaticFallback";
 
 type HoodieViewerProps = {
   color: string;
@@ -39,17 +39,17 @@ export function HoodieViewer({
 }: HoodieViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [unsupported, setUnsupported] = useState(false);
-  const [staticFallback] = useState(
-    () =>
-      isLowEnd() ||
-      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-        false),
-  );
+  const staticFallback = useStaticFallback();
   const [autoSpin, setAutoSpin] = useState(false);
   const autoSpinRef = useRef(autoSpin);
   const scrollYawRef = useRef(scrollYaw);
-  autoSpinRef.current = autoSpin;
-  scrollYawRef.current = scrollYaw;
+  // Latest-ref pattern: mirrors happen after commit, not during render.
+  useEffect(() => {
+    autoSpinRef.current = autoSpin;
+  }, [autoSpin]);
+  useEffect(() => {
+    scrollYawRef.current = scrollYaw;
+  }, [scrollYaw]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -244,7 +244,7 @@ export function HoodieViewer({
       window.removeEventListener("hoodie:reset", onReset);
       stage.dispose();
     };
-  }, [color, artworkUrl]);
+  }, [color, artworkUrl, staticFallback]);
 
   return (
     <div

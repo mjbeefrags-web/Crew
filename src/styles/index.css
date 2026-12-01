@@ -1,5 +1,12 @@
 /* Handwritten design system — no utility framework import. */
 
+/* Decorative only: grain, bloom, chromatic edges, breathing sections. */
+@import "./living.css";
+/* Constructed geometry: the 4D ring and the doorway sigils. */
+@import "./sacred-geometry.css";
+/* The real constants, and the duration/spacing ladder built from them. */
+@import "./sacred-metrics.css";
+
 /* Self-hosted subsets: one request, no third-party render-blocking CSS, and
    the production CSP stays strict (font-src 'self'). */
 @font-face {
@@ -186,7 +193,30 @@ button {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: clamp(18px, 2.5vw, 42px);
+  gap: clamp(14px, 2vw, 34px);
+}
+/* Professional finish: a deliberate left edge on the page so the band reads
+   as a finished frame instead of loose type on a field. */
+.site-header::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent 30%,
+    var(--line) 70%,
+    var(--lichen) 84%,
+    var(--lichen) 100%
+  );
+  opacity: 0.4;
+}
+@media (max-width: 680px) {
+  .site-header::before {
+    display: none;
+  }
 }
 /* Phase 5.1: waveform sound toggle (when on, bars pulse). */
 .sound-waveform rect {
@@ -259,6 +289,24 @@ button {
   padding: 12px 0;
   transition: opacity 0.2s ease;
 }
+/* Professional finish: the shop button is a deeper, visit-first action, not a
+   label competing with the other links. It carries a small hairline so the eye
+   lands on it once before drifting into the route links. */
+.nav-shop-button {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 2px;
+  letter-spacing: 0.14em;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.nav-shop-button:hover {
+  background: rgba(199, 217, 120, 0.12);
+  border-color: var(--lichen);
+  color: var(--pine);
+}
 .primary-navigation button:hover,
 .footer-bottom a:hover {
   opacity: 0.72;
@@ -267,6 +315,18 @@ button {
   justify-self: center;
   transform-style: preserve-3d;
   transition: transform 0.12s ease-out;
+  letter-spacing: 0.4px;
+}
+/* Professional finish: the wordmark sits a touch tighter to the nav band so the
+   center mark never reads like decorative animation. Don't overshoot the tiny
+   hover lift on narrow screens where the brand plate is already busy. */
+.brand-link:hover .brand-logo {
+  transform: scale(1.025);
+}
+@media (max-width: 680px) {
+  .brand-link:hover .brand-logo {
+    transform: none;
+  }
 }
 /* Phase 3.1: pointer-tilt brand mark (data-tilt handled by ExperienceLayer). */
 .brand-link.is-tilting {
@@ -286,19 +346,22 @@ button {
   content: "";
   position: absolute;
   left: 0;
-  bottom: -2px;
+  bottom: -3px;
   width: 100%;
   height: 1px;
   background: var(--lichen);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.primary-navigation a:hover::after,
+/* Professional finish: the active route gets the full underline at rest so the
+   current page is legible before any hover happens. */
 .primary-navigation a[aria-current="page"]::after {
   transform: scaleX(1);
+  opacity: 0.95;
 }
-.primary-navigation a[aria-current="page"]::after {
+.primary-navigation a:hover::after {
+  transform: scaleX(1);
   opacity: 0.9;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -8108,6 +8171,13 @@ body:has(.showroom) {
   overflow: hidden;
   pointer-events: none;
 }
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 .ambient-layer i {
   position: absolute;
   display: block;
@@ -8142,6 +8212,65 @@ body:has(.showroom) {
   }
   to {
     transform: translate3d(6vw, 5vh, 0) scale(1.2);
+  }
+}
+/* Shared astro-world background. A single fixed canvas paints stars and a
+   couple of pale pale worlds, while ExperienceLayer publishes the parallax and
+   breath values. The whole field uses CSS `transform` and one blend, never
+   layout, so it stays decently light for ordinary visitors. */
+.astro-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  image-rendering: auto;
+  backdrop-filter: blur(0.4px);
+}
+html[data-xp-living="on"][data-xp-living-weight="high"] .astro-field {
+  backdrop-filter: blur(1.4px) saturate(1.1);
+}
+.astro-field::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(201, 239, 104, 0.06) 0%,
+      transparent 38%,
+      transparent 62%,
+      rgba(120, 110, 180, 0.06) 100%
+    ),
+    radial-gradient(
+      ellipse at 72% 42%,
+      rgba(250, 228, 180, 0.05),
+      transparent 55%
+    );
+  mix-blend-mode: screen;
+  opacity: calc(0.8 + var(--xp-bloom, 0.4) * 0.5);
+  transition: opacity 0.4s ease;
+}
+/* Scroll-linked translation so the field drifts with the page rather than
+   ticking in place. Subtle: large amounts of parallax would read as lazy,
+   not atmospheric. */
+html[data-xp-living="on"] .astro-field {
+  translate: calc(var(--xp-px, 0) * -24px) calc(var(--xp-py, 0) * -16px);
+}
+html[data-xp-living="on"][data-xp-surge="1"] .astro-field::after {
+  opacity: calc(0.9 + 0.3);
+}
+html[data-xp-living="on"][data-xp-surge="2"] .astro-field::after {
+  opacity: calc(0.9 + 0.6);
+}
+html[data-xp-living="on"] .astro-field {
+  transition: translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .astro-field {
+    display: none;
   }
 }
 .site-header,
@@ -11576,7 +11705,7 @@ main:has(.drop-experience) {
     width: min(460px, 56vw);
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 680px) {
   .trip-nav-group .trip-popover {
     display: none;
   }
@@ -14473,7 +14602,7 @@ body {
     #111210 40% 100%
   );
   box-shadow: 0 0 90px rgba(201, 239, 104, 0.5);
-  animation: room-iris 0.72s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  animation: room-iris 610ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
 }
 @keyframes room-iris {
   from {
@@ -14771,7 +14900,7 @@ body[data-route^="/products/"] .art-bag {
     #111210 40% 100%
   );
   box-shadow: 0 0 90px rgba(201, 239, 104, 0.5);
-  animation: room-iris 0.72s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  animation: room-iris 610ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .world-transition,
@@ -15779,7 +15908,7 @@ body[data-route^="/products/"] .art-bag {
   inset: -40%;
   border-radius: 50%;
   border: 2px solid rgba(214, 178, 255, 0.75);
-  animation: genjutsu-spin 0.72s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  animation: genjutsu-spin 610ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
 }
 .world-transition > span::after {
   inset: -80%;
@@ -16456,47 +16585,42 @@ body[data-route^="/products/"] .art-bag {
   }
 }
 
-/* The top navbar eye becomes a red Sharingan; the shop eyes are untouched. */
+/* The top navbar eye becomes a celestial eye in the CREWWW palette, not a red Sharingan; the shop eyes are untouched. */
 .nav-eye {
-  border-color: rgba(196, 44, 52, 0.7) !important;
+  border-color: rgba(242, 160, 196, 0.4) !important;
   background: radial-gradient(
     ellipse,
-    rgba(196, 44, 52, 0.42),
-    rgba(88, 8, 12, 0.28) 62%,
-    transparent 78%
+    rgba(123, 32, 38, 0.28),
+    rgba(182, 156, 255, 0.14) 55%,
+    transparent 74%
   ) !important;
 }
 .nav-eye::before {
   background:
-    radial-gradient(circle, #0a0102 0 34%, transparent 36%),
-    radial-gradient(circle, #d8262e 0 66%, #6b0710 72%, transparent 76%) !important;
+    radial-gradient(circle, #0a0102 0 30%, transparent 32%),
+    radial-gradient(circle, #b05058 0 52%, #c9ef68 56% 62%, transparent 66%) !important;
   box-shadow:
-    0 0 12px 4px rgba(214, 38, 46, 0.65),
-    inset 0 0 6px rgba(255, 120, 118, 0.7) !important;
-  animation: sharingan-beat 3.6s ease-in-out infinite !important;
+    0 0 16px 6px rgba(201, 239, 104, 0.28),
+    inset 0 0 6px rgba(238, 231, 213, 0.55) !important;
+  animation: nav-eye-pulse 8s ease-in-out infinite !important;
 }
 .nav-eye::after {
   background:
-    radial-gradient(circle at 30% 32%, #0a0102 0 18%, transparent 20%),
-    radial-gradient(circle at 70% 32%, #0a0102 0 18%, transparent 20%),
-    radial-gradient(circle at 50% 74%, #0a0102 0 18%, transparent 20%) !important;
-  opacity: 0.85 !important;
-  animation: sharingan-spin 12s linear infinite !important;
+    radial-gradient(circle at 30% 32%, #0a0102 0 16%, transparent 18%),
+    radial-gradient(circle at 70% 32%, #0a0102 0 16%, transparent 18%),
+    radial-gradient(circle at 50% 74%, #0a0102 0 16%, transparent 18%) !important;
+  opacity: 0.82 !important;
+  animation: nav-eye-blink 9s ease-in-out infinite !important;
 }
-@keyframes sharingan-beat {
+@keyframes nav-eye-pulse {
   0%,
   100% {
     transform: translate(-50%, -50%) scale(1);
     opacity: 0.92;
   }
   50% {
-    transform: translate(-50%, -50%) scale(1.16);
+    transform: translate(-50%, -50%) scale(1.12);
     opacity: 1;
-  }
-}
-@keyframes sharingan-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {

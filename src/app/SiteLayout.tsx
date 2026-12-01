@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { prefersReducedMotion } from "../lib/motion";
 import {
   Link,
   NavLink,
@@ -237,8 +238,7 @@ export function SiteLayout() {
     if (!header) return undefined;
     let decisionY = window.scrollY;
     let queued = false;
-    const reduced =
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const reduced = prefersReducedMotion();
 
     const apply = () => {
       const y = window.scrollY;
@@ -278,10 +278,7 @@ export function SiteLayout() {
   useEffect(() => {
     const nodes = () =>
       document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-visible)");
-    if (
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
-      typeof IntersectionObserver === "undefined"
-    ) {
+    if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
       nodes().forEach((node) => node.classList.add("is-visible"));
       return undefined;
     }
@@ -443,11 +440,16 @@ export function SiteLayout() {
             <i />
           </span>
         </button>
-        <nav
+                  <nav
           className="primary-navigation desktop-navigation"
           aria-label="Primary navigation"
         >
-          <button type="button" onClick={openShop}>
+          <button
+            type="button"
+            onClick={openShop}
+            className="nav-shop-button"
+            aria-label="Open the shop"
+          >
             SHOP
           </button>
           <NavLink
@@ -479,7 +481,6 @@ export function SiteLayout() {
                   ? "page"
                   : undefined
               }
-              onFocus={() => setTripOpen(true)}
             >
               PSYCHEDELIC <span aria-hidden="true">⌄</span>
             </NavLink>
@@ -487,12 +488,10 @@ export function SiteLayout() {
               className="trip-popover"
               id="psychedelic-popover"
               hidden={!tripOpen}
-              onMouseEnter={openTrip}
-              onMouseLeave={closeTrip}
             >
               <div className="trip-popover-head">
-                <p className="store-eyebrow">CONCEPT 02 / FIVE WORLDS</p>
-                <strong>Pick your frequency.</strong>
+                <p className="trip-popover-label">CONCEPT 02</p>
+                <strong>PSYCHEDELIC MINDS</strong>
               </div>
               <div className="trip-popover-grid">
                 {psychedelicPieces.map((piece) => (
@@ -513,7 +512,7 @@ export function SiteLayout() {
                 ))}
               </div>
               <Link className="trip-popover-all" to="/drops">
-                ALL DROPS ↗
+                ALL DROPS
               </Link>
             </div>
           </div>

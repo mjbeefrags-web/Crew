@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { SacredRing } from "./SacredRing";
 
 type BrandMarkProps = {
   inverse?: boolean;
@@ -38,6 +39,9 @@ export function BrandMark({ inverse = false }: BrandMarkProps) {
       aria-label="Crewww"
     >
       <span className="brand-solar" aria-hidden="true">
+        {/* A second system behind the planets: regular 4-polytopes turning in
+            real 4D. The planets keep their own Kepler orbits untouched. */}
+        {!inverse && <SacredRing />}
         {PLANETS.map((planet, index) => (
           <i
             key={planet.kind}

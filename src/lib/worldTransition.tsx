@@ -1,19 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { SacredSigil } from "../components/SacredSigil";
 
 /**
  * The iris-rush used when the shop eye opens the room. Every doorway into a
  * new world shares it: one signal to draw the iris, one navigation behind it.
  */
 export const WORLD_TRANSITION_EVENT = "crewww:world-transition";
-const DURATION = 720;
+// 610 ms: a Fibonacci term, matching --sg-dur-slow.
+const DURATION = 610;
 
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
-  );
-}
+import { prefersReducedMotion } from "./motion";
+
+export { prefersReducedMotion };
 
 export function useWorldNavigate() {
   const navigate = useNavigate();
@@ -36,12 +35,14 @@ export function WorldTransitionOverlay() {
   }, []);
   useEffect(() => {
     if (!active) return undefined;
-    const timer = window.setTimeout(() => setActive(false), DURATION + 120);
+    const timer = window.setTimeout(() => setActive(false), DURATION + 144);
     return () => window.clearTimeout(timer);
   }, [active]);
   if (!active) return null;
   return (
     <div className="world-transition" aria-hidden="true">
+      {/* The same constructions that frame the curtain, drawn under the iris. */}
+      <SacredSigil variant="iris" />
       <span />
     </div>
   );

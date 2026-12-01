@@ -111,9 +111,7 @@ def test_identity_mapping_per_provider() -> None:
     assert facebook.email is None
     assert (facebook.first_name, facebook.last_name) == ("Noor", "Haddad")
 
-    instagram = build_identity(
-        "instagram", {"user_id": "1784", "username": "crewww.studio"}
-    )
+    instagram = build_identity("instagram", {"user_id": "1784", "username": "crewww.studio"})
     assert instagram.subject == "1784"
     assert instagram.email is None
     assert instagram.first_name == "crewww.studio"
@@ -197,13 +195,9 @@ async def test_configured_provider_start_and_state_failures(client) -> None:
         providers = await client.get("/api/v1/auth/oauth/providers")
         assert providers.json()["providers"] == [{"name": "google", "label": "Google"}]
 
-        start = await client.get(
-            "/api/v1/auth/oauth/google/start", follow_redirects=False
-        )
+        start = await client.get("/api/v1/auth/oauth/google/start", follow_redirects=False)
         assert start.status_code == 307
-        assert start.headers["location"].startswith(
-            "https://accounts.google.com/o/oauth2/v2/auth?"
-        )
+        assert start.headers["location"].startswith("https://accounts.google.com/o/oauth2/v2/auth?")
         assert "crewww_oauth_state" in start.headers["set-cookie"]
 
         # No state cookie in this client: the callback must fail closed.

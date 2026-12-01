@@ -6,6 +6,7 @@ import {
   WebGLRenderer,
 } from "three";
 import type { ToneMapping } from "three";
+import { onReducedMotionChange, prefersReducedMotion } from "../../lib/motion";
 
 export type StageOptions = {
   scene: Scene;
@@ -74,11 +75,7 @@ export function createStage(
   );
   renderer.setPixelRatio(pixelRatio);
 
-  const motionQuery =
-    typeof window.matchMedia === "function"
-      ? window.matchMedia("(prefers-reduced-motion: reduce)")
-      : null;
-  let motionEnabled = !(motionQuery?.matches ?? false);
+  let motionEnabled = !prefersReducedMotion();
   let onscreen = true;
   let offscreenTimer = 0;
   let contextLost = false;
@@ -168,7 +165,7 @@ export function createStage(
   };
 
   const onMotionChange = () => {
-    motionEnabled = !motionQuery!.matches;
+    motionEnabled = !prefersReducedMotion();
     needsRender = true;
   };
   const onVisibilityChange = () => updateVisibility();
@@ -200,7 +197,7 @@ export function createStage(
   document.addEventListener("visibilitychange", onVisibilityChange);
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
-  motionQuery?.addEventListener?.("change", onMotionChange);
+  const stopMotionWatch = onReducedMotionChange(onMotionChange);
 
   resize();
   updateVisibility();
@@ -221,7 +218,7 @@ export function createStage(
       document.removeEventListener("visibilitychange", onVisibilityChange);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
-      motionQuery?.removeEventListener?.("change", onMotionChange);
+      stopMotionWatch();
       observer?.disconnect();
       intersection?.disconnect();
       options.disposables?.forEach((item) => item.dispose());

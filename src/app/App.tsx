@@ -5,6 +5,7 @@ import { DesignSystemPage } from "../pages/DesignSystemPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { RequireAdmin } from "./RequireAdmin";
 import { SiteLayout } from "./SiteLayout";
+import { ExperienceLayer } from "../components/ExperienceLayer";
 
 // The home experience is heavy (world + editorial sections). Keep it out of
 // the entry chunk so a direct visit to /shop or a product never downloads it.
@@ -100,85 +101,88 @@ export function App() {
   // Suspense boundary around <Outlet /> so the header and skip link never
   // disappear during navigation.
   return (
-    <Routes>
-      <Route element={<SiteLayout />}>
-        <Route
-          index
-          element={
-            showInitialRoute ? (
-              <Navigate to={initialRoute} replace />
-            ) : (
-              <ShowroomPage />
-            )
-          }
-        />
-        {catalogRoutes.map((route) => (
+    <>
+      <ExperienceLayer />
+      <Routes>
+        <Route element={<SiteLayout />}>
           <Route
-            key={route.path}
-            path={route.path.slice(1)}
-            element={<CatalogPage route={route} />}
+            index
+            element={
+              showInitialRoute ? (
+                <Navigate to={initialRoute} replace />
+              ) : (
+                <ShowroomPage />
+              )
+            }
           />
-        ))}
-        <Route path="search" element={<SearchPage />} />
-        <Route path="products/:slug" element={<ProductPage />} />
-        <Route path="drops" element={<DropsIndexPage />} />
-        <Route
-          path="drops/psychedelic-minds"
-          element={<PsychedelicDropPage />}
-        />
-        <Route path="drops/:slug" element={<DropPage />} />
-        <Route path="about" element={<AboutPage />} />
-        <Route path="find-stores" element={<StoreFinderPage />} />
-        <Route
-          path="find-stores/:storeSlug"
-          element={<StoreFinderPage detail />}
-        />
-        <Route path="contact" element={<ContactPage />} />
-        <Route path="support" element={<SupportPage />} />
-        <Route path="faq" element={<FAQPage />} />
-        <Route path="shipping" element={<PolicyPage kind="shipping" />} />
-        <Route path="returns" element={<PolicyPage kind="returns" />} />
-        <Route
-          path="policies/privacy"
-          element={<PolicyPage kind="privacy" />}
-        />
-        <Route path="policies/terms" element={<PolicyPage kind="terms" />} />
-        <Route path="wishlist" element={<WishlistPage />} />
-        <Route path="cart" element={<CartPage />} />
-        <Route path="checkout" element={<CheckoutPage />} />
-        <Route
-          path="order-confirmation/:orderId"
-          element={<OrderConfirmationPage />}
-        />
-        <Route path="login" element={<AuthPage mode="login" />} />
-        <Route path="register" element={<AuthPage mode="register" />} />
-        <Route path="forgot-password" element={<AuthPage mode="forgot" />} />
-        <Route path="auth/callback" element={<OAuthCallbackPage />} />
-        <Route path="account" element={<AccountPage />} />
-        <Route
-          path="account/profile"
-          element={<AccountPage section="profile" />}
-        />
-        <Route
-          path="account/addresses"
-          element={<AccountPage section="addresses" />}
-        />
-        <Route
-          path="account/orders"
-          element={<AccountPage section="orders" />}
-        />
-        <Route
-          path="account/orders/:orderId"
-          element={<AccountPage section="order-detail" />}
-        />
-        <Route element={<RequireAdmin />}>
-          <Route path="admin" element={<AdminDashboardPage />} />
-          <Route path="admin/system" element={<AdminSystemPage />} />
+          {catalogRoutes.map((route) => (
+            <Route
+              key={route.path}
+              path={route.path.slice(1)}
+              element={<CatalogPage route={route} />}
+            />
+          ))}
+          <Route path="search" element={<SearchPage />} />
+          <Route path="products/:slug" element={<ProductPage />} />
+          <Route path="drops" element={<DropsIndexPage />} />
+          <Route
+            path="drops/psychedelic-minds"
+            element={<PsychedelicDropPage />}
+          />
+          <Route path="drops/:slug" element={<DropPage />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="find-stores" element={<StoreFinderPage />} />
+          <Route
+            path="find-stores/:storeSlug"
+            element={<StoreFinderPage detail />}
+          />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="support" element={<SupportPage />} />
+          <Route path="faq" element={<FAQPage />} />
+          <Route path="shipping" element={<PolicyPage kind="shipping" />} />
+          <Route path="returns" element={<PolicyPage kind="returns" />} />
+          <Route
+            path="policies/privacy"
+            element={<PolicyPage kind="privacy" />}
+          />
+          <Route path="policies/terms" element={<PolicyPage kind="terms" />} />
+          <Route path="wishlist" element={<WishlistPage />} />
+          <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route
+            path="order-confirmation/:orderId"
+            element={<OrderConfirmationPage />}
+          />
+          <Route path="login" element={<AuthPage mode="login" />} />
+          <Route path="register" element={<AuthPage mode="register" />} />
+          <Route path="forgot-password" element={<AuthPage mode="forgot" />} />
+          <Route path="auth/callback" element={<OAuthCallbackPage />} />
+          <Route path="account" element={<AccountPage />} />
+          <Route
+            path="account/profile"
+            element={<AccountPage section="profile" />}
+          />
+          <Route
+            path="account/addresses"
+            element={<AccountPage section="addresses" />}
+          />
+          <Route
+            path="account/orders"
+            element={<AccountPage section="orders" />}
+          />
+          <Route
+            path="account/orders/:orderId"
+            element={<AccountPage section="order-detail" />}
+          />
+          <Route element={<RequireAdmin />}>
+            <Route path="admin" element={<AdminDashboardPage />} />
+            <Route path="admin/system" element={<AdminSystemPage />} />
+          </Route>
+          <Route path="concept" element={<Navigate to="/about" replace />} />
+          <Route path="design-system" element={<DesignSystemPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
-        <Route path="concept" element={<Navigate to="/about" replace />} />
-        <Route path="design-system" element={<DesignSystemPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }

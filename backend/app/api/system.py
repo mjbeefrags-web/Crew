@@ -101,7 +101,16 @@ async def system_status(
                 {"code": "REDIS_UNAVAILABLE", "message": "Redis connection check failed."}
             )
     states["storage"] = {"status": "not_configured", "mode": "bundled_static_assets"}
-    states["worker"] = {"status": "not_configured"}
+    batcher = getattr(request.app.state, "analytics", None)
+    analytics_state: dict[str, object] = {"status": "not_configured"}
+    if batcher is not None:
+        analytics_state = {
+            "status": "healthy" if batcher.enabled else "inline",
+            **(await batcher.stats()),
+        }
+        if batcher.enabled and (analytics_state.get("queue_depth") or 0) > 0:
+            analytics_state["status"] = "draining"
+    states["worker"] = analytics_state
     states["payment"] = {"status": "degraded", "mode": settings.payment_mode}
     states["email"] = {"status": "degraded", "mode": settings.email_mode}
     if settings.payment_mode == "mock":
