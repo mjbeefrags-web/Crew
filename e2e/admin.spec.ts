@@ -24,7 +24,7 @@ test("owner console renders demo metrics, charts and tables", async ({
   await expect(page.locator(".admin-insight")).not.toHaveCount(0);
   await expect(page.locator(".admin-table-panel table")).toHaveCount(4);
   await expect(
-    page.locator(".admin-table-panel").nth(1).locator("tbody tr").first(),
+    page.locator(".admin-table-panel").nth(0).locator("tbody tr").first(),
   ).toContainText("SAMPLE-");
 });
 

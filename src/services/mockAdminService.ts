@@ -442,6 +442,45 @@ export const mockAdminService: AdminService = {
       return sum + (product?.priceMinor ?? 0) * line.quantity;
     }, 0);
 
+    // Compute product performance from orders (mirrors backend analytics).
+    const isPaidOrder = (order: AdminOrder) =>
+      order.status !== "cancelled" && order.paymentStatus === "succeeded";
+    const soldBySlug = new Map();
+    for (const order of [...placedOrders, ...sampleOrders(now, products)]) {
+      if (!isPaidOrder(order)) continue;
+      for (const item of order.items) {
+        const product = products.find(
+          (p) =>
+            p.id === item.productId ||
+            p.variants.some((v) => v.sku === item.sku),
+        );
+        const slug = product ? product.slug : item.sku;
+        const current = soldBySlug.get(slug) || { units: 0, revenue: 0 };
+        current.units += item.quantity;
+        current.revenue += item.unitPriceMinor * item.quantity;
+        soldBySlug.set(slug, current);
+      }
+    }
+    const productPerformance = [...soldBySlug.keys()].map((slug) => {
+      const product = products.find((p) => p.slug === slug);
+      const sold = soldBySlug.get(slug);
+      return {
+        slug,
+        name: product
+          ? product.name
+          : slug
+              .replace(/-/g, " ")
+              .replace(/hoodie/gi, "")
+              .trim(),
+        views: 0,
+        adds: 0,
+        units: sold.units,
+        revenueMinor: sold.revenue,
+        viewToBagRate: 0,
+      };
+    });
+    productPerformance.sort((a, b) => b.units - a.units);
+
     return {
       source: "demo",
       generatedAt: now.toISOString(),
@@ -461,6 +500,7 @@ export const mockAdminService: AdminService = {
       wishlistCount: wishlist.length,
       newsletterCount: newsletter.length,
       contactCount: contacts.length,
+      productPerformance,
       limitations: [
         "Synthetic local preview: sample orders are generated for dashboard demonstration, not real sales.",
         "Orders you place in this browser are added to the sample history.",
