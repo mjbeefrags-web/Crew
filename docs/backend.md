@@ -67,6 +67,8 @@ pytest -q
 | `BOOTSTRAP_ADMIN_EMAIL/PASSWORD` | empty | First admin created by the seed |
 | `PAYMENT_MODE` / `EMAIL_MODE` | mock / console | Intentionally mocked integrations |
 | `AI_PROVIDER` / `AI_MODEL` | local / gpt-4o-mini | Local advisor needs no keys; openai requires URL + key |
+| `OAUTH_REDIRECT_BASE` / `OAUTH_SUCCESS_ORIGIN` | empty | Public API origin plus the storefront origin the callback returns to; production requires an `https` redirect base once a provider is configured |
+| `GOOGLE_/FACEBOOK_/INSTAGRAM_OAUTH_CLIENT_ID` + `_SECRET` | empty | Social sign-in. A provider is only advertised when both values exist |
 | `TRUST_PROXY_HEADERS` | false behind Docker | Use forwarded headers for rate limiting only behind a trusted proxy |
 | `ENABLE_METRICS` / `WEB_CONCURRENCY` | 0 / 2 | Optional Prometheus metrics and Uvicorn workers |
 
@@ -97,6 +99,20 @@ authenticated admin user.
 | POST | `/session` | Current session from cookies |
 | POST | `/logout` | Clear session |
 | GET | `/me` | Current user |
+
+Social sign-in lives under `/api/v1/auth/oauth`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/oauth/providers` | Public list of providers with configured keys |
+| GET | `/oauth/{provider}/start` | Redirect to the provider with a signed state token (307) |
+| GET | `/oauth/{provider}/callback` | Exchange the code, link/create the account, redirect to the storefront |
+| POST | `/oauth/exchange` | Trade the 90-second single-use callback code for a session |
+
+The callback cannot rely on the refresh cookie when the storefront and API sit
+on different sites (Cloudflare + Railway), so it redirects with a short-lived
+signed code that is revoked on first exchange. Provider tokens are never
+stored; only the profile (subject, email, names) is kept in `social_accounts`.
 
 ### Catalog — `/api/v1`
 
@@ -153,23 +169,47 @@ Allowed event types: `page_view`, `heartbeat`, `product_view`, `add_to_bag`,
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/metrics` | Business metrics over a date range |
-| GET | `/products` | Products with inventory detail |
+| GET | `/products` | Paged products with inventory detail |
 | POST | `/products` | Create product |
 | PATCH / DELETE | `/products/{product_id}` | Edit / delete product |
 | POST | `/categories`, `/collections` | Create taxonomy records |
 | POST | `/inventory/{variant_id}/adjust` | Adjust stock |
-| GET | `/customers` | User list |
+| GET | `/customers` | Paged user list |
 | PATCH | `/customers/{user_id}/status` | Activate / deactivate user |
-| GET | `/orders` | All orders |
+| PATCH | `/customers/{user_id}/role` | Change a role (no escalation, last-owner guard) |
+| GET | `/orders` | Paged, filterable order list |
+| GET | `/orders/{order_id}` | One order with its items and payment state |
 | PATCH | `/orders/{order_id}/status` | Change order status |
+| GET | `/audit` | Read-only, paged admin audit log |
 | GET | `/ai/tools` | Advisor tool list |
 | POST | `/ai/advise` | Local or OpenAI-compatible advisor |
-| GET | `/uploads` | Upload listing |
-| POST | `/uploads` | Upload registration |
+| POST | `/uploads` | Upload an image and return its public URL |
+
+Admin lists return a pagination envelope, not a bare array:
+
+```json
+{ "items": [], "total": 128, "page": 1, "page_size": 200 }
+```
+
+`total` is a `COUNT(*)` over the same predicates, so page 2 does not report the
+page length. `/orders` accepts repeatable `status`, partial `email` and
+inclusive UTC `from_date` / `to_date`; unknown statuses and reversed ranges
+return `422` with `invalid_order_status` / `invalid_date_range`. Every admin
+route is gated by `require_permission(...)`, not just `admin_user`; roles and
+permissions are code-defined in `app/core/rbac.py`.
+
+A failed authorization is recorded as `authorization.denied`, and sensitive
+actions (`order.status`, `role.assign`, `customer.account_status`,
+`product.*`, `inventory.adjust`, `auth.login`, `auth.oauth_login`) are written
+to the append-only `admin_audit_log`.
 
 ## Data model
 
 - **User** — email, hashed password, role, active flag, created date.
+- **SocialAccount** — provider + subject (unique pair) linked to a user; the
+  provider token is never stored.
+- **AdminAuditLog** — append-only actor/action/resource/outcome/request-id
+  record with scrubbed metadata.
 - **Category / Collection** — product taxonomy.
 - **Product** — slug, name, description, audience, currency (`EGP` in the
   current seed), image and gallery URLs, colours, specifications, fit/wash,
@@ -208,8 +248,9 @@ pretending to be healthy.
 
 - Production validation rejects weak JWT secrets, non-asyncpg database URLs,
   insecure cookies, missing Redis, debug mode and wildcard CORS origins.
-- Admin routes depend on `admin_user`; analytics admin routes repeat that
-  dependency.
+- Admin routes depend on `require_permission(<permission>)` (deny-by-default
+  RBAC) on top of `admin_user`; analytics admin routes repeat that dependency.
+  React role checks are UX only.
 - CORS accepts exact origins from `FRONTEND_ORIGINS` and allows credentials.
 - Forwarded headers are trusted only when `TRUST_PROXY_HEADERS` is explicitly
   enabled behind Nginx or an edge proxy.
@@ -233,9 +274,9 @@ pretending to be healthy.
   OpenAI-compatible endpoint and falls back to local on failure. It can advise
   but never changes stock, prices or orders.
 - Known gaps to keep in mind: email uniqueness is case-sensitive in the
-  current schema, some status columns are unvalidated varchars, refresh
-  sessions have no TTL cleanup, and the Neon mirror contains real user/order
-  data — do not use it for public demos.
+  current schema, some status columns are unvalidated varchars, admin MFA and
+  audit retention are not implemented, and the Neon mirror contains real
+  user/order data — do not use it for public demos.
 - Uploads and payments/email are intentionally mocked; see the production
   risks notes for the current boundaries.
 
@@ -244,6 +285,10 @@ pretending to be healthy.
 - `tests/test_contract.py` checks that API payloads match the frontend types
   without hosted services.
 - `tests/test_api.py` covers cart lines accepting both UUIDs and slugs.
+- `tests/test_rbac.py` covers roles, permissions, escalation and audit;
+  `tests/test_admin_pagination.py` covers list envelopes, order filters and
+  order detail; `tests/test_oauth.py` covers providers, state safety and the
+  single-use exchange.
 - `tests/test_performance.py` covers performance-sensitive paths.
 - `tests/test_live_communication.py` verifies the deployed boundaries (health,
   catalog, the mind-02 add-to-bag request, CORS and admin login when secrets

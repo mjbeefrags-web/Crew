@@ -382,3 +382,53 @@ class AiAdviceOut(BaseModel):
     summary: str
     recommendations: list[AiRecommendation]
     sources: list[AiSource]
+
+
+class PageOut(BaseModel):
+    """Pagination envelope shared by the admin list endpoints."""
+
+    total: int
+    page: int
+    page_size: int
+
+
+class AdminProductPageOut(PageOut):
+    items: list[AdminProductOut]
+
+
+class AdminCustomerPageOut(PageOut):
+    items: list[UserOut]
+
+
+class AdminOrderPageOut(PageOut):
+    items: list[OrderOut]
+
+
+class AdminAuditEntryOut(BaseModel):
+    id: UUID
+    actor_user_id: UUID | None = None
+    actor_role: str
+    action: str
+    resource: str
+    resource_id: str
+    outcome: str
+    request_id: str
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime
+
+
+class AdminAuditPageOut(PageOut):
+    items: list[AdminAuditEntryOut]
+
+
+class OAuthProviderOut(BaseModel):
+    name: str
+    label: str
+
+
+class OAuthProvidersOut(BaseModel):
+    providers: list[OAuthProviderOut]
+
+
+class OAuthExchangeIn(BaseModel):
+    code: str = Field(min_length=20, max_length=4000)

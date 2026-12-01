@@ -34,7 +34,7 @@ make metrics
 docker compose exec db psql -U crewww -d crewww
 docker compose exec redis redis-cli ping
 ```
-`make lint` runs ESLint + Ruff; **ESLint currently fails on TypeScript 7.0.2** (`typescript-eslint@8.74.0` doesn't support TS7). `make lint-format`/`make format` = Prettier + Ruff format; **formatting is not linting.** See known limitation.
+`make lint` runs ESLint + Ruff. ESLint loads the TypeScript 6 API through `scripts/eslint-ts6.cjs` (the `typescript6` npm alias) because `typescript-eslint@8.74.0` does not support TypeScript 7; `tsc` still uses TypeScript 7. **Verified passing: `npm run lint:eslint`, and CI now runs it.** `make lint-format`/`make format` = Prettier + Ruff format; **formatting is not linting.**
 
 ## Backup (`make backup`)
 Works with existing Compose; **no host `DATABASE_URL` needed; no credentials printed.** `pg_dump` runs **inside `db`** (`docker compose exec -T db ...`), custom `-Fc`, `--no-owner --no-privileges`, timestamped `backups/crewww-<UTC>.dump`, integrity `pg_restore --list`, nonzero on failure. 

@@ -1,11 +1,12 @@
 import asyncio
 import base64
 import os
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -27,8 +28,12 @@ from app.models import (
     User,
 )
 from app.schemas import (
+    AdminAuditPageOut,
+    AdminCustomerPageOut,
+    AdminOrderPageOut,
     AdminOrderStatusIn,
     AdminProductOut,
+    AdminProductPageOut,
     AiAdviceOut,
     AiAdviseIn,
     ImageUploadIn,
@@ -39,6 +44,48 @@ from app.schemas import (
 router = APIRouter(
     prefix="/api/v1/admin", tags=["administration"], dependencies=[Depends(admin_user)]
 )
+
+ORDER_STATUSES = {"pending_payment", "processing", "shipped", "delivered", "cancelled"}
+
+
+def _order_filters(
+    status: list[str] | None,
+    email: str | None,
+    from_date: date | None,
+    to_date: date | None,
+) -> list[object]:
+    """Server-side order filters shared by the list and its count query."""
+    conditions: list[object] = []
+    if status:
+        wanted = {value.strip().lower() for value in status if value.strip()}
+        unknown = wanted - ORDER_STATUSES
+        if unknown:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "invalid_order_status",
+                    "message": f"Unknown order status filter: {', '.join(sorted(unknown))}.",
+                },
+            )
+        if wanted:
+            conditions.append(Order.status.in_(wanted))
+    if email and email.strip():
+        conditions.append(func.lower(Order.email).contains(email.strip().lower(), autoescape=True))
+    if from_date and to_date and from_date > to_date:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "invalid_date_range",
+                "message": "from_date must be on or before to_date.",
+            },
+        )
+    if from_date:
+        conditions.append(Order.created_at >= datetime.combine(from_date, time.min, tzinfo=UTC))
+    if to_date:
+        conditions.append(
+            Order.created_at < datetime.combine(to_date + timedelta(days=1), time.min, tzinfo=UTC)
+        )
+    return conditions
 
 
 @router.get("/metrics")
@@ -119,13 +166,14 @@ async def ai_advise(
     return AiAdviceOut.model_validate(result)
 
 
-@router.get("/products", response_model=list[AdminProductOut])
+@router.get("/products", response_model=AdminProductPageOut)
 async def admin_products(
     session: AsyncSession = Depends(get_session),
     _: User = Depends(require_permission(Permission.PRODUCTS_VIEW)),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=200, ge=1, le=500),
-) -> list[AdminProductOut]:
+) -> AdminProductPageOut:
+    total = int(await session.scalar(select(func.count()).select_from(Product)) or 0)
     rows = (
         await session.scalars(
             select(Product)
@@ -161,16 +209,22 @@ async def admin_products(
             ],
         )
 
-    return [as_admin_product(product) for product in rows]
+    return AdminProductPageOut(
+        items=[as_admin_product(product) for product in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
-@router.get("/customers", response_model=list[UserOut])
+@router.get("/customers", response_model=AdminCustomerPageOut)
 async def admin_customers(
     session: AsyncSession = Depends(get_session),
     _: User = Depends(require_permission(Permission.CUSTOMERS_VIEW)),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=200, ge=1, le=500),
-) -> list[UserOut]:
+) -> AdminCustomerPageOut:
+    total = int(await session.scalar(select(func.count()).select_from(User)) or 0)
     users = (
         await session.scalars(
             select(User)
@@ -179,7 +233,12 @@ async def admin_customers(
             .limit(page_size)
         )
     ).all()
-    return [UserOut.model_validate(user) for user in users]
+    return AdminCustomerPageOut(
+        items=[UserOut.model_validate(user) for user in users],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.patch("/customers/{user_id}/status", response_model=UserOut)
@@ -235,23 +294,55 @@ async def update_customer(
     return UserOut.model_validate(user)
 
 
-@router.get("/orders", response_model=list[OrderOut])
+@router.get("/orders", response_model=AdminOrderPageOut)
 async def admin_orders(
     session: AsyncSession = Depends(get_session),
     _: User = Depends(require_permission(Permission.ORDERS_VIEW)),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=200, ge=1, le=500),
-) -> list[OrderOut]:
+    status: list[str] | None = Query(default=None, description="Repeatable order status filter"),
+    email: str | None = Query(default=None, max_length=320, description="Partial customer email"),
+    from_date: date | None = Query(default=None, description="Inclusive UTC start date"),
+    to_date: date | None = Query(default=None, description="Inclusive UTC end date"),
+) -> AdminOrderPageOut:
+    conditions = _order_filters(status, email, from_date, to_date)
+    total = int(
+        await session.scalar(select(func.count()).select_from(Order).where(*conditions)) or 0
+    )
     orders = (
         await session.scalars(
             select(Order)
             .options(selectinload(Order.items), selectinload(Order.payments))
+            .where(*conditions)
             .order_by(Order.created_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
     ).all()
-    return [order_payload(order) for order in orders]
+    return AdminOrderPageOut(
+        items=[order_payload(order) for order in orders],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/orders/{order_id}", response_model=OrderOut)
+async def admin_order_detail(
+    order_id: UUID,
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.ORDERS_VIEW)),
+) -> OrderOut:
+    order = await session.scalar(
+        select(Order)
+        .where(Order.id == order_id)
+        .options(selectinload(Order.items), selectinload(Order.payments))
+    )
+    if order is None:
+        raise HTTPException(
+            status_code=404, detail={"code": "order_not_found", "message": "Order not found."}
+        )
+    return order_payload(order)
 
 
 @router.patch("/orders/{order_id}/status", response_model=OrderOut)
@@ -405,36 +496,42 @@ async def update_customer_role(
     return UserOut.model_validate(user)
 
 
-@router.get("/audit")
+@router.get("/audit", response_model=AdminAuditPageOut)
 async def admin_audit_log(
     session: AsyncSession = Depends(get_session),
     _: User = Depends(require_permission(Permission.AUDIT_VIEW)),
-    limit: int = Query(default=100, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
-) -> list[dict]:
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=500),
+) -> AdminAuditPageOut:
     """Append-only audit log; read-only. No secrets."""
     from app.models import AdminAuditLog
 
+    total = int(await session.scalar(select(func.count()).select_from(AdminAuditLog)) or 0)
     rows = (
         await session.scalars(
             select(AdminAuditLog)
             .order_by(AdminAuditLog.created_at.desc())
-            .offset(offset)
-            .limit(limit)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
         )
     ).all()
-    return [
-        {
-            "id": str(r.id),
-            "actor_user_id": str(r.actor_user_id) if r.actor_user_id else None,
-            "actor_role": r.actor_role,
-            "action": r.action,
-            "resource": r.resource,
-            "resource_id": r.resource_id,
-            "outcome": r.outcome,
-            "request_id": r.request_id,
-            "metadata": r.context,
-            "created_at": r.created_at.isoformat(),
-        }
-        for r in rows
-    ]
+    return AdminAuditPageOut(
+        total=total,
+        page=page,
+        page_size=page_size,
+        items=[
+            {
+                "id": r.id,
+                "actor_user_id": r.actor_user_id,
+                "actor_role": r.actor_role,
+                "action": r.action,
+                "resource": r.resource,
+                "resource_id": r.resource_id,
+                "outcome": r.outcome,
+                "request_id": r.request_id,
+                "metadata": r.context,
+                "created_at": r.created_at,
+            }
+            for r in rows
+        ],
+    )

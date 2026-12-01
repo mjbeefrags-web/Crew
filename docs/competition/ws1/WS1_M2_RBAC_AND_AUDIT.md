@@ -2,6 +2,8 @@
 
 Implemented. **No commit/push/deploy/live changes.** Stop for review.
 
+**Status:** merged in `9de7abd` (`merge ws1 remediation + admin RBAC/audit + ops`).
+
 ## Architecture decisions
 - **Reuse existing auth** (`current_user`, JWT access + refresh, argon2, `is_active`, `verify_origin`, rate-limit). Not replacing.
 - **Deny-by-default backend RBAC**, `src`-server-side; React checks are UX only. `backend/app/core/rbac.py`.

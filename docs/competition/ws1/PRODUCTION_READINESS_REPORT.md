@@ -1,12 +1,14 @@
 # Production-readiness report — CREWWW (Workstream 1, Milestone 1)
 
+**Status: Milestone-1 snapshot.** RBAC, the admin audit log, admin list pagination/filters and social sign-in have since shipped (see `WS1_M2_RBAC_AND_AUDIT.md` and `WS1_M3_ADMIN_LISTS_AND_SOCIAL_LOGIN.md`); MFA, real PSP, tested restore and durable uploads remain open. Findings below are the original evidence, not the current state.
+
 Honest, evidence-based. **No production change, no deploy, no secret disclosure.** Existing admin/security/commerce was **inspected, not rewritten.** Items marked *not verified* lack evidence. No benchmarks invented. This is Milestone 1 output; stop here for review.
 
 ## 0. What this milestone is
 Audit + plan for **Production readiness + a real Admin Control Center**. No code modified. No live changes. No production deploy without explicit approval. Order per program: this is recommended first; others (global/perf, scalability/observability, competition evidence) follow, one at a time, each stopping for review.
 
 ## 1. Verified actual stack (not assumptions)
-**Frontend** React + **Vite + TypeScript**; global `src/styles/index.css`; **Zustand**; React Router; **Three.js** (`createStage`/`deviceTier`, adaptive DPR/low-power/reduced-motion/disposal/WebGL fallback); route-split + lazy 3D; prerendered 20 routes; `fetchpriority`. Prettier + `tsc`. (ESLint config exists but `typescript-eslint` currently **does not support TS 7.0** and `npm run lint` uses Prettier, not ESLint ? verified `npx eslint src` fails.) **Not Tailwind** in evidence (brief assumed Tailwind; global CSS is used — verify `package.json`).
+**Frontend** React + **Vite + TypeScript**; global `src/styles/index.css`; **Zustand**; React Router; **Three.js** (`createStage`/`deviceTier`, adaptive DPR/low-power/reduced-motion/disposal/WebGL fallback); route-split + lazy 3D; prerendered 20 routes; `fetchpriority`. Prettier + `tsc`. (ESLint config exists but `typescript-eslint` currently **does not support TS 7.0** and `npm run lint` uses Prettier, not ESLint ? verified `npx eslint src` fails.) *(Fixed in WS1-M3: `npm run lint:eslint` is green and CI runs it — see `WS1_M3_ADMIN_LISTS_AND_SOCIAL_LOGIN.md`.)* **Not Tailwind** in evidence (brief assumed Tailwind; global CSS is used — verify `package.json`).
 **Backend** **FastAPI**, async **SQLAlchemy**, **PostgreSQL + asyncpg**, **Redis**, **Alembic**, `pwdlib` argon2, **PyJWT HS256**, `pydantic-settings`, orjson, Prometheus. Separate API boundary `/api/...`, `/api/v1/admin`, `/api/admin`. **Mock payment provider**; `payment_mode`, `email_mode`. 
 **Infra** Docker `Dockerfile`, `compose.yaml`, `compose.prod.yaml`, `compose.observability.yaml`, Nginx, **Cloudflare Workers** (frontend `wrangler`), **Railway** backend, `deploy/monitoring/*`, **Prometheus/Grafana/Loki/...**, CI GitHub Actions (`ci`,`ci-deploy`,`e2e`,`perf`,`release`). `main` source of truth. **Not re-verified every version string here.**
 **Repo** `mjbeefrags-web/Crew`. 

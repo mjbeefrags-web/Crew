@@ -50,6 +50,9 @@ const content = <T,>(
   import("../pages/ContentPages").then((module) => ({ default: load(module) }));
 const AccountPage = lazy(() => commerce((module) => module.AccountPage));
 const AuthPage = lazy(() => commerce((module) => module.AuthPage));
+const OAuthCallbackPage = lazy(() =>
+  commerce((module) => module.OAuthCallbackPage),
+);
 const CartPage = lazy(() => commerce((module) => module.CartPage));
 const CheckoutPage = lazy(() => commerce((module) => module.CheckoutPage));
 const OrderConfirmationPage = lazy(() =>
@@ -150,6 +153,7 @@ export function App() {
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
         <Route path="forgot-password" element={<AuthPage mode="forgot" />} />
+        <Route path="auth/callback" element={<OAuthCallbackPage />} />
         <Route path="account" element={<AccountPage />} />
         <Route
           path="account/profile"

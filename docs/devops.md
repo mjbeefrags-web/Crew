@@ -106,6 +106,8 @@ Copy `.env.example` to `.env`. Important values:
 | `APP_ENV`, `DEBUG` | Runtime mode | `docker` locally, `production` live with debug off |
 | `PAYMENT_MODE`, `EMAIL_MODE`, `AI_PROVIDER` | Mocked integrations | `mock`, `console`, `local` |
 | `WEB_CONCURRENCY`, `ENABLE_METRICS`, `TRUST_PROXY_HEADERS` | Uvicorn workers, metrics, proxy headers | 2, 0, true in Compose |
+| `OAUTH_REDIRECT_BASE`, `OAUTH_SUCCESS_ORIGIN` | Public API origin and storefront return origin for social sign-in | empty locally; required (`https`) in production once a provider is set |
+| `GOOGLE_/FACEBOOK_/INSTAGRAM_OAUTH_CLIENT_ID` + `_SECRET` | Social sign-in provider keys | empty; a provider is only offered when both values are set |
 
 Staging/production validation in `app/core/config.py` enforces asyncpg,
 secure cookies, Redis, explicit origins, a strong JWT secret, no debug and no
@@ -175,13 +177,16 @@ while `railway run` executes so a stale local setting cannot break migrations.
 
 ## Operational numbers and guardrails
 
-- **Migrations**: the current Alembic head is
-  `d4e5f6a7b8c9_analytics_events`. Chain:
+- **Migrations**: the current Alembic head is `b2c3d4e5f6a7_social_accounts`.
+  Chain:
   `78dc8de83270_initial_commerce_schema` →
   `2b7622cd7bb8_bind_guest_orders_to_cart_sessions` →
   `6bcec67530dd_enforce_one_cart_per_customer` →
   `c1a2b3d4e5f6_production_query_indexes` →
-  `d4e5f6a7b8c9_analytics_events`. Use migrations, never `create_all`.
+  `d4e5f6a7b8c9_analytics_events` →
+  `e7f8a9b0c1d2_profile_addresses` →
+  `f8a1b2c3d4e5_admin_audit_log` →
+  `b2c3d4e5f6a7_social_accounts`. Use migrations, never `create_all`.
 - **Backups**: RPO 24 h, RTO 4 h; retention 7 daily / 4 weekly / 2 monthly;
   `pg_dump --format=custom`, verified with `pg_restore --list`; off-host copy
   via `rclone sync ./backups remote:crewww-backups --checksum`; quarterly
@@ -251,10 +256,12 @@ development without Docker" section above.
   storefront responsive; performance budgets are enforced by
   `npm run perf:check`.
 - Security boundaries: exact CORS origins, secure cookies in production,
-  trusted proxy headers only behind our own proxy, admin dependency on every
-  admin route, high-entropy JWT secret, no live payment or email credentials.
+  trusted proxy headers only behind our own proxy, deny-by-default RBAC
+  (`require_permission`) on every admin route with an append-only audit log,
+  high-entropy JWT secret, no live payment or email credentials.
 - Known demo limits: payments are mocked, email is a console sink, uploads are
-  local, password recovery and email verification are not implemented, and a
+  local, password recovery and email verification are not implemented, admin
+  MFA is absent, social sign-in stays hidden until provider keys exist, and a
   public deployment still needs TLS, real secrets, backups and providers.
 
 ## Troubleshooting checklist

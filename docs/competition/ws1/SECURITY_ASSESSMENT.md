@@ -1,5 +1,7 @@
 # Security assessment — CREWWW (Workstream 1, Milestone 1)
 
+**Status: Milestone-1 snapshot.** RBAC, the admin audit log and admin list hardening have since shipped (`WS1_M2_RBAC_AND_AUDIT.md`, `WS1_M3_ADMIN_LISTS_AND_SOCIAL_LOGIN.md`); the findings below are kept as the original evidence. Re-read the status paragraph in `ADMIN_PERMISSIONS_MATRIX.md` for today's state.
+
 Evidence-based. **Not a full pentest; not certified. No secrets disclosed. No production change.** "Not verified" = not checked here. Standards referenced (OWASP ASVS/Top 10, WCAG etc.) as goals, not claims.
 
 ## Strengths (evidence)

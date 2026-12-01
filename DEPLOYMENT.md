@@ -1,28 +1,108 @@
-# Deployment preparation
+# Deployment (GitHub Actions → Railway + Cloudflare)
 
-## Local Compose
+Push to `main` and the site updates online. Nothing is deployed by hand.
 
-Follow [DOCKER.md](./DOCKER.md) for the one-command local application. The Compose file binds the website to localhost only and must not be treated as an internet-facing production deployment.
+```
+push to main
+   └─ CI            typecheck · Prettier · ESLint · Vitest · vite build
+                    · ruff · pytest · Alembic on PostgreSQL 17 + Redis
+        └─ Deploy   (only when CI passed)
+              ├─ API        Alembic upgrade + seed → railway up → wait /api/ready
+              ├─ storefront vite build → wrangler deploy
+              └─ verify     storefront responds + live communication tests
+```
 
-## Staging / production prerequisites
+Pull requests run the same CI checks plus the Docker image builds and the Compose
+smoke test; they never deploy. The Docker and Compose jobs are skipped on `main`
+so a deploy is not held up for twenty minutes.
 
-The application is **not production ready**. Before selecting a host or exposing a service, the project owner must approve a deployment target and supply verified business, security and operational requirements. Required implementation work includes:
+## One-time setup
 
-1. Use a managed PostgreSQL service with encrypted connections, private networking, automated backups and a tested restore runbook.
-2. Use managed Redis or an equivalent shared rate-limit store with TLS, authentication, capacity monitoring and recovery settings.
-3. Place frontend/API behind a managed TLS ingress/WAF; set `COOKIE_SECURE=true`, strict CORS origins, trusted proxy behavior, request limits and production security headers.
-4. Replace mock payments with an owner-selected provider, hosted/tokenized payment flow, signed webhooks, reconciliation and refund handling. Never collect card numbers in this app.
-5. Replace console email with a verified transactional email provider; implement verification, password recovery, customer/order notifications, suppression and retry handling.
-6. Decide a durable object-storage/CDN strategy for product images and uploads; implement access policy, size/type validation, image processing and backups.
-7. Confirm legal entity, currency, tax, shipping, returns, privacy, terms, store details and the source of truth for final product names/prices/variants/stock.
-8. Add production observability, alerting, error tracking, structured request IDs, secret management, key rotation, dependency scanning and an incident response procedure.
-9. Complete PostgreSQL concurrency/integration tests, CI pipelines, browser acceptance, accessibility review, threat modeling and disaster-recovery drills.
-10. Review account creation, admin provisioning, authorization, audit retention, data deletion and customer-support workflows.
+Deployment is automatic **once these repository secrets exist**. Without them
+the checks still run and the deploy jobs skip, writing what is missing to the
+run summary — `main` never goes red just because the repo is not wired up yet.
 
-## Configuration profiles
+**Settings → Secrets and variables → Actions → Secrets**
 
-`Settings` supports `local`, `docker`, `staging` and `production`. Staging and production reject unsafe defaults (weak JWT secret, SQLite, insecure cookies, debug mode, wildcard origins and a present bootstrap admin password). The current mock payment and console email modes stay explicitly non-live. Do not mark a deployment production-ready until operational providers and the checks above are implemented and independently verified.
+| Secret | Where it comes from |
+| --- | --- |
+| `RAILWAY_TOKEN` | Railway → project → Settings → Tokens → *New token*. Use a **project token** for `crewww-api`; it is what `railway up` / `railway run` need in CI. |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → My Profile → API Tokens → *Create token* → template **Edit Cloudflare Workers** (Account: Workers Scripts: Edit; Zone: Workers Routes: Edit if you use a custom domain). |
+| `LIVE_ADMIN_EMAIL`, `LIVE_ADMIN_PASSWORD` | Optional. An admin login on the deployed API; enables the live communication test. Omit it and only the readiness/storefront checks run. |
 
-## Safe deployment workflow (future)
+**Settings → Secrets and variables → Actions → Variables** (all optional; the
+workflows fall back to the current production URLs)
 
-There is no deployment pipeline or public host configured by this task. Do not deploy from this repository until the owner explicitly authorizes a target environment and the production-readiness gate is satisfied. For any future rollout, prefer immutable image tags, backward-compatible migrations, staged traffic, health-gated rollback and a verified database backup.
+| Variable | Default |
+| --- | --- |
+| `LIVE_API_URL` | `https://crewww-api-production.up.railway.app` |
+| `FRONTEND_ORIGIN` | `https://crewww-storefront.crewww-storefront.workers.dev` |
+| `LIVE_FRONTEND_URL` | same as `FRONTEND_ORIGIN` |
+| `VITE_API_BASE_URL` | the Railway URL above; change it when the API gets a custom domain |
+| `RAILWAY_PROJECT_ID` / `RAILWAY_SERVICE_ID` | the ids already baked into the workflow |
+
+The deploy jobs run in the `production` GitHub environment, so the run page
+links straight to the live URLs. If you want a manual approval gate, add
+required reviewers to that environment in **Settings → Environments**.
+
+### Cloudflare account
+
+`wrangler.jsonc` already pins the account id and the Worker name, and the build
+output (`dist`) is deployed as static assets with SPA fallback. The API token
+above is the only credential CI needs — no `wrangler login` in Actions.
+
+### API environment variables
+
+CI only runs migrations and ships the image. The API's own variables live in
+Railway (DATABASE_URL, REDIS_URL, JWT_SECRET, FRONTEND_ORIGINS, OAuth keys and
+so on) and are unchanged by a deploy — see the table in `README.md`.
+
+## Day to day
+
+```powershell
+git push origin main            # normal push
+.\!deploy.ps1 "feat: something" # commit, push and watch the Deploy run
+```
+
+`!deploy.ps1` stages everything, commits, pushes and then watches the **Deploy**
+run for that commit until it finishes.
+
+To re-run without a new commit: **Actions → Deploy → Run workflow** (it uses the
+branch tip and does not require a green CI run).
+
+## Rollback
+
+1. `git revert <sha>` and push — that is a normal, fully verified deploy of the
+   previous code.
+2. Or redeploy the previous build from the Railway/Cloudflare dashboards if
+   Actions is unavailable.
+
+Migrations are additive and must stay backward compatible: ship the schema
+change and the code that needs it in the same push, and never drop a column the
+running API still reads. `alembic downgrade` is available but not part of the
+pipeline.
+
+## What the pipeline deliberately does not do
+
+- No production database reset or seed wipe: `python -m app.seed` is idempotent
+  and only inserts what is missing.
+- No secrets in the repository; every credential comes from GitHub secrets or
+  the Railway environment.
+- No deploy from a pull request or from any branch other than `main`.
+- No automatic rollback on a failed health check — the run fails loudly and the
+  previous Railway/Cloudflare deployment keeps serving until the next push.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| `Deploy` run says deployment secrets are missing | Add `RAILWAY_TOKEN` and/or `CLOUDFLARE_API_TOKEN`; the summary lists exactly which. |
+| `railway run ...` fails with "No service found" | `RAILWAY_PROJECT_ID` / `RAILWAY_SERVICE_ID` point at the wrong project, or the token is a personal token instead of a project token. |
+| `railway up` deploys but `/api/ready` returns 503 | A Railway variable is missing (usually `DATABASE_URL`, `REDIS_URL` or `JWT_SECRET`); check the Railway logs. |
+| `wrangler deploy` fails with authentication | Token missing the Workers Scripts permission, or `CLOUDFLARE_API_TOKEN` belongs to a different account than `account_id` in `wrangler.jsonc`. |
+| Site loads but calls the wrong API | `VITE_API_BASE_URL` is baked in at build time — set the variable and re-run Deploy. |
+| Deploy did not start after a push | CI must pass first; a red CI run leaves the deploy skipped. Fix, push again. |
+| Storefront shows an old build | Cloudflare caches assets; the Worker URL updates within seconds, browser hard-refresh if needed. |
+
+Live: https://crewww-storefront.crewww-storefront.workers.dev · API health:
+https://crewww-api-production.up.railway.app/api/ready

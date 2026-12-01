@@ -1,5 +1,7 @@
 # Milestone report — WS1 / M1 (Production readiness + Admin Control Center, audit + plan)
 
+**Status: Milestone-1 report (historical).** WS1-M2 shipped in `9de7abd`; WS1-M3 shipped as `WS1_M3_ADMIN_LISTS_AND_SOCIAL_LOGIN.md`.
+
 ## What was inspected
 Entire repo root + `src` + `backend/app` + `backend/alembic` + `backend/app/models.py` + admin API/auth/security/system/commerce + payments + frontend admin + Docker/Compose + Nginx + `wrangler` + CI `.github/workflows`. Stack **verified where evidenced**; assumptions corrected (not Tailwind; mock PSP; existing admin + observability + RBAC absent). Secrets **not read/exposed**. 
 

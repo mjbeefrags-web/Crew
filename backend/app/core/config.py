@@ -46,6 +46,16 @@ class Settings(BaseSettings):
     ai_api_url: str = ""
     ai_api_key: SecretStr | None = None
     ai_model: str = "gpt-4o-mini"
+    # Social sign-in. A provider is only offered by the API when both its
+    # client id and secret are set; leave them empty to ship without keys.
+    oauth_redirect_base: str = ""
+    oauth_success_origin: str = ""
+    google_oauth_client_id: str = ""
+    google_oauth_client_secret: SecretStr | None = None
+    facebook_oauth_client_id: str = ""
+    facebook_oauth_client_secret: SecretStr | None = None
+    instagram_oauth_client_id: str = ""
+    instagram_oauth_client_secret: SecretStr | None = None
 
     @field_validator("database_url", "database_url_unpooled", mode="before")
     @classmethod
@@ -74,6 +84,26 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.frontend_origins.split(",") if origin.strip()]
+
+    @property
+    def configured_oauth_providers(self) -> list[str]:
+        names: list[str] = []
+        for name in ("google", "facebook", "instagram"):
+            secret = getattr(self, f"{name}_oauth_client_secret", None)
+            secret_value = (
+                secret.get_secret_value() if hasattr(secret, "get_secret_value") else secret
+            )
+            if getattr(self, f"{name}_oauth_client_id", "") and secret_value:
+                names.append(name)
+        return names
+
+    @property
+    def post_login_origin(self) -> str:
+        """Where the OAuth callback sends the browser back to."""
+        if self.oauth_success_origin:
+            return self.oauth_success_origin.rstrip("/")
+        origins = self.allowed_origins
+        return origins[0].rstrip("/") if origins else "http://localhost:5173"
 
     @property
     def migration_database_url(self) -> str:
@@ -112,6 +142,13 @@ class Settings(BaseSettings):
             if "*" in self.allowed_origins:
                 raise ValueError(
                     "FRONTEND_ORIGINS must not contain a wildcard in staging or production"
+                )
+            if self.configured_oauth_providers and not self.oauth_redirect_base.startswith(
+                "https://"
+            ):
+                raise ValueError(
+                    "OAUTH_REDIRECT_BASE must be the public https API URL when a social "
+                    "sign-in provider is configured"
                 )
         if self.redis_required and not self.redis_url:
             raise ValueError("REDIS_URL is required when REDIS_REQUIRED is true")

@@ -20,9 +20,10 @@ tests. Plain-language explanations for clients are in
 | Production host | Cloudflare Workers with SPA fallback (`wrangler.jsonc`) |
 
 Entry files: `index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/app/SiteLayout.tsx`.
-The root `package.json` scripts are: `dev`, `build`, `preview`, `typecheck`,
-`test`, `test:e2e`, `lint`, `format`, `perf`, `perf:check`, `deploy`,
-`refresh:all` and `sync:db`.
+The root `package.json` scripts are: `dev`, `build`, `build:analyze`,
+`preview`, `typecheck`, `test`, `test:watch`, `test:e2e`, `lint`, `format`,
+`format:write`, `lint:eslint`, `lint:format`, `perf`, `perf:check`, `deploy`,
+`refresh:all`, `sync:db` and `pull-and-run`.
 
 ### Runtime data modes
 
@@ -52,6 +53,8 @@ primary navigation, skip link, cart drawer, footer, ambient layers).
 | `/drops/psychedelic-minds` | `PsychedelicDropPage` | The immersive room |
 | `/drops/:slug` | `DropPage` | Generic drop chamber |
 | `/search`, `/cart`, `/checkout`, `/wishlist`, `/account/*` | feature/commerce pages | Lazy chunks |
+| `/login`, `/register`, `/forgot-password` | `AuthPage` | Password sign-in plus provider buttons when configured |
+| `/auth/callback` | `OAuthCallbackPage` | Exchanges the one-time social code, then lands on `/account` |
 | `/admin`, `/admin/system` | admin pages | Behind `RequireAdmin` |
 | `/about`, `/contact`, `/faq`, `/shipping`, `/returns`, `/policies/*`, `/find-stores/*`, `/support` | content pages | Lazy chunk |
 
@@ -190,6 +193,21 @@ resources on unmount. If WebGL fails, the supplied artwork plate is shown.
   desktop is stricter). The harness lives in `perf/check-perf.mjs` and
   `perf/README.md`.
 
+## Sign-in and the owner console
+
+`SocialSignIn` (`src/features/auth/SocialSignIn.tsx`) asks
+`GET /api/v1/auth/oauth/providers` and renders a button per configured
+provider; with no keys, or in mock mode, it renders nothing. The buttons are
+plain links to `GET /api/v1/auth/oauth/{provider}/start` (a full navigation, so
+the provider redirect and the state cookie work). `/auth/callback` exchanges
+the short-lived code from the API for an access token and then loads the cart.
+
+`OrderExplorer` (`src/features/admin/OrderExplorer.tsx`) is the paged order
+list on `/admin`: state, email and date filters map onto the API query
+parameters, and selecting a row opens the order detail from
+`GET /api/v1/admin/orders/{id}`. It replaces the previous recent-orders table,
+which could never show past the first page.
+
 ## State and data helpers
 
 - `useCommerceStore` (Zustand) holds cart lines, wishlist and UI-facing
@@ -231,8 +249,17 @@ npx playwright test
 npm run perf:check
 ```
 
-Note: `npm run lint` currently reports pre-existing formatting warnings in a
-number of legacy `src/` files; newly written files are Prettier-clean.
+`npm run lint` is Prettier (`--check src`); `npm run lint:eslint` is the
+ESLint pass over `src`. ESLint loads the TypeScript 6 API from
+`scripts/eslint-ts6.cjs` (the `typescript6` npm alias) because
+typescript-eslint 8.x does not support TypeScript 7, while `tsc` still
+typechecks with TypeScript 7.
+
+`.prettierrc.json` sets `endOfLine: "auto"`: the repo is developed on Windows
+with `core.autocrlf=true`, so the working tree is CRLF while the committed
+files are LF. Without that setting `npm run lint` failed locally on a handful
+of legacy files while passing in CI — a line-ending artifact, not a formatting
+regression. Both gates now pass on both platforms as of WS1-M3.
 
 ## Known behaviours / troubleshooting
 

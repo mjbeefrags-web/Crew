@@ -2,6 +2,8 @@ import type {
   AdminData,
   AdminEvent,
   AdminOrder,
+  AdminOrderQuery,
+  AdminPage,
   AdminProduct,
   AdminVariant,
   AiAdvice,
@@ -358,6 +360,34 @@ export const mockAdminService: AdminService = {
         },
       ],
     };
+  },
+  async orders(query: AdminOrderQuery = {}): Promise<AdminPage<AdminOrder>> {
+    const data = await this.load();
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 25;
+    const email = query.email?.trim().toLowerCase() ?? "";
+    const filtered = data.orders.filter((order) => {
+      const day = order.createdAt.slice(0, 10);
+      return (
+        (!query.status || order.status === query.status) &&
+        (!email || order.email.toLowerCase().includes(email)) &&
+        (!query.from || day >= query.from) &&
+        (!query.to || day <= query.to)
+      );
+    });
+    const start = (page - 1) * pageSize;
+    return {
+      items: filtered.slice(start, start + pageSize),
+      total: filtered.length,
+      page,
+      pageSize,
+    };
+  },
+  async order(id: string): Promise<AdminOrder> {
+    const data = await this.load();
+    const found = data.orders.find((order) => order.id === id);
+    if (!found) throw new Error("Order not found.");
+    return found;
   },
   async load(): Promise<AdminData> {
     const now = new Date();

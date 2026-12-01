@@ -9,6 +9,7 @@ import { BarChart } from "../features/admin/BarChart";
 import { AiAdvisor } from "../features/admin/AiAdvisor";
 import { BusinessMetrics } from "../features/admin/BusinessMetrics";
 import { ProductManager } from "../features/admin/ProductManager";
+import { OrderExplorer } from "../features/admin/OrderExplorer";
 import { useAdminMetrics } from "../features/admin/useAdminMetrics";
 import { API_MODE } from "../config/runtime";
 import { formatMoneyMinor, formatPercent } from "../utils/formatMoneyMinor";
@@ -396,6 +397,10 @@ function Dashboard({
         }}
       />
 
+      <section className="admin-table-panel admin-orders-panel">
+        <OrderExplorer currency={currency} />
+      </section>
+
       <section className="admin-tables">
         <article className="admin-table-panel">
           <header>
@@ -436,46 +441,6 @@ function Dashboard({
             </table>
           </div>
         </article>
-        <article className="admin-table-panel">
-          <header>
-            <p className="store-eyebrow">ORDERS / RECENT</p>
-            <h2>Latest activity.</h2>
-          </header>
-          <div className="admin-table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>ORDER</th>
-                  <th>DATE</th>
-                  <th>CUSTOMER</th>
-                  <th>STATE</th>
-                  <th className="align-right">TOTAL</th>
-                </tr>
-              </thead>
-              <tbody>
-                {metrics.recentOrders.map((order) => (
-                  <tr key={order.id}>
-                    <td>{order.id}</td>
-                    <td>{shortDate(order.createdAt)}</td>
-                    <td>{order.email}</td>
-                    <td>
-                      <span className={`admin-status status-${order.status}`}>
-                        {order.status.replaceAll("_", " ")}
-                      </span>
-                    </td>
-                    <td className="align-right">{money(order.totalMinor)}</td>
-                  </tr>
-                ))}
-                {!metrics.recentOrders.length && (
-                  <tr>
-                    <td colSpan={5}>No orders in this range.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </article>
-
         <article className="admin-table-panel">
           <header>
             <p className="store-eyebrow">INVENTORY / RISK</p>

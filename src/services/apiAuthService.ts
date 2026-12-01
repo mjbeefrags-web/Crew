@@ -1,5 +1,8 @@
 import { apiRequest } from "./apiClient";
+import { API_BASE_URL } from "../config/runtime";
 import { useAuthStore, type AuthUser } from "../state/authStore";
+
+export type SocialProvider = { name: string; label: string };
 
 type AuthResponse = {
   access_token: string;
@@ -80,6 +83,27 @@ export const apiAuthService = {
     } finally {
       useAuthStore.getState().clearSession();
     }
+  },
+  /** Social providers the API has keys for; empty means the buttons stay hidden. */
+  async socialProviders(): Promise<SocialProvider[]> {
+    const body = await apiRequest<{ providers: SocialProvider[] }>(
+      "/api/v1/auth/oauth/providers",
+      {},
+      false,
+    );
+    return body.providers ?? [];
+  },
+  oauthStartUrl: (provider: string) =>
+    `${API_BASE_URL}/api/v1/auth/oauth/${encodeURIComponent(provider)}/start`,
+  /** Trade the one-time callback code for a session (cross-site safe). */
+  async exchangeOAuthCode(code: string): Promise<AuthUser> {
+    const response = await apiRequest<AuthResponse>(
+      "/api/v1/auth/oauth/exchange",
+      { method: "POST", body: JSON.stringify({ code }) },
+      false,
+    );
+    useAuthStore.getState().setSession(response.access_token, response.user);
+    return response.user;
   },
   getProfile: () => apiRequest<CustomerProfile>("/api/v1/me/profile"),
   updateProfile: (values: {

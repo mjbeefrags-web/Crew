@@ -27,7 +27,9 @@ if ($remote -match 'github\.com[:/]([^/]+)/([^\.]+)(\.git)?$') {
 }
 
 $headSha = git rev-parse HEAD
-$api = "https://api.github.com/repos/$owner/$repo/actions/runs?branch=$branch&per_page=5"
+# Watch only the Deploy workflow so a CI/perf run for the same commit is not
+# mistaken for the deployment.
+$api = "https://api.github.com/repos/$owner/$repo/actions/workflows/ci-deploy.yml/runs?branch=$branch&per_page=5"
 Write-Host "Watching $api for $headSha"
 
 for ($attempt = 0; $attempt -lt 60; $attempt++) {

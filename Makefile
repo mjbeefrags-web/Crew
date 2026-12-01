@@ -61,7 +61,7 @@ format: ## formatting check
 	cd backend && .venv/bin/ruff format --check .
 
 lint: ## linting (separate from formatting)
-	npx eslint src
+	npm run lint:eslint
 	cd backend && .venv/bin/ruff check .
 
 lint-format: ## formatting check only

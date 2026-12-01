@@ -16627,3 +16627,225 @@ body[data-route^="/products/"] .art-bag {
     transition: none;
   }
 }
+
+/* Social sign-in (Google / Facebook / Instagram) */
+.social-signin {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.social-signin-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-family: "DM Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0.6;
+}
+
+.social-signin-divider::before,
+.social-signin-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--stone);
+}
+
+.social-signin-buttons {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.social-signin-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: "DM Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.social-signin-button:hover,
+.social-signin-button:focus-visible {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.social-signin-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  opacity: 0.72;
+}
+
+/* Admin order explorer (WS1-M3) */
+.admin-orders-panel {
+  margin: 2rem 0;
+}
+
+.admin-orders {
+  display: grid;
+  gap: 1rem;
+}
+
+.admin-orders-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin-orders-heading h2 {
+  margin: 0.25rem 0 0;
+}
+
+.admin-orders-count {
+  font-family: "DM Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.admin-order-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.admin-order-filters label {
+  display: grid;
+  gap: 0.35rem;
+  font-family: "DM Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-order-filters input,
+.admin-order-filters select {
+  min-height: 42px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--stone);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.admin-order-filter-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin-order-filter-actions button {
+  min-height: 42px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: "DM Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.admin-order-row {
+  cursor: pointer;
+}
+
+.admin-order-row[aria-selected="true"] {
+  background: rgba(21, 26, 23, 0.06);
+}
+
+.admin-order-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: "DM Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-order-pager button {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.admin-order-pager button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-order-detail {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--stone);
+}
+
+.admin-order-detail > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin-order-detail > header h3 {
+  margin: 0.25rem 0;
+}
+
+.admin-order-detail > header button {
+  min-height: 38px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: "DM Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.admin-order-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin: 0;
+}
+
+.admin-order-totals dt {
+  font-family: "DM Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.admin-order-totals dd {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+}

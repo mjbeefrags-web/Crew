@@ -376,6 +376,27 @@ class ContactMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class SocialAccount(TimestampMixin, Base):
+    """A linked Google / Facebook / Instagram identity.
+
+    Provider access tokens are never stored: they are exchanged for a profile
+    during the callback and discarded.
+    """
+
+    __tablename__ = "social_accounts"
+    __table_args__ = (
+        UniqueConstraint("provider", "subject", name="uq_social_provider_subject"),
+        Index("ix_social_accounts_user_id", "user_id"),
+        Index("ix_social_accounts_provider", "provider"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    provider: Mapped[str] = mapped_column(String(32))
+    subject: Mapped[str] = mapped_column(String(190))
+    email: Mapped[str] = mapped_column(String(320), default="")
+
+
 class AdminAuditLog(Base):
     """Append-only audit record for security-relevant admin actions (WS1-M2).
 

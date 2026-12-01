@@ -65,6 +65,9 @@ to "I want it in my bag."
 
 - The bag is available from the header. Checkout collects delivery details and
   creates an order.
+- **Sign in your way.** An account can use an email and password, or continue
+  with Google, Facebook or Instagram — but only when the owner has connected
+  that provider. Otherwise those buttons do not appear at all.
 - **Payments and emails are mocked for this demo.** No real card is charged and
   no email is actually sent. An order can also be passed to an external
   fulfilment endpoint when one is configured.
@@ -153,6 +156,7 @@ A normal visit goes like this:
 | Open one hoodie | `GET /api/v1/products/{slug}` |
 | See categories / collections | `GET /api/v1/categories`, `GET /api/v1/collections` |
 | Log in / stay logged in | `POST /api/v1/auth/login`, `POST /api/v1/auth/session`, `POST /api/v1/auth/refresh` |
+| Sign in with Google / Facebook / Instagram | `GET /api/v1/auth/oauth/providers`, then `/api/v1/auth/oauth/{provider}/start` |
 | Add or change bag items | `POST /api/v1/cart/items`, `PATCH`/`DELETE /api/v1/cart/items/{id}` |
 | Save a hoodie for later | `PUT`/`DELETE /api/v1/wishlist/{productId}` |
 | Checkout | `POST /api/v1/checkout` |
@@ -172,7 +176,7 @@ The full technical list, including admin endpoints, is in
 | The API / staff room | Railway | FastAPI service in a Docker container |
 | The product and order records | Neon | Hosted PostgreSQL database |
 | Shared memory / short-term storage | Upstash | Hosted Redis |
-| The source files | GitHub | `mjbeefrags-web/Crew`, branch `tier1-perf-smoothness` |
+| The source files | GitHub | `mjbeefrags-web/Crew`, branch `main` |
 
 When someone pushes code to that branch, GitHub automatically checks the
 frontend and backend and then redeploys the site and API. A person can also

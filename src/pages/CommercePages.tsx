@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { catalogService, commerceService } from "../app/services";
@@ -13,9 +13,10 @@ import {
   AddressBookPanel,
   ProfilePanel,
 } from "../features/account/ProfilePanels";
-import { useAuthStore } from "../state/authStore";
+import { useAuthStore, type AuthUser } from "../state/authStore";
 import { formatCurrency } from "../utils/formatCurrency";
 import { isAdminRole } from "../lib/isAdmin";
+import { SocialSignIn } from "../features/auth/SocialSignIn";
 
 export function CartPage() {
   const cartLines = useCommerceStore((state) => state.cartLines);
@@ -889,6 +890,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
             <Link to="/forgot-password">Forgot password?</Link>
           )}
         </div>
+        {mode !== "forgot" && <SocialSignIn />}
       </section>
     </div>
   );
@@ -1098,6 +1100,65 @@ export function AccountPage({
         </nav>
         {profileContent}
       </div>
+    </div>
+  );
+}
+
+export function OAuthCallbackPage() {
+  const navigate = useNavigate();
+  const [message, setMessage] = useState("FINISHING SIGN-IN…");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code") ?? "";
+    if (params.get("status") !== "ok" || !code) {
+      setMessage(
+        params.get("reason") === "access_denied"
+          ? "Sign-in was cancelled at the provider."
+          : "That sign-in link is no longer valid. Try again.",
+      );
+      return;
+    }
+    let alive = true;
+    void (async () => {
+      let user: AuthUser | null = null;
+      try {
+        user = await apiAuthService.exchangeOAuthCode(code);
+      } catch {
+        user = null;
+      }
+      if (!alive) return;
+      if (!user) {
+        setMessage("The provider sign-in did not complete. Try again.");
+        return;
+      }
+      try {
+        useCommerceStore
+          .getState()
+          .setRemoteCart(await apiCommerceService.getCart());
+      } catch {
+        /* The cart page retries once the session settles. */
+      }
+      navigate("/account", { replace: true });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [navigate]);
+
+  return (
+    <div className="storefront-page auth-page">
+      <section className="auth-panel">
+        <p className="store-eyebrow">CREWWW / YOUR ACCOUNT</p>
+        <h1>
+          One <em>moment.</em>
+        </h1>
+        <p role="status">{message}</p>
+        <div className="auth-links">
+          <Link to="/login">Back to sign in</Link>
+          <Link to="/register">Create account</Link>
+        </div>
+      </section>
     </div>
   );
 }

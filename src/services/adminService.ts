@@ -1,4 +1,11 @@
-import type { AdminData, AiAdvice, ServerMetrics } from "../domain/admin";
+import type {
+  AdminData,
+  AdminOrder,
+  AdminOrderQuery,
+  AdminPage,
+  AiAdvice,
+  ServerMetrics,
+} from "../domain/admin";
 
 export type NewProduct = {
   slug: string;
@@ -24,4 +31,8 @@ export interface AdminService {
   createProduct(input: NewProduct): Promise<void>;
   archiveProduct(id: string): Promise<void>;
   uploadImage(filename: string, dataUrl: string): Promise<string>;
+  /** Paged, filterable order list from the admin API. */
+  orders(query?: AdminOrderQuery): Promise<AdminPage<AdminOrder>>;
+  /** One order with its items and payment state. */
+  order(id: string): Promise<AdminOrder>;
 }

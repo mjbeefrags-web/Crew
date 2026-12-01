@@ -34,7 +34,22 @@ monitoring stack — see [DOCKER.md](DOCKER.md) and
 
 ## Deploy
 
-Deploys are **manual 
+Push to `main` and GitHub Actions ships it. The **CI** workflow runs typecheck,
+Prettier, ESLint, Vitest, `vite build`, API lint/pytest and the Alembic
+round-trip against PostgreSQL 17 + Redis; when it passes, **Deploy** upgrades
+and seeds the database, runs `railway up`, builds with the production `VITE_*`
+values and runs `wrangler deploy`, then waits for `/api/ready` and runs the
+live communication tests.
+
+Deployment becomes automatic as soon as two repository secrets exist:
+`RAILWAY_TOKEN` and `CLOUDFLARE_API_TOKEN` (plus optional `LIVE_ADMIN_EMAIL` /
+`LIVE_ADMIN_PASSWORD` for the live test). Until then the checks still run and
+the deploy jobs skip with a summary naming what is missing. One-time setup,
+rollback and troubleshooting: [DEPLOYMENT.md](DEPLOYMENT.md).
+
+`.\!deploy.ps1 "feat: something"` commits, pushes and watches the run.
+
+Manual fallback if Actions is unavailable:
 
 ```powershell
 # Backend — migrations, seed, then API
@@ -774,6 +789,39 @@ Staging/production templates: `.env.staging.example`,
 `JWT_SECRET`, PostgreSQL via asyncpg, `COOKIE_SECURE=true`, Redis, explicit
 origins and no bootstrap admin password.
 
+## Social sign-in (Google, Facebook, Instagram)
+
+Optional, and hidden until keys exist. Add these to the **API** environment
+(Railway, or the root `.env` in Compose):
+
+| Variable | Purpose |
+|---|---|
+| `OAUTH_REDIRECT_BASE` | Public API origin, for example `https://crewww-api-production.up.railway.app`. Required in production; locally it falls back to the request origin. |
+| `OAUTH_SUCCESS_ORIGIN` | Storefront origin to return to after sign-in. Defaults to the first entry in `FRONTEND_ORIGINS`. |
+| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | Google Cloud OAuth client |
+| `FACEBOOK_OAUTH_CLIENT_ID` / `FACEBOOK_OAUTH_CLIENT_SECRET` | Meta app with Facebook Login |
+| `INSTAGRAM_OAUTH_CLIENT_ID` / `INSTAGRAM_OAUTH_CLIENT_SECRET` | Meta app with Instagram Login |
+
+Register these callback URLs at each provider:
+
+```text
+<OAUTH_REDIRECT_BASE>/api/v1/auth/oauth/google/callback
+<OAUTH_REDIRECT_BASE>/api/v1/auth/oauth/facebook/callback
+<OAUTH_REDIRECT_BASE>/api/v1/auth/oauth/instagram/callback
+```
+
+A provider only appears on `/login` and `/register` when both its id and secret
+are set; otherwise the buttons stay hidden. Accounts are matched by the
+provider's verified email, and provider tokens are never stored. Instagram
+Login authenticates Instagram **professional** accounts only and returns no
+email address, so those accounts get a reserved `@instagram.invalid` address
+until the customer adds a real one.
+
+The callback hands the storefront a 90-second, single-use code which is
+exchanged for a session at `POST /api/v1/auth/oauth/exchange`. That avoids
+relying on a cross-site refresh cookie when the storefront and API are on
+different domains (Cloudflare + Railway).
+
 ## Local development without Docker
 
 ### Frontend
@@ -813,7 +861,8 @@ admin and other settings work from either directory. For the database URL, use
 
 ```powershell
 npm run typecheck
-npm run lint
+npm run lint            # Prettier
+npm run lint:eslint     # ESLint (loads the TS 6 API for typescript-eslint)
 npm test -- --run
 npm run build
 

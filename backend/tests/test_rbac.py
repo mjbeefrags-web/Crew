@@ -215,7 +215,8 @@ async def test_role_assignment_and_owner_protection_and_audit(client) -> None:
         assert "password" not in blob and "token" not in blob
     # read-only endpoint returns audit
     a = await client.get("/api/v1/admin/audit", headers=h)
-    assert a.status_code == 200 and any(x["action"] == "role.assign" for x in a.json())
+    assert a.status_code == 200
+    assert any(x["action"] == "role.assign" for x in a.json()["items"])
 
 
 @pytest.mark.asyncio

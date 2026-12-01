@@ -58,6 +58,22 @@ export type AdminProduct = {
   variants: AdminVariant[];
 };
 
+export type AdminPage<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type AdminOrderQuery = {
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  email?: string;
+  from?: string;
+  to?: string;
+};
+
 export type AdminCustomer = {
   id: string;
   email: string;

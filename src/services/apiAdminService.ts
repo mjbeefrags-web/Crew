@@ -3,6 +3,8 @@ import type {
   AdminData,
   AdminEvent,
   AdminOrder,
+  AdminOrderQuery,
+  AdminPage,
   AdminProduct,
   AiAdvice,
   ServerMetrics,
@@ -63,6 +65,41 @@ type RawCustomer = {
   is_active?: boolean;
   created_at?: string;
 };
+
+type RawPage<T> = {
+  items?: T[];
+  total?: number;
+  page?: number;
+  page_size?: number;
+};
+
+/** Admin list endpoints return {items,total,page,page_size}; stay tolerant of bare arrays. */
+function normalizePage<T>(
+  raw: RawPage<T> | T[],
+  fallbackPage = 1,
+  fallbackSize = 200,
+): AdminPage<T> {
+  const items = Array.isArray(raw) ? raw : (raw.items ?? []);
+  return {
+    items,
+    total: Array.isArray(raw) ? items.length : (raw.total ?? items.length),
+    page: Array.isArray(raw) ? fallbackPage : (raw.page ?? fallbackPage),
+    pageSize: Array.isArray(raw)
+      ? fallbackSize
+      : (raw.page_size ?? fallbackSize),
+  };
+}
+
+function orderQuery(query: AdminOrderQuery = {}): string {
+  const params = new URLSearchParams();
+  params.set("page", String(query.page ?? 1));
+  params.set("page_size", String(query.pageSize ?? 25));
+  if (query.status) params.set("status", query.status);
+  if (query.email?.trim()) params.set("email", query.email.trim());
+  if (query.from) params.set("from_date", query.from);
+  if (query.to) params.set("to_date", query.to);
+  return params.toString();
+}
 
 const text = (value: unknown, fallback = "") =>
   typeof value === "string" ? value : fallback;
@@ -237,19 +274,36 @@ export const apiAdminService: AdminService = {
       body: JSON.stringify({ question, signals }),
     });
   },
+  async orders(query: AdminOrderQuery = {}): Promise<AdminPage<AdminOrder>> {
+    const page = normalizePage(
+      await apiRequest<RawPage<RawOrder>>(
+        `/api/v1/admin/orders?${orderQuery(query)}`,
+      ),
+      query.page ?? 1,
+      query.pageSize ?? 25,
+    );
+    return { ...page, items: page.items.map(normalizeOrder) };
+  },
+  async order(id: string): Promise<AdminOrder> {
+    return normalizeOrder(
+      await apiRequest<RawOrder>(
+        `/api/v1/admin/orders/${encodeURIComponent(id)}`,
+      ),
+    );
+  },
   async load(): Promise<AdminData> {
     const [
-      orders,
-      products,
-      customers,
+      ordersPage,
+      productsPage,
+      customersPage,
       eventsResult,
       liveResult,
       performanceResult,
       seriesResult,
     ] = await Promise.all([
-      apiRequest<RawOrder[]>("/api/v1/admin/orders"),
-      apiRequest<RawProduct[]>("/api/v1/admin/products"),
-      apiRequest<RawCustomer[]>("/api/v1/admin/customers"),
+      apiRequest<RawPage<RawOrder>>("/api/v1/admin/orders?page_size=200"),
+      apiRequest<RawPage<RawProduct>>("/api/v1/admin/products?page_size=200"),
+      apiRequest<RawPage<RawCustomer>>("/api/v1/admin/customers?page_size=200"),
       apiRequest<{ events: Record<string, unknown>[] }>(
         "/api/v1/admin/analytics/events?days=30&limit=600",
       ).catch(() => ({ events: [] })),
@@ -263,12 +317,15 @@ export const apiAdminService: AdminService = {
         "/api/v1/admin/analytics/series?days=30",
       ).catch(() => ({ points: [] })),
     ]);
+    const orders = normalizePage(ordersPage);
+    const products = normalizePage(productsPage);
+    const customers = normalizePage(customersPage);
     return {
       source: "api",
       generatedAt: new Date().toISOString(),
-      orders: orders.map(normalizeOrder),
-      products: products.map(normalizeProduct),
-      customers: customers.map(normalizeCustomer),
+      orders: orders.items.map(normalizeOrder),
+      products: products.items.map(normalizeProduct),
+      customers: customers.items.map(normalizeCustomer),
       events: eventsResult.events.map(normalizeEvent),
       carts: [],
       wishlistCount: 0,
@@ -278,7 +335,9 @@ export const apiAdminService: AdminService = {
       productPerformance: performanceResult.products,
       eventSeries: seriesResult.points,
       limitations: [
-        "The API currently returns the newest 200 orders and customers; historic metrics are limited to that window.",
+        orders.total > orders.items.length
+          ? `Dashboard totals use the newest ${orders.items.length} of ${orders.total} orders and ${customers.items.length} of ${customers.total} customers. Use the order explorer to filter the full history.`
+          : `All ${orders.total} orders and ${customers.total} customers are included.`,
       ],
     };
   },

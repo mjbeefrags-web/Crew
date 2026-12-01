@@ -1,78 +1,112 @@
-name: CI and deploy
+name: Deploy
 
+# Push to `main` -> CI runs the gates -> this workflow ships the API (Railway)
+# and the storefront (Cloudflare Workers) and then checks the live site.
+#
+# Nothing is deployed until the two secrets exist:
+#   RAILWAY_TOKEN         project token for the crewww-api service
+#   CLOUDFLARE_API_TOKEN  Workers deploy token (Workers Scripts: Edit)
+# Optional, for the live communication test:
+#   LIVE_ADMIN_EMAIL / LIVE_ADMIN_PASSWORD
+# Until they are set the deploy jobs skip and the job summary says what is
+# missing. See DEPLOYMENT.md for the one-time setup.
 on:
-  push:
-    branches:
-      - main
-      - tier1-perf-smoothness
-  pull_request:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: crewww-production
+  group: deploy-production
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "24"
   PYTHON_VERSION: "3.13"
   LIVE_API_URL: ${{ vars.LIVE_API_URL || 'https://crewww-api-production.up.railway.app' }}
   FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN || 'https://crewww-storefront.crewww-storefront.workers.dev' }}
   LIVE_FRONTEND_URL: ${{ vars.LIVE_FRONTEND_URL || vars.FRONTEND_ORIGIN || 'https://crewww-storefront.crewww-storefront.workers.dev' }}
 
 jobs:
-  frontend-checks:
-    name: Frontend checks
+  prepare:
+    name: Deployment configuration
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.probe.outputs.backend }}
+      frontend: ${{ steps.probe.outputs.frontend }}
+      live: ${{ steps.probe.outputs.live }}
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      LIVE_ADMIN_EMAIL: ${{ secrets.LIVE_ADMIN_EMAIL }}
+      LIVE_ADMIN_PASSWORD: ${{ secrets.LIVE_ADMIN_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Probe secrets
+        id: probe
+        shell: bash
+        run: |
+          backend=false
+          frontend=false
+          live=false
+          if [ -n "${RAILWAY_TOKEN:-}" ]; then backend=true; fi
+          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then frontend=true; fi
+          if [ "$backend" = true ] && [ "$frontend" = true ] &&
+             [ -n "${LIVE_ADMIN_EMAIL:-}" ] && [ -n "${LIVE_ADMIN_PASSWORD:-}" ]; then
+            live=true
+          fi
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "live=$live" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: package-lock.json
+          {
+            echo "## Deployment configuration"
+            echo ""
+            echo "| Target | Configured |"
+            echo "| --- | --- |"
+            echo "| API (Railway) | $backend |"
+            echo "| Storefront (Cloudflare) | $frontend |"
+            echo "| Live communication test | $live |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-
-  backend-checks:
-    name: Backend checks
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: backend/pyproject.toml
-
-      - run: python -m pip install -e '.[dev]'
-      - run: python -m pytest -q
-      - run: python -m ruff check .
+          if [ "$backend" = false ] || [ "$frontend" = false ]; then
+            {
+              echo ""
+              echo "Nothing was deployed. Add the missing values in"
+              echo "**Settings -> Secrets and variables -> Actions**:"
+              echo ""
+              echo "- \`RAILWAY_TOKEN\` — project token for the crewww-api service"
+              echo "- \`CLOUDFLARE_API_TOKEN\` — Workers deploy token"
+              echo "- \`LIVE_ADMIN_EMAIL\` / \`LIVE_ADMIN_PASSWORD\` — optional, enables the live test"
+              echo ""
+              echo "Steps: DEPLOYMENT.md"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Deployment secrets are missing, so nothing was deployed. See the job summary and DEPLOYMENT.md."
+          fi
 
   deploy-backend:
-    name: Deploy API to Railway
-    needs: [frontend-checks, backend-checks]
-    if: >-
-      github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' ||
-       github.ref == 'refs/heads/tier1-perf-smoothness')
+    name: Deploy API (Railway)
+    needs: prepare
+    if: needs.prepare.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.LIVE_API_URL || 'https://crewww-api-production.up.railway.app' }}
     env:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
       RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID || 'c6e7ab21-cbe4-4f76-9f24-a7f4ef96defc' }}
       RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID || '148a2a29-5828-42ad-9ebb-1fc4905f9161' }}
+      LIVE_API_URL: ${{ vars.LIVE_API_URL || 'https://crewww-api-production.up.railway.app' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -80,24 +114,36 @@ jobs:
 
       - run: npm i -g @railway/cli
 
-      - name: Migrate and seed production database
+      - name: Migrate and seed the production database
         working-directory: backend
         run: |
           railway run --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production -- python -m alembic upgrade head
           railway run --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production -- python -m app.seed
 
-      - name: Deploy backend
+      - name: Deploy API
         working-directory: backend
         run: railway up --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production --ci
 
+      - name: Wait for /api/ready
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl -fsS "$LIVE_API_URL/api/ready" >/dev/null; then
+              echo "API is ready: $LIVE_API_URL/api/ready"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "API did not answer /api/ready in time"
+          exit 1
+
   deploy-frontend:
-    name: Deploy storefront to Cloudflare
-    needs: [frontend-checks, backend-checks]
-    if: >-
-      github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' ||
-       github.ref == 'refs/heads/tier1-perf-smoothness')
+    name: Deploy storefront (Cloudflare)
+    needs: prepare
+    if: needs.prepare.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.LIVE_FRONTEND_URL || vars.FRONTEND_ORIGIN || 'https://crewww-storefront.crewww-storefront.workers.dev' }}
     env:
       VITE_DATA_MODE: api
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://crewww-api-production.up.railway.app' }}
@@ -108,6 +154,8 @@ jobs:
       VITE_FEATURE_WORLD_WALK: "true"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -118,7 +166,7 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      - name: Deploy frontend
+      - name: Deploy storefront
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -126,21 +174,17 @@ jobs:
           command: deploy
 
   verify-live:
-    name: Verify live communication
-    needs: [deploy-backend, deploy-frontend]
-    if: >-
-      github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' ||
-       github.ref == 'refs/heads/tier1-perf-smoothness')
+    name: Verify live site and API
+    needs: [prepare, deploy-backend, deploy-frontend]
+    if: needs.prepare.outputs.live == 'true'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     env:
       LIVE_ADMIN_EMAIL: ${{ secrets.LIVE_ADMIN_EMAIL }}
       LIVE_ADMIN_PASSWORD: ${{ secrets.LIVE_ADMIN_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-python@v5
         with:
@@ -148,19 +192,22 @@ jobs:
           cache: pip
           cache-dependency-path: backend/pyproject.toml
 
-      - run: python -m pip install -e '.[dev]'
+      - name: Install API test dependencies
+        working-directory: backend
+        run: python -m pip install -e '.[dev]'
 
-      - name: Wait for Railway API
+      - name: Storefront responds
         run: |
-          for i in $(seq 1 30); do
-            if curl -fsS "$LIVE_API_URL/api/ready" > /dev/null; then
-              echo "API is ready"
+          for attempt in $(seq 1 30); do
+            if curl -fsS "$LIVE_FRONTEND_URL/" >/dev/null; then
+              echo "Storefront is serving: $LIVE_FRONTEND_URL"
               exit 0
             fi
             sleep 5
           done
-          echo "API did not become ready in time"
+          echo "Storefront did not respond in time"
           exit 1
 
-      - name: Run live communication tests
+      - name: Live communication tests
+        working-directory: backend
         run: python -m pytest -q tests/test_live_communication.py
