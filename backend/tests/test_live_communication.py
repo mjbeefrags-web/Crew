@@ -97,7 +97,10 @@ async def test_live_frontend_bundle_points_at_api() -> None:
         html_response = await client.get(FRONTEND_URL)
         assert html_response.status_code == 200
         html = html_response.text
-        assert '<div id="root"></div>' in html
+        # The SPA shell may be client-only (`<div id="root"></div>`) or
+        # prerendered (`<div id="root" data-prerendered ...>`, see
+        # scripts/prerender.mjs); require the root container, not emptiness.
+        assert re.search(r'<div id="root"[^>]*>', html)
 
         assets = list(dict.fromkeys(re.findall(r"/assets/[A-Za-z0-9_.-]+\.js", html)))
         assert assets, "could not find Vite bundles in the SPA HTML"
