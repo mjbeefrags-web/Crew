@@ -63,6 +63,7 @@ def _order_filters(
     email: str | None,
     from_date: date | None,
     to_date: date | None,
+    phone: str | None = None,
 ) -> list[object]:
     """Server-side order filters shared by the list and its count query."""
     conditions: list[object] = []
@@ -81,6 +82,8 @@ def _order_filters(
             conditions.append(Order.status.in_(wanted))
     if email and email.strip():
         conditions.append(func.lower(Order.email).contains(email.strip().lower(), autoescape=True))
+    if phone and phone.strip():
+        conditions.append(Order.phone.contains(phone.strip(), autoescape=True))
     if from_date and to_date and from_date > to_date:
         raise HTTPException(
             status_code=422,
@@ -312,10 +315,11 @@ async def admin_orders(
     page_size: int = Query(default=200, ge=1, le=500),
     status: list[str] | None = Query(default=None, description="Repeatable order status filter"),
     email: str | None = Query(default=None, max_length=320, description="Partial customer email"),
+    phone: str | None = Query(default=None, max_length=32, description="Partial customer phone"),
     from_date: date | None = Query(default=None, description="Inclusive UTC start date"),
     to_date: date | None = Query(default=None, description="Inclusive UTC end date"),
 ) -> AdminOrderPageOut:
-    conditions = _order_filters(status, email, from_date, to_date)
+    conditions = _order_filters(status, email, from_date, to_date, phone)
     total = int(
         await session.scalar(select(func.count()).select_from(Order).where(*conditions)) or 0
     )

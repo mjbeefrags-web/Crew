@@ -70,6 +70,7 @@ export type AdminOrderQuery = {
   pageSize?: number;
   status?: string;
   email?: string;
+  phone?: string;
   from?: string;
   to?: string;
 };

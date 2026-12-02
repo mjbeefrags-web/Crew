@@ -52,8 +52,23 @@ function scrollToHash(hash: string) {
 // sections invalidates thousands of descendants on every scroll frame.
 const EXTERNAL_VAR_TARGETS = [".xp-ambient", ".xp-hud", ".hero-flicker"];
 
+/**
+ * World mode = full intensity. Store mode = calm commerce.
+ *
+ * The cheap global atmosphere (`.xp-ambient`) renders on every route. The
+ * expensive world-specific effects — HUD/chapter rail, custom cursor, pointer
+ * tilt, route curtain — only render and run on world routes. Everything else
+ * (shop, product, cart, checkout, account, policies) gets commerce chrome only.
+ */
+function isWorldRoute(pathname: string): boolean {
+  if (pathname === "/") return true;
+  if (pathname === "/drops/psychedelic-minds") return true;
+  return pathname.startsWith("/drops/psychedelic-minds/");
+}
+
 export function ExperienceLayer() {
   const location = useLocation();
+  const world = isWorldRoute(location.pathname);
   const [chapter, setChapter] = useState(() => routeLabel(location.pathname));
   const [curtain, setCurtain] = useState<{ id: number; label: string } | null>(
     null,
@@ -78,6 +93,8 @@ export function ExperienceLayer() {
     const root = document.documentElement;
     const reduceMotion =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    // Re-evaluated on every route change because this effect re-runs.
+    const world = isWorldRoute(location.pathname);
     let scrollFrame = 0;
     let pointerFrame = 0;
     let lastScrollY = window.scrollY;
@@ -200,8 +217,9 @@ export function ExperienceLayer() {
       if (countRef.current && countRef.current.textContent !== percent)
         countRef.current.textContent = percent;
       // Chapter detection is coarse: reading many bounding rects on every
-      // frame is what turns a smooth scroll into a stutter.
-      if (now - chapterAt >= (Math.abs(velocity) > 0.35 ? 200 : 500)) {
+      // frame is what turns a smooth scroll into a stutter. Only world routes
+      // show the chapter rail, so only world routes pay for detection.
+      if (world && now - chapterAt >= (Math.abs(velocity) > 0.35 ? 200 : 500)) {
         chapterAt = now;
         applyChapter(findChapter());
       }
@@ -227,6 +245,7 @@ export function ExperienceLayer() {
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
+      if (!world) return;
       const target = event.target instanceof Element ? event.target : null;
       pointerSeen = true;
 
@@ -297,10 +316,13 @@ export function ExperienceLayer() {
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", onPointerDown, { passive: true });
-    window.addEventListener("pointerup", onPointerUp, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onPointerLeave);
+    // Custom cursor + pointer tilt are world-only; commerce routes stay quiet.
+    if (world) {
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      window.addEventListener("pointerdown", onPointerDown, { passive: true });
+      window.addEventListener("pointerup", onPointerUp, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onPointerLeave);
+    }
 
     updateScroll();
 
@@ -311,13 +333,15 @@ export function ExperienceLayer() {
       if (pointerFrame) window.cancelAnimationFrame(pointerFrame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointerup", onPointerUp);
-      document.documentElement.removeEventListener(
-        "pointerleave",
-        onPointerLeave,
-      );
+      if (world) {
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerdown", onPointerDown);
+        window.removeEventListener("pointerup", onPointerUp);
+        document.documentElement.removeEventListener(
+          "pointerleave",
+          onPointerLeave,
+        );
+      }
       clearTilt();
     };
   }, [location.pathname]);
@@ -348,6 +372,9 @@ export function ExperienceLayer() {
 
     if (reduceMotion) return undefined;
 
+    // Route curtain + chapter label are world-only.
+    if (!isWorldRoute(location.pathname)) return undefined;
+
     setChapter(routeLabel(location.pathname));
     const id = Date.now();
     setCurtain({ id, label: routeLabel(location.pathname) });
@@ -366,29 +393,33 @@ export function ExperienceLayer() {
         <i />
         <span className="xp-ambient-eye" />
       </div>
-      <aside className="xp-hud" aria-hidden="true">
-        <span className="xp-hud-count" ref={countRef}>
-          000
-        </span>
-        <span className="xp-hud-rail">
-          <i />
-        </span>
-        <span className="xp-hud-chapter">{chapter}</span>
-      </aside>
-      <div className="xp-cursor-glow" ref={glowRef} aria-hidden="true" />
-      <div className="xp-cursor" ref={cursorRef} aria-hidden="true">
-        <i />
-      </div>
-      <div className="xp-label" ref={labelRef} aria-hidden="true" />
-      {curtain && (
-        <div className="xp-curtain" key={curtain.id} aria-hidden="true">
-          <div className="xp-curtain-mark">
-            <span>CREWWW</span>
+      {world && (
+        <>
+          <aside className="xp-hud" aria-hidden="true">
+            <span className="xp-hud-count" ref={countRef}>
+              000
+            </span>
+            <span className="xp-hud-rail">
+              <i />
+            </span>
+            <span className="xp-hud-chapter">{chapter}</span>
+          </aside>
+          <div className="xp-cursor-glow" ref={glowRef} aria-hidden="true" />
+          <div className="xp-cursor" ref={cursorRef} aria-hidden="true">
             <i />
           </div>
-          <b>{curtain.label}</b>
-          <span className="xp-curtain-meta">SIGNAL THROUGH / 001</span>
-        </div>
+          <div className="xp-label" ref={labelRef} aria-hidden="true" />
+          {curtain && (
+            <div className="xp-curtain" key={curtain.id} aria-hidden="true">
+              <div className="xp-curtain-mark">
+                <span>CREWWW</span>
+                <i />
+              </div>
+              <b>{curtain.label}</b>
+              <span className="xp-curtain-meta">SIGNAL THROUGH / 001</span>
+            </div>
+          )}
+        </>
       )}
     </>
   );

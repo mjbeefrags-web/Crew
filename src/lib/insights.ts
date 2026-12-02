@@ -44,6 +44,13 @@ export function readInsightEvents(): AdminEvent[] {
   }
 }
 
+/**
+ * Exactly one `page_view` per navigation. React can re-run the effect (e.g.
+ * hydration re-mount), but a single navigation must not double-count. Keyed on
+ * the router destination; `page_view` is only emitted on pathname changes.
+ */
+let lastPageViewKey: string | null = null;
+
 /** Fire-and-forget delivery. Analytics must never block or break commerce. */
 function send(event: AdminEvent) {
   if (!API_MODE || typeof window === "undefined") return;
@@ -81,6 +88,11 @@ export function trackEvent(
   meta: Partial<AdminEvent> = {},
 ) {
   if (typeof window === "undefined") return;
+  if (type === "page_view") {
+    const key = `${window.location.pathname}|${meta.destination ?? ""}`;
+    if (lastPageViewKey === key) return;
+    lastPageViewKey = key;
+  }
   const event: AdminEvent = {
     id: `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     type,

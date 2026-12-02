@@ -17,7 +17,9 @@ import {
 import { BrandMark } from "../components/BrandMark";
 import { CartIcon } from "../components/CartIcon";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import { ExperienceLayer } from "../components/ExperienceLayer";
+// ExperienceLayer is mounted once at the app root (see App.tsx). Do not mount
+// it here as well — duplicate instances double scroll/pointer loops and
+// double-count analytics.
 import { CommandPalette } from "../components/CommandPalette";
 import { SiteSoundToggle } from "../components/SiteSoundToggle";
 import { Toast } from "../components/Toast";
@@ -350,7 +352,6 @@ export function SiteLayout() {
       <a className="skip-link" href="#main-content">
         SKIP TO CONTENT
       </a>
-      <ExperienceLayer />
       <WorldTransitionOverlay />
       {FEATURES.commandPalette && <CommandPalette />}
       {!isTrip && (
@@ -521,6 +522,20 @@ export function SiteLayout() {
           <BrandMark />
         </Link>
         <nav className="header-actions" aria-label="Shopping utilities">
+          <div className="header-utility-links" aria-label="Primary pages">
+            <NavLink to="/" aria-label="Home" end>
+              HOME
+            </NavLink>
+            <NavLink to="/shop" aria-label="Shop">
+              SHOP
+            </NavLink>
+            <NavLink to="/drops" aria-label="Drops">
+              DROPS
+            </NavLink>
+            <NavLink to="/about" aria-label="About us">
+              ABOUT US
+            </NavLink>
+          </div>
           <SiteSoundToggle />
           {API_MODE && isAdminRole(user?.role) && (
             <Link

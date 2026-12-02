@@ -11,6 +11,7 @@ import {
 } from "../lib/sacredGeometry";
 import { PHI } from "../lib/sacredMetrics";
 import { prefersReducedMotion } from "../lib/motion";
+import { getDeviceTier } from "../lib/deviceTier";
 
 /**
  * A ring of regular 4-polytopes orbiting the CREWWW mark.
@@ -98,9 +99,14 @@ function startRing(canvas: HTMLCanvasElement): () => void {
     canvas.height = Math.round(height * dpr);
   };
 
+  // Read the accent once. `getComputedStyle` per frame forces a style recalc
+  // on every tick and is a major source of GPU/CPU contention on small marks.
+  let cachedAccent = "";
   const accent = () => {
+    if (cachedAccent) return cachedAccent;
     const value = getComputedStyle(canvas).color;
-    return value && value !== "rgba(0, 0, 0, 0)" ? value : "#c9ef68";
+    cachedAccent = value && value !== "rgba(0, 0, 0, 0)" ? value : "#c9ef68";
+    return cachedAccent;
   };
 
   const paint = (seconds: number) => {
@@ -198,7 +204,10 @@ function startRing(canvas: HTMLCanvasElement): () => void {
   // Always paint once synchronously: a background tab never delivers an
   // animation frame, and a blank canvas there reads as a missing feature.
   paint(reduceMotion ? 2.4 : performance.now() / 1000);
-  if (!reduceMotion) frame = window.requestAnimationFrame(tick);
+  // Reduced-motion and low-end devices keep the single static paint; no
+  // perpetual rAF on a 176px logo.
+  const low = getDeviceTier() === "low";
+  if (!reduceMotion && !low) frame = window.requestAnimationFrame(tick);
 
   const observer =
     typeof ResizeObserver !== "undefined"

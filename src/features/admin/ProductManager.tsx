@@ -26,6 +26,55 @@ export function ProductManager({ products, currency, onChanged }: Props) {
   );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  // Category choices are a dropdown, not free text. Operators can add a new
+  // category; it is remembered locally and then appears in the dropdown for
+  // every later product.
+  const CATEGORY_STORAGE_KEY = "crewww-admin-categories";
+  const [extraCategories, setExtraCategories] = useState<string[]>(() => {
+    try {
+      const stored = JSON.parse(
+        window.localStorage.getItem(CATEGORY_STORAGE_KEY) ?? "[]",
+      );
+      return Array.isArray(stored)
+        ? stored.filter((v): v is string => typeof v === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+
+  const categoryChoices = [
+    ...new Set(
+      [
+        ...products.map((product) => product.category),
+        ...extraCategories,
+        form.category,
+      ]
+        .map((value) => (value ?? "").trim())
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+
+  const addCategory = () => {
+    const value = newCategory.trim();
+    if (!value) return;
+    const next = [...new Set([...extraCategories, value])].sort((a, b) =>
+      a.localeCompare(b),
+    );
+    setExtraCategories(next);
+    try {
+      window.localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* best-effort persistence */
+    }
+    set("category", value);
+    setNewCategory("");
+    setAddingCategory(false);
+  };
+
   const set = (key: keyof typeof empty, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
 
@@ -119,11 +168,54 @@ export function ProductManager({ products, currency, onChanged }: Props) {
           <div className="admin-product-row">
             <label>
               <span>CATEGORY</span>
-              <input
+              <select
                 required
+                aria-label="Category"
                 value={form.category}
-                onChange={(event) => set("category", event.target.value)}
-              />
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "__add_category__") {
+                    setAddingCategory(true);
+                    return;
+                  }
+                  set("category", value);
+                }}
+              >
+                {categoryChoices.map((choice) => (
+                  <option key={choice} value={choice}>
+                    {choice}
+                  </option>
+                ))}
+                <option value="__add_category__">+ Add category…</option>
+              </select>
+              {addingCategory && (
+                <span className="admin-add-category">
+                  <input
+                    value={newCategory}
+                    placeholder="New category name"
+                    aria-label="New category name"
+                    onChange={(event) => setNewCategory(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addCategory();
+                      }
+                    }}
+                  />
+                  <button type="button" onClick={addCategory}>
+                    Add
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingCategory(false);
+                      setNewCategory("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </span>
+              )}
             </label>
             <label>
               <span>COLLECTION</span>

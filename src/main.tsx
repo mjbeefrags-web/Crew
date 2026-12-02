@@ -8,6 +8,11 @@ import "./styles/experience.css";
 import "./styles/drop-object.css";
 import "./styles/command-palette.css";
 import "./styles/verse.css";
+import "./styles/performance.css";
+import { getDeviceTier } from "./lib/deviceTier";
+
+// Establish the rendering budget once on startup (sets data-tier).
+if (typeof window !== "undefined") getDeviceTier();
 
 const queryClient = new QueryClient({
   defaultOptions: {

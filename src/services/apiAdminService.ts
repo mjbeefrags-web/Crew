@@ -96,6 +96,7 @@ function orderQuery(query: AdminOrderQuery = {}): string {
   params.set("page_size", String(query.pageSize ?? 25));
   if (query.status) params.set("status", query.status);
   if (query.email?.trim()) params.set("email", query.email.trim());
+  if (query.phone?.trim()) params.set("phone", query.phone.trim());
   if (query.from) params.set("from_date", query.from);
   if (query.to) params.set("to_date", query.to);
   return params.toString();

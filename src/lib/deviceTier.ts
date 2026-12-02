@@ -30,7 +30,11 @@ function softwareRenderer(name: string): boolean {
 
 /** Coarse, cached capability signal used to scale back 3D work on weak devices. */
 export function getDeviceTier(): DeviceTier {
-  if (cachedTier) return cachedTier;
+  if (cachedTier) {
+    if (typeof document !== "undefined")
+      document.documentElement.dataset.tier = cachedTier;
+    return cachedTier;
+  }
   if (typeof window === "undefined" || typeof navigator === "undefined") {
     cachedTier = "low";
     return cachedTier;
@@ -62,6 +66,8 @@ export function getDeviceTier(): DeviceTier {
     tier = "high";
   }
   cachedTier = tier;
+  if (typeof document !== "undefined")
+    document.documentElement.dataset.tier = tier;
   return tier;
 }
 
@@ -89,6 +95,8 @@ function invalidateDeviceTier(): void {
   const previous = cachedTier;
   cachedTier = null;
   const next = getDeviceTier();
+  if (typeof document !== "undefined")
+    document.documentElement.dataset.tier = next;
   if (next !== previous) listeners.forEach((listener) => listener(next));
 }
 

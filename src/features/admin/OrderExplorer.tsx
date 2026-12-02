@@ -39,9 +39,21 @@ function nextStatuses(status: string): OrderStatusChange[] {
   }
 }
 
-type Filters = { status: string; email: string; from: string; to: string };
+type Filters = {
+  status: string;
+  email: string;
+  phone: string;
+  from: string;
+  to: string;
+};
 
-const emptyFilters: Filters = { status: "", email: "", from: "", to: "" };
+const emptyFilters: Filters = {
+  status: "",
+  email: "",
+  phone: "",
+  from: "",
+  to: "",
+};
 
 function shortDate(iso: string) {
   const date = new Date(iso);
@@ -88,6 +100,7 @@ export function OrderExplorer({ currency }: { currency: string }) {
       pageSize: PAGE_SIZE,
       ...(draft.status ? { status: draft.status } : {}),
       ...(draft.email.trim() ? { email: draft.email.trim() } : {}),
+      ...(draft.phone.trim() ? { phone: draft.phone.trim() } : {}),
       ...(draft.from ? { from: draft.from } : {}),
       ...(draft.to ? { to: draft.to } : {}),
     });
@@ -159,6 +172,17 @@ export function OrderExplorer({ currency }: { currency: string }) {
             placeholder="buyer@example.com"
             onChange={(event) =>
               setDraft((current) => ({ ...current, email: event.target.value }))
+            }
+          />
+        </label>
+        <label>
+          CUSTOMER PHONE
+          <input
+            type="tel"
+            value={draft.phone}
+            placeholder="+20 1..."
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, phone: event.target.value }))
             }
           />
         </label>

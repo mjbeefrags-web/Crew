@@ -1,9 +1,13 @@
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "../lib/motion";
+import { useStaticFallback } from "../lib/useStaticFallback";
 
 /** ... */
 
 export function AstroWorldBackground() {
+  // Cheap global atmosphere must stay cheap: no per-frame canvas on reduced
+  // motion or low-end / mobile devices.
+  const staticFallback = useStaticFallback();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textureRef = useRef<ImageBitmap | null>(null);
   const dprRef = useRef(1);
@@ -246,6 +250,10 @@ export function AstroWorldBackground() {
       t?.close();
     };
   }, []);
+
+  if (staticFallback) {
+    return <span className="astro-field-static" aria-hidden="true" />;
+  }
 
   return (
     <canvas
