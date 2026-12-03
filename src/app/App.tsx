@@ -76,7 +76,7 @@ const AuthPage = lazy(() => commerce((module) => module.AuthPage));
 const OAuthCallbackPage = lazy(() =>
   commerce((module) => module.OAuthCallbackPage),
 );
-const CartPage = lazy(() => commerce((module) => module.CartPage));
+
 const CheckoutPage = lazy(() => commerce((module) => module.CheckoutPage));
 const OrderConfirmationPage = lazy(() =>
   commerce((module) => module.OrderConfirmationPage),
@@ -98,11 +98,7 @@ const SearchPage = lazy(() =>
     default: module.SearchPage,
   })),
 );
-const PsychedelicDropPage = lazy(() =>
-  import("../pages/PsychedelicDropPage").then((module) => ({
-    default: module.PsychedelicDropPage,
-  })),
-);
+// Psychedelic room is v2; see V2PsychedelicPage.
 
 // Storefront v2 â€” the commerce-first edition. Its own header, its own art
 // direction, and CSS-only decoration: no WebGL, no per-frame filters.
@@ -203,7 +199,7 @@ export function App() {
           <Route path="drops" element={<DropsIndexPage />} />
           <Route
             path="drops/psychedelic-minds"
-            element={<PsychedelicDropPage />}
+            element={<Navigate to="/v2/drops/psychedelic-minds" replace />}
           />
           <Route path="drops/:slug" element={<DropPage />} />
           <Route path="about" element={<AboutPage />} />
@@ -223,7 +219,7 @@ export function App() {
           />
           <Route path="policies/terms" element={<PolicyPage kind="terms" />} />
           <Route path="wishlist" element={<WishlistPage />} />
-          <Route path="cart" element={<CartPage />} />
+          <Route path="cart" element={<Navigate to="/v2/cart" replace />} />
           <Route path="checkout" element={<CheckoutPage />} />
           <Route
             path="order-confirmation/:orderId"

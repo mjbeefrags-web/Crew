@@ -54,7 +54,7 @@ export function V2CustomerShell({
         <V2SolarSystem />
       </div>
       <header className="v2-header">
-        <Link to="/" className="v2-wordmark" aria-label="CREWWW Ar home">
+        <Link to="/" className="v2-wordmark" aria-label="CREWWW home">
           CREWWW<sup>Ar</sup>
         </Link>
         <V2Nav label="Storefront v2" />
