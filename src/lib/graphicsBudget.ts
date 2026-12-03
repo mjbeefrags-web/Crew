@@ -1,11 +1,11 @@
-/**
+﻿/**
  * One rendering budget for the whole storefront.
  *
  * The site used to let every surface pick its own frame rate and pixel ratio:
  * the psychedelic field drew a full-screen fragment shader, the header ornament
  * ran its own 2D loop, and assorted full-screen CSS blur layers composited on
  * top. On a laptop that adds up to a saturated GPU, a hot chassis and a fan
- * that never stops — even while the visitor is reading a product page.
+ * that never stops â€” even while the visitor is reading a product page.
  *
  * This module is the single place that decides how much work the GPU may do:
  *
@@ -57,7 +57,7 @@ const RANK: Record<GraphicsQuality, number> = {
  * Deliberately conservative ceilings.
  *
  * Ambient surfaces are soft gradients behind text, so rendering them at 0.75x
- * and ~20 fps is indistinguishable from full resolution — while cutting the
+ * and ~20 fps is indistinguishable from full resolution â€” while cutting the
  * shaded pixels by roughly two thirds and the frame count by a third. The
  * product viewer is interactive, so it keeps a higher budget.
  */
@@ -95,7 +95,7 @@ function lower(a: GraphicsQuality, b: GraphicsQuality): GraphicsQuality {
 
 function deviceCeiling(): GraphicsQuality {
   const tier = getDeviceTier();
-  if (tier === "low") return "still";
+  if (tier === "low") return "balanced";
   if (tier === "mid") return "balanced";
   return "full";
 }

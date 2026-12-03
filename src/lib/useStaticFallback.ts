@@ -1,16 +1,12 @@
-import { useSyncExternalStore } from "react";
-import { getDeviceTier, subscribeDeviceTier } from "./deviceTier";
+﻿import { useSyncExternalStore } from "react";
+import { subscribeDeviceTier } from "./deviceTier";
 import { getSceneBudget, subscribeGraphics } from "./graphicsBudget";
 import { onReducedMotionChange, prefersReducedMotion } from "./motion";
 
 function getSnapshot(): boolean {
   // "Still" is the visitor's explicit answer to "please stop heating my
   // machine", so every WebGL scene becomes its poster, not a paused canvas.
-  return (
-    getDeviceTier() === "low" ||
-    prefersReducedMotion() ||
-    !getSceneBudget("viewer").animate
-  );
+  return prefersReducedMotion() || !getSceneBudget("viewer").animate;
 }
 
 /**
