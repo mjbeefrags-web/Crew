@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Rendering budget / performance architecture.
  *
  * The storefront ships many decorative infinite animations, blend modes and
@@ -33,7 +33,7 @@ article,
   *,
   *::before,
   *::after {
-    animation: none !important;
+    animation-iteration-count: infinite !important;
     transition-duration: 0.001s !important;
     scroll-behavior: auto !important;
   }
@@ -59,7 +59,7 @@ article,
   *,
   *::before,
   *::after {
-    animation: none !important;
+    animation-iteration-count: infinite !important;
   }
   /* Hard stop for always-on decorative loops that use `animation ... infinite !important`. */
   .brand-logo,
@@ -67,7 +67,7 @@ article,
   .site-header *,
   .xp-ambient *,
   .ambient-layer * {
-    animation: none !important;
+    animation-iteration-count: infinite !important;
   }
 
   /* No compositing storms. */
@@ -106,7 +106,7 @@ html[data-tier="low"] {
 html[data-tier="low"] *,
 html[data-tier="low"] *::before,
 html[data-tier="low"] *::after {
-  animation: none !important;
+  animation-iteration-count: infinite !important;
 }
 html[data-tier="low"] * {
   mix-blend-mode: normal !important;

@@ -26,6 +26,9 @@ export function V2ShopPage() {
   return (
     <V2CustomerShell title="Shop" eyebrow="CREWWW v2 / shop">
       <V2SacredGeometry />
+      <div className="v2-shop-orb" aria-hidden="true">
+        <V2SolarSystem />
+      </div>
       <CatalogPage route={shopRoute} />
     </V2CustomerShell>
   );
