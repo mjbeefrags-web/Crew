@@ -11,7 +11,7 @@ import {
 } from "../lib/sacredGeometry";
 import { PHI } from "../lib/sacredMetrics";
 import { prefersReducedMotion } from "../lib/motion";
-import { getDeviceTier } from "../lib/deviceTier";
+import { startAmbientLoop } from "../lib/graphicsBudget";
 
 /**
  * A ring of regular 4-polytopes orbiting the CREWWW mark.
@@ -85,7 +85,6 @@ function startRing(canvas: HTMLCanvasElement): () => void {
   if (!context) return () => undefined;
 
   const reduceMotion = prefersReducedMotion();
-  let frame = 0;
   let width = 176;
   let height = 176;
   let dpr = 1;
@@ -191,10 +190,15 @@ function startRing(canvas: HTMLCanvasElement): () => void {
     context.globalAlpha = 1;
   };
 
-  const tick = () => {
-    paint(performance.now() / 1000);
-    frame = window.requestAnimationFrame(tick);
-  };
+  // The ring is decoration, so it obeys the shared budget: ~24 fps on
+  // balanced, a single frame in "still", and no frames at all while the mark
+  // is scrolled away or the tab is hidden.
+  const stopLoop = prefersReducedMotion()
+    ? () => undefined
+    : startAmbientLoop((now) => paint(now / 1000), {
+        element: canvas,
+        fps: 24,
+      });
 
   measure();
   // If the element has no layout yet (hidden header, first paint), try again
@@ -204,10 +208,6 @@ function startRing(canvas: HTMLCanvasElement): () => void {
   // Always paint once synchronously: a background tab never delivers an
   // animation frame, and a blank canvas there reads as a missing feature.
   paint(reduceMotion ? 2.4 : performance.now() / 1000);
-  // Reduced-motion and low-end devices keep the single static paint; no
-  // perpetual rAF on a 176px logo.
-  const low = getDeviceTier() === "low";
-  if (!reduceMotion && !low) frame = window.requestAnimationFrame(tick);
 
   const observer =
     typeof ResizeObserver !== "undefined"
@@ -218,21 +218,9 @@ function startRing(canvas: HTMLCanvasElement): () => void {
       : null;
   observer?.observe(canvas);
 
-  const onVisibility = () => {
-    if (reduceMotion) return;
-    if (document.visibilityState === "hidden") {
-      window.cancelAnimationFrame(frame);
-      frame = 0;
-    } else if (!frame) {
-      frame = window.requestAnimationFrame(tick);
-    }
-  };
-  document.addEventListener("visibilitychange", onVisibility);
-
   return () => {
-    window.cancelAnimationFrame(frame);
+    stopLoop();
     observer?.disconnect();
-    document.removeEventListener("visibilitychange", onVisibility);
   };
 }
 

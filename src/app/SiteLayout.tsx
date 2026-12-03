@@ -7,6 +7,7 @@ import {
   type CSSProperties,
 } from "react";
 import { prefersReducedMotion } from "../lib/motion";
+import { useScrollReveal } from "../lib/useScrollReveal";
 import {
   Link,
   NavLink,
@@ -22,6 +23,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 // double-count analytics.
 import { CommandPalette } from "../components/CommandPalette";
 import { SiteSoundToggle } from "../components/SiteSoundToggle";
+import { GraphicsControl } from "../components/GraphicsControl";
 import { Toast } from "../components/Toast";
 import { useCommerceStore } from "../state/commerceStore";
 import { useUiStore } from "../state/uiStore";
@@ -277,41 +279,8 @@ export function SiteLayout() {
     if (header) header.dataset.navHidden = "false";
   }, [location.pathname]);
 
-  useEffect(() => {
-    const nodes = () =>
-      document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-visible)");
-    if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
-      nodes().forEach((node) => node.classList.add("is-visible"));
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.08, rootMargin: "0px 0px -6% 0px" },
-    );
-    const watch = () => nodes().forEach((node) => observer.observe(node));
-    watch();
-    // Scope mutations to route content and coalesce bursts into one frame.
-    // Watching all of document.body re-queried the entire page on every
-    // unrelated DOM change (toasts, sound toggle, focus attributes).
-    let frame = 0;
-    const mutations = new MutationObserver(() => {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(watch);
-    });
-    const main = mainRef.current;
-    if (main) mutations.observe(main, { childList: true, subtree: true });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      observer.disconnect();
-      mutations.disconnect();
-    };
-  }, [location.pathname]);
+  // Scroll reveals are shared with the v2 shell (see lib/useScrollReveal).
+  useScrollReveal(mainRef);
 
   // Keyboard trapping and focus restoration live in useDialogFocus above.
   // This effect only owns the swipe-left gesture.
@@ -794,6 +763,7 @@ export function SiteLayout() {
             )}
           </div>
         </div>
+        <GraphicsControl />
         <div className="footer-bottom">
           <span>© CREWWW STUDIO 2026</span>
           <span>GRAPHIC FLEECE / YOUR OWN FREQUENCY</span>

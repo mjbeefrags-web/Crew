@@ -1,0 +1,46 @@
+import { Writable } from "node:stream";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderToPipeableStream } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { App } from "./app/App";
+
+/**
+ * Build-time renderer. Never used in the browser. Streaming is used so
+ * React.lazy page chunks resolve before we capture the HTML; renderToString
+ * would emit only the Suspense fallback for the home page.
+ */
+export function render(route: string): Promise<string> {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+  });
+  const tree = (
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[route]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  return new Promise<string>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    const sink = new Writable({
+      write(chunk, _encoding, callback) {
+        chunks.push(Buffer.from(chunk));
+        callback();
+      },
+      final(callback) {
+        resolve(Buffer.concat(chunks).toString("utf8"));
+        callback();
+      },
+    });
+    const { pipe, abort } = renderToPipeableStream(tree, {
+      onAllReady() {
+        pipe(sink);
+      },
+      onError(error) {
+        abort();
+        reject(error);
+      },
+    });
+  });
+}

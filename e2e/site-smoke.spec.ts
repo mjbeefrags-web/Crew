@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 const ROUTES = [
   "/",
+  "/v2",
+  "/showroom",
   "/shop",
   "/new-arrivals",
   "/drops",
@@ -76,7 +78,7 @@ test.describe("every public page", () => {
   test("SHOP opens the shop page instead of scrolling the home page", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/showroom");
     const before = await page.evaluate(() => window.scrollY);
     await page
       .locator("header button")

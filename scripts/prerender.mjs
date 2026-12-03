@@ -41,6 +41,7 @@ try {
   const routes = new Set([
     "/",
     ...catalogRoutes.map((route) => route.path),
+    "/showroom",
     "/about",
     "/contact",
     "/faq",

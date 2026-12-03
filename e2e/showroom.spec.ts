@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("search, filter combinations, clear and sort the catalog", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/showroom");
   await page.getByRole("textbox", { name: /search pieces/i }).fill("Tabs");
   await expect(
     page.getByRole("heading", { name: /TOO MANY TABS Hoodie/i }),
@@ -13,7 +13,7 @@ test("search, filter combinations, clear and sort the catalog", async ({
 test("world storefront destinations open real collections and shop all stays direct", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/showroom");
   await page.locator(".art-node").first().click();
   await expect(page).toHaveURL(/drops\/psychedelic-minds/);
 });
@@ -22,7 +22,7 @@ test("mobile navigation, search focus, home and footer routes work", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/showroom");
   await page.getByRole("button", { name: "MENU" }).click();
   await expect(
     page.getByRole("dialog", { name: /mobile navigation/i }),
@@ -70,7 +70,7 @@ test("design-system form, keyboard navigation and reduced motion work", async ({
   );
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/showroom");
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: /skip to content/i }),
@@ -126,7 +126,7 @@ test("browser console, local assets and key showroom states are clean", async ({
   });
 
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/");
+  await page.goto("/showroom");
   await expect(
     page.getByRole("heading", { name: /the block is yours/i }),
   ).toBeVisible();
@@ -201,7 +201,7 @@ test("3D fallback hides controls that cannot operate without WebGL", async ({
       value: undefined,
     });
   });
-  await page.goto("/");
+  await page.goto("/showroom");
   await expect(page.locator(".art-universe")).toBeVisible();
   await page
     .getByRole("button", { name: "Inspect UNFINISHED EVOLUTION Hoodie" })

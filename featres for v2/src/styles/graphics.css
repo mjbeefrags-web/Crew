@@ -1,0 +1,120 @@
+/* ------------------------------------------------------------------
+   CSS side of the shared rendering budget.
+   See src/lib/graphicsBudget.ts — every canvas and every scene reads the same
+   budget, and this file applies it to CSS effects so nothing can opt out.
+
+   Why: a full-screen `filter: blur(64px)` layer or a full-screen
+   `mix-blend-mode` overlay is re-composited every frame. That is a laptop GPU
+   pegged at 100% for a background nobody is looking at. The look survives
+   without the per-frame cost; on "still" the decoration simply stops.
+   ------------------------------------------------------------------ */
+
+/* ---- Balanced: keep the art direction, drop per-frame compositing -------- */
+html[data-graphics="balanced"]
+  :is(.xp-bloom, .xp-warp, .atmo-glow, .hero-flicker) {
+  filter: none !important;
+  mix-blend-mode: normal !important;
+}
+
+/* Film grain needs a fresh paint each step; it is texture, not identity. */
+html[data-graphics="balanced"] .xp-grain {
+  display: none !important;
+}
+
+/* The scroll-driven blur animations are the most expensive thing on the page:
+   they re-blur several full-viewport layers on every scroll frame. */
+@supports (animation-timeline: scroll()) {
+  html:not([data-graphics="full"]) :is(.xp-warp, .xp-bloom) {
+    animation: none !important;
+  }
+  html[data-graphics="full"] :is(.xp-warp, .xp-bloom) {
+    animation-duration: auto;
+  }
+}
+
+/* Long, slow drift is fine; a fast loop is a battery tax. */
+html[data-graphics="balanced"] .journey-artwall img {
+  animation-duration: 42s !important;
+}
+
+/* ---- Still: the page becomes a photograph of itself --------------------- */
+html[data-graphics="still"] *,
+html[data-graphics="still"] *::before,
+html[data-graphics="still"] *::after {
+  animation: none !important;
+  transition-duration: 0.001s !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-graphics="still"]
+  :is(
+    .xp-ambient,
+    .xp-bloom,
+    .xp-warp,
+    .xp-grain,
+    .xp-cursor,
+    .xp-cursor-glow,
+    .xp-label,
+    .hero-eye,
+    .hero-flicker,
+    .atmo-solar,
+    .universe-stars
+  ) {
+  display: none !important;
+}
+
+html[data-graphics="still"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ---- The switch --------------------------------------------------------- */
+.graphics-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid rgba(244, 241, 234, 0.14);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.graphics-control > span {
+  opacity: 0.55;
+}
+
+.graphics-control [role="radiogroup"] {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.graphics-control button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid rgba(244, 241, 234, 0.22);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.graphics-control button[aria-checked="true"] {
+  border-color: var(--lichen, #c9ef68);
+  background: color-mix(in srgb, var(--lichen, #c9ef68) 16%, transparent);
+}
+
+.graphics-control button:focus-visible {
+  outline: 2px solid var(--lichen, #c9ef68);
+  outline-offset: 2px;
+}
+
+.graphics-control small {
+  flex-basis: 100%;
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  opacity: 0.5;
+}

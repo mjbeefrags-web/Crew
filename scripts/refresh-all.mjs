@@ -93,7 +93,9 @@ async function checkCatalogHeader() {
   }
   const response = await fetch(`${API_URL}/api/v1/products`);
   await response.arrayBuffer();
-  console.log(`    cache-control: ${response.headers.get("cache-control") ?? "(none)"}`);
+  console.log(
+    `    cache-control: ${response.headers.get("cache-control") ?? "(none)"}`,
+  );
 }
 
 const envPath = path.join(root, ".env");
@@ -111,7 +113,9 @@ function stashRootEnv() {
     );
   }
   renameSync(envPath, envBackupPath);
-  console.log("\n    temporarily set aside .env (BOOTSTRAP_ADMIN_PASSWORD guard)");
+  console.log(
+    "\n    temporarily set aside .env (BOOTSTRAP_ADMIN_PASSWORD guard)",
+  );
   return true;
 }
 
@@ -140,13 +144,16 @@ async function main() {
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
     if (upstream !== sha) {
-      console.warn(`  warning: upstream is ${upstream.slice(0, 7)}, not ${shortSha}`);
+      console.warn(
+        `  warning: upstream is ${upstream.slice(0, 7)}, not ${shortSha}`,
+      );
     }
   } catch {
     console.warn("  warning: no upstream configured; using local HEAD");
   }
 
-  if (dryRun) console.log("DRY RUN — no deploy or verification will be executed.");
+  if (dryRun)
+    console.log("DRY RUN — no deploy or verification will be executed.");
 
   // Frontend deploy uses the explicit VITE_* values, matching ci-deploy.yml.
   run("Build + deploy storefront to Cloudflare", "npm", ["run", "deploy"], {
@@ -157,38 +164,73 @@ async function main() {
   // cannot block `railway run`. Its value is never read or printed.
   const movedEnv = stashRootEnv();
   try {
-    run("Migrate Neon production database", "railway", [
-      "run",
-      "--project", RAILWAY_PROJECT_ID,
-      "--service", RAILWAY_SERVICE_ID,
-      "--environment", "production",
-      "--", "python", "-m", "alembic", "upgrade", "head",
-    ], { cwd: backendDir });
+    run(
+      "Migrate Neon production database",
+      "railway",
+      [
+        "run",
+        "--project",
+        RAILWAY_PROJECT_ID,
+        "--service",
+        RAILWAY_SERVICE_ID,
+        "--environment",
+        "production",
+        "--",
+        "python",
+        "-m",
+        "alembic",
+        "upgrade",
+        "head",
+      ],
+      { cwd: backendDir },
+    );
 
-    run("Seed Neon + clear catalog cache", "railway", [
-      "run",
-      "--project", RAILWAY_PROJECT_ID,
-      "--service", RAILWAY_SERVICE_ID,
-      "--environment", "production",
-      "--", "python", "-m", "app.seed",
-    ], { cwd: backendDir });
+    run(
+      "Seed Neon + clear catalog cache",
+      "railway",
+      [
+        "run",
+        "--project",
+        RAILWAY_PROJECT_ID,
+        "--service",
+        RAILWAY_SERVICE_ID,
+        "--environment",
+        "production",
+        "--",
+        "python",
+        "-m",
+        "app.seed",
+      ],
+      { cwd: backendDir },
+    );
 
-    run("Deploy API to Railway", "railway", [
-      "up",
-      "--project", RAILWAY_PROJECT_ID,
-      "--service", RAILWAY_SERVICE_ID,
-      "--environment", "production",
-      "--ci",
-    ], { cwd: backendDir });
+    run(
+      "Deploy API to Railway",
+      "railway",
+      [
+        "up",
+        "--project",
+        RAILWAY_PROJECT_ID,
+        "--service",
+        RAILWAY_SERVICE_ID,
+        "--environment",
+        "production",
+        "--ci",
+      ],
+      { cwd: backendDir },
+    );
   } finally {
     restoreRootEnv(movedEnv);
   }
 
   await waitForApi();
 
-  run("Live communication tests", "python", [
-    "-m", "pytest", "-q", "tests/test_live_communication.py",
-  ], { cwd: backendDir, env: liveEnv });
+  run(
+    "Live communication tests",
+    "python",
+    ["-m", "pytest", "-q", "tests/test_live_communication.py"],
+    { cwd: backendDir, env: liveEnv },
+  );
 
   await checkCatalogHeader();
 

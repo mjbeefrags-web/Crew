@@ -1,0 +1,93 @@
+{
+  "generator": "scripts/generate-hoodie-glb.py",
+  "materials": [
+    "Fabric",
+    "Ribbing",
+    "HoodLining",
+    "Drawstrings",
+    "BackPrint",
+    "ChestMark"
+  ],
+  "models": [
+    {
+      "id": "mind-01",
+      "name": "Out of Focus",
+      "model": "mind-01-hoodie.glb",
+      "print": "textures/prints/mind-01-back-print.jpg",
+      "triangles": 2792,
+      "bytes": 884116,
+      "nodes": [
+        "Garment",
+        "Ribbing",
+        "HoodLining",
+        "Drawstrings",
+        "BackPrint",
+        "ChestMark"
+      ]
+    },
+    {
+      "id": "mind-02",
+      "name": "Life in Scroll",
+      "model": "mind-02-hoodie.glb",
+      "print": "textures/prints/mind-02-back-print.jpg",
+      "triangles": 2792,
+      "bytes": 880876,
+      "nodes": [
+        "Garment",
+        "Ribbing",
+        "HoodLining",
+        "Drawstrings",
+        "BackPrint",
+        "ChestMark"
+      ]
+    },
+    {
+      "id": "mind-03",
+      "name": "The Gift Theory",
+      "model": "mind-03-hoodie.glb",
+      "print": "textures/prints/mind-03-back-print.jpg",
+      "triangles": 2792,
+      "bytes": 850700,
+      "nodes": [
+        "Garment",
+        "Ribbing",
+        "HoodLining",
+        "Drawstrings",
+        "BackPrint",
+        "ChestMark"
+      ]
+    },
+    {
+      "id": "mind-04",
+      "name": "Lost in the Frequency",
+      "model": "mind-04-hoodie.glb",
+      "print": "textures/prints/mind-04-back-print.jpg",
+      "triangles": 2792,
+      "bytes": 852584,
+      "nodes": [
+        "Garment",
+        "Ribbing",
+        "HoodLining",
+        "Drawstrings",
+        "BackPrint",
+        "ChestMark"
+      ]
+    },
+    {
+      "id": "mind-05",
+      "name": "Outsourced Mind",
+      "model": "mind-05-hoodie.glb",
+      "print": "textures/prints/mind-05-back-print.jpg",
+      "triangles": 2792,
+      "bytes": 871004,
+      "nodes": [
+        "Garment",
+        "Ribbing",
+        "HoodLining",
+        "Drawstrings",
+        "BackPrint",
+        "ChestMark"
+      ]
+    }
+  ]
+}

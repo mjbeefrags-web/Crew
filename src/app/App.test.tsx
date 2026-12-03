@@ -22,7 +22,7 @@ function renderApp(path: string) {
 
 describe("foundation routes", () => {
   it("renders the Crewww hoodie showroom and discovery tools", async () => {
-    renderApp("/");
+    renderApp("/showroom");
 
     expect(
       await screen.findByRole(
@@ -52,7 +52,7 @@ describe("foundation routes", () => {
 
   it("filters products and opens a clearly labeled static inspection fallback", async () => {
     const user = userEvent.setup();
-    renderApp("/");
+    renderApp("/showroom");
     const search = await screen.findByRole(
       "textbox",
       { name: /search pieces/i },

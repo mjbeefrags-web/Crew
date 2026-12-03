@@ -1,0 +1,115 @@
+/*
+ * Rendering budget / performance architecture.
+ *
+ * The storefront ships many decorative infinite animations, blend modes and
+ * one shared WebGL scene. On a 100%-GPU phone the killer is *hundreds of
+ * always-on infinite CSS animations* running on top of WebGL, not one feature.
+ *
+ * This file is a motion/rendering budget, not a redesign. The visual identity
+ * (brand, type, palette, artwork, the room) is untouched on capable devices.
+ * On reduced-motion and low-end / mobile devices we stop always-on loops and
+ * expensive compositing so commerce stays responsive.
+ */
+
+/* ---- Cap rendering work on every device ---------------------------------- */
+*,
+*::before,
+*::after {
+  /* Infinite decorative loops are capped; they still play once. */
+  animation-iteration-count: var(--xp-max-iterations, infinite);
+}
+
+/* Contain paint/layout for repeated cards and sections. */
+section,
+article,
+.store-product-card,
+.admin-table-panel {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}
+
+/* ---- prefers-reduced-motion --------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.001s !important;
+    scroll-behavior: auto !important;
+  }
+
+  .xp-ambient,
+  .ambient-layer,
+  .xp-cursor,
+  .xp-cursor-glow,
+  .xp-label,
+  .hero-flicker,
+  .hero-eye {
+    display: none !important;
+  }
+}
+
+/* ---- Low-end / mobile rendering budget ---------------------------------- */
+@media (max-width: 640px) {
+  :root {
+    --xp-max-iterations: 1;
+  }
+
+  /* One signature motion; no always-on infinite loops on small screens. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+  /* Hard stop for always-on decorative loops that use `animation ... infinite !important`. */
+  .brand-logo,
+  .site-header .brand-logo,
+  .site-header *,
+  .xp-ambient *,
+  .ambient-layer * {
+    animation: none !important;
+  }
+
+  /* No compositing storms. */
+  * {
+    mix-blend-mode: normal !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Cheap atmosphere still renders, but not the busy version. */
+  .xp-ambient,
+  .ambient-layer,
+  .journey-artwall,
+  .header-art-rail,
+  .header-aura {
+    display: none !important;
+  }
+
+  /* World cursor is desktop-only. */
+  .xp-cursor,
+  .xp-cursor-glow,
+  .xp-label {
+    display: none !important;
+  }
+
+  /* Keep the header tappable: primary pages live in the mobile menu. */
+  .header-utility-links {
+    display: none !important;
+  }
+}
+
+/* Devices the capability probe marks low tier get the mobile budget too. */
+html[data-tier="low"] {
+  --xp-max-iterations: 1;
+}
+html[data-tier="low"] *,
+html[data-tier="low"] *::before,
+html[data-tier="low"] *::after {
+  animation: none !important;
+}
+html[data-tier="low"] * {
+  mix-blend-mode: normal !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

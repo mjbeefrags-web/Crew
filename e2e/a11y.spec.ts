@@ -16,7 +16,7 @@ test("mobile drawer traps focus, closes on Escape and restores focus", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/showroom");
 
   const toggle = page.locator(".menu-toggle");
   await toggle.focus();

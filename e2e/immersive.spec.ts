@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("landing page tells the five drops and the colourway matrix responds", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/showroom");
   const rail = page.locator(".transmission-rail");
   await expect(rail).toBeVisible();
   await expect(rail.locator(".transmission-card")).toHaveCount(5);
@@ -37,7 +37,7 @@ test("visual captures for the new editorial sections", async ({ page }) => {
       width: viewport.width,
       height: viewport.height,
     });
-    await page.goto("/");
+    await page.goto("/showroom");
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const rail = page.locator(".transmission-rail");
     await rail.scrollIntoViewIfNeeded();

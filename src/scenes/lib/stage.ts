@@ -7,6 +7,12 @@ import {
 } from "three";
 import type { ToneMapping } from "three";
 import { onReducedMotionChange, prefersReducedMotion } from "../../lib/motion";
+import {
+  getSceneBudget,
+  recordFrameInterval,
+  subscribeGraphics,
+  type SceneKind,
+} from "../../lib/graphicsBudget";
 
 export type StageOptions = {
   scene: Scene;
@@ -21,6 +27,11 @@ export type StageOptions = {
   disposables?: Set<{ dispose(): void }>;
   onFrame?: (delta: number, elapsed: number) => void;
   onResize?: (width: number, height: number) => void;
+  /**
+   * Which shared budget applies. "ambient" decoration is capped hard;
+   * "viewer" is the product stage a visitor deliberately interacts with.
+   */
+  budget?: SceneKind;
 };
 
 export type Stage = {
@@ -67,15 +78,28 @@ export function createStage(
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = options.toneMapping ?? ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  const pixelRatio = Math.min(
-    window.devicePixelRatio || 1,
-    window.innerWidth < 640
-      ? Math.min(options.maxPixelRatio ?? 1.5, 1)
-      : (options.maxPixelRatio ?? 1.5),
-  );
-  renderer.setPixelRatio(pixelRatio);
 
-  let motionEnabled = !prefersReducedMotion();
+  // A scene's own numbers are ceilings, never floors: the shared budget has
+  // the final word, so no single surface can escape the site-wide cap. A
+  // decorative shader therefore runs below CSS resolution on a HiDPI screen,
+  // which is invisible behind soft gradients but removes most fragment work.
+  const sceneKind: SceneKind = options.budget ?? "ambient";
+  const requestedRatio = options.maxPixelRatio ?? 1.5;
+  const ratioCeiling =
+    window.innerWidth < 640 ? Math.min(requestedRatio, 1) : requestedRatio;
+  let budget = getSceneBudget(sceneKind);
+  const targetRatio = () =>
+    Math.max(
+      0.5,
+      Math.min(
+        window.devicePixelRatio || 1,
+        ratioCeiling,
+        budget.maxPixelRatio,
+      ),
+    );
+  renderer.setPixelRatio(targetRatio());
+
+  let motionEnabled = !prefersReducedMotion() && budget.animate;
   let onscreen = true;
   let offscreenTimer = 0;
   let contextLost = false;
@@ -85,11 +109,9 @@ export function createStage(
   let lastHeight = 0;
   let frameId = 0;
   let lastFrame = 0;
+  let lastRenderedAt = 0;
   let elapsed = 0;
-  // Cap the frame budget so animated scenes stay smooth on mid-tier devices:
-  // 40 fps under 600px, 45 fps by default, 60 fps when fps is not set.
-  const requestedFps = options.fps ?? (window.innerWidth < 600 ? 40 : 45);
-  const minFrameTime = requestedFps > 0 ? 1000 / requestedFps : 0;
+  let minFrameTime = budget.fps > 0 ? 1000 / budget.fps : 0;
 
   const render = (delta: number) => {
     options.onFrame?.(delta, elapsed);
@@ -106,9 +128,14 @@ export function createStage(
       Math.abs(canvas.clientHeight - lastHeight) > 1
     )
       resize();
-    if (now - lastFrame < minFrameTime) return;
+    if (minFrameTime > 0 && now - lastFrame < minFrameTime) return;
     const delta =
       lastFrame === 0 ? 1 / 60 : Math.min((now - lastFrame) / 1000, 0.05);
+    // Report the real interval between presented frames. If the browser cannot
+    // even deliver our capped rate, the shared budget steps quality down.
+    if (lastRenderedAt > 0 && minFrameTime > 0)
+      recordFrameInterval(now - lastRenderedAt, minFrameTime);
+    lastRenderedAt = now;
     lastFrame = now;
     elapsed += delta;
     if (motionEnabled || needsRender) {
@@ -142,7 +169,7 @@ export function createStage(
   };
 
   const updateVisibility = () => {
-    const active = onscreen && !document.hidden;
+    const active = onscreen && !document.hidden && budget.animate && !disposed;
     if (!active) {
       if (frameId) window.cancelAnimationFrame(frameId);
       frameId = 0;
@@ -165,8 +192,10 @@ export function createStage(
   };
 
   const onMotionChange = () => {
-    motionEnabled = !prefersReducedMotion();
+    budget = getSceneBudget(sceneKind);
+    motionEnabled = !prefersReducedMotion() && budget.animate;
     needsRender = true;
+    updateVisibility();
   };
   const onVisibilityChange = () => updateVisibility();
   const onContextLost = (event: Event) => {
@@ -177,8 +206,30 @@ export function createStage(
   };
   const onContextRestored = () => {
     contextLost = false;
-    resize();
-    updateVisibility();
+    applyBudget();
+  };
+
+  // The budget can change while a scene is running (the visitor picks a
+  // quality, or the monitor downgrades it). Apply it in place: no remount, no
+  // context loss, no flash.
+  const applyBudget = () => {
+    if (disposed) return;
+    budget = getSceneBudget(sceneKind);
+    minFrameTime = budget.fps > 0 ? 1000 / budget.fps : 0;
+    const ratio = targetRatio();
+    if (Math.abs(ratio - renderer.getPixelRatio()) > 0.01) {
+      renderer.setPixelRatio(ratio);
+      resize();
+    }
+    motionEnabled = !prefersReducedMotion() && budget.animate;
+    needsRender = true;
+    if (budget.animate) updateVisibility();
+    else {
+      // "Still": present one frame and stop the loop entirely.
+      if (frameId) window.cancelAnimationFrame(frameId);
+      frameId = 0;
+      if (!contextLost) render(1 / 60);
+    }
   };
 
   let observer: ResizeObserver | null = null;
@@ -198,6 +249,7 @@ export function createStage(
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   const stopMotionWatch = onReducedMotionChange(onMotionChange);
+  const stopGraphicsWatch = subscribeGraphics(applyBudget);
 
   resize();
   updateVisibility();
@@ -219,6 +271,7 @@ export function createStage(
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
       stopMotionWatch();
+      stopGraphicsWatch();
       observer?.disconnect();
       intersection?.disconnect();
       options.disposables?.forEach((item) => item.dispose());

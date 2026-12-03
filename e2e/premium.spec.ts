@@ -21,7 +21,7 @@ test("product browsing and add-to-cart appear in the owner console", async ({
 });
 
 test("search suggestions work with the keyboard", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/showroom");
   await page.getByRole("textbox", { name: /search pieces/i }).fill("Tabs");
   await expect(
     page.getByRole("heading", { name: /TOO MANY TABS Hoodie/i }),

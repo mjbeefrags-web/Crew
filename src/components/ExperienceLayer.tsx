@@ -34,7 +34,9 @@ const CHAPTER_LABELS: Array<[RegExp, string]> = [
 ];
 
 function routeLabel(pathname: string): string {
-  if (pathname === "/") return "THE BLOCK";
+  if (pathname === "/showroom") return "THE BLOCK";
+  // The storefront is the index route; it gets commerce chrome, not the HUD.
+  if (pathname === "/") return "THE STORE";
   return (
     CHAPTER_LABELS.find(([pattern]) => pattern.test(pathname))?.[1] ??
     "THE EDIT"
@@ -61,7 +63,9 @@ const EXTERNAL_VAR_TARGETS = [".xp-ambient", ".xp-hud", ".hero-flicker"];
  * (shop, product, cart, checkout, account, policies) gets commerce chrome only.
  */
 function isWorldRoute(pathname: string): boolean {
-  if (pathname === "/") return true;
+  // The v1 showroom keeps the full world treatment; the v2 storefront at `/`
+  // is deliberately calm so the front door never pays for the effects layer.
+  if (pathname === "/showroom") return true;
   if (pathname === "/drops/psychedelic-minds") return true;
   return pathname.startsWith("/drops/psychedelic-minds/");
 }

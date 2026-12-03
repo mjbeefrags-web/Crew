@@ -9,10 +9,16 @@ import "./styles/drop-object.css";
 import "./styles/command-palette.css";
 import "./styles/verse.css";
 import "./styles/performance.css";
+import "./styles/graphics.css";
 import { getDeviceTier } from "./lib/deviceTier";
+import { initGraphicsBudget } from "./lib/graphicsBudget";
 
-// Establish the rendering budget once on startup (sets data-tier).
-if (typeof window !== "undefined") getDeviceTier();
+// Establish the rendering budget once on startup (sets data-tier and
+// data-graphics). Every canvas, scene and CSS effect reads this one budget.
+if (typeof window !== "undefined") {
+  getDeviceTier();
+  initGraphicsBudget();
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {

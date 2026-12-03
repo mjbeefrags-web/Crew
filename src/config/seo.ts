@@ -16,6 +16,12 @@ const routes: Record<string, SeoRoute> = {
       "Crewww is a graphic-fleece storefront built around worlds, drops and the pieces you wear between them.",
     image: DEFAULT_IMAGE,
   },
+  "/showroom": {
+    title: "The showroom",
+    description:
+      "Walk the Crewww world: five prints, the colourway matrix and the city edit.",
+    image: DEFAULT_IMAGE,
+  },
   "/drops": {
     title: "Current drops",
     description:

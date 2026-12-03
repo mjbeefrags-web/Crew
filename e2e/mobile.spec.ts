@@ -29,7 +29,7 @@ test.describe("mobile drop experience", () => {
   test("home opens on the product-led phone shop with usable targets", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/showroom");
     const firstTile = page.locator(".phone-shop-card").first();
     await expect(firstTile).toBeVisible();
     const box = await firstTile.boundingBox();

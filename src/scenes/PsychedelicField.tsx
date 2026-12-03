@@ -196,6 +196,9 @@ export function PsychedelicField({ mood, energy = 1, accent }: Props) {
     const stage = createStage(canvas, {
       scene,
       camera,
+      // Ceilings only: the shared graphics budget caps this further (0.75x,
+      // ~20 fps in balanced) so a full-screen shader cannot saturate the GPU.
+      budget: "ambient",
       fps: lowPower ? 24 : 30,
       maxPixelRatio: lowPower ? 0.75 : 0.9,
       antialias: false,

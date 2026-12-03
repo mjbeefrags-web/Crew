@@ -1,4 +1,4 @@
-import { lazy } from "react";
+﻿import { lazy } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { catalogRoutes } from "../data/mock/storefront";
 import { DesignSystemPage } from "../pages/DesignSystemPage";
@@ -6,6 +6,28 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { RequireAdmin } from "./RequireAdmin";
 import { SiteLayout } from "./SiteLayout";
 import { ExperienceLayer } from "../components/ExperienceLayer";
+// The storefront owns `/`, so it loads with the entry chunk: a lazy chunk would
+// leave the front door empty (and its skip link un-focusable) until a second
+// request resolved. Every other route stays code-split.
+import {
+  V2DropsPage,
+  V2NewArrivalsPage,
+  V2PsychedelicPage,
+  V2ShopPage,
+  V2ShowroomPage,
+} from "../pages/V2ShopPages";
+import {
+  V2CartPage,
+  V2CheckoutPage,
+  V2WishlistPage,
+  V2AccountPage,
+  V2AuthPage,
+  V2OAuthCallbackPage,
+  V2OrderConfirmationPage,
+} from "../pages/V2CustomerPages";
+import { V2AboutPage, V2ContactPage } from "../pages/V2ContentPages";
+import { V2RouteTransition } from "../components/V2RouteTransition";
+import { V2StorefrontPage } from "../pages/V2StorefrontPage";
 
 // The home experience is heavy (world + editorial sections). Keep it out of
 // the entry chunk so a direct visit to /shop or a product never downloads it.
@@ -82,17 +104,20 @@ const PsychedelicDropPage = lazy(() =>
   })),
 );
 
+// Storefront v2 â€” the commerce-first edition. Its own header, its own art
+// direction, and CSS-only decoration: no WebGL, no per-frame filters.
+
 export function App() {
   const location = useLocation();
   // Docker preview can override the root route via VITE_INITIAL_ROUTE.
-  // Tests expect the showroom at `/`; only the Docker preview redirects there.
+  // The v2 storefront is the front door at `/`; only a Docker preview with an
+  // explicit drop path redirects away from it.
   const initialRoute = import.meta.env.VITE_INITIAL_ROUTE?.trim();
-  // `/` is the real showroom, not a redirect target. Only a different path
-  // (e.g. a drop preview) should override the index route.
-  // The showroom is always the home page — even if a stale deployment variable
-  // still points at a drop. Drops are reachable from the nav, not via `/`.
-  const showInitialRoute =
-    initialRoute &&
+  // Only a different path (e.g. a drop preview) should override the index
+  // route. A stale deployment variable that still points at `/` or a drop does
+  // not replace the storefront; drops are reachable from the nav.
+  const showInitialRoute = false; // v2 is always the front door.
+  initialRoute &&
     initialRoute !== "/" &&
     !initialRoute.startsWith("/drops") &&
     location.pathname === "/" &&
@@ -103,18 +128,69 @@ export function App() {
   return (
     <>
       <ExperienceLayer />
+      <V2RouteTransition />
       <Routes>
+        {/* The storefront is the front door. `/v2` stays as a redirect so
+            links from the first build of the edition keep working. */}
+        <Route path="v2" element={<Navigate to="/" replace />} />
+        {/* v2 shop/drop/room pages; not a jump back to v1. */}
+        <Route path="v2/shop" element={<V2ShopPage />} />
+        <Route path="v2/new-arrivals" element={<V2NewArrivalsPage />} />
+        <Route path="v2/drops" element={<V2DropsPage />} />
+        <Route path="v2/about" element={<V2AboutPage />} />
+        <Route path="v2/contact" element={<V2ContactPage />} />
+        <Route
+          path="v2/drops/psychedelic-minds"
+          element={<V2PsychedelicPage />}
+        />
+        <Route path="v2/room" element={<V2ShowroomPage />} />
+        <Route path="v2/showroom" element={<V2ShowroomPage />} />
+        {/* v2 customer pages; reused commerce, v2 shell, not v1. */}
+        <Route path="v2/cart" element={<V2CartPage />} />
+        <Route path="v2/checkout" element={<V2CheckoutPage />} />
+        <Route path="v2/wishlist" element={<V2WishlistPage />} />
+        <Route path="v2/account" element={<V2AccountPage />} />
+        <Route
+          path="v2/account/profile"
+          element={<V2AccountPage section="profile" />}
+        />
+        <Route
+          path="v2/account/addresses"
+          element={<V2AccountPage section="addresses" />}
+        />
+        <Route
+          path="v2/account/orders"
+          element={<V2AccountPage section="orders" />}
+        />
+        <Route
+          path="v2/account/orders/:orderId"
+          element={<V2AccountPage section="order-detail" />}
+        />
+        <Route path="v2/login" element={<V2AuthPage mode="login" />} />
+        <Route path="v2/register" element={<V2AuthPage mode="register" />} />
+        <Route
+          path="v2/forgot-password"
+          element={<V2AuthPage mode="forgot" />}
+        />
+        <Route path="v2/auth/callback" element={<V2OAuthCallbackPage />} />
+        <Route
+          path="v2/order-confirmation/:orderId"
+          element={<V2OrderConfirmationPage />}
+        />
+        <Route
+          index
+          element={
+            showInitialRoute ? (
+              <Navigate to={initialRoute} replace />
+            ) : (
+              <V2StorefrontPage />
+            )
+          }
+        />
         <Route element={<SiteLayout />}>
-          <Route
-            index
-            element={
-              showInitialRoute ? (
-                <Navigate to={initialRoute} replace />
-              ) : (
-                <ShowroomPage />
-              )
-            }
-          />
+          {/* The v1 showroom keeps its own route: it still carries the
+              scroll journey, the 3D inspection studio and the archive rails. */}
+          <Route path="showroom" element={<ShowroomPage />} />
           {catalogRoutes.map((route) => (
             <Route
               key={route.path}

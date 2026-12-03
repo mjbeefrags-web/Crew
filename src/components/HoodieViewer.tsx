@@ -165,6 +165,9 @@ export function HoodieViewer({
     const stage = createStage(canvas, {
       scene,
       camera,
+      // Interactive, but still capped by the shared budget (1x / 30 fps in
+      // balanced) instead of asking for a full-resolution 45 fps loop.
+      budget: "viewer",
       alpha: true,
       fps: 45,
       maxPixelRatio: 1.5,
