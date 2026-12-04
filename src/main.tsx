@@ -1,5 +1,4 @@
-import React from "react";
-import ReactDOM, { hydrateRoot } from "react-dom/client";
+﻿import ReactDOM, { hydrateRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app/App";
@@ -52,20 +51,18 @@ window.addEventListener(
 
 const container = document.getElementById("root")!;
 const app = (
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </QueryClientProvider>
-  </React.StrictMode>
+  <QueryClientProvider client={queryClient}>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </QueryClientProvider>
 );
 
 // Build-time prerendered pages keep their HTML visible while the bundle loads;
 // hydrate them instead of throwing the markup away and repainting. The SPA
 // fallback (Cloudflare serves /index.html for unknown paths) is itself the
 // prerendered home page, so a route mismatch must be discarded rather than
-// hydrated — otherwise React diffs the home page against the requested route.
+// hydrated â€” otherwise React diffs the home page against the requested route.
 const normalize = (value: string) => value.replace(/\/+$/, "") || "/";
 const prerenderedRoute = container.dataset.route;
 // The immersive room is stateful and mounts WebGL; mounting fresh avoids
