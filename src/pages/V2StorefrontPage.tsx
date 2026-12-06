@@ -1,4 +1,10 @@
-﻿import { useEffect, useMemo, useState, type CSSProperties } from "react";
+﻿import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Link } from "react-router-dom";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 import { psychedelicProducts } from "../data/psychedelicProducts";
@@ -18,10 +24,11 @@ import { V2SolarSystem } from "../components/V2SolarSystem";
 import { V2SacredGeometry } from "../components/V2SacredGeometry";
 import { routeSeo } from "../config/seo";
 import { useSeo } from "../lib/useSeo";
+import { useScrollReveal } from "../lib/useScrollReveal";
 import "../styles/v2.css";
 
 /**
- * Storefront v2 â€” commerce first, art direction second.
+ * Storefront v2 — commerce first, art direction second.
  *
  * The brief: keep the soul of CREWWW (the five worlds, the print-as-a-door
  * idea) but make it read like a shop an expensive brand would ship: clear
@@ -54,7 +61,7 @@ const SERVICE = [
   },
   {
     title: "Egypt-wide delivery",
-    body: "2â€“4 working days in Cairo and Giza, 3â€“7 to every other governorate.",
+    body: "2–4 working days in Cairo and Giza, 3–7 to every other governorate.",
   },
   {
     title: "14-day returns",
@@ -69,7 +76,7 @@ const SERVICE = [
 const FAQ = [
   [
     "How do the hoodies fit?",
-    "Relaxed, boxy and true to size. Between two sizes, take the larger one for the intended oversized line. Every piece is a unisex cut in Sâ€“XL.",
+    "Relaxed, boxy and true to size. Between two sizes, take the larger one for the intended oversized line. Every piece is a unisex cut in S–XL.",
   ],
   [
     "What is the print like?",
@@ -77,7 +84,7 @@ const FAQ = [
   ],
   [
     "How long does delivery take?",
-    "Cairo and Giza usually 2â€“4 working days. Other governorates 3â€“7. You get a tracking message the moment the courier collects the parcel.",
+    "Cairo and Giza usually 2–4 working days. Other governorates 3–7. You get a tracking message the moment the courier collects the parcel.",
   ],
   [
     "Can I exchange a size?",
@@ -127,7 +134,7 @@ function Bag({ open, onClose }: { open: boolean; onClose: () => void }) {
         <header>
           <h2>Your bag</h2>
           <button type="button" onClick={onClose} aria-label="Close bag">
-            Close âœ•
+            Close ✕
           </button>
         </header>
 
@@ -156,7 +163,7 @@ function Bag({ open, onClose }: { open: boolean; onClose: () => void }) {
                     <div>
                       <strong>{product?.name ?? "CREWWW hoodie"}</strong>
                       <p>
-                        {line.color} Â· {line.size}
+                        {line.color} · {line.size}
                       </p>
                       <div className="v2-bag-qty">
                         <button
@@ -169,7 +176,7 @@ function Bag({ open, onClose }: { open: boolean; onClose: () => void }) {
                             )
                           }
                         >
-                          âˆ’
+                          −
                         </button>
                         <span aria-label="Quantity">{line.quantity}</span>
                         <button
@@ -215,9 +222,9 @@ function Bag({ open, onClose }: { open: boolean; onClose: () => void }) {
               to="/checkout"
               onClick={onClose}
             >
-              Checkout <span>â†’</span>
+              Checkout <span>→</span>
             </Link>
-            <Link className="v2-bag-view" to="/cart" onClick={onClose}>
+            <Link className="v2-bag-view" to="/v2/cart" onClick={onClose}>
               View full bag
             </Link>
           </>
@@ -239,6 +246,8 @@ export function V2StorefrontPage() {
   const [sizeFilter, setSizeFilter] = useState("");
   const [colorFilter, setColorFilter] = useState("");
 
+  const mainRef = useRef<HTMLElement | null>(null);
+  useScrollReveal(mainRef);
   const addCartLine = useCommerceStore((state) => state.addCartLine);
   const cartLines = useCommerceStore((state) => state.cartLines);
   const bagCount = cartLines.reduce((total, line) => total + line.quantity, 0);
@@ -298,7 +307,7 @@ export function V2StorefrontPage() {
       color: entry.product.color,
       quantity: 1,
     });
-    setAdded(`${entry.piece.name} Â· ${size}`);
+    setAdded(`${entry.piece.name} · ${size}`);
     window.setTimeout(() => setAdded(""), 2600);
   };
 
@@ -315,17 +324,17 @@ export function V2StorefrontPage() {
       </div>
 
       <header className="v2-header">
-        <Link to="/" className="v2-wordmark" aria-label="CREWWW Ar home">
-          CREWWW<sup>Â®</sup>
+        <Link to="/" className="v2-wordmark" aria-label="CREWWW home">
+          CREWWW<sup>®</sup>
         </Link>
-        {/* One nav, the same words v1 uses â€” the two pages read as one site. */}
+        {/* One nav, the same words v1 uses — the two pages read as one site. */}
         <V2Nav label="Storefront v2" />
         <div className="v2-header-actions">
-          <a href="#shop" aria-label="Search the drop">
-            âŒ•
-          </a>
-          <Link to="/account" aria-label="Your account">
-            â—”
+          <Link to="/search" aria-label="Search the drop">
+            ⌕
+          </Link>
+          <Link to="/v2/account" aria-label="Your account">
+            ◔
           </Link>
           <button
             type="button"
@@ -337,14 +346,14 @@ export function V2StorefrontPage() {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1}>
+      <main id="main-content" tabIndex={-1} ref={mainRef}>
         {/* ---------------------------------------------------------------- */}
         <section className="v2-hero" aria-labelledby="v2-title">
           {/* v1 soul restored: full immersive room, calm v2 body. */}
           <V2Room />
           <V2Cosmos />
           <div className="v2-hero-copy">
-            <p className="v2-eyebrow">Drop 02 â€” Psychedelic Minds</p>
+            <p className="v2-eyebrow">Drop 02 — Psychedelic Minds</p>
             <h1 id="v2-title">
               Wear your
               <br />
@@ -360,7 +369,7 @@ export function V2StorefrontPage() {
                 className="v2-btn v2-btn--solid"
                 to={`/products/${heroProduct.product.slug}`}
               >
-                Shop the drop <span>â†’</span>
+                Shop the drop <span>→</span>
               </Link>
               <a className="v2-btn v2-btn--ghost" href="#shop">
                 All five pieces
@@ -377,7 +386,7 @@ export function V2StorefrontPage() {
               </div>
               <div>
                 <dt>Delivery</dt>
-                <dd>Egypt, 2â€“7 days</dd>
+                <dd>Egypt, 2–7 days</dd>
               </div>
             </dl>
           </div>
@@ -436,8 +445,8 @@ export function V2StorefrontPage() {
           <div>
             {[0, 1].map((copy) => (
               <span key={copy}>
-                New season Â· Drop 02 Â· Five hoodies Â· Full-colour DTG Â·
-                Ships from Cairo Â· Cash on delivery Â·
+                New season · Drop 02 · Five hoodies · Full-colour DTG · Ships
+                from Cairo · Cash on delivery ·
               </span>
             ))}
           </div>
@@ -450,11 +459,12 @@ export function V2StorefrontPage() {
         <section
           className="v2-plates"
           id="plates"
+          data-reveal
           aria-labelledby="v2-plates-title"
         >
           <header className="v2-section-head">
             <div>
-              <p className="v2-eyebrow">Five plates â€” one press run</p>
+              <p className="v2-eyebrow">Five plates — one press run</p>
               <h2 id="v2-plates-title">
                 Five states <em>of mind.</em>
               </h2>
@@ -499,10 +509,15 @@ export function V2StorefrontPage() {
           </ul>
         </section>
 
-        <section className="v2-shop" id="shop" aria-labelledby="v2-shop-title">
+        <section
+          className="v2-shop"
+          id="shop"
+          data-reveal
+          aria-labelledby="v2-shop-title"
+        >
           <header className="v2-section-head">
             <div>
-              <p className="v2-eyebrow">The edit â€” five pieces</p>
+              <p className="v2-eyebrow">The edit — five pieces</p>
               <h2 id="v2-shop-title">
                 One drop. <em>Five worlds.</em>
               </h2>
@@ -512,7 +527,7 @@ export function V2StorefrontPage() {
                 <span className="v2-visually-hidden">Search the drop</span>
                 <input
                   type="search"
-                  placeholder="Search: loop, time, frequencyâ€¦"
+                  placeholder="Search: loop, time, frequency…"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
@@ -583,8 +598,7 @@ export function V2StorefrontPage() {
 
           {products.length === 0 ? (
             <p className="v2-empty">
-              Nothing matches â€œ{query}â€. Try â€œloopâ€, â€œtimeâ€ or clear
-              the search.
+              Nothing matches “{query}”. Try “loop”, “time” or clear the search.
             </p>
           ) : (
             <div className="v2-grid">
@@ -657,7 +671,7 @@ export function V2StorefrontPage() {
                     className="v2-card-add"
                     onClick={() => add(product.id)}
                   >
-                    Add to bag â€” {product.color}
+                    Add to bag — {product.color}
                   </button>
                 </article>
               ))}
@@ -680,6 +694,7 @@ export function V2StorefrontPage() {
         <section
           className="v2-worlds"
           id="worlds"
+          data-reveal
           aria-labelledby="v2-worlds-title"
         >
           <header className="v2-section-head">
@@ -727,6 +742,7 @@ export function V2StorefrontPage() {
         {/* v1's brush: one world, full bleed, oversized serif. */}
         <section
           className="v2-feature"
+          data-reveal
           aria-labelledby="v2-feature-title"
           style={
             {
@@ -741,21 +757,26 @@ export function V2StorefrontPage() {
               Unfinished <em>evolution.</em>
             </h2>
             <p>
-              â€œStill becoming something.â€ TV snow, half-drawn rooms and a
-              figure that refuses to finish itself â€” for the ones who are
-              mid-becoming and not sorry about it.
+              “Still becoming something.” TV snow, half-drawn rooms and a figure
+              that refuses to finish itself — for the ones who are mid-becoming
+              and not sorry about it.
             </p>
             <Link
               className="v2-btn v2-btn--pink"
               to={`/products/${catalogue[2].product.slug}`}
             >
-              Enter this world <span>â†’</span>
+              Enter this world <span>→</span>
             </Link>
           </div>
         </section>
 
         {/* ---------------------------------------------------------------- */}
-        <section className="v2-fit" id="fit" aria-labelledby="v2-fit-title">
+        <section
+          className="v2-fit"
+          id="fit"
+          data-reveal
+          aria-labelledby="v2-fit-title"
+        >
           <div className="v2-fit-copy">
             <p className="v2-eyebrow">Fit &amp; fabric</p>
             <h2 id="v2-fit-title">
@@ -774,7 +795,7 @@ export function V2StorefrontPage() {
               </div>
               <div>
                 <dt>Weight</dt>
-                <dd>480 GSM â€” holds its shape, layers over a tee</dd>
+                <dd>480 GSM — holds its shape, layers over a tee</dd>
               </div>
               <div>
                 <dt>Print</dt>
@@ -820,7 +841,12 @@ export function V2StorefrontPage() {
         </section>
 
         {/* ---------------------------------------------------------------- */}
-        <section className="v2-room" id="room" aria-labelledby="v2-room-title">
+        <section
+          className="v2-room"
+          id="room"
+          data-reveal
+          aria-labelledby="v2-room-title"
+        >
           <div className="v2-room-eye" aria-hidden="true">
             <i />
             <i />
@@ -834,14 +860,14 @@ export function V2StorefrontPage() {
             <p>
               A different kind of product page: the five worlds, one garment at
               a time, with the room's own light and sound. Same pieces, same
-              prices â€” a slower way to choose one.
+              prices — a slower way to choose one.
             </p>
             <button
               type="button"
               className="v2-btn v2-btn--solid"
               onClick={() => setWaiting(true)}
             >
-              Enter the waiting room <span>â†’</span>
+              Enter the waiting room <span>→</span>
             </button>
             <p className="v2-room-note">
               Sound is opt-in. You can leave the room at any point.
@@ -852,6 +878,7 @@ export function V2StorefrontPage() {
         <section
           className="v2-service"
           id="service"
+          data-reveal
           aria-labelledby="v2-service-title"
         >
           <header className="v2-section-head">
@@ -874,8 +901,8 @@ export function V2StorefrontPage() {
 
           <div className="v2-contact">
             <p>
-              Still deciding? Send your height and usual size â€” we will tell
-              you which one to take.
+              Still deciding? Send your height and usual size — we will tell you
+              which one to take.
             </p>
             <Link className="v2-btn v2-btn--ghost" to="/v2/contact">
               Contact the studio
@@ -884,7 +911,11 @@ export function V2StorefrontPage() {
         </section>
 
         {/* ---------------------------------------------------------------- */}
-        <section className="v2-news" aria-labelledby="v2-news-title">
+        <section
+          className="v2-news"
+          data-reveal
+          aria-labelledby="v2-news-title"
+        >
           <div>
             <p className="v2-eyebrow">Notes from the block</p>
             <h2 id="v2-news-title">
@@ -910,7 +941,7 @@ export function V2StorefrontPage() {
             <button type="submit">Join the list</button>
             {joined && (
               <p role="status">
-                You are on the list. (Demo storefront â€” no email is sent.)
+                You are on the list. (Demo storefront — no email is sent.)
               </p>
             )}
           </form>
@@ -919,12 +950,12 @@ export function V2StorefrontPage() {
 
       <footer className="v2-footer">
         <p className="v2-footer-brush" aria-hidden="true">
-          CREWWW<sup>Â®</sup>
+          CREWWW<sup>®</sup>
         </p>
         <div className="v2-footer-top">
           <div>
             <p className="v2-wordmark">
-              CREWWW<sup>Â®</sup>
+              CREWWW<sup>®</sup>
             </p>
             <p>Graphic fleece, made in small runs.</p>
           </div>
@@ -938,8 +969,8 @@ export function V2StorefrontPage() {
           </nav>
         </div>
         <div className="v2-footer-bottom">
-          <span>Â© CREWWW Studio 2026</span>
-          <span>Cairo Â· Egypt</span>
+          <span>© CREWWW Studio 2026</span>
+          <span>Cairo · Egypt</span>
           <span>Storefront v2</span>
         </div>
       </footer>

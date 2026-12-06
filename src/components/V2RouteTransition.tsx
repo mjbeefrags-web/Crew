@@ -23,7 +23,7 @@ export function V2RouteTransition() {
     }
     if (prefersReducedMotion()) return undefined;
     setActive(true);
-    const timer = window.setTimeout(() => setActive(false), 610);
+    const timer = window.setTimeout(() => setActive(false), 430);
     return () => window.clearTimeout(timer);
   }, [location.pathname]);
 

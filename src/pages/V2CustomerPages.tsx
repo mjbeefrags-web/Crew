@@ -1,10 +1,13 @@
 ﻿import { useRef } from "react";
 import type { ComponentProps, ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useScrollReveal } from "../lib/useScrollReveal";
-import { V2SolarSystem } from "../components/V2SolarSystem";
+import { V2Atmosphere } from "../components/V2Atmosphere";
+import type { SystemVariant } from "../components/V2SolarSystem";
 import { V2Nav } from "../components/V2Nav";
-import { SacredSigil } from "../components/SacredSigil";
+import { Toast } from "../components/Toast";
+import { useCommerceStore } from "../state/commerceStore";
+import { useUiStore } from "../state/uiStore";
 import {
   AccountPage,
   AuthPage,
@@ -23,7 +26,7 @@ import "../styles/v2.css";
  * reuse the working v1 commerce + auth implementations verbatim (cart
  * persistence, inventory, order creation, Bosta, social sign-in, account
  * sections) inside a calm v2 shell. No faked data. No changed policy. No
- * invented COD/delivery wording. No v1 styling removed from v1 â€” only the v2
+ * invented COD/delivery wording. No v1 styling removed from v1 — only the v2
  * pages are re-skinned.
  *
  * COD/policy wording intentionally left to the existing copy + policies; this
@@ -32,10 +35,12 @@ import "../styles/v2.css";
 export function V2CustomerShell({
   title,
   eyebrow,
+  atmosphere = "commerce",
   children,
 }: {
   title: string;
   eyebrow?: string;
+  atmosphere?: SystemVariant;
   children: ReactNode;
 }) {
   // The wrapped v1 pages carry `[data-reveal]` sections, which start at
@@ -43,34 +48,40 @@ export function V2CustomerShell({
   // v2 shell has to run the reveal observer itself or the page paints blank.
   const mainRef = useRef<HTMLElement | null>(null);
   useScrollReveal(mainRef);
+  const notice = useUiStore((state) => state.notice);
+  const clearNotice = useUiStore((state) => state.clearNotice);
+  const cartLines = useCommerceStore((state) => state.cartLines);
+  const bagCount = cartLines.reduce((total, line) => total + line.quantity, 0);
 
   return (
     <div className="v2 v2-commerce">
-      <a className="v2-skip" href="#v2-customer-main">
+      <a className="v2-skip" href="#main-content">
         Skip to content
       </a>
-      <div className="v2-room-layer v2-room-layer--soft" aria-hidden="true">
-        <SacredSigil variant="iris" />
-        <V2SolarSystem />
-      </div>
+      <V2Atmosphere variant={atmosphere} />
       <header className="v2-header">
         <Link to="/" className="v2-wordmark" aria-label="CREWWW home">
-          CREWWW<sup>Ar</sup>
+          CREWWW<sup>®</sup>
         </Link>
         <V2Nav label="Storefront v2" />
         <div className="v2-header-actions">
           <Link to="/search" aria-label="Search">
             ⌕
           </Link>
-          <Link to="/account" aria-label="Your account">
-            ACCOUNT
-          </Link>
-          <Link to="/cart" aria-label="Cart">
-            CART
-          </Link>
+          <NavLink to="/v2/account" aria-label="Your account">
+            ◔
+          </NavLink>
+          <NavLink to="/v2/cart" aria-label={`Bag, ${bagCount} items`}>
+            Bag ({bagCount})
+          </NavLink>
         </div>
       </header>
-      <main id="v2-customer-main" className="v2-commerce-main" ref={mainRef}>
+      <main
+        id="main-content"
+        className="v2-commerce-main"
+        ref={mainRef}
+        tabIndex={-1}
+      >
         {eyebrow && <p className="v2-eyebrow">{eyebrow}</p>}
         <h1 className="v2-visually-hidden">{title}</h1>
         {children}
@@ -81,6 +92,7 @@ export function V2CustomerShell({
           <span>Storefront v2</span>
         </div>
       </footer>
+      <Toast message={notice} onClose={clearNotice} />
     </div>
   );
 }
@@ -95,10 +107,7 @@ export function V2CartPage() {
 
 export function V2CheckoutPage() {
   return (
-    <V2CustomerShell
-      title="Checkout"
-      eyebrow="Cart â†’ details â†’ confirmation"
-    >
+    <V2CustomerShell title="Checkout" eyebrow="Cart → details → confirmation">
       <CheckoutPage />
     </V2CustomerShell>
   );

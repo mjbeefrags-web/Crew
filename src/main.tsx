@@ -62,7 +62,7 @@ const app = (
 // hydrate them instead of throwing the markup away and repainting. The SPA
 // fallback (Cloudflare serves /index.html for unknown paths) is itself the
 // prerendered home page, so a route mismatch must be discarded rather than
-// hydrated â€” otherwise React diffs the home page against the requested route.
+// hydrated — otherwise React diffs the home page against the requested route.
 const normalize = (value: string) => value.replace(/\/+$/, "") || "/";
 const prerenderedRoute = container.dataset.route;
 // The immersive room is stateful and mounts WebGL; mounting fresh avoids

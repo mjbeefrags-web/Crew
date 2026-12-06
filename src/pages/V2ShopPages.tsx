@@ -2,10 +2,12 @@
 import { catalogRoutes } from "../data/mock/storefront";
 import { DropsIndexPage } from "./DropsPage";
 import { PsychedelicDropPage } from "./PsychedelicDropPage";
-import { V2SolarSystem } from "../components/V2SolarSystem";
 import { V2Room } from "../components/V2Room";
 import { V2CustomerShell } from "./V2CustomerPages";
 import { V2StorefrontPage } from "./V2StorefrontPage";
+import { Link } from "react-router-dom";
+import type { CSSProperties } from "react";
+import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 
 /**
  * Storefront v2 shop/drop/room pages.
@@ -32,7 +34,11 @@ export function V2ShopPage() {
 
 export function V2NewArrivalsPage() {
   return (
-    <V2CustomerShell title="New arrivals" eyebrow="CREWWW v2 / new arrivals">
+    <V2CustomerShell
+      title="New arrivals"
+      eyebrow="CREWWW v2 / new arrivals"
+      atmosphere="arrivals"
+    >
       <CatalogPage route={newArrivalsRoute} />
     </V2CustomerShell>
   );
@@ -40,7 +46,11 @@ export function V2NewArrivalsPage() {
 
 export function V2DropsPage() {
   return (
-    <V2CustomerShell title="Drops" eyebrow="CREWWW v2 / drops">
+    <V2CustomerShell
+      title="Drops"
+      eyebrow="CREWWW v2 / drops"
+      atmosphere="drops"
+    >
       <DropsIndexPage />
     </V2CustomerShell>
   );
@@ -49,9 +59,12 @@ export function V2DropsPage() {
 /** Psychedelic Minds drop, enhanced inside v2. */
 export function V2PsychedelicPage() {
   return (
-    <V2CustomerShell title="Psychedelic Minds" eyebrow="CREWWW v2 / drop">
+    <V2CustomerShell
+      title="Psychedelic Minds"
+      eyebrow="CREWWW v2 / drop"
+      atmosphere="drop"
+    >
       <div className="v2-psychedelic-renewed">
-        <V2SolarSystem />
         <PsychedelicDropPage />
       </div>
     </V2CustomerShell>
@@ -61,10 +74,59 @@ export function V2PsychedelicPage() {
 /** The immersive room inside v2; not a jump back to v1. */
 export function V2ShowroomPage() {
   return (
-    <V2CustomerShell title="Room / showroom" eyebrow="CREWWW v2 / room">
-      <div className="v2-room-page">
-        <V2Room />
-      </div>
+    <V2CustomerShell
+      title="Room / showroom"
+      eyebrow="CREWWW v2 / room"
+      atmosphere="room"
+    >
+      <section className="v2-showroom" aria-labelledby="v2-showroom-title">
+        <div className="v2-showroom-light" aria-hidden="true">
+          <V2Room />
+        </div>
+        <div className="v2-showroom-copy">
+          <p className="v2-eyebrow">Room 01 / the threshold</p>
+          <h1 id="v2-showroom-title">
+            Step inside <em>the room.</em>
+          </h1>
+          <p>
+            Five worlds, one garment at a time. The room changes light, palette
+            and sound with every piece. Same stock, same prices, same cash on
+            delivery - a slower way to choose one.
+          </p>
+          <Link
+            className="v2-btn v2-btn--solid"
+            to="/v2/drops/psychedelic-minds?entered=1"
+          >
+            Enter the full room <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+        <ul className="v2-showroom-worlds">
+          {psychedelicPieces.map((piece, index) => (
+            <li
+              key={piece.id}
+              style={{ "--accent": piece.accent } as CSSProperties}
+            >
+              <Link
+                to={`/v2/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
+              >
+                <img
+                  src={psychedelicThumb(piece.artwork)}
+                  alt={`${piece.name} back print`}
+                  width={420}
+                  height={560}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span>0{index + 1}</span>
+                <strong>{piece.name}</strong>
+                <em>
+                  {piece.world.glyph} {piece.world.name}
+                </em>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </V2CustomerShell>
   );
 }

@@ -100,7 +100,7 @@ const SearchPage = lazy(() =>
 );
 // Psychedelic room is v2; see V2PsychedelicPage.
 
-// Storefront v2 â€” the commerce-first edition. Its own header, its own art
+// Storefront v2 — the commerce-first edition. Its own header, its own art
 // direction, and CSS-only decoration: no WebGL, no per-frame filters.
 
 export function App() {

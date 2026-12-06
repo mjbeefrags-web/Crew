@@ -10,9 +10,9 @@ import { formatCurrency } from "../utils/formatCurrency";
 /**
  * The world layer for Storefront v2.
  *
- * Everything here is CSS and SVG. The old site carried the same ideas â€”
+ * Everything here is CSS and SVG. The old site carried the same ideas —
  * a star field, Kepler-paced planets, sacred geometry, a black hole, five art
- * plates you hover into â€” but on WebGL and full-viewport compositing. These
+ * plates you hover into — but on WebGL and full-viewport compositing. These
  * versions keep the construction and drop the cost, so the atmosphere can stay
  * on every visit without heating a laptop.
  */
@@ -150,7 +150,7 @@ export function V2BlackHole() {
                 <Link
                   to={`/products/${product.slug}`}
                   className="v2-hole-plate"
-                  aria-label={`${piece.name} hoodie â€” ${piece.world.name}`}
+                  aria-label={`${piece.name} hoodie — ${piece.world.name}`}
                 >
                   <img
                     src={psychedelicThumb(piece.artwork)}
@@ -163,7 +163,7 @@ export function V2BlackHole() {
                   <span className="v2-hole-plate-meta">
                     <b>{piece.name}</b>
                     <small>
-                      {piece.world.glyph} {piece.world.name} Â·{" "}
+                      {piece.world.glyph} {piece.world.name} ·{" "}
                       {formatCurrency(product.price, product.currency)}
                     </small>
                   </span>
@@ -202,7 +202,7 @@ export function V2Doors() {
         <ArtUniverse />
       </div>
       <p className="v2-doors-hint" aria-hidden="true">
-        HOVER TO OPEN / CLICK TO TRAVEL â†—
+        HOVER TO OPEN / CLICK TO TRAVEL ↗
       </p>
     </section>
   );
@@ -277,7 +277,7 @@ export function V2WaitingRoom({
       </div>
       <div className="v2-wait-actions">
         <button type="button" className="v2-btn v2-btn--solid" onClick={enter}>
-          Skip the wait <span>â†’</span>
+          Skip the wait <span>→</span>
         </button>
         <button
           type="button"
@@ -302,7 +302,7 @@ export function V2Loading({ label = "Tuning the signal" }: { label?: string }) {
         <SacredSigil variant="curtain" />
       </div>
       <p className="v2-load-word">
-        CREWWW<sup>Â®</sup>
+        CREWWW<sup>®</sup>
       </p>
       <div className="v2-load-bar" aria-hidden="true">
         <i />

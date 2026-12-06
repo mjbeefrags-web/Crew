@@ -61,7 +61,7 @@ export function CartPage() {
         </h1>
         <p className="page-hero-copy">
           Your selection, gathered in one place. Your order is held for
-          confirmation. No payment is taken. payment is taken.
+          confirmation. No payment is taken online.
         </p>
       </section>
       {cartLines.length === 0 ? (
@@ -228,7 +228,7 @@ export function CartPage() {
               CONTINUE TO CHECKOUT ↗
             </Link>
             <p className="checkout-disclaimer">
-              No payment is taken. Your order is held for confirmation. only.
+              No payment is taken online. Your order is held for confirmation.
             </p>
             <Link to="/shop" className="text-link">
               KEEP LOOKING ↗

@@ -1,39 +1,64 @@
 ﻿/*
- * Rendering budget / performance architecture.
+ * Rendering budget.
  *
- * The storefront ships many decorative infinite animations, blend modes and
- * one shared WebGL scene. On a 100%-GPU phone the killer is *hundreds of
- * always-on infinite CSS animations* running on top of WebGL, not one feature.
+ * This file used to force `animation-iteration-count` on every element. That
+ * was the trap: entrance animations (the menu slide, reveals, the route
+ * curtain) were authored to play once, but the global rule made their
+ * iteration count infinite, so they replayed forever and the page looked like
+ * it refreshed itself. On phones the same budget forced the count to 1, which
+ * froze every decorative orbit: a living site turned into a poster.
  *
- * This file is a motion/rendering budget, not a redesign. The visual identity
- * (brand, type, palette, artwork, the room) is untouched on capable devices.
- * On reduced-motion and low-end / mobile devices we stop always-on loops and
- * expensive compositing so commerce stays responsive.
+ * The rule now: never override iteration counts globally. One-shot animations
+ * play once because that is how they are authored; decorative loops stay
+ * infinite because that is how they are authored. The budget only removes
+ * things that cost GPU without changing the composition: full-screen blur,
+ * grain repaints, blend-mode storms and scroll-timeline blur.
  */
 
-/* ---- Cap rendering work on every device ---------------------------------- */
-*,
-*::before,
-*::after {
-  /* Infinite decorative loops are capped; they still play once. */
-  animation-iteration-count: var(--xp-max-iterations, infinite);
-}
-
-/* Contain paint/layout for repeated cards and sections. */
-section,
-article,
+/* Repeated cards are safe to defer: they are not animated. Sections are not
+   deferred, because content-visibility restarts animations on re-entry. */
 .store-product-card,
-.admin-table-panel {
+.admin-table-panel,
+.v2-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 400px;
+  contain-intrinsic-size: auto 320px;
 }
 
-/* ---- prefers-reduced-motion --------------------------------------------- */
+/* ---- Balanced (the default): keep the art, drop per-frame compositing ---- */
+html[data-graphics="balanced"]
+  :is(.xp-bloom, .xp-warp, .atmo-glow, .hero-flicker) {
+  filter: none !important;
+  mix-blend-mode: normal !important;
+}
+
+/* Film grain needs a fresh paint every frame; it is texture, not identity. */
+html[data-graphics="balanced"] .xp-grain {
+  display: none !important;
+}
+
+/* Scroll-driven blur re-blurs the viewport on every scroll frame. */
+@supports (animation-timeline: scroll()) {
+  html:not([data-graphics="full"]) :is(.xp-scroll-blur, .xp-depth-blur) {
+    animation: none !important;
+    filter: none !important;
+  }
+}
+
+/* ---- Explicit "Still" choice: stop every loop, keep the composition ---- */
+html[data-graphics="still"] *,
+html[data-graphics="still"] *::before,
+html[data-graphics="still"] *::after {
+  animation: none !important;
+  transition-duration: 0.001s !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---- prefers-reduced-motion: accessibility, not performance ------------ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-iteration-count: infinite !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.001s !important;
     scroll-behavior: auto !important;
   }
@@ -49,67 +74,40 @@ article,
   }
 }
 
-/* ---- Low-end / mobile rendering budget ---------------------------------- */
+/* ---- Small screens: touch has no cursor, and some layers are duplicates -- */
 @media (max-width: 640px) {
-  :root {
-    --xp-max-iterations: 1;
-  }
-
-  /* One signature motion; no always-on infinite loops on small screens. */
-  *,
-  *::before,
-  *::after {
-    animation-iteration-count: infinite !important;
-  }
-  /* Hard stop for always-on decorative loops that use `animation ... infinite !important`. */
-  .brand-logo,
-  .site-header .brand-logo,
-  .site-header *,
-  .xp-ambient *,
-  .ambient-layer * {
-    animation-iteration-count: infinite !important;
-  }
-
-  /* No compositing storms. */
-  * {
-    mix-blend-mode: normal !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  /* Cheap atmosphere still renders, but not the busy version. */
-  .xp-ambient,
-  .ambient-layer,
-  .journey-artwall,
-  .header-art-rail,
-  .header-aura {
-    display: none !important;
-  }
-
-  /* World cursor is desktop-only. */
   .xp-cursor,
   .xp-cursor-glow,
   .xp-label {
     display: none !important;
   }
 
-  /* Keep the header tappable: primary pages live in the mobile menu. */
+  /* The old nav background stays: it is one blurred rail and one aura.
+     The header utility links live in the drawer on phones. */
   .header-utility-links {
     display: none !important;
   }
 }
 
-/* Devices the capability probe marks low tier get the mobile budget too. */
-html[data-tier="low"] {
-  --xp-max-iterations: 1;
-}
-html[data-tier="low"] *,
-html[data-tier="low"] *::before,
-html[data-tier="low"] *::after {
-  animation-iteration-count: infinite !important;
-}
-html[data-tier="low"] * {
+/* ---- Capability probe: protect the compositor, never the composition ---- */
+html[data-tier="low"] .xp-grain,
+html[data-tier="low"] .v2-aurora,
+html[data-tier="low"] .v2-atmo-nebula {
+  filter: none !important;
   mix-blend-mode: normal !important;
+}
+
+/* Large blurred panels are the ones that hurt; the nav keeps its small blur
+   so the wordmark stays legible over the art. */
+html[data-tier="low"] :is(.v2-bag-panel, .v2-wait, .v2-route-transition) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+/* Mobile keeps the solar systems and the room light. Hide only surfaces that
+   are a second copy of something already on screen. */
+@media (max-width: 640px) {
+  .journey-artwall {
+    display: none !important;
+  }
 }

@@ -1,4 +1,4 @@
-/* ==================================================================
+﻿/* ==================================================================
    CREWWW — Storefront v2
    Commerce-first art direction.
 
@@ -36,7 +36,9 @@
   box-sizing: border-box;
 }
 
-.v2 a {
+/* Zero-specificity so component classes (buttons, active nav) keep their
+   own colour; this only supplies the default link behaviour. */
+:where(.v2) a {
   color: inherit;
   text-decoration: none;
 }
@@ -1218,12 +1220,13 @@
   .v2-header nav {
     grid-column: 1 / -1;
     grid-row: 2;
-    justify-content: flex-start;
-    gap: 1.1rem;
-    overflow-x: auto;
-    padding-bottom: 0.1rem;
-    font-size: 0.62rem;
-    letter-spacing: 0.1em;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem 0.9rem;
+    overflow: visible;
+    padding-bottom: 0;
+    font-size: 0.6rem;
+    letter-spacing: 0.07em;
     scrollbar-width: none;
   }
 
@@ -2514,7 +2517,7 @@
 .v2-geometry-layer path {
   fill: none;
   stroke: currentColor;
-  /* viewBox is 6.8 units wide: 0.012 ≈ 1.2px at full size. */
+  /* viewBox is 6.8 units wide: 0.012 â‰ˆ 1.2px at full size. */
   stroke-width: 0.012;
 }
 .v2-geometry-layer--a {
@@ -2564,21 +2567,24 @@
   }
 }
 @media (max-width: 640px) {
+  /* The room keeps breathing on phones. The old budget froze it and the site
+     read as a static poster; the cost is one slow gradient rotation. */
   .v2-room-field {
-    opacity: 0.36;
-    animation: none;
+    opacity: 0.5;
+    animation: v2-field-drift 90s linear infinite;
   }
   .v2-room-geometry {
-    display: none;
+    opacity: 0.22;
   }
   .v2-geometry {
     min-height: 60vh;
   }
-  .v2-solar-orbit,
-  .v2-solar-core,
-  .v2-geometry-layer,
-  .v2-geometry-ring {
-    animation: none !important;
+  .v2-solar {
+    inset: -10%;
+  }
+  .v2-geometry-layer svg {
+    width: 92%;
+    height: 92%;
   }
 }
 
@@ -2884,7 +2890,7 @@
   z-index: 200;
   display: grid;
   place-items: center;
-  background: rgba(11, 10, 13, 0.86);
+  background: rgba(11, 10, 13, 0.62);
 }
 @media (prefers-reduced-motion: reduce) {
   .v2-route-transition {
@@ -2954,4 +2960,683 @@
 }
 .v2-psy-drop-menu {
   transform: translateX(calc(-50% + 8px));
+}
+
+/* ============================================================
+   LIVING SYSTEMS / ATMOSPHERE
+   One fixed layer per v2 page, a different solar system per
+   route, moons and rings, scroll drift, an eye that follows the
+   pointer. Transform + opacity only; no layout reads per frame.
+   ============================================================ */
+
+/* ---- planet bodies, rings and moons ----------------------------- */
+.v2-solar-sun {
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    color-mix(in srgb, var(--sys-core, #f3c969) 88%, #ffffff) 34%,
+    color-mix(in srgb, var(--sys-core, #f3c969) 40%, transparent) 62%,
+    transparent 74%
+  );
+  box-shadow:
+    0 0 60px 18px color-mix(in srgb, var(--sys-core, #f3c969) 30%, transparent),
+    0 0 140px 54px color-mix(in srgb, var(--sys-core, #f3c969) 12%, transparent);
+}
+
+.v2-solar-body {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--planet-size);
+  height: var(--planet-size);
+  transform: translate(-50%, -50%);
+}
+
+.v2-solar-planet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  transform: none;
+  background:
+    radial-gradient(
+      circle at 34% 28%,
+      rgba(255, 255, 255, 0.8),
+      rgba(255, 255, 255, 0) 42%
+    ),
+    radial-gradient(
+      circle at 68% 80%,
+      rgba(0, 0, 0, 0.42),
+      rgba(0, 0, 0, 0) 58%
+    ),
+    var(--planet-color);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--planet-color) 45%, transparent),
+    0 0 26px color-mix(in srgb, var(--planet-color) 18%, transparent);
+}
+
+.v2-solar-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 214%;
+  height: 64%;
+  transform: translate(-50%, -50%) rotate(-19deg);
+  border: 1px solid color-mix(in srgb, var(--planet-color) 62%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--planet-color) 16%, transparent),
+    0 0 12px color-mix(in srgb, var(--planet-color) 22%, transparent);
+}
+
+.v2-solar-moon-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--moon-orbit) * 2);
+  height: calc(var(--moon-orbit) * 2);
+  margin-left: calc(var(--moon-orbit) * -1);
+  margin-top: calc(var(--moon-orbit) * -1);
+  border: 1px solid rgba(244, 241, 233, 0.09);
+  border-radius: 50%;
+  animation: v2-solar-moon-spin var(--moon-period) linear infinite;
+}
+
+.v2-solar-moon {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--moon-size);
+  height: var(--moon-size);
+  margin-left: calc(var(--moon-size) / -2);
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--moon-color, #f4f1e9);
+  box-shadow: 0 0 6px
+    color-mix(in srgb, var(--moon-color, #f4f1e9) 55%, transparent);
+}
+
+@keyframes v2-solar-moon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.v2-solar-core {
+  color: var(--sys-core, #f3c969);
+  opacity: 0.42;
+}
+.v2-solar-core .sacred-sigil {
+  color: var(--sys-core, #f3c969);
+}
+
+/* Each system has its own tilt, so no two pages read the same. */
+.v2-solar--shop {
+  transform: rotate(-7deg);
+}
+.v2-solar--arrivals {
+  transform: rotate(9deg);
+}
+.v2-solar--drops {
+  transform: rotate(-13deg);
+}
+.v2-solar--drop {
+  transform: rotate(16deg);
+}
+.v2-solar--room {
+  transform: rotate(-4deg);
+}
+.v2-solar--studio {
+  transform: rotate(6deg);
+}
+.v2-solar--commerce {
+  transform: rotate(-11deg);
+}
+
+/* ---- the fixed atmosphere --------------------------------------- */
+.v2-atmo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.v2-atmo-stars,
+.v2-atmo-nebula,
+.v2-atmo-system,
+.v2-atmo-geometry,
+.v2-atmo-eye {
+  position: absolute;
+  pointer-events: none;
+}
+
+.v2-atmo-stars {
+  inset: -20%;
+  background-image:
+    radial-gradient(1px 1px at 8% 18%, rgba(255, 249, 233, 0.8), transparent),
+    radial-gradient(
+      1.5px 1.5px at 74% 12%,
+      rgba(255, 79, 163, 0.6),
+      transparent
+    ),
+    radial-gradient(1px 1px at 38% 64%, rgba(73, 230, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 88% 54%, rgba(255, 249, 233, 0.45), transparent),
+    radial-gradient(
+      1.5px 1.5px at 22% 84%,
+      rgba(215, 255, 63, 0.5),
+      transparent
+    ),
+    radial-gradient(1px 1px at 56% 36%, rgba(255, 249, 233, 0.35), transparent),
+    radial-gradient(1px 1px at 94% 88%, rgba(176, 124, 255, 0.5), transparent);
+  background-size: 340px 340px;
+  opacity: 0.55;
+  animation: v2-atmo-star-drift 120s linear infinite;
+}
+
+@keyframes v2-atmo-star-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-340px, 170px, 0);
+  }
+}
+
+.v2-atmo-nebula {
+  inset: -30%;
+  background:
+    radial-gradient(
+      38% 42% at 72% 28%,
+      rgba(255, 79, 163, 0.14),
+      transparent 70%
+    ),
+    radial-gradient(
+      44% 46% at 24% 74%,
+      rgba(73, 230, 255, 0.12),
+      transparent 72%
+    ),
+    radial-gradient(
+      30% 34% at 58% 88%,
+      rgba(215, 255, 63, 0.1),
+      transparent 70%
+    );
+  animation: v2-atmo-breathe 18s ease-in-out infinite;
+}
+
+@keyframes v2-atmo-breathe {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.v2-atmo-system {
+  width: min(560px, 96vw);
+  aspect-ratio: 1;
+  right: -16vw;
+  top: -14vh;
+  opacity: 0.62;
+  transform: translate3d(0, var(--atmo-shift, 0), 0) rotate(var(--atmo-turn, 0));
+}
+
+.v2-atmo-geometry {
+  width: min(760px, 120vw);
+  aspect-ratio: 1;
+  left: -22vw;
+  bottom: -34vh;
+  color: rgba(215, 255, 63, 0.8);
+  opacity: 0.14;
+  transform: translate3d(0, var(--atmo-shift, 0), 0);
+}
+
+.v2-atmo-geometry .sacred-sigil {
+  width: 100%;
+  height: 100%;
+  animation: v2-solar-spin 240s linear infinite;
+}
+
+.v2-atmo-geometry circle,
+.v2-atmo-geometry line,
+.v2-atmo-geometry polygon,
+.v2-atmo-geometry path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.008;
+}
+
+.v2-atmo-eye {
+  right: 4vw;
+  top: 30vh;
+  width: clamp(56px, 6vw, 92px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(215, 255, 63, 0.28);
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(7, 7, 10, 0.92) 0 34%,
+    rgba(201, 239, 104, 0.2) 35% 52%,
+    rgba(7, 7, 10, 0.85) 53% 100%
+  );
+  box-shadow:
+    0 0 40px rgba(201, 239, 104, 0.12),
+    inset 0 0 26px rgba(201, 239, 104, 0.16);
+  opacity: 0.5;
+  transform: translate3d(0, var(--atmo-shift, 0), 0);
+}
+
+.v2-atmo-iris {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(73, 230, 255, 0.5),
+    rgba(255, 79, 163, 0.5),
+    rgba(215, 255, 63, 0.5),
+    rgba(73, 230, 255, 0.5)
+  );
+  animation: v2-solar-spin 26s linear infinite;
+  opacity: 0.75;
+}
+
+.v2-atmo-pupil {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: #050409;
+  border: 1px solid rgba(244, 241, 233, 0.35);
+  box-shadow: 0 0 14px rgba(244, 241, 233, 0.2);
+  transform: translate(
+    calc(-50% + var(--eye-x, 0px)),
+    calc(-50% + var(--eye-y, 0px))
+  );
+  transition: transform 240ms ease-out;
+}
+
+.v2-atmo-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(7, 7, 10, 0.66) 0%,
+      rgba(7, 7, 10, 0.28) 40%,
+      rgba(7, 7, 10, 0.04) 72%,
+      rgba(7, 7, 10, 0.2) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 7, 10, 0.3) 0%,
+      rgba(7, 7, 10, 0) 26%,
+      rgba(7, 7, 10, 0) 76%,
+      rgba(7, 7, 10, 0.4) 100%
+    );
+}
+
+/* Different page, different sky. */
+.v2-atmo--arrivals .v2-atmo-system {
+  right: auto;
+  left: -20vw;
+  top: -10vh;
+}
+.v2-atmo--arrivals .v2-atmo-geometry {
+  left: auto;
+  right: -26vw;
+  bottom: -30vh;
+  color: rgba(73, 230, 255, 0.8);
+}
+.v2-atmo--arrivals .v2-atmo-eye {
+  right: auto;
+  left: 4vw;
+  top: 34vh;
+}
+.v2-atmo--drops .v2-atmo-system {
+  right: -20vw;
+  top: -8vh;
+}
+.v2-atmo--drops .v2-atmo-geometry {
+  left: -30vw;
+  bottom: -26vh;
+  color: rgba(255, 79, 163, 0.8);
+}
+.v2-atmo--drop .v2-atmo-system {
+  right: auto;
+  left: -24vw;
+  top: -6vh;
+}
+.v2-atmo--drop .v2-atmo-geometry {
+  left: auto;
+  right: -28vw;
+  bottom: -32vh;
+  color: rgba(176, 124, 255, 0.8);
+}
+.v2-atmo--drop .v2-atmo-eye {
+  right: 5vw;
+  top: 24vh;
+}
+.v2-atmo--room .v2-atmo-system {
+  width: min(720px, 108vw);
+  right: 50%;
+  top: 50%;
+  transform: translate(50%, -50%);
+  opacity: 0.5;
+}
+.v2-atmo--room .v2-atmo-geometry {
+  left: 50%;
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  width: min(680px, 112vw);
+  opacity: 0.2;
+}
+.v2-atmo--room .v2-atmo-eye {
+  right: 7vw;
+  top: 20vh;
+}
+.v2-atmo--studio .v2-atmo-system {
+  right: -18vw;
+  top: auto;
+  bottom: -20vh;
+  opacity: 0.45;
+}
+.v2-atmo--studio .v2-atmo-geometry {
+  left: -24vw;
+  bottom: auto;
+  top: -24vh;
+  color: rgba(244, 241, 233, 0.7);
+}
+.v2-atmo--commerce .v2-atmo-system {
+  right: -22vw;
+  top: auto;
+  bottom: -22vh;
+  opacity: 0.4;
+}
+.v2-atmo--commerce .v2-atmo-geometry {
+  left: -26vw;
+  bottom: auto;
+  top: -26vh;
+  opacity: 0.1;
+}
+.v2-atmo--commerce .v2-atmo-eye {
+  right: 4vw;
+  top: 22vh;
+  opacity: 0.32;
+}
+
+/* ---- phone: smaller, still alive --------------------------------- */
+@media (max-width: 760px) {
+  .v2-atmo-system {
+    width: min(440px, 118vw);
+    right: -30vw;
+    top: -6vh;
+    opacity: 0.55;
+  }
+  .v2-atmo-geometry {
+    width: min(520px, 128vw);
+    left: -42vw;
+    bottom: -20vh;
+    opacity: 0.12;
+  }
+  .v2-atmo-eye {
+    width: 48px;
+    right: 5vw;
+    top: 18vh;
+    opacity: 0.34;
+  }
+  .v2-atmo--room .v2-atmo-system {
+    width: min(520px, 124vw);
+  }
+  .v2-atmo--arrivals .v2-atmo-system,
+  .v2-atmo--drop .v2-atmo-system {
+    left: -36vw;
+    right: auto;
+  }
+  .v2-atmo--studio .v2-atmo-system,
+  .v2-atmo--commerce .v2-atmo-system {
+    bottom: -12vh;
+  }
+}
+
+/* The atmosphere is decorative; content always paints above it. */
+.v2-commerce {
+  background: var(--ink);
+}
+.v2-commerce-main,
+.v2-commerce .v2-header,
+.v2-commerce .v2-footer {
+  position: relative;
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-atmo-stars,
+  .v2-atmo-nebula,
+  .v2-atmo-system,
+  .v2-atmo-geometry,
+  .v2-atmo-eye,
+  .v2-atmo-iris {
+    animation: none !important;
+  }
+  .v2-atmo-pupil {
+    transform: translate(-50%, -50%) !important;
+  }
+}
+
+/* ---- current page is visibly selected ---------------------------- */
+.v2-nav {
+  position: relative;
+}
+.v2-nav > a,
+.v2-psy-drop > a {
+  position: relative;
+}
+.v2-nav > a.active,
+.v2-nav > a[aria-current="page"],
+.v2-psy-drop > a.active,
+.v2-psy-drop > a[aria-current="page"] {
+  color: var(--acid);
+  border-bottom-color: var(--acid);
+  text-shadow: 0 0 18px rgba(215, 255, 63, 0.45);
+}
+.v2-nav > a.active::after,
+.v2-nav > a[aria-current="page"]::after,
+.v2-psy-drop > a.active::after,
+.v2-psy-drop > a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -0.42rem;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--acid);
+  box-shadow: 0 0 10px rgba(215, 255, 63, 0.8);
+}
+.v2-psy-drop-menu a.active,
+.v2-psy-drop-menu a[aria-current="page"] {
+  color: var(--acid);
+}
+
+/* ---- let the system show through the commerce panels -------------- */
+.v2-commerce .storefront-page,
+.v2-commerce .cart-page,
+.v2-commerce .checkout-page {
+  background: transparent;
+}
+.v2-commerce .simple-page-hero {
+  background:
+    radial-gradient(
+      ellipse at 75% 36%,
+      rgba(40, 49, 40, 0.55) 0,
+      transparent 52%
+    ),
+    linear-gradient(180deg, rgba(20, 22, 19, 0.72), rgba(20, 22, 19, 0.58));
+}
+
+.v2-header-actions a.active,
+.v2-header-actions a[aria-current="page"] {
+  color: var(--acid);
+  text-shadow: 0 0 16px rgba(215, 255, 63, 0.4);
+}
+
+/* ============================================================
+   ROOM / SHOWROOM
+   A contained room: one light field, real copy, five doors into
+   the five worlds. No blank full-screen canvas, no fake product.
+   ============================================================ */
+.v2-showroom {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 66vh;
+  padding: clamp(1.6rem, 5vw, 4.5rem);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(
+      70% 70% at 22% 18%,
+      rgba(73, 230, 255, 0.08),
+      transparent 62%
+    ),
+    radial-gradient(
+      60% 60% at 82% 74%,
+      rgba(255, 79, 163, 0.1),
+      transparent 66%
+    ),
+    #08080c;
+}
+.v2-showroom-light {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.9;
+}
+.v2-showroom-light .v2-room-layer {
+  border-radius: 0;
+}
+.v2-showroom-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 46rem;
+}
+.v2-showroom-copy h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2.6rem, 7vw, 5.4rem);
+  line-height: 0.94;
+  text-transform: uppercase;
+}
+.v2-showroom-copy p {
+  max-width: 38rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.v2-showroom-copy .v2-btn {
+  margin-top: 1.2rem;
+}
+.v2-showroom-worlds {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: clamp(2rem, 4vw, 3.4rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.v2-showroom-worlds a {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, rgba(7, 7, 10, 0.7));
+  transition:
+    transform 260ms ease,
+    border-color 260ms ease;
+}
+.v2-showroom-worlds a:hover,
+.v2-showroom-worlds a:focus-visible {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 72%, transparent);
+}
+.v2-showroom-worlds img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #111;
+}
+.v2-showroom-worlds span {
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  color: color-mix(in srgb, var(--accent) 72%, var(--paper));
+}
+.v2-showroom-worlds strong {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+.v2-showroom-worlds em {
+  font-family: var(--serif);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .v2-showroom-worlds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .v2-showroom {
+    padding: 1.1rem;
+  }
+  .v2-showroom-worlds {
+    gap: 0.5rem;
+  }
+  .v2-showroom-worlds strong {
+    font-size: 0.64rem;
+  }
+}
+
+/* Reveals in v2: transform + opacity, no per-frame blur. */
+.v2 [data-reveal] {
+  filter: none;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.v2 [data-reveal].is-visible {
+  transform: none;
+}
+
+@media (max-width: 760px) {
+  /* The old v1 planets orbit behind the product on phones instead of
+     disappearing off the right edge. */
+  .v2-system {
+    left: 50%;
+    right: auto;
+    top: 1%;
+    width: 128vw;
+    transform: translateX(-50%);
+    opacity: 0.72;
+  }
+  .v2-sigil {
+    left: 50%;
+    right: auto;
+    top: -12%;
+    width: 132vw;
+    transform: translateX(-50%);
+    opacity: 0.12;
+  }
 }

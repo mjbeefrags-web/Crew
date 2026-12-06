@@ -1,7 +1,6 @@
 ﻿import { Link } from "react-router-dom";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { SacredSigil } from "./SacredSigil";
-import { SacredRing } from "./SacredRing";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 
 /**
@@ -11,6 +10,10 @@ import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
  * Sacred geometry + eye, not decorative art; moons live in the ambient world.
  */
 export function V2Nav({ label = "Storefront v2" }: { label?: string }) {
+  const { pathname } = useLocation();
+  const inRoom =
+    pathname.startsWith("/v2/room") || pathname.startsWith("/v2/showroom");
+
   return (
     <nav aria-label={label} className="v2-nav">
       <span className="header-aura" aria-hidden="true">
@@ -38,11 +41,15 @@ export function V2Nav({ label = "Storefront v2" }: { label?: string }) {
       </NavLink>
       <NavLink to="/v2/shop">SHOP</NavLink>
       <NavLink to="/v2/new-arrivals">NEW ARRIVALS</NavLink>
-      <NavLink to="/v2/drops">DROPS</NavLink>
+      <NavLink to="/v2/drops" end>
+        DROPS
+      </NavLink>
       <span className="v2-psy-drop">
         <NavLink
           to="/v2/drops/psychedelic-minds"
-          className="v2-psy-drop-trigger"
+          className={({ isActive }) =>
+            `v2-psy-drop-trigger${isActive || inRoom ? " active" : ""}`
+          }
         >
           PSYCHEDELIC <span aria-hidden="true">⌄</span>
         </NavLink>
@@ -57,7 +64,7 @@ export function V2Nav({ label = "Storefront v2" }: { label?: string }) {
             <small>The room</small>
           </NavLink>
           {psychedelicPieces.map((piece, index) => (
-            <NavLink
+            <Link
               key={piece.id}
               to={`/v2/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
               className="v2-psy-drop-item"
@@ -69,16 +76,12 @@ export function V2Nav({ label = "Storefront v2" }: { label?: string }) {
                 </b>
                 <small>{piece.world.name}</small>
               </span>
-            </NavLink>
+            </Link>
           ))}
         </span>
       </span>
       <NavLink to="/v2/about">ABOUT US</NavLink>
       <NavLink to="/v2/contact">CONTACT US</NavLink>
-      <span aria-hidden="true" className="v2-nav-sigil">
-        <SacredRing />
-        <SacredSigil variant="iris" />
-      </span>
     </nav>
   );
 }

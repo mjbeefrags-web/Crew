@@ -24,10 +24,12 @@ test.describe("cart and order flow", () => {
       .locator(".cart-preview-price button")
       .filter({ hasText: "+" })
       .click();
-    await expect(page.locator(".bag-count")).toHaveText("2");
+    await expect(
+      page.locator(".cart-quantity-control span").first(),
+    ).toHaveText("2");
     await page.getByRole("button", { name: /remove piece/i }).click();
     await expect(page.locator(".cart-preview-line")).toHaveCount(0);
-    await expect(page.locator(".bag-count")).toHaveText("0");
+    await expect(page.locator(".empty-commerce-state")).toBeVisible();
   });
 
   test("checkout is cash on delivery to Egypt only", async ({ page }) => {
