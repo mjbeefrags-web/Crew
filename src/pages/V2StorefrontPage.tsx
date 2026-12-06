@@ -14,7 +14,6 @@ import { dropColorways } from "../data/drops";
 import {
   V2BlackHole,
   V2Cosmos,
-  V2Doors,
   V2Loading,
   V2WaitingRoom,
 } from "../components/V2World";
@@ -247,6 +246,124 @@ function Bag({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
+/**
+ * The five hoodies as a breathing slideshow in the hero plate: crossfade
+ * every few seconds, pauses on hover/focus/manual control, and holds still
+ * for reduced motion. The figcaption always names the visible piece.
+ */
+function HeroSlideshow() {
+  const [slide, setSlide] = useState(0);
+  const pausedRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
+    ) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      if (!pausedRef.current) {
+        setSlide((current) => (current + 1) % catalogue.length);
+      }
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const step = (delta: number) => {
+    pausedRef.current = true;
+    setSlide(
+      (current) => (current + delta + catalogue.length) % catalogue.length,
+    );
+  };
+
+  const active = catalogue[slide];
+
+  return (
+    <figure className="v2-hero-plate">
+      <div
+        className="v2-hero-slides"
+        role="group"
+        aria-roledescription="carousel"
+        aria-label="The five hoodies"
+        onMouseEnter={() => {
+          pausedRef.current = true;
+        }}
+        onMouseLeave={() => {
+          pausedRef.current = false;
+        }}
+        onFocus={() => {
+          pausedRef.current = true;
+        }}
+        onBlur={() => {
+          pausedRef.current = false;
+        }}
+      >
+        {catalogue.map((entry, index) => (
+          <img
+            key={entry.product.id}
+            className={index === slide ? "is-active" : ""}
+            // Only the visible slide and the next one download; the rest
+            // stay unloaded until they rotate in (mobile payload diet).
+            src={
+              index === slide || index === (slide + 1) % catalogue.length
+                ? (entry.piece.photo ?? entry.product.imageUrl)
+                : undefined
+            }
+            alt={
+              index === slide
+                ? `${entry.piece.name} hoodie in ${entry.product.color}`
+                : ""
+            }
+            aria-hidden={index !== slide}
+            width={900}
+            height={1125}
+            loading={index === 0 ? "eager" : "lazy"}
+            fetchPriority={index === 0 ? "high" : undefined}
+            decoding="async"
+          />
+        ))}
+      </div>
+      <div className="v2-hero-slide-controls">
+        <button
+          type="button"
+          aria-label="Previous hoodie"
+          onClick={() => step(-1)}
+        >
+          ←
+        </button>
+        <span className="v2-hero-slide-dots">
+          {catalogue.map((entry, index) => (
+            <button
+              key={entry.product.id}
+              type="button"
+              className={index === slide ? "is-active" : ""}
+              aria-label={`Show ${entry.piece.name}`}
+              aria-current={index === slide || undefined}
+              onClick={() => {
+                pausedRef.current = true;
+                setSlide(index);
+              }}
+            >
+              <i aria-hidden="true" />
+            </button>
+          ))}
+        </span>
+        <button type="button" aria-label="Next hoodie" onClick={() => step(1)}>
+          →
+        </button>
+      </div>
+      <figcaption>
+        <span>
+          {active.piece.world.glyph} {active.piece.world.name}
+        </span>
+        <strong>{active.piece.name}</strong>
+        <em>{formatCurrency(active.product.price, "USD")}</em>
+      </figcaption>
+    </figure>
+  );
+}
+
 export function V2StorefrontPage() {
   const [bagOpen, setBagOpen] = useState(false);
   const [sort, setSort] = useState<"featured" | "price" | "name">("featured");
@@ -387,23 +504,7 @@ export function V2StorefrontPage() {
             <div className="v2-hero-halo" aria-hidden="true" />
             {/* full solar system moved from logo to here, synchronized, behind product */}
             <V2SolarSystem />
-            <figure className="v2-hero-plate">
-              <img
-                src={heroPhoto}
-                alt={`${heroProduct.piece.name} hoodie in ${heroProduct.product.color}`}
-                width={900}
-                height={1125}
-                fetchPriority="high"
-                decoding="async"
-              />
-              <figcaption>
-                <span>
-                  {heroProduct.piece.world.glyph} {heroProduct.piece.world.name}
-                </span>
-                <strong>{heroProduct.piece.name}</strong>
-                <em>{formatCurrency(heroProduct.product.price, "USD")}</em>
-              </figcaption>
-            </figure>
+            <HeroSlideshow />
             <img
               className="v2-hero-art"
               src={psychedelicThumb(heroProduct.piece.artwork)}
@@ -505,8 +606,59 @@ export function V2StorefrontPage() {
           className="v2-shop"
           id="shop"
           data-reveal
+          data-motion-scope
           aria-labelledby="v2-shop-title"
         >
+          {/* The stairwell world behind the shop: breathing backdrop,
+              scroll-scrubbed sigil, orbiting planets. Decorative only. */}
+          <div className="v2-shop-bg" aria-hidden="true">
+            <span className="v2-shop-sigil">
+              <SacredSigil variant="iris" />
+            </span>
+            <span className="v2-shop-orbit v2-shop-orbit--1">
+              <span className="v2-shop-planetwrap">
+                <i className="v2-solar-planet v2-solar-planet--earth" />
+                <span className="v2-geo-moon-orbit">
+                  <i className="v2-geo-moon" />
+                </span>
+              </span>
+            </span>
+            <span className="v2-shop-orbit v2-shop-orbit--2">
+              <span className="v2-shop-planetwrap">
+                <i className="v2-solar-planet v2-solar-planet--mars" />
+              </span>
+            </span>
+            <span className="v2-shop-orbit v2-shop-orbit--3">
+              <span className="v2-shop-planetwrap">
+                <i className="v2-solar-planet v2-solar-planet--saturn" />
+                <i className="v2-solar-ring v2-solar-ring--saturn" />
+              </span>
+            </span>
+            <span
+              className="v2-shop-sparkle"
+              style={{ top: "12%", left: "8%" }}
+            >
+              ✦
+            </span>
+            <span
+              className="v2-shop-sparkle"
+              style={{ top: "30%", right: "10%", animationDelay: "-1.4s" }}
+            >
+              ✧
+            </span>
+            <span
+              className="v2-shop-sparkle"
+              style={{ bottom: "22%", left: "16%", animationDelay: "-2.2s" }}
+            >
+              ✦
+            </span>
+            <span
+              className="v2-shop-sparkle"
+              style={{ bottom: "12%", right: "20%", animationDelay: "-0.7s" }}
+            >
+              ✧
+            </span>
+          </div>
           <header className="v2-section-head">
             <div>
               <p className="v2-eyebrow">The edit — five pieces</p>
@@ -680,15 +832,47 @@ export function V2StorefrontPage() {
           )}
         </section>
 
-        {/* ---------------------------------------------------------------- */}
-        <V2Doors />
-
         <section
           className="v2-worlds"
           id="worlds"
           data-reveal
           aria-labelledby="v2-worlds-title"
         >
+          {/* The eye-door world behind the five: breathing backdrop,
+              scroll-scrubbed sigil, orbiting planets. Decorative only. */}
+          <div className="v2-worlds-bg" aria-hidden="true">
+            <span className="v2-worlds-sigil">
+              <SacredSigil variant="iris" />
+            </span>
+            <span className="v2-shop-orbit v2-shop-orbit--2">
+              <span className="v2-shop-planetwrap">
+                <i className="v2-solar-planet v2-solar-planet--neptune" />
+              </span>
+            </span>
+            <span className="v2-shop-orbit v2-shop-orbit--3">
+              <span className="v2-shop-planetwrap">
+                <i className="v2-solar-planet v2-solar-planet--venus" />
+              </span>
+            </span>
+            <span
+              className="v2-shop-sparkle"
+              style={{ top: "14%", left: "10%" }}
+            >
+              ✦
+            </span>
+            <span
+              className="v2-shop-sparkle"
+              style={{ top: "24%", right: "12%", animationDelay: "-1.8s" }}
+            >
+              ✧
+            </span>
+            <span
+              className="v2-shop-sparkle"
+              style={{ bottom: "16%", right: "18%", animationDelay: "-0.9s" }}
+            >
+              ✦
+            </span>
+          </div>
           <header className="v2-section-head">
             <div>
               <p className="v2-eyebrow">Why five</p>

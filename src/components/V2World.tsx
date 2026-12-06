@@ -2,7 +2,8 @@
 import { Link } from "react-router-dom";
 import { useWorldNavigate } from "../lib/worldTransition";
 import { SacredSigil } from "./SacredSigil";
-import { V2SolarSystem } from "./V2SolarSystem";
+import { BlackHoleCanvas } from "./BlackHoleCanvas";
+import { SacredRing } from "./SacredRing";
 import { ArtUniverse } from "./ArtUniverse";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 import { psychedelicProducts } from "../data/psychedelicProducts";
@@ -24,20 +25,10 @@ const PLANETS = [
   { name: "earth", color: "#72cfdf", size: 15, period: 34, drift: 310 },
   { name: "mars", color: "#cc7057", size: 11, period: 46, drift: 380 },
   { name: "jupiter", color: "#ded0ae", size: 22, period: 62, drift: 460 },
+  { name: "saturn", color: "#d9c79a", size: 19, period: 78, drift: 540 },
+  { name: "uranus", color: "#9fd8e0", size: 14, period: 96, drift: 640 },
+  { name: "neptune", color: "#6f8fe0", size: 14, period: 118, drift: 760 },
 ] as const;
-
-/**
- * Positions for the five plates, on a ring around the event horizon.
- * The vertical radius is the tight one: it has to clear the tallest plate at
- * tablet widths, where the stage is wide but short.
- */
-const PLATE_POSITIONS = psychedelicPieces.map((_, index) => {
-  const angle = ((-90 + index * 72) * Math.PI) / 180;
-  return {
-    left: 50 + Math.cos(angle) * 35,
-    top: 50 + Math.sin(angle) * 34,
-  };
-});
 
 /** One planet on one orbit ring. `slow` is the wide drift around the hole. */
 function Orbit({
@@ -60,7 +51,13 @@ function Orbit({
         } as CSSProperties
       }
     >
-      <i className="v2-planet" />
+      <i className="v2-planet">
+        {planet.name === "earth" && (
+          <span className="v2-planet-moon-orbit" aria-hidden="true">
+            <i className="v2-planet-moon" />
+          </span>
+        )}
+      </i>
     </span>
   );
 }
@@ -68,11 +65,14 @@ function Orbit({
 /** Star field, geometry and planets behind the hero. Decorative only. */
 export function V2Cosmos() {
   return (
-    <div className="v2-cosmos" aria-hidden="true">
+    <div className="v2-cosmos" aria-hidden="true" data-motion-scope>
       <div className="v2-stars" />
       <div className="v2-aurora" />
       <div className="v2-sigil">
         <SacredSigil variant="iris" />
+      </div>
+      <div className="v2-cosmos-ring4d" aria-hidden="true">
+        <SacredRing />
       </div>
       <div className="v2-system">
         {PLANETS.map((planet, index) => (
@@ -85,22 +85,156 @@ export function V2Cosmos() {
 }
 
 /**
- * The black hole: one event horizon, five real print plates held in orbit.
+ * Three new pack arts joining the five prints around the event horizon.
+ * Each art is linked to the room world it belongs to thematically.
+ */
+const HOLE_ARTS = [
+  {
+    src: "/media/worlds/trip-01-print-start.webp",
+    alt: "Print Start: a doorway under a giant eye, rainbow stairs below",
+    title: "Print Start",
+    pieceId: "mind-03",
+    ring: "inner",
+  },
+  {
+    src: "/media/worlds/trip-02-endless-feed.webp",
+    alt: "Endless Feed: a figure scrolling into a vortex of eyes",
+    title: "Endless Feed",
+    pieceId: "mind-02",
+    ring: "outer",
+  },
+  {
+    src: "/media/worlds/trip-03-lost-frequency.webp",
+    alt: "Lost Frequency: a marble bust wearing rainbow headphones among planets",
+    title: "Lost Frequency",
+    pieceId: "mind-04",
+    ring: "outer",
+  },
+] as const;
+
+function orbitPosition(angleDeg: number, rx: number, ry: number) {
+  const rad = (angleDeg * Math.PI) / 180;
+  return {
+    left: `${50 + Math.cos(rad) * rx}%`,
+    top: `${50 + Math.sin(rad) * ry}%`,
+  };
+}
+
+/**
+ * The black hole: one event horizon, eight plates held in orbit.
  * Hover pulls a plate out of the ring and reveals its world; the plate is
  * still a link to the piece, so the theatre always ends in commerce.
  */
 export function V2BlackHole() {
+  type HoleItem = {
+    key: string;
+    src: string;
+    alt: string;
+    title: string;
+    meta: string;
+    accent: string;
+    href: string;
+  };
+  const printItem = (piece: (typeof psychedelicPieces)[number]): HoleItem => {
+    const product =
+      psychedelicProducts[
+        psychedelicPieces.indexOf(piece) % psychedelicProducts.length
+      ];
+    return {
+      key: piece.id,
+      src: psychedelicThumb(piece.artwork),
+      alt: `${piece.name} back print`,
+      title: piece.name,
+      meta: `${piece.world.glyph} ${piece.world.name} · ${formatCurrency(product.price, product.currency)}`,
+      accent: piece.accent,
+      href: `/v2/products/${product.slug}`,
+    };
+  };
+  const artItem = (art: (typeof HOLE_ARTS)[number]): HoleItem => {
+    const piece = psychedelicPieces.find((p) => p.id === art.pieceId)!;
+    return {
+      key: art.src,
+      src: art.src,
+      alt: art.alt,
+      title: art.title,
+      meta: `${piece.world.glyph} ${piece.world.name}`,
+      accent: piece.accent,
+      href: `/v2/drops/psychedelic-minds?piece=${art.pieceId}&entered=1`,
+    };
+  };
+  const innerItems: HoleItem[] = [
+    printItem(psychedelicPieces[0]),
+    printItem(psychedelicPieces[1]),
+    ...HOLE_ARTS.filter((a) => a.ring === "inner").map(artItem),
+  ];
+  const outerItems: HoleItem[] = [
+    printItem(psychedelicPieces[2]),
+    printItem(psychedelicPieces[3]),
+    printItem(psychedelicPieces[4]),
+    ...HOLE_ARTS.filter((a) => a.ring === "outer").map(artItem),
+  ];
+
+  const renderRing = (
+    items: HoleItem[],
+    ringClass: string,
+    rx: number,
+    ry: number,
+    offsetDeg: number,
+  ) => (
+    <div className={`v2-event-ring ${ringClass}`}>
+      {items.map((item, index) => (
+        <span
+          key={item.key}
+          className="v2-event-slot"
+          style={
+            {
+              ...orbitPosition(
+                offsetDeg + (360 / items.length) * index,
+                rx,
+                ry,
+              ),
+              "--plate-accent": item.accent,
+              "--accent": item.accent,
+            } as CSSProperties
+          }
+        >
+          <span className="v2-event-counter">
+            <Link
+              to={item.href}
+              className="v2-hole-plate"
+              aria-label={`${item.title} — ${item.meta}`}
+            >
+              <img
+                src={item.src}
+                alt={item.alt}
+                width={420}
+                height={560}
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="v2-hole-plate-meta">
+                <b>{item.title}</b>
+                <small>{item.meta}</small>
+              </span>
+            </Link>
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+
   return (
     <section
       className="v2-hole"
       id="black-hole"
       aria-labelledby="v2-hole-title"
+      data-motion-scope
     >
       <header className="v2-section-head">
         <div>
           <p className="v2-eyebrow">The singularity</p>
           <h2 id="v2-hole-title">
-            One gravity. <em>Five plates.</em>
+            One gravity. <em>Eight plates.</em>
           </h2>
         </div>
         <p className="v2-section-note">
@@ -119,63 +253,37 @@ export function V2BlackHole() {
           <div className="v2-hole-geometry">
             <SacredSigil variant="iris" />
           </div>
-          <div className="v2-hole-system">
-            <V2SolarSystem />
-            {PLANETS.slice(1, 4).map((planet, index) => (
-              <Orbit key={planet.name} planet={planet} index={index} slow />
-            ))}
+          <div className="v2-hole-ring4d">
+            <SacredRing />
           </div>
-          <div className="v2-hole-disc" />
-          <div className="v2-hole-core" />
+          <span className="v2-shop-orbit v2-shop-orbit--1">
+            <span className="v2-shop-planetwrap">
+              <i className="v2-solar-planet v2-solar-planet--earth" />
+              <span className="v2-geo-moon-orbit">
+                <i className="v2-geo-moon" />
+              </span>
+            </span>
+          </span>
+          <span className="v2-shop-orbit v2-shop-orbit--2">
+            <span className="v2-shop-planetwrap">
+              <i className="v2-solar-planet v2-solar-planet--mars" />
+            </span>
+          </span>
           <div className="v2-hole-halo" />
+          <BlackHoleCanvas />
           <p className="v2-hole-centre">
             EVENT HORIZON <span>/ 02</span>
           </p>
         </div>
 
-        <ul className="v2-hole-plates">
-          {psychedelicPieces.map((piece, index) => {
-            const product =
-              psychedelicProducts[index % psychedelicProducts.length];
-            const position = PLATE_POSITIONS[index];
-            return (
-              <li
-                key={piece.id}
-                className="v2-hole-slot"
-                style={
-                  {
-                    left: `${position.left}%`,
-                    top: `${position.top}%`,
-                    "--plate-accent": piece.accent,
-                    "--plate-delay": `${index * -1.3}s`,
-                  } as CSSProperties
-                }
-              >
-                <Link
-                  to={`/v2/products/${product.slug}`}
-                  className="v2-hole-plate"
-                  aria-label={`${piece.name} hoodie — ${piece.world.name}`}
-                >
-                  <img
-                    src={psychedelicThumb(piece.artwork)}
-                    alt={`${piece.name} back print`}
-                    width={420}
-                    height={560}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span className="v2-hole-plate-meta">
-                    <b>{piece.name}</b>
-                    <small>
-                      {piece.world.glyph} {piece.world.name} ·{" "}
-                      {formatCurrency(product.price, product.currency)}
-                    </small>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <div
+          className="v2-hole-plates"
+          role="group"
+          aria-label="Eight prints orbiting the event horizon"
+        >
+          {renderRing(innerItems, "v2-event-ring--inner", 30, 27, -90)}
+          {renderRing(outerItems, "v2-event-ring--outer", 44, 33, -54)}
+        </div>
       </div>
     </section>
   );

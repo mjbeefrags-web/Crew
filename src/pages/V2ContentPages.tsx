@@ -3,8 +3,12 @@ import { Link } from "react-router-dom";
 import { API_MODE } from "../config/runtime";
 import { commerceService } from "../app/services";
 import { SacredSigil } from "../components/SacredSigil";
-import { SiteSoundToggle } from "../components/SiteSoundToggle";
+import { SacredRing } from "../components/SacredRing";
+import { BlackHoleCanvas } from "../components/BlackHoleCanvas";
 import { V2MushroomCrew } from "../components/V2MushroomCrew";
+import { V2SolarSystem } from "../components/V2SolarSystem";
+import { EventHorizonSlideshow } from "./V2ShopPages";
+import { SiteSoundToggle } from "../components/SiteSoundToggle";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 import { PolicyPage } from "./ContentPages";
 import { V2CustomerShell } from "./V2CustomerPages";
@@ -32,7 +36,10 @@ import { V2CustomerShell } from "./V2CustomerPages";
 /** Rotating CSS-3D figure for the about hero: sigil plane, orbit ring, cube. */
 function AboutFigure() {
   return (
-    <div className="v2-about-figure" aria-hidden="true">
+    <div className="v2-about-figure" aria-hidden="true" data-motion-scope>
+      <span className="v2-about-ring4d">
+        <SacredRing />
+      </span>
       <span className="v2-about-figure-sigil" data-parallax>
         <SacredSigil variant="iris" />
       </span>
@@ -47,16 +54,72 @@ function AboutFigure() {
   );
 }
 
-const ABOUT_PILLARS: readonly (readonly [string, string])[] = [
-  ["01 / MAKE ROOM", "Shape a wardrobe around your own pace."],
-  ["02 / STAY CURIOUS", "Follow a color, an artwork or a new corner."],
-  ["03 / FIND YOUR PEOPLE", "Make style a shared language."],
-];
+/**
+ * The iris transition, live: press the button and the pupil opens over a
+ * colour field. The same wipe the room uses, caught in a card.
+ */
+function IrisDemo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <figure className="v2-about-card">
+      <div className="v2-about-irisbox" aria-hidden="true">
+        <span className={`v2-about-iris${open ? " is-open" : ""}`} />
+      </div>
+      <figcaption>
+        <span>TRANSITIONS</span>
+        <strong>The iris that opens every door.</strong>
+        <button
+          type="button"
+          className="v2-about-iris-btn"
+          aria-pressed={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? "Close the iris" : "Play the iris"}
+        </button>
+      </figcaption>
+    </figure>
+  );
+}
 
 function AboutStory() {
   return (
     <div className="v2-about-story">
       <section className="v2-about-hero" data-chapter="ABOUT" data-reveal>
+        <span
+          className="v2-about-sparkle"
+          style={{ top: "10%", left: "4%" }}
+          aria-hidden="true"
+        >
+          ✦
+        </span>
+        <span
+          className="v2-about-sparkle"
+          style={{ top: "22%", left: "38%", animationDelay: "-1.1s" }}
+          aria-hidden="true"
+        >
+          ✦
+        </span>
+        <span
+          className="v2-about-sparkle"
+          style={{ top: "8%", right: "10%", animationDelay: "-2s" }}
+          aria-hidden="true"
+        >
+          ✧
+        </span>
+        <span
+          className="v2-about-sparkle"
+          style={{ bottom: "18%", left: "44%", animationDelay: "-2.7s" }}
+          aria-hidden="true"
+        >
+          ✦
+        </span>
+        <span
+          className="v2-about-sparkle"
+          style={{ bottom: "10%", right: "22%", animationDelay: "-0.6s" }}
+          aria-hidden="true"
+        >
+          ✧
+        </span>
         <div className="v2-about-hero-copy">
           <p className="v2-eyebrow">CREWWW / ABOUT</p>
           <p className="v2-about-display">
@@ -84,32 +147,11 @@ function AboutStory() {
 
       <section
         className="v2-about-chapter"
-        data-chapter="ORIGIN"
-        data-reveal
-        aria-labelledby="v2-about-origin"
-      >
-        <p className="v2-eyebrow">01 / ORIGIN</p>
-        <h2 id="v2-about-origin">Clothes for the way you move.</h2>
-        <div className="v2-about-copy">
-          <p>
-            Crewww is a working fashion-world concept: pieces with character,
-            useful layers and the confidence to style things your own way.
-          </p>
-          <p className="v2-about-placeholder">
-            <strong>Honest placeholder:</strong> this chapter makes no claims
-            about origin, people, place, production or sustainability. Those
-            facts are waiting on owner-supplied details before publication.
-          </p>
-        </div>
-      </section>
-
-      <section
-        className="v2-about-chapter"
         data-chapter="FIVE WORLDS"
         data-reveal
         aria-labelledby="v2-about-worlds"
       >
-        <p className="v2-eyebrow">02 / FIVE WORLDS</p>
+        <p className="v2-eyebrow">01 / FIVE WORLDS</p>
         <h2 id="v2-about-worlds">Five worlds. One wardrobe.</h2>
         <p className="v2-about-copy">
           Every Psychedelic Minds piece opens its own world in the room — its
@@ -152,73 +194,76 @@ function AboutStory() {
 
       <section
         className="v2-about-chapter"
-        data-chapter="MAKING"
+        data-chapter="LIVING SYSTEMS"
         data-reveal
-        aria-labelledby="v2-about-making"
+        aria-labelledby="v2-about-living"
       >
-        <p className="v2-eyebrow">03 / MAKING</p>
-        <h2 id="v2-about-making">Made how?</h2>
-        <div className="v2-about-copy">
-          <p>
-            Each piece lists its own materials, fit and care on its product page
-            — that listing is the whole claim here.
-          </p>
-          <p className="v2-about-placeholder">
-            <strong>Honest placeholder:</strong> beyond what the product
-            listings say, no process or production details are claimed yet. They
-            are waiting on owner confirmation.
-          </p>
-          <p>
-            <Link className="v2-text-link" to="/shop">
-              Shop the story <span aria-hidden="true">↗</span>
-            </Link>
-          </p>
+        <p className="v2-eyebrow">02 / LIVING SYSTEMS</p>
+        <h2 id="v2-about-living">
+          The best of the site, <em>alive.</em>
+        </h2>
+        <p className="v2-about-copy">
+          This is what we&rsquo;re made of: real simulations, sacred math,
+          living type and a crew that never sits still. Every card below is
+          running live — not a screenshot.
+        </p>
+        <div className="v2-about-showcase">
+          <figure className="v2-about-card">
+            <div className="v2-about-hole" aria-hidden="true">
+              <BlackHoleCanvas />
+            </div>
+            <figcaption>
+              <span>EVENT HORIZON — LIVE</span>
+              <strong>One gravity. Five plates.</strong>
+            </figcaption>
+          </figure>
+          <figure className="v2-about-card">
+            <div className="v2-about-crew" aria-hidden="true">
+              <V2MushroomCrew />
+            </div>
+            <figcaption>
+              <span>THE CREW</span>
+              <strong>Passing it back and forth.</strong>
+            </figcaption>
+          </figure>
+          <figure className="v2-about-card">
+            <div className="v2-about-ringcard" aria-hidden="true">
+              <span className="v2-about-ringbig">
+                <SacredRing />
+              </span>
+            </div>
+            <figcaption>
+              <span>4D GEOMETRY</span>
+              <strong>Turning in orbit, in four dimensions.</strong>
+            </figcaption>
+          </figure>
+          <figure className="v2-about-card">
+            <div className="v2-about-planets" aria-hidden="true">
+              <V2SolarSystem variant="home" />
+            </div>
+            <figcaption>
+              <span>PLANET SYSTEMS</span>
+              <strong>Eight worlds, Kepler-paced, moons included.</strong>
+            </figcaption>
+          </figure>
+          <IrisDemo />
+          <figure className="v2-about-card">
+            <div className="v2-about-type" aria-hidden="true">
+              <span className="aa">Aa</span>
+              <span className="retro">your own frequency</span>
+              <span className="body">
+                Nutmeg reads quiet. Headline shouts. Retroovy sings — sparingly.
+              </span>
+            </div>
+            <figcaption>
+              <span>TYPE SYSTEM</span>
+              <strong>Headline, body and script, set live.</strong>
+            </figcaption>
+          </figure>
         </div>
-      </section>
-
-      <section
-        className="v2-about-chapter"
-        data-chapter="WEARING"
-        data-reveal
-        aria-labelledby="v2-about-wearing"
-      >
-        <p className="v2-eyebrow">04 / WEARING</p>
-        <h2 id="v2-about-wearing">Worn your way.</h2>
-        <div className="v2-about-copy">
-          <p>
-            Everyday dress, graphic layers, finding your people. Price, sizes
-            and availability are shown on the piece itself — in the shop and on
-            its product page — so what you see is what you style.
-          </p>
-          <p>
-            <Link className="v2-text-link" to="/v2/drops">
-              See the drops <span aria-hidden="true">↗</span>
-            </Link>
-          </p>
-        </div>
-      </section>
-
-      <section
-        className="v2-about-chapter"
-        data-chapter="VALUES"
-        data-reveal
-        aria-labelledby="v2-about-values"
-      >
-        <p className="v2-eyebrow">05 / VALUES</p>
-        <h2 id="v2-about-values">What the wardrobe stands for.</h2>
-        <div className="v2-about-values">
-          {ABOUT_PILLARS.map(([label, body]) => (
-            <article key={label}>
-              <p className="v2-eyebrow">{label}</p>
-              <p>{body}</p>
-              <span>WORKING BRAND PILLAR / OWNER REVIEW</span>
-            </article>
-          ))}
-        </div>
-        <p className="v2-about-cta">
-          <Link className="v2-btn v2-btn--solid" to="/shop">
-            Shop the edit <span aria-hidden="true">↗</span>
-          </Link>
+        <EventHorizonSlideshow />
+        <p className="v2-about-copy v2-about-showcase-note">
+          Worlds from the design pack — the same skies the room drifts through.
         </p>
       </section>
     </div>

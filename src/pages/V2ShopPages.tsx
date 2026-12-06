@@ -94,6 +94,17 @@ export function V2SearchPage() {
 }
 
 /**
+ * The orbit stage: the five back prints plus the three new pack arts,
+ * held around the live black-hole simulation inside a rotating 4D cage.
+ *
+ * The math is resonance, not decoration: two rings phase-locked 3:2
+ * (inner 36s, outer 54s — the same integer-ratio discipline as the solar
+ * systems), so every plate returns to its starting alignment every 108s
+ * (the LCM). Inner plates are spaced 120°, outer 72°, offset by half a
+ * step so inner plates pass through outer gaps at each sync moment.
+ * Plates counter-rotate to stay upright and pause while hovered/focused.
+ */
+/**
  * NEW ARRIVALS is its own threshold, not SHOP with a filter: a short hero
  * over the arrivals sky, the real `newOnly` edit underneath, newest first
  * (set once on arrival so the choice stays shareable), and every piece can
@@ -272,20 +283,24 @@ const PICK_STORAGE_KEY = "crew-event-horizon-pick";
 
 /** Design-pack slideshow: crossfade, pause on hover/focus/interaction,
  *  still for reduced motion. Decorative content with real alt text. */
-function EventHorizonSlideshow() {
+export function EventHorizonSlideshow({
+  slides = PACK_SLIDES,
+}: {
+  slides?: readonly { src: string; alt: string }[];
+}) {
   const [index, setIndex] = useState(0);
   const pausedRef = useRef(false);
 
   useEffect(() => {
     if (
       typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
     ) {
       return undefined;
     }
     const timer = window.setInterval(() => {
       if (!pausedRef.current) {
-        setIndex((current) => (current + 1) % PACK_SLIDES.length);
+        setIndex((current) => (current + 1) % slides.length);
       }
     }, 5000);
     return () => window.clearInterval(timer);
@@ -293,9 +308,7 @@ function EventHorizonSlideshow() {
 
   const step = (delta: number) => {
     pausedRef.current = true;
-    setIndex(
-      (current) => (current + delta + PACK_SLIDES.length) % PACK_SLIDES.length,
-    );
+    setIndex((current) => (current + delta + slides.length) % slides.length);
   };
 
   return (
@@ -318,7 +331,7 @@ function EventHorizonSlideshow() {
       }}
     >
       <div className="v2-event-slides">
-        {PACK_SLIDES.map((slide, slideIndex) => (
+        {slides.map((slide, slideIndex) => (
           <img
             key={slide.src}
             className={slideIndex === index ? "is-active" : ""}
@@ -341,7 +354,7 @@ function EventHorizonSlideshow() {
           ←
         </button>
         <span aria-hidden="true">
-          {index + 1} / {PACK_SLIDES.length}
+          {index + 1} / {slides.length}
         </span>
         <button type="button" aria-label="Next image" onClick={() => step(1)}>
           →

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 
 type Side = "left" | "right";
 
@@ -12,51 +12,84 @@ function ShroomHead({
   stem: string;
 }) {
   return (
-    <g className={`v2-shroom v2-shroom--${side}`}>
-      <path
-        className="v2-shroom-stem"
-        d="M43 100c-5-15-4-27 5-38h18c9 11 10 23 5 38z"
-        fill={`url(#${stem})`}
-      />
-      <path
-        className="v2-shroom-cap"
-        d="M20 57c1-21 17-36 37-37 20-1 36 14 38 35 1 5-3 8-8 8H28c-5 0-9-3-8-8z"
-        fill={`url(#${cap})`}
-      />
-      <g className="v2-shroom-spots">
-        <circle cx="35" cy="35" r="3.5" />
-        <circle cx="54" cy="26" r="4.5" />
-        <circle cx="73" cy="38" r="3" />
-        <circle cx="46" cy="47" r="2.2" />
-      </g>
-      <g className="v2-shroom-face">
-        <ellipse className="v2-shroom-blush" cx="33" cy="68" rx="7" ry="4" />
-        <ellipse className="v2-shroom-blush" cx="77" cy="68" rx="7" ry="4" />
-        <ellipse className="v2-shroom-eye" cx="43" cy="60" rx="8.5" ry="7" />
-        <ellipse className="v2-shroom-eye" cx="67" cy="60" rx="8.5" ry="7" />
-        <g className="v2-shroom-pupil">
-          <circle className="v2-shroom-iris" cx="43" cy="60" r="4.4" />
-          <circle className="v2-shroom-pupil-core" cx="43" cy="60" r="2" />
-          <circle className="v2-shroom-glint" cx="41.6" cy="58.4" r="1.2" />
-        </g>
-        <g className="v2-shroom-pupil">
-          <circle className="v2-shroom-iris" cx="67" cy="60" r="4.4" />
-          <circle className="v2-shroom-pupil-core" cx="67" cy="60" r="2" />
-          <circle className="v2-shroom-glint" cx="65.6" cy="58.4" r="1.2" />
-        </g>
-        <path className="v2-shroom-lid" d="M34 57q9-7 18 0" />
-        <path className="v2-shroom-lid" d="M58 57q9-7 18 0" />
-        <path className="v2-shroom-mouth" d="M48 72q7 6 14 0" />
-        {/* The open-mouth laugh: a wide grin that the joy cycle draws on. */}
-        <path className="v2-shroom-grin" d="M42 73q18 18 36 0" />
-        <ellipse
-          className="v2-shroom-exhale"
-          cx="55"
-          cy="73.5"
-          rx="3.2"
-          ry="2.4"
-          fill="#2a1322"
+    <g className={`v2-shroom-lean v2-shroom-lean--${side}`}>
+      <g className={`v2-shroom v2-shroom--${side}`}>
+        <path
+          className="v2-shroom-stem"
+          d="M43 100c-5-15-4-27 5-38h18c9 11 10 23 5 38z"
+          fill={`url(#${stem})`}
         />
+        {/* The arm that holds the joint, then parties while the other holds. */}
+        <g
+          className={`v2-shroom-arm v2-shroom-arm--${side}`}
+          aria-hidden="true"
+        >
+          <path
+            className="v2-shroom-arm-path"
+            d="M68 94C62 88 56 84 57 79"
+            fill="none"
+            stroke="#efe3c8"
+            strokeWidth="5.5"
+            strokeLinecap="round"
+          />
+          <circle
+            className="v2-shroom-hand"
+            cx="57"
+            cy="78"
+            r="4.4"
+            fill="#fff8ea"
+            stroke="#2a1322"
+            strokeWidth="1"
+          />
+        </g>
+        <path
+          className="v2-shroom-cap"
+          d="M20 57c1-21 17-36 37-37 20-1 36 14 38 35 1 5-3 8-8 8H28c-5 0-9-3-8-8z"
+          fill={`url(#${cap})`}
+        />
+        <g className="v2-shroom-spots">
+          <circle cx="35" cy="35" r="3.5" />
+          <circle cx="54" cy="26" r="4.5" />
+          <circle cx="73" cy="38" r="3" />
+          <circle cx="46" cy="47" r="2.2" />
+        </g>
+        <g className="v2-shroom-face">
+          <ellipse className="v2-shroom-blush" cx="33" cy="68" rx="7" ry="4" />
+          <ellipse className="v2-shroom-blush" cx="77" cy="68" rx="7" ry="4" />
+          <ellipse className="v2-shroom-eye" cx="43" cy="60" rx="8.5" ry="7" />
+          <ellipse className="v2-shroom-eye" cx="67" cy="60" rx="8.5" ry="7" />
+          <g className="v2-shroom-pupil">
+            <circle className="v2-shroom-iris" cx="43" cy="60" r="4.4" />
+            <circle className="v2-shroom-pupil-core" cx="43" cy="60" r="2" />
+            <circle className="v2-shroom-glint" cx="41.6" cy="58.4" r="1.2" />
+          </g>
+          <g className="v2-shroom-pupil">
+            <circle className="v2-shroom-iris" cx="67" cy="60" r="4.4" />
+            <circle className="v2-shroom-pupil-core" cx="67" cy="60" r="2" />
+            <circle className="v2-shroom-glint" cx="65.6" cy="58.4" r="1.2" />
+          </g>
+          {side === "left" && (
+            <g className="v2-shroom-glasses" aria-hidden="true">
+              <ellipse cx="43" cy="60" rx="11" ry="9" />
+              <ellipse cx="67" cy="60" rx="11" ry="9" />
+              <path d="M54 58q1-2 2 0" />
+              <path d="M32 57l-9-4M78 57l9-4" />
+            </g>
+          )}
+          <path className="v2-shroom-lid" d="M34 57q9-7 18 0" />
+          <path className="v2-shroom-lid" d="M58 57q9-7 18 0" />
+          <path className="v2-shroom-mouth" d="M48 72q7 6 14 0" />
+          {/* The open-mouth laugh: a wide grin that the joy cycle draws on. */}
+          <path className="v2-shroom-grin" d="M42 73q18 18 36 0" />
+          <ellipse
+            className="v2-shroom-exhale"
+            cx="55"
+            cy="73.5"
+            rx="3.2"
+            ry="2.4"
+            fill="#2a1322"
+          />
+        </g>
       </g>
     </g>
   );
@@ -79,9 +112,30 @@ export function V2MushroomCrew() {
   const stem = `v2-shroom-stem-${uid}`;
   const joint = `v2-shroom-joint-${uid}`;
   const glow = `v2-shroom-glow-${uid}`;
+  const auraA = `v2-shroom-aura-a-${uid}`;
+  const auraB = `v2-shroom-aura-b-${uid}`;
+
+  // The crew celebrates every add-to-bag with a high five.
+  const [highfive, setHighfive] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const onAdd = () => {
+      setHighfive(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setHighfive(false), 950);
+    };
+    window.addEventListener("crew:add-to-cart", onAdd);
+    return () => {
+      window.removeEventListener("crew:add-to-cart", onAdd);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   return (
-    <span className="v2-shroom-crew" aria-hidden="true">
+    <span
+      className={`v2-shroom-crew${highfive ? " is-highfive" : ""}`}
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 200 112" focusable="false">
         <defs>
           <radialGradient id={capA} cx="36%" cy="26%" r="78%">
@@ -109,7 +163,35 @@ export function V2MushroomCrew() {
             <stop offset="70%" stopColor="#ff5a1f" stopOpacity=".55" />
             <stop offset="100%" stopColor="#ff5a1f" stopOpacity="0" />
           </radialGradient>
+          <radialGradient id={auraA} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ff6fb4" stopOpacity=".5" />
+            <stop offset="70%" stopColor="#ff6fb4" stopOpacity=".14" />
+            <stop offset="100%" stopColor="#ff6fb4" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={auraB} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#c9ef68" stopOpacity=".45" />
+            <stop offset="70%" stopColor="#c9ef68" stopOpacity=".12" />
+            <stop offset="100%" stopColor="#c9ef68" stopOpacity="0" />
+          </radialGradient>
         </defs>
+
+        {/* Psychedelic power glowing out of them: breathing auras. */}
+        <ellipse
+          className="v2-shroom-aura v2-shroom-aura--left"
+          cx="55"
+          cy="52"
+          rx="56"
+          ry="46"
+          fill={`url(#${auraA})`}
+        />
+        <ellipse
+          className="v2-shroom-aura v2-shroom-aura--right"
+          cx="145"
+          cy="52"
+          rx="56"
+          ry="46"
+          fill={`url(#${auraB})`}
+        />
 
         {/* Heads. The right head is the left head mirrored, so one face shape
             stays consistent and the pair reads as a matched set. */}
@@ -117,6 +199,35 @@ export function V2MushroomCrew() {
         <g transform="translate(200 0) scale(-1 1)">
           <ShroomHead side="right" cap={capB} stem={stem} />
         </g>
+
+        {/* Twinkling spores drifting off the caps. */}
+        <g className="v2-shroom-sparkles" fill="#fff3c9" aria-hidden="true">
+          <path
+            transform="translate(26 16)"
+            d="M0-6L1.5-1.5L6 0L1.5 1.5L0 6L-1.5 1.5L-6 0L-1.5-1.5Z"
+          />
+          <path
+            transform="translate(88 10) scale(.7)"
+            d="M0-6L1.5-1.5L6 0L1.5 1.5L0 6L-1.5 1.5L-6 0L-1.5-1.5Z"
+          />
+          <path
+            transform="translate(114 20) scale(.8)"
+            d="M0-6L1.5-1.5L6 0L1.5 1.5L0 6L-1.5 1.5L-6 0L-1.5-1.5Z"
+          />
+          <path
+            transform="translate(176 14) scale(.6)"
+            d="M0-6L1.5-1.5L6 0L1.5 1.5L0 6L-1.5 1.5L-6 0L-1.5-1.5Z"
+          />
+        </g>
+
+        {/* The high-five burst, only on add-to-bag. */}
+        <path
+          className="v2-shroom-highfive-star"
+          transform="translate(100 48)"
+          d="M0-11L2.6-2.6L11 0L2.6 2.6L0 11L-2.6 2.6L-11 0L-2.6-2.6Z"
+          fill="#fec652"
+          aria-hidden="true"
+        />
 
         {/* Exhaled smoke, in front of the faces. Each side only opens during
             its own exhale window; the circles keep rising while it is open. */}
@@ -175,6 +286,13 @@ export function V2MushroomCrew() {
             <circle cx="120" cy="70" r="1.8" />
             <circle cx="123" cy="64" r="2.4" />
             <circle cx="126" cy="57" r="3" />
+          </g>
+          {/* Raw embers lifting off the burning cherry. */}
+          <g className="v2-shroom-embers" fill="#ffb15c" aria-hidden="true">
+            <circle cx="53" cy="73" r="1.3" />
+            <circle cx="56" cy="74" r="1" />
+            <circle cx="117" cy="73" r="1.3" />
+            <circle cx="120" cy="74" r="1" />
           </g>
         </g>
       </svg>

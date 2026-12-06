@@ -52,7 +52,16 @@ function scrollToHash(hash: string) {
 /** Elements outside this component that consume the published variables. */
 // Only small elements read these per-frame variables. Writing them to large
 // sections invalidates thousands of descendants on every scroll frame.
-const EXTERNAL_VAR_TARGETS = [".xp-ambient", ".xp-hud", ".hero-flicker"];
+const EXTERNAL_VAR_TARGETS = [
+  ".xp-ambient",
+  ".xp-hud",
+  ".hero-flicker",
+  // Scroll-scrubbed sacred motion: shop world, black hole, five doors.
+  ".v2-shop",
+  ".v2-worlds",
+  ".v2-hole-viz",
+  ".v2-doors-stage",
+];
 
 /**
  * World mode = full intensity. Store mode = calm commerce.
@@ -86,6 +95,32 @@ export function ExperienceLayer() {
   const firstRender = useRef(true);
 
   chapterRef.current = chapter;
+
+  // GPU budget: pause CSS animation scopes entirely while they are off
+  // screen (the canvases pause themselves via startAmbientLoop). Scopes
+  // opt in with [data-motion-scope]; resumed the moment they re-enter.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const scopes = document.querySelectorAll<HTMLElement>(
+      "[data-motion-scope]",
+    );
+    if (!scopes.length) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const el = entry.target as HTMLElement;
+          if (entry.isIntersecting) {
+            delete el.dataset.motionPaused;
+          } else {
+            el.dataset.motionPaused = "true";
+          }
+        }
+      },
+      { threshold: 0.02 },
+    );
+    scopes.forEach((scope) => io.observe(scope));
+    return () => io.disconnect();
+  }, [location.pathname]);
 
   useEffect(() => startHeartbeat(), []);
 

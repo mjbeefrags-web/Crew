@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { SacredRing } from "./SacredRing";
 import { SacredSigil } from "./SacredSigil";
 
 /** One old-cosmos planet, riding a plain rotating world ring. */
@@ -41,7 +42,7 @@ function OrbitPlanet({
  */
 export function V2GeometryOrbits() {
   return (
-    <div className="v2-geo-orbits" aria-hidden="true">
+    <div className="v2-geo-orbits" aria-hidden="true" data-motion-scope>
       <span className="v2-geo-stars" />
       <span className="v2-geo-glow v2-geo-glow--a" />
       <span className="v2-geo-glow v2-geo-glow--b" />
@@ -90,6 +91,12 @@ export function V2GeometryOrbits() {
         >
           <OrbitPlanet kind="venus" size="4.6vmin" />
         </span>
+      </span>
+
+      {/* A real 4D ring: tesseract, 16-cell and 24-cell turning in four
+          dimensions while they orbit — the geometry doing orbit work. */}
+      <span className="v2-geo-ring4d" aria-hidden="true">
+        <SacredRing />
       </span>
 
       <span className="v2-geo-orbit v2-geo-orbit--a">

@@ -128,6 +128,10 @@ export const useCommerceStore = create<CommerceState>((set, get) => ({
     const optimistic = mergeLines(get().cartLines, line);
     persistCart(optimistic);
     set({ cartLines: optimistic });
+    // The mushroom crew high-fives on every add (header companions).
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("crew:add-to-cart"));
+    }
     if (API_MODE) {
       void apiCommerceService
         .addCartLine(line)
