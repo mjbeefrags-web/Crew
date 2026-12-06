@@ -12,7 +12,7 @@ test("phone: mobile menu can be opened and reliably closed; shop has no leftover
   // Open mobile menu.
   const menuToggle = page.getByRole("button", { name: /menu/i }).first();
   await menuToggle.click();
-  const nav = page.locator("#mobile-navigation");
+  const nav = page.locator("#v2-mobile-navigation");
   await expect(nav).toBeVisible();
 
   // Explicit close affordance inside the nav works.
@@ -23,7 +23,7 @@ test("phone: mobile menu can be opened and reliably closed; shop has no leftover
 
   // Reopen + close again (robust).
   await menuToggle.click();
-  await expect(page.locator("#mobile-navigation")).toBeVisible();
+  await expect(page.locator("#v2-mobile-navigation")).toBeVisible();
   await page.keyboard.press("Escape").catch(() => undefined);
   // close button fallback
   const close2 = page.getByRole("button", { name: /close menu/i });

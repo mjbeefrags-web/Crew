@@ -45,7 +45,7 @@ export function useSeo({
     if (deferTo && root.dataset.seoOwner === deferTo) return undefined;
     root.dataset.seoOwner = owner;
 
-    const fullTitle = title.includes("CREWWW") ? title : `${title} — CREWWW`;
+    const fullTitle = title.includes("CREW") ? title : `${title} — CREW`;
     const url = new URL(
       path ?? window.location.pathname,
       window.location.origin,

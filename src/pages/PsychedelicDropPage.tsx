@@ -327,7 +327,7 @@ export function PsychedelicDropPage() {
 
       <header className="psychedelic-topbar">
         <Link
-          to="/drops"
+          to="/v2/drops"
           className="psychedelic-exit"
           onClick={() => playSound("click")}
         >
@@ -471,7 +471,10 @@ export function PsychedelicDropPage() {
                 >
                   ADD TO CART · {product.price.toFixed(0)} ↗
                 </button>
-                <Link to={`/products/${product.slug}`} className="trip-detail">
+                <Link
+                  to={`/v2/products/${product.slug}`}
+                  className="trip-detail"
+                >
                   FULL DETAILS ↗
                 </Link>
               </div>
@@ -627,6 +630,7 @@ export function PsychedelicDropPage() {
               colorIndex={colorIndex}
               sizeIndex={sizeIndex}
               soldOut={soldOut}
+              v2
               onColorChange={(next) => {
                 setParam("colour", dropColorways[next]?.name ?? null);
                 playSound("select");

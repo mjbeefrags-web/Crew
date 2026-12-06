@@ -1,5 +1,6 @@
 ﻿import { useCallback, useEffect, type CSSProperties } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useWorldNavigate } from "../lib/worldTransition";
 import { SacredSigil } from "./SacredSigil";
 import { V2SolarSystem } from "./V2SolarSystem";
 import { ArtUniverse } from "./ArtUniverse";
@@ -104,7 +105,10 @@ export function V2BlackHole() {
         </div>
         <p className="v2-section-note">
           Every back print is held in the same orbit. Hover to pull one out of
-          the dark, then follow it to the garment.
+          the dark, then follow it to the garment.{" "}
+          <Link className="v2-hole-vote" to="/v2/event-horizon">
+            Vote your world ↗
+          </Link>
         </p>
       </header>
 
@@ -116,7 +120,7 @@ export function V2BlackHole() {
             <SacredSigil variant="iris" />
           </div>
           <div className="v2-hole-system">
-            \n <V2SolarSystem />
+            <V2SolarSystem />
             {PLANETS.slice(1, 4).map((planet, index) => (
               <Orbit key={planet.name} planet={planet} index={index} slow />
             ))}
@@ -148,7 +152,7 @@ export function V2BlackHole() {
                 }
               >
                 <Link
-                  to={`/products/${product.slug}`}
+                  to={`/v2/products/${product.slug}`}
                   className="v2-hole-plate"
                   aria-label={`${piece.name} hoodie — ${piece.world.name}`}
                 >
@@ -199,7 +203,7 @@ export function V2Doors() {
       </header>
 
       <div className="v2-doors-stage">
-        <ArtUniverse />
+        <ArtUniverse v2 />
       </div>
       <p className="v2-doors-hint" aria-hidden="true">
         HOVER TO OPEN / CLICK TO TRAVEL ↗
@@ -221,11 +225,11 @@ export function V2WaitingRoom({
   open: boolean;
   onClose: () => void;
 }) {
-  const navigate = useNavigate();
+  const worldNavigate = useWorldNavigate();
 
   const enter = useCallback(
-    () => navigate("/drops/psychedelic-minds?entered=1"),
-    [navigate],
+    () => worldNavigate("/v2/drops/psychedelic-minds?entered=1"),
+    [worldNavigate],
   );
 
   useEffect(() => {
@@ -302,7 +306,7 @@ export function V2Loading({ label = "Tuning the signal" }: { label?: string }) {
         <SacredSigil variant="curtain" />
       </div>
       <p className="v2-load-word">
-        CREWWW<sup>®</sup>
+        CREW<sup>®</sup>
       </p>
       <div className="v2-load-bar" aria-hidden="true">
         <i />

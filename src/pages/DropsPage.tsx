@@ -18,7 +18,15 @@ const DropExperience = lazy(() =>
   })),
 );
 
-export function DropsIndexPage() {
+export function DropsIndexPage({ v2 = false }: { v2?: boolean }) {
+  const roomPath = v2
+    ? "/v2/drops/psychedelic-minds"
+    : "/drops/psychedelic-minds";
+  const productPath = (index: number) =>
+    v2
+      ? `/v2/drops/psychedelic-minds?piece=${psychedelicPieces[index]?.id ?? "mind-01"}&entered=1`
+      : `/drops/${drops[index]?.slug ?? ""}`;
+
   return (
     <div className="storefront-page drops-index-page">
       <section
@@ -41,18 +49,19 @@ export function DropsIndexPage() {
           Five pieces. Five states of mind. Every hoodie is an item with a story
           — open one and the room changes around it.
         </p>
-        <Link className="text-link" to="/drops/psychedelic-minds">
+        <Link className="text-link" to={roomPath}>
           ENTER THE PSYCHEDELIC ROOM ↗
         </Link>
-        <Link className="drops-classic-link" to="/drops/time-doesnt-exist-here">
-          PRESS START / CLASSIC CHAMBER ↗
-        </Link>
+        {!v2 && (
+          <Link
+            className="drops-classic-link"
+            to="/drops/time-doesnt-exist-here"
+          >
+            PRESS START / CLASSIC CHAMBER ↗
+          </Link>
+        )}
       </section>
-      <Link
-        to="/drops/psychedelic-minds"
-        className="drops-trip-entry"
-        data-reveal
-      >
+      <Link to={roomPath} className="drops-trip-entry" data-reveal>
         <span>CONCEPT 02 / IMMERSIVE ROOM</span>
         <h2>
           Feel the <em>frequency.</em>
@@ -64,7 +73,7 @@ export function DropsIndexPage() {
         {drops.map((drop, index) => (
           <Link
             key={drop.slug}
-            to={`/drops/${drop.slug}`}
+            to={productPath(index)}
             className="drop-index-card"
           >
             <div className="drop-index-media">
@@ -90,7 +99,7 @@ export function DropsIndexPage() {
           </Link>
         ))}
       </section>
-      <ColorwayMatrix />
+      <ColorwayMatrix v2={v2} />
       <section className="drops-lineup" data-reveal>
         <img
           src={psychedelicLineup}

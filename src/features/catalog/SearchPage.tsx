@@ -9,9 +9,10 @@ import { catalogService } from "../../app/services";
 import { ProductCard } from "../../components/ProductCard";
 import { trackEvent } from "../../lib/insights";
 
-export function SearchPage() {
+export function SearchPage({ v2 = false }: { v2?: boolean } = {}) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const prefix = v2 ? "/v2" : "";
   const [term, setTerm] = useState(params.get("q") ?? "");
   const [activeIndex, setActiveIndex] = useState(-1);
   const query = useQuery({
@@ -53,7 +54,7 @@ export function SearchPage() {
       setActiveIndex((index) => Math.max(index - 1, 0));
     } else if (event.key === "Enter" && activeIndex >= 0) {
       event.preventDefault();
-      navigate(`/products/${items[activeIndex].slug}`);
+      navigate(`${prefix}/products/${items[activeIndex].slug}`);
     } else if (event.key === "Escape") {
       setActiveIndex(-1);
     }
@@ -109,7 +110,7 @@ export function SearchPage() {
                 id={`search-suggestion-${product.id}`}
                 role="option"
                 aria-selected={activeIndex === index}
-                to={`/products/${product.slug}`}
+                to={`${prefix}/products/${product.slug}`}
                 key={product.id}
                 onMouseEnter={() => setActiveIndex(index)}
               >
@@ -126,9 +127,9 @@ export function SearchPage() {
             <span>SEARCH CREWWW</span>
             <p>Search names, categories, collections or fit.</p>
             <div className="quick-search-links">
-              <Link to="/new-arrivals">New arrivals ↗</Link>
-              <Link to="/drops">The drops ?</Link>
-              <Link to="/new-arrivals">Just landed ?</Link>
+              <Link to={`${prefix}/new-arrivals`}>New arrivals ↗</Link>
+              <Link to={`${prefix}/drops`}>The drops ↗</Link>
+              <Link to={`${prefix}/new-arrivals`}>Just landed ↗</Link>
             </div>
           </div>
         ) : query.isPending ? (
@@ -153,14 +154,14 @@ export function SearchPage() {
             {query.data.items.length ? (
               <div className="store-product-grid search-result-grid">
                 {query.data.items.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard key={product.id} product={product} v2={v2} />
                 ))}
               </div>
             ) : (
               <div className="catalog-empty">
                 <span>NO PIECES FOUND</span>
                 <p>Try a shorter search or browse the latest edit.</p>
-                <Link className="text-link" to="/new-arrivals">
+                <Link className="text-link" to={`${prefix}/new-arrivals`}>
                   SEE NEW ARRIVALS ↗
                 </Link>
               </div>

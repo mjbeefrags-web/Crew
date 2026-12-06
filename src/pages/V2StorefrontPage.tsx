@@ -18,10 +18,11 @@ import {
   V2Loading,
   V2WaitingRoom,
 } from "../components/V2World";
-import { V2Nav } from "../components/V2Nav";
+import { V2Header } from "../components/V2Header";
 import { V2Room } from "../components/V2Room";
 import { V2SolarSystem } from "../components/V2SolarSystem";
 import { V2SacredGeometry } from "../components/V2SacredGeometry";
+import { SacredSigil } from "../components/SacredSigil";
 import { routeSeo } from "../config/seo";
 import { useSeo } from "../lib/useSeo";
 import { useScrollReveal } from "../lib/useScrollReveal";
@@ -131,6 +132,9 @@ function Bag({ open, onClose }: { open: boolean; onClose: () => void }) {
     >
       <div className="v2-bag-scrim" onClick={onClose} aria-hidden="true" />
       <aside className="v2-bag-panel">
+        <span className="v2-bag-sigil" aria-hidden="true">
+          <SacredSigil variant="iris" />
+        </span>
         <header>
           <h2>Your bag</h2>
           <button type="button" onClick={onClose} aria-label="Close bag">
@@ -140,6 +144,15 @@ function Bag({ open, onClose }: { open: boolean; onClose: () => void }) {
 
         {lines.length === 0 ? (
           <div className="v2-bag-empty">
+            <img
+              className="v2-bag-empty-mark"
+              src="/media/worlds/bubble-mark.webp"
+              alt=""
+              width={700}
+              height={327}
+              loading="lazy"
+              aria-hidden="true"
+            />
             <p>Your bag is empty.</p>
             <button type="button" onClick={onClose}>
               Shop the five pieces
@@ -219,7 +232,7 @@ function Bag({ open, onClose }: { open: boolean; onClose: () => void }) {
             </p>
             <Link
               className="v2-btn v2-btn--solid"
-              to="/checkout"
+              to="/v2/checkout"
               onClick={onClose}
             >
               Checkout <span>→</span>
@@ -323,28 +336,7 @@ export function V2StorefrontPage() {
         <span>14-day returns</span>
       </div>
 
-      <header className="v2-header">
-        <Link to="/" className="v2-wordmark" aria-label="CREWWW home">
-          CREWWW<sup>®</sup>
-        </Link>
-        {/* One nav, the same words v1 uses — the two pages read as one site. */}
-        <V2Nav label="Storefront v2" />
-        <div className="v2-header-actions">
-          <Link to="/search" aria-label="Search the drop">
-            ⌕
-          </Link>
-          <Link to="/v2/account" aria-label="Your account">
-            ◔
-          </Link>
-          <button
-            type="button"
-            onClick={() => setBagOpen(true)}
-            aria-label={`Open bag, ${bagCount} items`}
-          >
-            Bag ({bagCount})
-          </button>
-        </div>
-      </header>
+      <V2Header bagCount={bagCount} onBagOpen={() => setBagOpen(true)} />
 
       <main id="main-content" tabIndex={-1} ref={mainRef}>
         {/* ---------------------------------------------------------------- */}
@@ -367,7 +359,7 @@ export function V2StorefrontPage() {
             <div className="v2-hero-buy">
               <Link
                 className="v2-btn v2-btn--solid"
-                to={`/products/${heroProduct.product.slug}`}
+                to={`/v2/products/${heroProduct.product.slug}`}
               >
                 Shop the drop <span>→</span>
               </Link>
@@ -482,7 +474,7 @@ export function V2StorefrontPage() {
                 style={{ "--accent": piece.accent } as CSSProperties}
               >
                 <Link
-                  to={`/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
+                  to={`/v2/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
                 >
                   <figure>
                     <img
@@ -606,7 +598,7 @@ export function V2StorefrontPage() {
                 <article className="v2-card" key={product.id}>
                   <Link
                     className="v2-card-media"
-                    to={`/products/${product.slug}`}
+                    to={`/v2/products/${product.slug}`}
                     aria-label={`View ${piece.name} hoodie`}
                   >
                     <img
@@ -635,7 +627,7 @@ export function V2StorefrontPage() {
                   <div className="v2-card-info">
                     <div>
                       <h3>
-                        <Link to={`/products/${product.slug}`}>
+                        <Link to={`/v2/products/${product.slug}`}>
                           {piece.name}
                         </Link>
                       </h3>
@@ -763,7 +755,7 @@ export function V2StorefrontPage() {
             </p>
             <Link
               className="v2-btn v2-btn--pink"
-              to={`/products/${catalogue[2].product.slug}`}
+              to={`/v2/products/${catalogue[2].product.slug}`}
             >
               Enter this world <span>→</span>
             </Link>
@@ -962,13 +954,21 @@ export function V2StorefrontPage() {
           <nav aria-label="Footer">
             <a href="#shop">Shop</a>
             <a href="#fit">Sizing</a>
-            <Link to="/shipping">Shipping</Link>
-            <Link to="/returns">Returns</Link>
+            <Link to="/v2/shipping">Shipping</Link>
+            <Link to="/v2/returns">Returns</Link>
             <Link to="/v2/contact">Contact</Link>
-            <Link to="/">Storefront v1</Link>
           </nav>
         </div>
         <div className="v2-footer-bottom">
+          <img
+            className="v2-footer-mark"
+            src="/media/worlds/bubble-mark.webp"
+            alt=""
+            width={700}
+            height={327}
+            loading="lazy"
+            aria-hidden="true"
+          />
           <span>© CREWWW Studio 2026</span>
           <span>Cairo · Egypt</span>
           <span>Storefront v2</span>

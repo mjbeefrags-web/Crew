@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 import { trackEvent } from "../lib/insights";
@@ -17,17 +17,21 @@ const positions = [
  * own generated world (streets, buildings, a black hole) built from CSS.
  * No WebGL, no walk mode — hover to fall into the world, click to travel.
  */
-export function ArtUniverse() {
+export function ArtUniverse({ v2 = false }: { v2?: boolean }) {
   const navigate = useNavigate();
   const [focused, setFocused] = useState<string | null>(null);
   const [travelling, setTravelling] = useState<string | null>(null);
+  // Touch has no hover: the first tap focuses (preview), the second travels.
+  // A ref is required because a tap synthesizes mouseenter before click.
+  const tappedRef = useRef<string | null>(null);
+  const dropPath = `${v2 ? "/v2" : ""}/drops/psychedelic-minds`;
 
   const travel = (pieceId: string) => {
     if (travelling) return;
     trackEvent("drop_view", { dropSlug: "psychedelic-minds" });
     setTravelling(pieceId);
     window.setTimeout(
-      () => navigate(`/drops/psychedelic-minds?piece=${pieceId}&entered=1`),
+      () => navigate(`${dropPath}?piece=${pieceId}&entered=1`),
       420,
     );
   };
@@ -54,19 +58,29 @@ export function ArtUniverse() {
         return (
           <Link
             key={piece.id}
-            to={`/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
+            to={`${dropPath}?piece=${piece.id}&entered=1`}
             className={`art-node${focused === piece.id ? " is-focused" : ""}`}
             style={style}
             onMouseEnter={() => setFocused(piece.id)}
-            onMouseLeave={() =>
-              setFocused((current) => (current === piece.id ? null : current))
-            }
+            onMouseLeave={() => {
+              tappedRef.current = null;
+              setFocused((current) => (current === piece.id ? null : current));
+            }}
             onFocus={() => setFocused(piece.id)}
             onBlur={() =>
               setFocused((current) => (current === piece.id ? null : current))
             }
             onClick={(event) => {
               event.preventDefault();
+              if (
+                tappedRef.current !== piece.id &&
+                typeof window !== "undefined" &&
+                window.matchMedia("(hover: none)").matches
+              ) {
+                tappedRef.current = piece.id;
+                setFocused(piece.id);
+                return;
+              }
               travel(piece.id);
             }}
             aria-label={`Enter ${piece.name}: ${piece.world.name}`}

@@ -11,8 +11,11 @@ import { ExperienceLayer } from "../components/ExperienceLayer";
 // request resolved. Every other route stays code-split.
 import {
   V2DropsPage,
+  V2EventHorizonPage,
   V2NewArrivalsPage,
+  V2ProductPage,
   V2PsychedelicPage,
+  V2SearchPage,
   V2ShopPage,
   V2ShowroomPage,
 } from "../pages/V2ShopPages";
@@ -25,9 +28,14 @@ import {
   V2OAuthCallbackPage,
   V2OrderConfirmationPage,
 } from "../pages/V2CustomerPages";
-import { V2AboutPage, V2ContactPage } from "../pages/V2ContentPages";
+import {
+  V2AboutPage,
+  V2ContactPage,
+  V2PolicyPage,
+} from "../pages/V2ContentPages";
 import { V2RouteTransition } from "../components/V2RouteTransition";
 import { V2StorefrontPage } from "../pages/V2StorefrontPage";
+import { WorldTransitionOverlay } from "../lib/worldTransition";
 
 // The home experience is heavy (world + editorial sections). Keep it out of
 // the entry chunk so a direct visit to /shop or a product never downloads it.
@@ -125,16 +133,25 @@ export function App() {
     <>
       <ExperienceLayer />
       <V2RouteTransition />
+      {/* One iris for every doorway: v1 and v2 share the absorption. */}
+      <WorldTransitionOverlay />
       <Routes>
         {/* The storefront is the front door. `/v2` stays as a redirect so
             links from the first build of the edition keep working. */}
         <Route path="v2" element={<Navigate to="/" replace />} />
-        {/* v2 shop/drop/room pages; not a jump back to v1. */}
+        {/* v2 shop/drop/room pages; not a jump back to v1. SHOP keeps both
+            addresses so old bookmarks and the shared header agree. */}
+        <Route path="shop" element={<V2ShopPage />} />
         <Route path="v2/shop" element={<V2ShopPage />} />
+        <Route path="v2/products/:slug" element={<V2ProductPage />} />
+        <Route path="v2/search" element={<V2SearchPage />} />
         <Route path="v2/new-arrivals" element={<V2NewArrivalsPage />} />
         <Route path="v2/drops" element={<V2DropsPage />} />
+        <Route path="v2/event-horizon" element={<V2EventHorizonPage />} />
         <Route path="v2/about" element={<V2AboutPage />} />
         <Route path="v2/contact" element={<V2ContactPage />} />
+        <Route path="v2/shipping" element={<V2PolicyPage kind="shipping" />} />
+        <Route path="v2/returns" element={<V2PolicyPage kind="returns" />} />
         <Route
           path="v2/drops/psychedelic-minds"
           element={<V2PsychedelicPage />}
@@ -187,13 +204,17 @@ export function App() {
           {/* The v1 showroom keeps its own route: it still carries the
               scroll journey, the 3D inspection studio and the archive rails. */}
           <Route path="showroom" element={<ShowroomPage />} />
-          {catalogRoutes.map((route) => (
-            <Route
-              key={route.path}
-              path={route.path.slice(1)}
-              element={<CatalogPage route={route} />}
-            />
-          ))}
+          {/* `/shop` belongs to v2 now; the catalogue still serves the
+              remaining v1 collection routes. */}
+          {catalogRoutes
+            .filter((route) => route.path !== "/shop")
+            .map((route) => (
+              <Route
+                key={route.path}
+                path={route.path.slice(1)}
+                element={<CatalogPage route={route} />}
+              />
+            ))}
           <Route path="search" element={<SearchPage />} />
           <Route path="products/:slug" element={<ProductPage />} />
           <Route path="drops" element={<DropsIndexPage />} />

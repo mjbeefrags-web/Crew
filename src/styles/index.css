@@ -53,6 +53,94 @@
   font-display: swap;
 }
 
+/* CREW brand identity (supplied files, subset to Latin + punctuation).
+   Weight mapping follows the brand hierarchy: body text lands on
+   Book(400)/Regular(500), buttons and navigation on Bold(700). */
+@font-face {
+  font-family: "Nutmeg";
+  src: url("/fonts/brand/nutmeg-light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg";
+  src: url("/fonts/brand/nutmeg-book.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg";
+  src: url("/fonts/brand/nutmeg-regular.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg";
+  src: url("/fonts/brand/nutmeg-regular-italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg";
+  src: url("/fonts/brand/nutmeg-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg";
+  src: url("/fonts/brand/nutmeg-extrabold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg Headline";
+  src: url("/fonts/brand/nutmeg-headline-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg Headline";
+  src: url("/fonts/brand/nutmeg-headline-regular-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg Headline";
+  src: url("/fonts/brand/nutmeg-headline-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg Headline";
+  src: url("/fonts/brand/nutmeg-headline-bold-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nutmeg Headline";
+  src: url("/fonts/brand/nutmeg-headline-extrabold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Retroovy Vibes";
+  src: url("/fonts/brand/retroovy-vibes-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   font-family: "DM Sans", "Helvetica Neue", sans-serif;
   color: #151a17;
@@ -67,9 +155,18 @@
   --stone: #d9d4c8;
   --muted: #777a72;
   --line: rgba(21, 26, 23, 0.19);
-  --display: "Chewy", "Instrument Serif", Georgia, serif;
-  --sans: "DM Sans", "Helvetica Neue", sans-serif;
+  --display: "Nutmeg Headline", "Chewy", Georgia, serif;
+  --sans: "Nutmeg", "DM Sans", "Helvetica Neue", sans-serif;
   --mono: "DM Mono", "Courier New", monospace;
+  /* CREW brand palette (official identity) */
+  --crew-purple: #4c276d;
+  --crew-yellow: #fec652;
+  --crew-deep-purple: #321747;
+  --crew-soft-purple: #f3edf7;
+  --crew-soft-yellow: #fff4d8;
+  --crew-paper: #fffcf6;
+  --crew-white: #ffffff;
+  --crew-ink: #241b2b;
 }
 
 * {
@@ -98,7 +195,7 @@ select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
 [tabindex]:not([tabindex="-1"]):focus-visible {
-  outline: 2px solid #6f842e;
+  outline: 2px solid var(--crew-purple);
   outline-offset: 4px;
 }
 a {
@@ -1566,8 +1663,8 @@ button {
   --stone: #d0d0c6;
   --muted: #909287;
   --line: rgba(229, 230, 216, 0.17);
-  --display: "Chewy", "Instrument Serif", Georgia, serif;
-  --sans: "DM Sans", "Helvetica Neue", sans-serif;
+  --display: "Nutmeg Headline", "Chewy", Georgia, serif;
+  --sans: "Nutmeg", "DM Sans", "Helvetica Neue", sans-serif;
   --mono: "DM Mono", "Courier New", monospace;
 }
 body:has(.showroom) {
@@ -2967,8 +3064,8 @@ body:has(.showroom) {
   --store-panel: #1b1d1a;
   --store-line: rgba(235, 232, 217, 0.17);
   --store-muted: #aaa99e;
-  --store-acid: #c9ef68;
-  --store-serif: "Instrument Serif", Georgia, serif;
+  --store-acid: #fec652;
+  --store-serif: "Nutmeg Headline", "Instrument Serif", Georgia, serif;
 }
 body:has(.storefront-page),
 body:has(.showroom) {
@@ -13286,7 +13383,7 @@ body {
   transform: translate(-50%, -50%) scale(0.7);
   background: radial-gradient(
     ellipse,
-    rgba(201, 239, 104, 0.28),
+    rgba(254, 198, 82, 0.3),
     transparent 68%
   );
   animation: brand-breath 6s ease-in-out infinite;
@@ -16982,4 +17079,25 @@ body[data-route^="/products/"] .art-bag {
 .admin-order-totals dd {
   margin: 0.25rem 0 0;
   font-size: 1rem;
+}
+
+/* Design-pack placements: melted-grid 404 backdrop, star-desert newsletter,
+   bubble mark in the empty cart. Decorative only; content unchanged. */
+.route-fallback--404 {
+  background:
+    linear-gradient(rgba(8, 8, 10, 0.78), rgba(8, 8, 10, 0.88)),
+    url("/media/worlds/universe-03-melted-grid.webp") center / cover;
+}
+
+.newsletter-section {
+  background:
+    linear-gradient(rgba(9, 8, 10, 0.8), rgba(9, 8, 10, 0.88)),
+    url("/media/worlds/universe-01-star-desert.webp") center / cover;
+}
+
+.empty-state-mark {
+  display: block;
+  width: min(220px, 70%);
+  height: auto;
+  margin: 0 auto 1.25rem;
 }

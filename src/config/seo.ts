@@ -49,7 +49,7 @@ const routes: Record<string, SeoRoute> = {
     description: "Where to find Crewww pieces in the real world.",
   },
   "/about": {
-    title: "About Crewww",
+    title: "About Crew",
     description: "Move your own way. Find your people.",
   },
   "/contact": {
@@ -126,7 +126,7 @@ const catalogByPath = new Map(
 
 function titleFromPath(pathname: string): string {
   const segment = pathname.split("/").filter(Boolean).pop();
-  if (!segment) return "Crewww";
+  if (!segment) return "Crew";
   return segment
     .replace(/-/g, " ")
     .replace(/\b\w/g, (character) => character.toUpperCase());

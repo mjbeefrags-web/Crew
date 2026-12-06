@@ -22,8 +22,9 @@ const viewFor = (piece: PsychedelicPiece, column: number): string => {
  * angle, the preview matches the selected image, and the exact look is stored
  * in the URL so it survives a reload or can be shared.
  */
-export function ColorwayMatrix() {
+export function ColorwayMatrix({ v2 = false }: { v2?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const prefix = v2 ? "/v2" : "";
   const pieceIndex = useMemo(() => {
     const requested = searchParams.get("piece");
     const index = psychedelicPieces.findIndex((item) => item.id === requested);
@@ -146,11 +147,13 @@ export function ColorwayMatrix() {
           <p className="matrix-preview-line">“{piece.line}”</p>
           <div className="matrix-preview-actions">
             <Link
-              to={`/drops/psychedelic-minds?piece=${piece.id}&entered=1&colour=${encodeURIComponent(colorway.name)}&mood=ACID`}
+              to={`${prefix}/drops/psychedelic-minds?piece=${piece.id}&entered=1&colour=${encodeURIComponent(colorway.name)}&mood=ACID`}
             >
               ENTER THIS WORLD ↗
             </Link>
-            <Link to={`/products/${product.slug}`}>VIEW PRODUCT ↗</Link>
+            <Link to={`${prefix}/products/${product.slug}`}>
+              VIEW PRODUCT ↗
+            </Link>
           </div>
         </aside>
       </div>

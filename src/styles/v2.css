@@ -11,17 +11,26 @@
    ================================================================== */
 
 .v2 {
-  --ink: #07070a;
-  --ink-2: #0d0d12;
-  --paper: #f4f1e9;
+  --ink: #150826;
+  --ink-2: #1d0f38;
+  --paper: #fffcf6;
   --muted: #a6a39a;
-  --acid: #d7ff3f;
+  --acid: #fec652;
   --pink: #ff4fa3;
   --cyan: #49e6ff;
   --line: rgba(244, 241, 233, 0.16);
-  --display: "Chewy", "Trebuchet MS", cursive;
-  --serif: "Instrument Serif", "Times New Roman", serif;
-  --sans: "DM Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --display: "Nutmeg Headline", "Chewy", cursive;
+  --serif: "Nutmeg Headline", "Instrument Serif", serif;
+  --sans: "Nutmeg", "DM Sans", "Inter", system-ui, -apple-system, sans-serif;
+  /* CREW brand palette (official identity) */
+  --crew-purple: #4c276d;
+  --crew-yellow: #fec652;
+  --crew-deep-purple: #321747;
+  --crew-soft-purple: #f3edf7;
+  --crew-soft-yellow: #fff4d8;
+  --crew-paper: #fffcf6;
+  --crew-white: #ffffff;
+  --crew-ink: #241b2b;
 
   min-height: 100vh;
   background: var(--ink);
@@ -101,80 +110,1023 @@
   text-transform: uppercase;
 }
 
+/* ---- Header: old-site 76px bar, living artwork, mushroom pair ---------- */
 .v2-header {
+  --v2-header-h: 76px;
   position: sticky;
   top: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 1.5rem;
-  padding: 1rem clamp(1rem, 4vw, 3rem);
-  background: var(--ink);
+  gap: clamp(0.75rem, 2vw, 2rem);
+  height: var(--v2-header-h);
+  padding: 0 3.2vw;
   border-bottom: 1px solid var(--line);
+  background: rgba(50, 23, 71, 0.94);
+}
+
+.v2-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(201, 239, 104, 0.55),
+    transparent
+  );
+  opacity: 0.24;
+  pointer-events: none;
+  animation: v2-header-breathe 9s ease-in-out infinite;
+}
+
+.v2-header > .v2-nav,
+.v2-header > .v2-wordmark,
+.v2-header > .v2-header-actions,
+.v2-header > .v2-menu-toggle {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes v2-header-breathe {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+.v2-nav {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: clamp(10px, 1.25vw, 19px);
+  min-width: 0;
+  font: 8px/1 var(--mono);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.v2-nav > a,
+.v2-psy-drop > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 13px 0;
+  color: #e9e5df;
+  border-bottom: 1px solid transparent;
+}
+
+.v2-nav > a:hover,
+.v2-psy-drop > a:hover {
+  color: var(--acid);
 }
 
 .v2-wordmark {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  color: #f4f1e9;
   font-family: var(--display);
-  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  font-size: clamp(1.4rem, 1.8vw, 1.75rem);
   letter-spacing: 0.02em;
   line-height: 1;
   text-transform: uppercase;
 }
 
+.v2-wordmark-text {
+  position: relative;
+  z-index: 1;
+}
+
 .v2-wordmark sup {
   font-family: var(--sans);
-  font-size: 0.5em;
+  font-size: 0.48em;
   vertical-align: super;
   margin-left: 2px;
 }
 
-.v2-header nav {
+.v2-header-actions {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
   display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: clamp(0.9rem, 2.2vw, 2rem);
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  align-items: center;
+  gap: clamp(10px, 1.3vw, 21px);
+  font: 8px/1 var(--mono);
+  letter-spacing: 0.075em;
   white-space: nowrap;
 }
 
-.v2-header nav a {
-  padding: 0.35rem 0;
-  border-bottom: 1px solid transparent;
-}
-
-.v2-header nav a:hover {
-  border-bottom-color: var(--acid);
-}
-
-.v2-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-}
-
 .v2-header-actions a {
-  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: #e9e5df;
   line-height: 1;
 }
 
+.v2-header-icon {
+  font-size: 1.15rem;
+}
+
+.v2-header-actions .v2-header-bag {
+  font: 8px/1 var(--mono);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
 .v2-header-actions button {
-  padding: 0.5rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
   background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  color: #e9e5df;
+  font: 8px/1 var(--mono);
+  letter-spacing: 0.075em;
   text-transform: uppercase;
   cursor: pointer;
 }
 
+.v2-header-actions a:hover,
 .v2-header-actions button:hover {
-  border-color: var(--acid);
+  color: var(--acid);
+}
+
+/* The pair sits in front of the wordmark, not above it. The SVG is sized by
+   the bar, never by the grid column, so it cannot stretch the header again. */
+.v2-shroom-crew {
+  position: absolute;
+  right: calc(100% - 6px);
+  bottom: -2px;
+  z-index: 2;
+  width: clamp(64px, 5.8vw, 84px);
+  aspect-ratio: 200 / 112;
+  pointer-events: none;
+  transition: transform 0.35s ease;
+}
+
+.v2-wordmark:hover .v2-shroom-crew {
+  transform: translateY(-1px);
+}
+
+.v2-shroom-crew svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.v2-shroom {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.v2-shroom--left {
+  animation: v2-shroom-bob-left 10s ease-in-out infinite;
+}
+
+.v2-shroom--right {
+  animation: v2-shroom-bob-right 10s ease-in-out infinite;
+}
+
+@keyframes v2-shroom-bob-left {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  18% {
+    transform: translateY(-1.2px) rotate(0.6deg);
+  }
+  36% {
+    transform: translateY(0.4px) rotate(1.2deg);
+  }
+  55% {
+    transform: translateY(-0.8px) rotate(-0.4deg);
+  }
+  78% {
+    transform: translateY(0.6px) rotate(0.8deg);
+  }
+}
+
+@keyframes v2-shroom-bob-right {
+  0%,
+  100% {
+    transform: translateY(0.2px) rotate(0.8deg);
+  }
+  22% {
+    transform: translateY(-0.7px) rotate(-0.6deg);
+  }
+  44% {
+    transform: translateY(0.7px) rotate(-1deg);
+  }
+  68% {
+    transform: translateY(-1px) rotate(0.5deg);
+  }
+}
+
+.v2-shroom-cap {
+  stroke: rgba(42, 19, 34, 0.35);
+  stroke-width: 1;
+}
+
+.v2-shroom-stem {
+  stroke: rgba(42, 19, 34, 0.24);
+  stroke-width: 1;
+}
+
+.v2-shroom-spots circle {
+  fill: #fff8ea;
+  opacity: 0.58;
+}
+
+.v2-shroom-face {
+  transform-box: fill-box;
+  transform-origin: 50% 62%;
+}
+
+.v2-shroom--left .v2-shroom-face {
+  animation: v2-shroom-drag-left 10s ease-in-out infinite;
+}
+
+.v2-shroom--right .v2-shroom-face {
+  animation: v2-shroom-drag-right 10s ease-in-out infinite;
+}
+
+@keyframes v2-shroom-drag-left {
+  0%,
+  6% {
+    transform: scaleY(1);
+  }
+  11%,
+  21% {
+    transform: scaleY(0.76);
+  }
+  27%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes v2-shroom-drag-right {
+  0%,
+  56% {
+    transform: scaleY(1);
+  }
+  61%,
+  71% {
+    transform: scaleY(0.76);
+  }
+  77%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+.v2-shroom-eye {
+  fill: #f8f4e8;
+  stroke: #2a1322;
+  stroke-width: 1.2;
+}
+
+.v2-shroom-iris {
+  fill: #ff6fb4;
+  opacity: 0.88;
+}
+
+.v2-shroom--right .v2-shroom-iris {
+  fill: #c9ef68;
+}
+
+.v2-shroom-pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.v2-shroom--left .v2-shroom-pupil {
+  animation: v2-shroom-look-left 10s ease-in-out infinite;
+}
+
+.v2-shroom--right .v2-shroom-pupil {
+  animation: v2-shroom-look-right 10s ease-in-out infinite;
+}
+
+@keyframes v2-shroom-look-left {
+  0%,
+  44%,
+  96% {
+    transform: translateX(0.6px) scale(1);
+  }
+  50%,
+  86% {
+    transform: translateX(1.4px) scale(1.35);
+  }
+  92%,
+  100% {
+    transform: translateX(0.6px) scale(1);
+  }
+}
+
+@keyframes v2-shroom-look-right {
+  0%,
+  38%,
+  100% {
+    transform: translateX(1.4px) scale(1);
+  }
+  50%,
+  88% {
+    transform: translateX(-1.4px) scale(1.35);
+  }
+  100% {
+    transform: translateX(1.4px) scale(1);
+  }
+}
+
+.v2-shroom-pupil-core {
+  fill: #1b1018;
+}
+
+.v2-shroom-glint {
+  fill: #fff;
+}
+
+.v2-shroom-lid {
+  fill: none;
+  stroke: #2a1322;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.v2-shroom-mouth {
+  fill: none;
+  stroke: #2a1322;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* The laugh: the joy cycle draws a wide grin over the resting mouth. */
+.v2-shroom-grin {
+  fill: none;
+  stroke: #2a1322;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.v2-shroom--left .v2-shroom-grin {
+  animation: v2-shroom-grin-left 10s ease-in-out infinite;
+}
+
+.v2-shroom--right .v2-shroom-grin {
+  animation: v2-shroom-grin-right 10s ease-in-out infinite;
+}
+
+@keyframes v2-shroom-grin-left {
+  0%,
+  44%,
+  96% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  50%,
+  86% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+}
+
+@keyframes v2-shroom-grin-right {
+  0%,
+  42%,
+  94% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  48%,
+  84% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+}
+
+.v2-shroom-blush {
+  fill: #ff4f9f;
+  opacity: 0.28;
+}
+
+.v2-shroom--left .v2-shroom-blush {
+  animation: v2-shroom-blush-left 10s ease-in-out infinite;
+}
+
+.v2-shroom--right .v2-shroom-blush {
+  animation: v2-shroom-blush-right 10s ease-in-out infinite;
+}
+
+@keyframes v2-shroom-blush-left {
+  0%,
+  8% {
+    opacity: 0.28;
+  }
+  14%,
+  24% {
+    opacity: 0.72;
+  }
+  30%,
+  100% {
+    opacity: 0.28;
+  }
+}
+
+@keyframes v2-shroom-blush-right {
+  0%,
+  58% {
+    opacity: 0.28;
+  }
+  64%,
+  74% {
+    opacity: 0.72;
+  }
+  80%,
+  100% {
+    opacity: 0.28;
+  }
+}
+
+.v2-shroom-exhale {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.v2-shroom--left .v2-shroom-exhale {
+  animation: v2-shroom-exhale-left 10s ease-out infinite;
+}
+
+.v2-shroom--right .v2-shroom-exhale {
+  animation: v2-shroom-exhale-right 10s ease-out infinite;
+}
+
+@keyframes v2-shroom-exhale-left {
+  0%,
+  24% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  28% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  36% {
+    opacity: 0.4;
+    transform: scale(1.5);
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes v2-shroom-exhale-right {
+  0%,
+  74% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  78% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  86% {
+    opacity: 0.4;
+    transform: scale(1.5);
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.v2-shroom-puffs {
+  opacity: 0;
+}
+
+.v2-shroom-puffs--left {
+  animation: v2-shroom-puffs-left 10s linear infinite;
+}
+
+.v2-shroom-puffs--right {
+  animation: v2-shroom-puffs-right 10s linear infinite;
+}
+
+@keyframes v2-shroom-puffs-left {
+  0%,
+  23% {
+    opacity: 0;
+  }
+  26%,
+  36% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes v2-shroom-puffs-right {
+  0%,
+  73% {
+    opacity: 0;
+  }
+  76%,
+  86% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.v2-shroom-puffs circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: v2-shroom-puff-left 1.6s ease-out infinite;
+}
+
+.v2-shroom-puffs--right circle {
+  animation-name: v2-shroom-puff-right;
+}
+
+.v2-shroom-puffs circle:nth-child(2) {
+  animation-delay: 0.35s;
+}
+
+.v2-shroom-puffs circle:nth-child(3) {
+  animation-delay: 0.7s;
+}
+
+.v2-shroom-puffs circle:nth-child(4) {
+  animation-delay: 1.05s;
+}
+
+@keyframes v2-shroom-puff-left {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.35);
+  }
+  18% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-9px, -18px) scale(1.8);
+  }
+}
+
+@keyframes v2-shroom-puff-right {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.35);
+  }
+  18% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(9px, -18px) scale(1.8);
+  }
+}
+
+.v2-shroom-joint {
+  transform-box: view-box;
+  transform-origin: 86px 76px;
+  animation: v2-shroom-pass 10s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+@keyframes v2-shroom-pass {
+  0%,
+  40% {
+    transform: translateX(0);
+  }
+  50%,
+  90% {
+    transform: translateX(27px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.v2-shroom-cherry-glow {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.v2-shroom-cherry-glow--right {
+  animation: v2-shroom-cherry-right 10s ease-in-out infinite;
+}
+
+.v2-shroom-cherry-glow--left {
+  animation: v2-shroom-cherry-left 10s ease-in-out infinite;
+}
+
+@keyframes v2-shroom-cherry-right {
+  0%,
+  38% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  42% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+  46%,
+  94% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  98%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@keyframes v2-shroom-cherry-left {
+  0%,
+  42% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  46% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+  50%,
+  90% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+.v2-shroom-wisp {
+  opacity: 0;
+}
+
+.v2-shroom-wisp--right {
+  animation: v2-shroom-wisp-right 10s linear infinite;
+}
+
+.v2-shroom-wisp--left {
+  animation: v2-shroom-wisp-left 10s linear infinite;
+}
+
+@keyframes v2-shroom-wisp-right {
+  0%,
+  38% {
+    opacity: 0.55;
+  }
+  44%,
+  94% {
+    opacity: 0;
+  }
+  98%,
+  100% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes v2-shroom-wisp-left {
+  0%,
+  44% {
+    opacity: 0;
+  }
+  50%,
+  90% {
+    opacity: 0.55;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.v2-shroom-wisp circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: v2-shroom-wisp-rise 2.2s ease-out infinite;
+}
+
+.v2-shroom-wisp circle:nth-child(2) {
+  animation-delay: 0.6s;
+}
+
+.v2-shroom-wisp circle:nth-child(3) {
+  animation-delay: 1.2s;
+}
+
+@keyframes v2-shroom-wisp-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.4);
+  }
+  20% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, -12px) scale(1.5);
+  }
+}
+
+/* ---- Menu toggle + full-screen phone index ---------------------------- */
+.v2-menu-toggle {
+  display: none;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #e9e5df;
+  font: 8px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.v2-menu-glyph {
+  display: grid;
+  gap: 4px;
+  width: 14px;
+}
+
+.v2-menu-glyph i {
+  height: 1px;
+  background: currentColor;
+}
+
+.v2-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(5, 4, 9, 0.9);
+  animation: v2-mobile-fade 0.22s ease both;
+}
+
+.v2-mobile-panel {
+  position: relative;
+  width: min(560px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  padding: clamp(1.2rem, 5vw, 2.5rem);
+  border-left: 1px solid rgba(201, 239, 104, 0.16);
+  background:
+    radial-gradient(
+      70% 50% at 80% 0%,
+      rgba(255, 79, 163, 0.16),
+      transparent 65%
+    ),
+    radial-gradient(
+      60% 60% at 10% 100%,
+      rgba(73, 230, 255, 0.12),
+      transparent 65%
+    ),
+    #0b0a0e;
+  box-shadow: -30px 0 80px rgba(0, 0, 0, 0.5);
+  animation: v2-mobile-slide 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes v2-mobile-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes v2-mobile-slide {
+  from {
+    opacity: 0.4;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.v2-mobile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid rgba(201, 239, 104, 0.14);
+}
+
+.v2-mobile-head p {
+  margin: 0;
+  color: var(--acid);
+  font: 8px var(--mono);
+  letter-spacing: 0.14em;
+}
+
+.v2-mobile-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f4f1e9;
+  font: 8px var(--mono);
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.v2-mobile-close span {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.v2-mobile-links {
+  display: grid;
+  margin-top: 1.2rem;
+}
+
+.v2-mobile-links > a,
+.v2-mobile-drop > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid rgba(244, 241, 233, 0.09);
+  color: #f4f1e9;
+  font-family: var(--display);
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+
+.v2-mobile-drop > summary::-webkit-details-marker {
+  display: none;
+}
+
+.v2-mobile-links > a span {
+  color: var(--acid);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+
+.v2-mobile-drop > summary span {
+  color: var(--acid);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  transition: transform 233ms cubic-bezier(0.236, 0.618, 0.382, 1);
+}
+
+.v2-mobile-drop[open] > summary span {
+  transform: rotate(180deg);
+}
+
+.v2-mobile-links > a.active,
+.v2-mobile-links > a[aria-current="page"],
+.v2-mobile-drop[open] > summary {
+  color: var(--acid);
+}
+
+.v2-mobile-drop-list {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.5rem 0 0.8rem;
+}
+
+.v2-mobile-drop-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  padding: 0.55rem 0.4rem;
+  border-radius: 6px;
+  color: #d8d3c8;
+  transition:
+    background-color 233ms ease,
+    transform 233ms cubic-bezier(0.236, 0.618, 0.382, 1);
+}
+
+.v2-mobile-drop-list a:hover,
+.v2-mobile-drop-list a:focus-visible {
+  background: rgba(201, 239, 104, 0.1);
+  transform: translateX(3px);
+}
+
+.v2-mobile-drop-list b {
+  font: 11px var(--mono);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.v2-mobile-drop-list small {
+  color: #8f9187;
+  font: 9px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.v2-mobile-drop-list a.active,
+.v2-mobile-drop-list a[aria-current="page"] {
+  color: var(--acid);
+}
+
+.v2-mobile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  padding-top: 1.5rem;
+}
+
+.v2-mobile-foot a {
+  color: #a9ae9d;
+  font: 8px var(--mono);
+  letter-spacing: 0.1em;
+}
+
+.v2-mobile-foot a:hover {
+  color: var(--acid);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-mobile-backdrop,
+  .v2-mobile-panel {
+    animation: none;
+  }
+  .v2-mobile-drop > summary span,
+  .v2-mobile-drop-list a {
+    transition: none;
+  }
+  .v2-mobile-drop[open] > summary span {
+    transform: none;
+  }
+  .v2-shroom-crew * {
+    animation: none !important;
+  }
+  .v2-shroom-puffs,
+  .v2-shroom-wisp {
+    display: none;
+  }
+  .v2-shroom-cherry-glow--right {
+    opacity: 0.9;
+  }
 }
 
 /* ---- Shared type + buttons --------------------------------------- */
@@ -1210,44 +2162,6 @@
 }
 
 @media (max-width: 760px) {
-  .v2-header {
-    grid-template-columns: 1fr auto;
-    gap: 0.75rem;
-  }
-
-  /* The desktop nav was simply hidden on phones, which left no way into the
-     site. It becomes a swipeable strip instead. */
-  .v2-header nav {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.3rem 0.9rem;
-    overflow: visible;
-    padding-bottom: 0;
-    font-size: 0.6rem;
-    letter-spacing: 0.07em;
-    scrollbar-width: none;
-  }
-
-  .v2-header nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .v2-header nav a {
-    white-space: nowrap;
-  }
-
-  .v2-wordmark {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .v2-header-actions {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
   .v2-hero-facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
@@ -2812,39 +3726,77 @@
   }
 }
 
-/* Tablets: eight nav links plus the bag do not fit on one row, so the header
-   stacks before the phone breakpoint rather than clipping the bag. */
-@media (max-width: 1080px) {
-  .v2-header {
-    grid-template-columns: 1fr auto;
-    gap: 0.55rem 0.75rem;
-    padding-block: 0.75rem;
-  }
-
-  .v2-header nav {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: flex-start;
-    gap: 1.1rem;
-    overflow-x: auto;
-    padding-bottom: 0.1rem;
-    font-size: 0.64rem;
-    letter-spacing: 0.1em;
-    scrollbar-width: none;
-  }
-
-  .v2-header nav::-webkit-scrollbar {
+/* Tablets and phones: the links move into the full-screen index, so the bar
+   itself keeps the same 76px height as every other page instead of growing a
+   second row. */
+@media (max-width: 1100px) {
+  .v2-nav {
     display: none;
   }
 
+  .v2-menu-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 680px) {
+  .v2-header {
+    --v2-header-h: 65px;
+    gap: 0.5rem;
+    padding: 0 18px;
+  }
+
   .v2-wordmark {
-    grid-column: 1;
-    grid-row: 1;
+    font-size: clamp(1.15rem, 4.6vw, 1.4rem);
+  }
+
+  .v2-shroom-crew {
+    right: calc(100% - 4px);
+    bottom: -1px;
+    width: clamp(48px, 15vw, 62px);
   }
 
   .v2-header-actions {
-    grid-column: 2;
-    grid-row: 1;
+    gap: 10px;
+  }
+
+  .v2-header-icon {
+    font-size: 1rem;
+  }
+
+  .v2-header-actions .v2-header-bag {
+    font-size: 7px;
+  }
+
+  .v2-menu-toggle {
+    font-size: 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  .v2-header {
+    gap: 0.35rem;
+    padding: 0 12px;
+  }
+
+  .v2-wordmark {
+    font-size: 1.1rem;
+  }
+
+  .v2-shroom-crew {
+    width: 46px;
+  }
+
+  .v2-header-actions {
+    gap: 6px;
+  }
+
+  .v2-header-icon {
+    font-size: 0.9rem;
+  }
+
+  .v2-header-actions .v2-header-bag {
+    font-size: 6.5px;
   }
 }
 
@@ -2898,55 +3850,197 @@
   }
 }
 
-/* psychedelic + drops dropdown */
+/* psychedelic dropdown: opacity/visibility transition on the site's own
+   Fibonacci timings (233ms in / 144ms out) with the golden easing, a short
+   close grace so a diagonal mouse path does not kill it, static sigils
+   (their draw loop turns to pink dashes at 30px), per-piece accent hovers. */
 .v2-psy-drop {
   position: relative;
   display: inline-flex;
 }
+.v2-psy-drop-trigger {
+  min-height: 44px;
+}
+.v2-psy-drop-chevron {
+  display: inline-block;
+  transition: transform 233ms cubic-bezier(0.236, 0.618, 0.382, 1);
+}
+.v2-psy-drop:hover .v2-psy-drop-chevron,
+.v2-psy-drop:focus-within .v2-psy-drop-chevron,
+.v2-psy-drop.is-open .v2-psy-drop-chevron {
+  transform: rotate(180deg);
+}
 .v2-psy-drop-menu {
-  display: none;
+  display: grid;
+  gap: 0.35rem;
   position: absolute;
   top: 100%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(-6px) scale(0.98);
+  transform-origin: top center;
   z-index: 80;
   min-width: 280px;
   padding: 0.75rem;
   border: 1px solid rgba(201, 239, 104, 0.22);
   background: rgba(11, 10, 13, 0.96);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 144ms ease,
+    transform 144ms ease,
+    visibility 0s linear 150ms;
 }
 .v2-psy-drop:hover .v2-psy-drop-menu,
-.v2-psy-drop:focus-within .v2-psy-drop-menu {
-  display: grid;
-  gap: 0.35rem;
+.v2-psy-drop:focus-within .v2-psy-drop-menu,
+.v2-psy-drop.is-open .v2-psy-drop-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+  transition:
+    opacity 233ms cubic-bezier(0.236, 0.618, 0.382, 1),
+    transform 233ms cubic-bezier(0.236, 0.618, 0.382, 1),
+    visibility 0s;
 }
 .v2-psy-drop-all,
 .v2-psy-drop-item {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.45rem;
+  gap: 0.65rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 8px;
   color: inherit;
   text-decoration: none;
+  transition:
+    background-color 233ms ease,
+    transform 233ms cubic-bezier(0.236, 0.618, 0.382, 1);
 }
-.v2-psy-drop-all svg {
-  width: 28px;
-  height: 28px;
+.v2-psy-drop-all:hover,
+.v2-psy-drop-all:focus-visible,
+.v2-psy-drop-item:hover,
+.v2-psy-drop-item:focus-visible {
+  background: color-mix(in srgb, var(--accent, #c9ef68) 13%, transparent);
+  transform: translateX(3px);
 }
-.v2-psy-drop-item img {
-  width: 42px;
-  height: 56px;
-  object-fit: cover;
-  border-radius: 4px;
+.v2-psy-drop-menu .sacred-sigil {
+  /* The doorway sigil is absolute-centred and hairline-thin by design; in a
+     30px menu icon it must become a normal inline graphic with a real
+     stroke, or it piles up invisibly in the middle of the popup. */
+  position: relative;
+  left: auto;
+  top: auto;
+  translate: none;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  color: var(--accent, #c9ef68);
+  opacity: 0.75;
+  animation: none;
+  transition:
+    transform 233ms cubic-bezier(0.236, 0.618, 0.382, 1),
+    opacity 233ms ease;
 }
+.v2-psy-drop-menu .sigil-layer {
+  opacity: 1;
+}
+.v2-psy-drop-menu .sigil-layer > *,
+.v2-psy-drop-menu .sacred-sigil * {
+  stroke-dashoffset: 0;
+  stroke-width: 0.13;
+  animation: none;
+}
+.v2-psy-drop-all:hover .sacred-sigil,
+.v2-psy-drop-all:focus-visible .sacred-sigil,
+.v2-psy-drop-item:hover .sacred-sigil,
+.v2-psy-drop-item:focus-visible .sacred-sigil {
+  opacity: 1;
+  transform: rotate(45deg) scale(1.08);
+}
+.v2-psy-drop-all b,
+.v2-psy-drop-item b {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+.v2-psy-drop-all small,
 .v2-psy-drop-item small {
   display: block;
-  opacity: 0.7;
+  margin-top: 2px;
+  opacity: 0.65;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
-@media (max-width: 640px) {
-  .v2-psy-drop-menu {
-    display: none !important;
+@media (prefers-reduced-motion: reduce) {
+  .v2-psy-drop-menu,
+  .v2-psy-drop-chevron,
+  .v2-psy-drop-all,
+  .v2-psy-drop-item,
+  .v2-psy-drop-menu .sacred-sigil {
+    transition: none;
+  }
+  .v2-psy-drop-item:hover,
+  .v2-psy-drop-all:hover {
+    transform: none;
+  }
+}
+
+/* Static sigils outside doorways: the base rule parks every stroke at
+   dashoffset 1 (invisible) for the doorway draw-in, so ambient contexts
+   must opt out explicitly — the geometry section already does. Without
+   this the solar core, atmosphere, room, cosmos, black-hole and waiting
+   sigils rendered as nothing at all. */
+.v2-solar-core .sigil-layer > *,
+.v2-room-geometry .sigil-layer > *,
+.v2-about-figure-sigil .sigil-layer > *,
+.v2-contact-sigil .sigil-layer > *,
+.v2-sigil .sigil-layer > *,
+.v2-hole-geometry .sigil-layer > *,
+.v2-wait-sigil .sigil-layer > *,
+.v2-bag-sigil .sigil-layer > *,
+.v2-mobile-sigil .sigil-layer > *,
+.v2-atmo-geometry .sigil-layer > * {
+  stroke-dashoffset: 0;
+}
+
+/* Popup watermarks: a slow-turning iris behind the bag and the phone menu.
+   Decorative, pointer-transparent, frozen under reduced motion. */
+.v2-bag-sigil,
+.v2-mobile-sigil {
+  position: absolute;
+  pointer-events: none;
+}
+
+.v2-bag-sigil {
+  right: 0.75rem;
+  top: 2.75rem;
+  width: 170px;
+  aspect-ratio: 1;
+  opacity: 0.12;
+}
+
+.v2-mobile-sigil {
+  right: -3rem;
+  top: -3rem;
+  width: 230px;
+  aspect-ratio: 1;
+  opacity: 0.1;
+}
+
+.v2-bag-sigil .sacred-sigil,
+.v2-mobile-sigil .sacred-sigil {
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-bag-sigil .sacred-sigil,
+  .v2-mobile-sigil .sacred-sigil {
+    animation: none;
   }
 }
 
@@ -2957,9 +4051,6 @@
 }
 .v2-psy-drop {
   transform: translateX(8px);
-}
-.v2-psy-drop-menu {
-  transform: translateX(calc(-50% + 8px));
 }
 
 /* ============================================================
@@ -3052,7 +4143,10 @@
   margin-left: calc(var(--moon-size) / -2);
   transform: translateY(-50%);
   border-radius: 50%;
-  background: var(--moon-color, #f4f1e9);
+  background:
+    radial-gradient(circle at 38% 36%, #d8d2c2 0 16%, transparent 18%),
+    radial-gradient(circle at 62% 60%, #cfc8b4 0 12%, transparent 14%),
+    var(--moon-color, #f4f1e9);
   box-shadow: 0 0 6px
     color-mix(in srgb, var(--moon-color, #f4f1e9) 55%, transparent);
 }
@@ -3194,7 +4288,10 @@
   bottom: -34vh;
   color: rgba(215, 255, 63, 0.8);
   opacity: 0.14;
-  transform: translate3d(0, var(--atmo-shift, 0), 0);
+  /* Scroll-scrubbed in counter-rotation to the solar system: the sacred
+     layer turns the other way as you scroll, both driven by --atmo-turn. */
+  transform: translate3d(0, var(--atmo-shift, 0), 0)
+    rotate(calc(var(--atmo-turn, 0deg) * -1));
 }
 
 .v2-atmo-geometry .sacred-sigil {
@@ -3412,10 +4509,13 @@
   background: var(--ink);
 }
 .v2-commerce-main,
-.v2-commerce .v2-header,
 .v2-commerce .v2-footer {
   position: relative;
   z-index: 2;
+}
+.v2-commerce .v2-header {
+  position: sticky;
+  z-index: 40;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3638,5 +4738,1767 @@
     width: 132vw;
     transform: translateX(-50%);
     opacity: 0.12;
+  }
+}
+
+/* ============================================================
+   SHOP / ALL PIECES
+   The catalogue page gets its own front door: geometry in orbit
+   instead of the old artwork plate and eye, then the real,
+   shareable catalogue underneath.
+   ============================================================ */
+
+.v2-commerce-main--wide {
+  max-width: none;
+  padding: 0;
+}
+
+.v2-product-page,
+.v2-search-page {
+  max-width: 1400px;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.v2-shop-page {
+  position: relative;
+  isolation: isolate;
+}
+
+/* ---- geometry orbits (background) --------------------------------- */
+.v2-geo-orbits {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 1000px;
+  background:
+    radial-gradient(
+      55% 55% at 50% 34%,
+      rgba(255, 79, 163, 0.12),
+      transparent 72%
+    ),
+    radial-gradient(
+      45% 45% at 82% 78%,
+      rgba(73, 230, 255, 0.08),
+      transparent 72%
+    ),
+    radial-gradient(
+      40% 40% at 12% 82%,
+      rgba(215, 255, 63, 0.06),
+      transparent 70%
+    ),
+    #07070a;
+}
+
+.v2-geo-stars {
+  position: absolute;
+  inset: -20%;
+  background-image:
+    radial-gradient(circle, rgba(244, 241, 233, 0.8) 0 1px, transparent 1.4px),
+    radial-gradient(circle, rgba(215, 255, 63, 0.55) 0 1px, transparent 1.4px),
+    radial-gradient(circle, rgba(255, 79, 163, 0.45) 0 1px, transparent 1.4px);
+  background-size:
+    97px 113px,
+    151px 173px,
+    223px 197px;
+  background-position:
+    0 0,
+    41px 63px,
+    89px 23px;
+  opacity: 0.55;
+  animation: v2-geo-star-drift 140s linear infinite;
+}
+
+@keyframes v2-geo-star-drift {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.v2-geo-glow {
+  position: absolute;
+  width: 62vmin;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: v2-geo-glow 18s ease-in-out infinite;
+}
+
+.v2-geo-glow--a {
+  left: -18vmin;
+  top: -14vmin;
+  background: radial-gradient(
+    circle,
+    rgba(255, 79, 163, 0.22),
+    transparent 68%
+  );
+}
+
+.v2-geo-glow--b {
+  right: -20vmin;
+  bottom: -18vmin;
+  background: radial-gradient(
+    circle,
+    rgba(73, 230, 255, 0.18),
+    transparent 68%
+  );
+  animation-delay: -7s;
+}
+
+@keyframes v2-geo-glow {
+  0%,
+  100% {
+    transform: scale(0.9);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+  }
+}
+
+.v2-geo-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 1px solid rgba(215, 255, 63, 0.16);
+  border-radius: 50%;
+  transform-style: preserve-3d;
+}
+
+.v2-geo-ring--1 {
+  width: 92vmin;
+  height: 92vmin;
+  margin: -46vmin 0 0 -46vmin;
+  transform: rotateX(66deg) rotateZ(-12deg);
+  animation: v2-geo-ring-one 70s linear infinite;
+}
+
+.v2-geo-ring--2 {
+  width: 62vmin;
+  height: 62vmin;
+  margin: -31vmin 0 0 -31vmin;
+  border-color: rgba(255, 79, 163, 0.2);
+  transform: rotateX(72deg) rotateZ(28deg);
+  animation: v2-geo-ring-two 46s linear infinite reverse;
+}
+
+.v2-geo-ring--3 {
+  width: 124vmin;
+  height: 124vmin;
+  margin: -62vmin 0 0 -62vmin;
+  border-color: rgba(73, 230, 255, 0.1);
+  transform: rotateX(58deg) rotateZ(8deg);
+  animation: v2-geo-ring-three 110s linear infinite;
+}
+
+@keyframes v2-geo-ring-one {
+  from {
+    transform: rotateX(66deg) rotateZ(-12deg) rotate(0deg);
+  }
+  to {
+    transform: rotateX(66deg) rotateZ(-12deg) rotate(360deg);
+  }
+}
+
+@keyframes v2-geo-ring-two {
+  from {
+    transform: rotateX(72deg) rotateZ(28deg) rotate(0deg);
+  }
+  to {
+    transform: rotateX(72deg) rotateZ(28deg) rotate(360deg);
+  }
+}
+
+@keyframes v2-geo-ring-three {
+  from {
+    transform: rotateX(58deg) rotateZ(8deg) rotate(0deg);
+  }
+  to {
+    transform: rotateX(58deg) rotateZ(8deg) rotate(360deg);
+  }
+}
+
+.v2-geo-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  animation: v2-geo-orbit-spin var(--geo-speed, 60s) linear infinite;
+}
+
+.v2-geo-orbit--a {
+  --geo-speed: 58s;
+  --geo-radius: 38vmin;
+  width: 76vmin;
+  height: 76vmin;
+  margin: -38vmin 0 0 -38vmin;
+  animation-name: v2-geo-orbit-a;
+}
+
+.v2-geo-orbit--b {
+  --geo-speed: 84s;
+  --geo-radius: 48vmin;
+  width: 96vmin;
+  height: 96vmin;
+  margin: -48vmin 0 0 -48vmin;
+  animation-name: v2-geo-orbit-b;
+  animation-direction: reverse;
+}
+
+.v2-geo-orbit--c {
+  --geo-speed: 44s;
+  --geo-radius: 28vmin;
+  width: 56vmin;
+  height: 56vmin;
+  margin: -28vmin 0 0 -28vmin;
+  animation-name: v2-geo-orbit-c;
+}
+
+/* The old cosmos, riding the geometry rings. The counter-rotation keeps each
+   surface upright while its orbit turns. */
+.v2-geo-planet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--geo-size, 8vmin);
+  aspect-ratio: 1;
+  margin: calc(var(--geo-size, 8vmin) / -2);
+  border-radius: 50%;
+  opacity: 0.92;
+  box-shadow:
+    inset -0.6vmin -0.8vmin 1.4vmin rgba(0, 0, 0, 0.42),
+    0 0 2.6vmin rgba(244, 241, 233, 0.16);
+  transform: rotate(var(--geo-angle, 0deg))
+    translateY(calc(var(--geo-radius, 38vmin) * -1))
+    rotate(calc(var(--geo-angle, 0deg) * -1));
+}
+
+.v2-geo-planet.v2-solar-planet--saturn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 214%;
+  height: 64%;
+  border: 1px solid rgba(241, 240, 232, 0.62);
+  border-left-color: transparent;
+  border-right-color: rgba(201, 239, 104, 0.55);
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(241, 240, 232, 0.24);
+  transform: translate(-50%, -50%) rotate(-16deg);
+}
+
+/* Happy cartoon faces on the big shop planets: two soft eyes and cheeks,
+   drawn as static gradients so they cost nothing per frame and scale with
+   the planet. Tiny solar-system planets keep clean surfaces (a face at
+   12px would just be mud). */
+.v2-geo-planet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      circle at 36% 42%,
+      rgba(26, 18, 28, 0.85) 0 4.5%,
+      transparent 5.5%
+    ),
+    radial-gradient(
+      circle at 64% 42%,
+      rgba(26, 18, 28, 0.85) 0 4.5%,
+      transparent 5.5%
+    ),
+    radial-gradient(
+      circle at 24% 60%,
+      rgba(255, 150, 170, 0.45),
+      transparent 9%
+    ),
+    radial-gradient(
+      circle at 76% 60%,
+      rgba(255, 150, 170, 0.45),
+      transparent 9%
+    );
+  pointer-events: none;
+}
+
+/* Earth's moon on its shop ring: one rotating wrapper (transform only),
+   cratered cream disc. Identical on phone and desktop. */
+.v2-geo-moon-orbit {
+  position: absolute;
+  inset: -24%;
+  border-radius: 50%;
+  animation: v2-geo-moon-spin 7s linear infinite;
+  pointer-events: none;
+}
+
+.v2-geo-moon {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 17%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 34%, #d8d2c2 0 14%, transparent 16%),
+    radial-gradient(circle at 62% 58%, #cfc8b4 0 11%, transparent 13%),
+    radial-gradient(circle at 50% 78%, #ddd6c6 0 9%, transparent 11%),
+    radial-gradient(circle at 40% 30%, #fffdf4, #ece5d3 62%, #c9c0aa);
+  box-shadow: 0 0 8px rgba(244, 241, 233, 0.45);
+}
+
+@keyframes v2-geo-moon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-geo-moon-orbit {
+    animation: none !important;
+  }
+}
+
+.v2-geo-plane {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 22vmin;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotateX(-64deg);
+  opacity: 0.55;
+}
+
+.v2-geo-orbit--b .v2-geo-plane {
+  width: 17vmin;
+  opacity: 0.42;
+}
+
+.v2-geo-orbit--c .v2-geo-plane {
+  width: 13vmin;
+  opacity: 0.66;
+}
+
+.v2-geo-plane .sacred-sigil {
+  width: 100%;
+  height: 100%;
+  color: rgba(244, 241, 233, 0.9);
+}
+
+.v2-geo-orbit--b .sacred-sigil {
+  color: rgba(255, 79, 163, 0.95);
+}
+
+.v2-geo-orbit--c .sacred-sigil {
+  color: rgba(73, 230, 255, 0.95);
+}
+
+.v2-geo-plane .sigil-layer > * {
+  stroke-dashoffset: 0;
+}
+
+.v2-geo-plane circle,
+.v2-geo-plane line,
+.v2-geo-plane polygon,
+.v2-geo-plane path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.008;
+}
+
+@keyframes v2-geo-orbit-a {
+  from {
+    transform: rotateX(64deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(64deg) rotateZ(360deg);
+  }
+}
+
+@keyframes v2-geo-orbit-b {
+  from {
+    transform: rotateX(72deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(72deg) rotateZ(360deg);
+  }
+}
+
+@keyframes v2-geo-orbit-c {
+  from {
+    transform: rotateX(56deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(56deg) rotateZ(360deg);
+  }
+}
+
+.v2-geo-cube {
+  --cube: 13vmin;
+  position: absolute;
+  width: var(--cube);
+  height: var(--cube);
+  transform-style: preserve-3d;
+  animation: v2-geo-cube-spin 34s linear infinite;
+}
+
+.v2-geo-cube--a {
+  left: 9%;
+  top: 24%;
+  color: rgba(215, 255, 63, 0.55);
+}
+
+.v2-geo-cube--b {
+  right: 9%;
+  top: 58%;
+  color: rgba(255, 79, 163, 0.5);
+  animation-duration: 42s;
+  animation-direction: reverse;
+}
+
+.v2-geo-cube--c {
+  left: 18%;
+  bottom: 12%;
+  color: rgba(73, 230, 255, 0.42);
+  animation-duration: 27s;
+}
+
+.v2-geo-cube i {
+  position: absolute;
+  inset: 0;
+  border: 1px solid currentColor;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.v2-geo-cube i:nth-child(1) {
+  transform: rotateY(0deg) translateZ(calc(var(--cube) / 2));
+}
+.v2-geo-cube i:nth-child(2) {
+  transform: rotateY(90deg) translateZ(calc(var(--cube) / 2));
+}
+.v2-geo-cube i:nth-child(3) {
+  transform: rotateY(180deg) translateZ(calc(var(--cube) / 2));
+}
+.v2-geo-cube i:nth-child(4) {
+  transform: rotateY(270deg) translateZ(calc(var(--cube) / 2));
+}
+.v2-geo-cube i:nth-child(5) {
+  transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));
+}
+.v2-geo-cube i:nth-child(6) {
+  transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2));
+}
+
+@keyframes v2-geo-cube-spin {
+  from {
+    transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg);
+  }
+}
+
+/* The old cosmos on its own plain-world rings: rotating in the plane, so every
+   body stays a true sphere instead of flattening onto a tilted orbital disc. */
+.v2-geo-worlds {
+  position: absolute;
+  inset: 0;
+}
+
+.v2-geo-world-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--world-size, 60vmin);
+  height: var(--world-size, 60vmin);
+  margin: calc(var(--world-size, 60vmin) / -2) 0 0
+    calc(var(--world-size, 60vmin) / -2);
+  animation: v2-geo-world-spin var(--world-speed, 80s) linear infinite;
+  animation-delay: var(--geo-delay, 0s);
+}
+
+.v2-geo-world-orbit--a {
+  --world-size: 76vmin;
+  --world-speed: 72s;
+}
+
+.v2-geo-world-orbit--b {
+  --world-size: 76vmin;
+  --world-speed: 72s;
+  animation-delay: -52s;
+}
+
+.v2-geo-world-orbit--c {
+  --world-size: 96vmin;
+  --world-speed: 104s;
+  animation-direction: reverse;
+  animation-delay: -18s;
+}
+
+.v2-geo-world-orbit--d {
+  --world-size: 96vmin;
+  --world-speed: 104s;
+  animation-direction: reverse;
+  animation-delay: -70s;
+}
+
+.v2-geo-world-orbit--e {
+  --world-size: 56vmin;
+  --world-speed: 60s;
+  animation-delay: -10s;
+}
+
+.v2-geo-world-orbit--f {
+  --world-size: 56vmin;
+  --world-speed: 60s;
+  animation-delay: -38s;
+}
+
+@keyframes v2-geo-world-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.v2-geo-world-orbit .v2-geo-planet {
+  top: 0;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+
+/* ---- the front door ------------------------------------------------- */
+.v2-shop-hero {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  min-height: clamp(400px, 62vh, 620px);
+  padding: clamp(3rem, 8vw, 7rem) clamp(1.1rem, 5vw, 4.5rem)
+    clamp(2rem, 5vw, 4rem);
+  border-bottom: 1px solid rgba(244, 241, 233, 0.14);
+  background: linear-gradient(
+    180deg,
+    rgba(7, 7, 10, 0) 0%,
+    rgba(7, 7, 10, 0.12) 62%,
+    rgba(7, 7, 10, 0.72) 100%
+  );
+}
+
+.v2-shop-hero-copy {
+  max-width: 56rem;
+}
+
+.v2-shop-hero h1 {
+  margin: 0.55rem 0 1.15rem;
+  font-family: var(--serif);
+  font-size: clamp(3.4rem, 10vw, 8.4rem);
+  font-weight: 400;
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+  text-transform: none;
+}
+
+.v2-shop-hero h1 em {
+  font-family: var(--display);
+  font-style: normal;
+  letter-spacing: 0.01em;
+}
+
+.v2-shop-hero-copy > p:not(.v2-eyebrow) {
+  max-width: 34rem;
+  margin: 0;
+  color: #c9c6bc;
+  font-size: clamp(0.9rem, 1.4vw, 1.05rem);
+  line-height: 1.65;
+}
+
+.v2-shop-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.8rem;
+}
+
+.v2-shop-hero-index {
+  margin: 0;
+  align-self: end;
+  color: rgba(244, 241, 233, 0.58);
+  font: 8px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---- the catalogue -------------------------------------------------- */
+.v2-shop-catalog {
+  position: relative;
+  z-index: 1;
+}
+
+.v2-shop-catalog .catalog-route--v2 {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 7, 10, 0.28) 0%,
+    rgba(7, 7, 10, 0.82) 10%,
+    rgba(7, 7, 10, 0.94) 100%
+  );
+}
+
+.catalog-route--v2 .demo-data-note {
+  display: none;
+}
+
+.catalog-route--v2 .catalog-breadcrumb {
+  padding-top: 1.4rem;
+}
+
+.catalog-route--v2 .catalog-route-heading {
+  border-bottom-color: rgba(244, 241, 233, 0.12);
+}
+
+@media (max-width: 760px) {
+  .v2-shop-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 52vh;
+    padding-top: clamp(2.5rem, 10vw, 4rem);
+  }
+
+  .v2-shop-hero-index {
+    justify-self: start;
+  }
+
+  .v2-geo-cube--a {
+    left: -4%;
+    top: 16%;
+  }
+
+  .v2-geo-cube--b {
+    right: -6%;
+    top: 66%;
+  }
+
+  .v2-geo-cube--c {
+    left: 4%;
+    bottom: 6%;
+  }
+
+  .v2-geo-orbit--a {
+    --geo-radius: 56vmin;
+    width: 112vmin;
+    height: 112vmin;
+    margin: -56vmin 0 0 -56vmin;
+  }
+
+  .v2-geo-orbit--b {
+    --geo-radius: 69vmin;
+    width: 138vmin;
+    height: 138vmin;
+    margin: -69vmin 0 0 -69vmin;
+  }
+
+  .v2-geo-orbit--c {
+    --geo-radius: 43vmin;
+    width: 86vmin;
+    height: 86vmin;
+    margin: -43vmin 0 0 -43vmin;
+  }
+
+  .v2-geo-plane {
+    width: 30vmin;
+  }
+
+  .v2-geo-orbit--b .v2-geo-plane {
+    width: 23vmin;
+  }
+
+  .v2-geo-orbit--c .v2-geo-plane {
+    width: 18vmin;
+  }
+}
+
+/* ---- planet surfaces from the old cosmos ---------------------------
+   Happy, light, cartoonish but detailed: every surface is static layered
+   gradients (rasterised once, no per-frame cost), so phones get the exact
+   same planets as desktops. Softened terminators keep the palette bright. */
+.v2-solar-planet--mercury {
+  background:
+    radial-gradient(circle at 34% 30%, #f7f3e8aa, transparent 38%),
+    radial-gradient(circle at 62% 34%, #8d8178 0 7%, transparent 9%),
+    radial-gradient(circle at 38% 58%, #97897d 0 9%, transparent 11%),
+    radial-gradient(circle at 66% 66%, #85776c 0 6%, transparent 8%),
+    radial-gradient(circle at 70% 64%, #6d645c66, transparent 40%),
+    radial-gradient(circle, #c4b8a8, #948576 70%, #5c5049);
+}
+
+.v2-solar-planet--venus {
+  background:
+    radial-gradient(circle at 30% 26%, #fff4d0aa, transparent 42%),
+    radial-gradient(ellipse at 62% 68%, #d9a25e 0 22%, transparent 23%),
+    radial-gradient(ellipse at 30% 62%, #ffe9b880 0 16%, transparent 17%),
+    radial-gradient(ellipse at 70% 38%, #e5b87666 0 14%, transparent 15%),
+    radial-gradient(circle, #f3d69c, #d3a568 70%, #966e3c);
+}
+
+.v2-solar-planet--earth {
+  background:
+    radial-gradient(ellipse at 50% 4%, #ffffffcc 0 7%, transparent 11%),
+    radial-gradient(ellipse at 30% 34%, #ffffff80 0 10%, transparent 13%),
+    radial-gradient(ellipse at 66% 52%, #ffffff59 0 12%, transparent 15%),
+    radial-gradient(ellipse at 28% 30%, #c9ef68 0 16%, transparent 17%),
+    radial-gradient(ellipse at 68% 62%, #b6e35c 0 20%, transparent 21%),
+    radial-gradient(ellipse at 44% 78%, #8fc95a 0 12%, transparent 13%),
+    radial-gradient(circle at 34% 24%, #ffffff99, transparent 40%),
+    radial-gradient(circle at center, #74c3dd, #2a6ea8 75%, #1c4a73 125%);
+}
+
+.v2-solar-planet--mars {
+  background:
+    radial-gradient(ellipse at 50% 3%, #fff6ec 0 6%, transparent 10%),
+    radial-gradient(ellipse at 52% 58%, #7a2c25 0 13%, transparent 15%),
+    radial-gradient(circle at 66% 35%, #e8876c 0 10%, transparent 11%),
+    radial-gradient(circle at 32% 26%, #ffc3a0aa, transparent 42%),
+    radial-gradient(circle at center, #ef8768, #c2533f 70%, #8a3a2c 125%);
+}
+
+.v2-solar-planet--jupiter {
+  background:
+    radial-gradient(
+      ellipse at 63% 63%,
+      #e2604d 0 6%,
+      #c94f3d 9%,
+      transparent 12%
+    ),
+    radial-gradient(ellipse at 34% 40%, #f6ecd8aa 0 7%, transparent 9%),
+    radial-gradient(ellipse at 70% 30%, #00000026 0 8%, transparent 10%),
+    radial-gradient(circle at 30% 24%, #ffffff88, transparent 40%),
+    radial-gradient(circle at 70% 74%, #00000030, transparent 58%),
+    repeating-linear-gradient(
+      0deg,
+      #d3f07e 0 3px,
+      #eda978 3px 6px,
+      #f4f1e8 6px 8px,
+      #bfa8ff 8px 11px
+    );
+}
+
+.v2-solar-planet--saturn {
+  background:
+    radial-gradient(circle at 32% 24%, #fff6d6aa, transparent 40%),
+    radial-gradient(circle at 70% 74%, #00000040, transparent 58%),
+    repeating-linear-gradient(
+      0deg,
+      #f6e3ba 0 3px,
+      #dec08a 3px 6px,
+      #c9a468 6px 8px,
+      #e8cd9c 8px 11px
+    );
+}
+
+.v2-solar-planet--uranus {
+  background:
+    radial-gradient(ellipse at 50% 66%, #d8f6f2aa 0 12%, transparent 16%),
+    radial-gradient(ellipse at 36% 30%, #ffffff80 0 8%, transparent 11%),
+    radial-gradient(circle at 32% 26%, #ffffffaa, transparent 42%),
+    radial-gradient(circle at 68% 72%, #57a9b8aa, transparent 48%),
+    radial-gradient(circle, #c4eef2, #8fd0dc 68%, #4a8a9c);
+}
+
+.v2-solar-planet--neptune {
+  background:
+    radial-gradient(ellipse at 38% 40%, #1c2c5e 0 8%, transparent 11%),
+    radial-gradient(ellipse at 62% 58%, #ffffff73 0 7%, transparent 10%),
+    radial-gradient(ellipse at 30% 26%, #c9d8ffaa, transparent 42%),
+    radial-gradient(circle at 68% 70%, #27346eaa, transparent 50%),
+    radial-gradient(circle, #8aa4f2, #5b7ed4 68%, #2c4a8f);
+}
+
+/* Saturn's old ring, sized to the orbiting body instead of the nav logo. */
+.v2-solar-ring--saturn {
+  width: 224%;
+  height: 62%;
+  border-color: rgba(241, 240, 232, 0.72);
+  border-left-color: transparent;
+  border-right-color: rgba(201, 239, 104, 0.5);
+  box-shadow:
+    inset 0 0 0 2px rgba(17, 18, 16, 0.36),
+    0 0 10px rgba(241, 240, 232, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-geo-stars,
+  .v2-geo-glow,
+  .v2-geo-ring,
+  .v2-geo-orbit,
+  .v2-geo-world-orbit,
+  .v2-geo-cube {
+    animation: none !important;
+  }
+}
+
+/* ---- About: the living story -------------------------------------------
+   Chapters over the studio atmosphere. Washes are tinted by each chapter's
+   accent; the hero figure reuses the shop's rotating cube in a fixed box so
+   nothing shifts layout. Transform/opacity only. */
+
+.v2-about-story {
+  --about-accent: var(--acid);
+}
+
+.v2-about-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 3rem;
+  align-items: center;
+  padding: 3.5rem 0 4.5rem;
+}
+
+.v2-about-display {
+  margin: 0 0 1.25rem;
+  font-size: clamp(2.75rem, 6vw, 5.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.v2-about-display em {
+  font-family: var(--display);
+  font-style: normal;
+}
+
+.v2-about-lede {
+  max-width: 34rem;
+  color: #c9cabb;
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.v2-about-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.v2-about-sound {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+  color: #a9ae9d;
+  font: 0.66rem var(--mono);
+  letter-spacing: 0.24em;
+}
+
+/* Fixed-ratio stage: the rotating cube never changes the box it sits in. */
+.v2-about-figure {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: min(100%, 420px);
+  justify-self: end;
+  perspective: 900px;
+}
+
+.v2-about-figure-sigil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0.5;
+}
+
+.v2-about-figure-sigil .sacred-sigil {
+  width: 88%;
+  height: auto;
+}
+
+.v2-about-figure .v2-geo-cube {
+  --cube: min(34vmin, 190px);
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  margin: auto;
+  color: rgba(201, 239, 104, 0.6);
+}
+
+.v2-about-orbit {
+  position: absolute;
+  inset: 12% 4%;
+  border: 1px solid rgba(201, 239, 104, 0.35);
+  border-radius: 50%;
+  transform: rotateX(68deg) rotateZ(0deg);
+  animation: v2-about-orbit-spin 26s linear infinite;
+}
+
+.v2-about-figure-ring {
+  position: absolute;
+  inset: 26%;
+  border: 1px dashed rgba(255, 79, 163, 0.4);
+  border-radius: 50%;
+  animation: v2-about-ring-spin 40s linear infinite reverse;
+}
+
+@keyframes v2-about-orbit-spin {
+  from {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+@keyframes v2-about-ring-spin {
+  from {
+    transform: rotateZ(0deg);
+  }
+  to {
+    transform: rotateZ(360deg);
+  }
+}
+
+.v2-about-chapter {
+  padding: 4rem 0;
+  border-top: 1px solid rgba(244, 241, 233, 0.12);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--about-accent) 7%, transparent),
+    transparent 70%
+  );
+}
+
+.v2-about-chapter h2 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1.05;
+}
+
+.v2-about-copy {
+  max-width: 42rem;
+  color: #c9cabb;
+  line-height: 1.7;
+}
+
+.v2-about-placeholder {
+  border-left: 2px solid var(--acid);
+  padding-left: 1rem;
+  color: #e8e6da;
+}
+
+.v2-about-worlds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v2-about-worlds a {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--accent) 14%, transparent),
+    rgba(10, 10, 12, 0.55)
+  );
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.v2-about-worlds a:hover,
+.v2-about-worlds a:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+
+.v2-about-worlds img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  margin-bottom: 0.9rem;
+}
+
+.v2-about-world-glyph {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.7rem;
+  color: var(--accent);
+  font-size: 1.3rem;
+}
+
+.v2-about-world-index {
+  color: var(--accent);
+  font: 0.66rem var(--mono);
+  letter-spacing: 0.24em;
+}
+
+.v2-about-worlds strong {
+  display: block;
+  margin: 0.5rem 0 0.35rem;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.v2-about-worlds em {
+  display: block;
+  color: #c9cabb;
+  font-size: 0.9rem;
+}
+
+.v2-about-worlds small {
+  display: block;
+  margin-top: 0.5rem;
+  color: #a9ae9d;
+  font: 0.62rem var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.v2-about-world-open {
+  display: block;
+  margin-top: 0.9rem;
+  color: var(--accent);
+  font: 0.66rem var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.v2-about-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+}
+
+.v2-about-values article {
+  border: 1px solid rgba(244, 241, 233, 0.14);
+  padding: 1.25rem;
+  background: rgba(10, 10, 12, 0.4);
+}
+
+.v2-about-values article > p:not(.v2-eyebrow) {
+  color: #e8e6da;
+  line-height: 1.6;
+}
+
+.v2-about-values article span {
+  color: #a9ae9d;
+  font: 0.6rem var(--mono);
+  letter-spacing: 0.18em;
+}
+
+.v2-about-cta {
+  margin-top: 2.5rem;
+}
+
+.v2-text-link {
+  color: var(--acid);
+  font: 0.7rem var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* ---- Contact: the open line, kept honest -------------------------------
+   The crew and sigil are decor. The form itself stays calm and first-class;
+   a successful save releases one round of spore puffs and nothing blocks. */
+
+.v2-contact-live {
+  --topic-accent: #c9ef68;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 3rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 3rem 0 4.5rem;
+}
+
+.v2-contact-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.v2-contact-sigil {
+  position: absolute;
+  right: -14%;
+  top: -10%;
+  width: min(560px, 80%);
+  opacity: 0.16;
+}
+
+.v2-contact-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    rgba(244, 241, 233, 0.025) 3px 4px
+  );
+}
+
+.v2-contact-crew {
+  position: absolute;
+  left: 0;
+  bottom: 4%;
+  width: min(360px, 62%);
+}
+
+.v2-contact-crew .v2-shroom-crew {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+}
+
+.v2-contact-spores i {
+  position: absolute;
+  left: 12%;
+  bottom: 18%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--topic-accent);
+  opacity: 0;
+}
+
+.v2-contact-live.is-sent .v2-contact-spores i {
+  animation: v2-contact-spore 1.4s ease-out both;
+}
+
+.v2-contact-spores i:nth-child(2) {
+  left: 18%;
+  animation-delay: 0.12s;
+}
+.v2-contact-spores i:nth-child(3) {
+  left: 24%;
+  animation-delay: 0.24s;
+}
+.v2-contact-spores i:nth-child(4) {
+  left: 30%;
+  animation-delay: 0.36s;
+}
+.v2-contact-spores i:nth-child(5) {
+  left: 36%;
+  animation-delay: 0.48s;
+}
+.v2-contact-spores i:nth-child(6) {
+  left: 42%;
+  animation-delay: 0.6s;
+}
+
+@keyframes v2-contact-spore {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) scale(1.6);
+  }
+}
+
+.v2-contact-copy,
+.v2-contact-form {
+  position: relative;
+  z-index: 1;
+}
+
+.v2-contact-display {
+  margin: 0 0 0.75rem;
+  font-size: clamp(2.6rem, 5vw, 4.25rem);
+  line-height: 1;
+}
+
+.v2-contact-display em,
+.v2-contact-sub em {
+  font-family: var(--display);
+  font-style: normal;
+}
+
+.v2-contact-sub {
+  margin: 0 0 1rem;
+  font-size: 1.6rem;
+}
+
+.v2-contact-copy > p:not(.v2-eyebrow):not(.v2-contact-display) {
+  max-width: 30rem;
+  color: #c9cabb;
+  line-height: 1.65;
+}
+
+.v2-contact-routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  margin-top: 1.5rem;
+}
+
+.v2-contact-routes a {
+  color: var(--topic-accent);
+  font: 0.66rem var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.v2-contact-form {
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
+  border: 1px solid color-mix(in srgb, var(--topic-accent) 35%, transparent);
+  padding: 1.75rem;
+  background: rgba(10, 10, 12, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.v2-contact-form label {
+  display: grid;
+  gap: 0.45rem;
+  color: #e8e6da;
+  font: 0.66rem var(--mono);
+  letter-spacing: 0.2em;
+}
+
+.v2-contact-form input,
+.v2-contact-form select,
+.v2-contact-form textarea {
+  border: 1px solid rgba(244, 241, 233, 0.25);
+  background: rgba(7, 8, 10, 0.8);
+  color: #f4f1e9;
+  padding: 0.8rem 0.9rem;
+  font: 1rem var(--sans, system-ui, sans-serif);
+  letter-spacing: normal;
+}
+
+.v2-contact-form input:focus-visible,
+.v2-contact-form select:focus-visible,
+.v2-contact-form textarea:focus-visible {
+  outline: 2px solid var(--topic-accent);
+  outline-offset: 2px;
+}
+
+.v2-contact-form small {
+  color: #a9ae9d;
+  font: 0.62rem var(--mono);
+  letter-spacing: 0.12em;
+}
+
+.v2-contact-status {
+  margin: 0;
+  border-left: 2px solid var(--topic-accent);
+  padding-left: 0.8rem;
+  color: #e8e6da;
+  line-height: 1.55;
+}
+
+/* ---- New arrivals: the fresh threshold -------------------------------- */
+
+.v2-arrivals-catalog .store-product-card {
+  animation: v2-arrivals-rise 0.7s ease both;
+}
+
+.v2-arrivals-catalog .store-product-card:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.v2-arrivals-catalog .store-product-card:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.v2-arrivals-catalog .store-product-card:nth-child(4) {
+  animation-delay: 0.21s;
+}
+.v2-arrivals-catalog .store-product-card:nth-child(5) {
+  animation-delay: 0.28s;
+}
+
+@keyframes v2-arrivals-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.store-product-room-link {
+  display: inline-block;
+  margin-top: 0.55rem;
+  color: var(--acid);
+  font: 0.62rem var(--mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Drops room, shared focus polish (v2 wrapper only; room code untouched). */
+.v2-psychedelic-renewed :focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .v2-about-hero,
+  .v2-contact-live {
+    grid-template-columns: 1fr;
+  }
+
+  .v2-about-figure {
+    max-width: 380px;
+  }
+
+  .v2-contact-crew {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-about-orbit,
+  .v2-about-figure-ring,
+  .v2-arrivals-catalog .store-product-card,
+  .v2-contact-live.is-sent .v2-contact-spores i {
+    animation: none !important;
+  }
+
+  .v2-contact-spores i {
+    display: none;
+  }
+}
+
+/* ---- CREW brand identity -------------------------------------------
+   Skin only: same sizes, spacing, layout and motion. Headings already
+   resolve through --display/--serif (now Nutmeg Headline) and body text
+   through --sans (now Nutmeg); these rules apply the brand hierarchy to
+   navigation and buttons, reserve Retroovy Vibes for the existing
+   decorative italic-accent words, and set the brand selection colour. */
+.v2-nav,
+.v2-header-actions {
+  font-family: "Nutmeg", var(--sans);
+  font-weight: 700;
+}
+
+.v2-btn {
+  font-family: "Nutmeg", var(--sans);
+  font-weight: 700;
+}
+
+.v2-btn--solid {
+  color: var(--crew-deep-purple);
+}
+
+.v2 h1 em,
+.v2 h2 em {
+  font-family: "Retroovy Vibes", var(--display);
+  font-style: normal;
+}
+
+.v2 ::selection {
+  background: var(--crew-purple);
+  color: var(--crew-yellow);
+}
+
+/* Search (brand skin only): the input already inherits Nutmeg Headline via
+   --store-serif; add the brand focus/suggestion states and a 44px submit
+   target. Structure, suggestions and keyboard flow are unchanged. */
+.v2-search-page .big-search-form > div {
+  transition: border-color 233ms ease;
+}
+.v2-search-page .big-search-form > div:focus-within {
+  border-bottom-color: var(--crew-yellow);
+}
+.v2-search-page .big-search-form button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--crew-yellow);
+}
+.v2-search-page .search-suggestions > a:hover,
+.v2-search-page .search-suggestions > a[aria-selected="true"] {
+  background: var(--crew-soft-yellow);
+  color: var(--crew-ink);
+}
+.v2-search-page .search-suggestions > a:hover > span,
+.v2-search-page .search-suggestions > a[aria-selected="true"] > span {
+  color: #6e5a33;
+}
+
+/* Design-pack placements: orbit dancers behind the About hero, bubble mark
+   in the empty bag and as the footer stamp. All decorative. */
+.v2-about-hero {
+  background:
+    linear-gradient(rgba(18, 7, 36, 0.86), rgba(18, 7, 36, 0.72)),
+    url("/media/worlds/world-03-crew-in-orbit.webp") center / cover;
+  border-radius: 18px;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.v2-bag-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+
+.v2-bag-empty-mark {
+  width: min(210px, 72%);
+  height: auto;
+}
+
+.v2-footer-mark {
+  height: 28px;
+  width: auto;
+  border-radius: 6px;
+}
+
+/* Header lockup: bubble mark sits with the CREW wordmark (mushrooms stay). */
+.v2-wordmark-mark {
+  height: 38px;
+  width: auto;
+  flex: none;
+}
+
+.v2-hole-vote {
+  color: var(--acid);
+  border-bottom: 1px solid var(--acid);
+  white-space: nowrap;
+}
+
+/* Five doors, alive again: gentle plate float (the dioramas stay off), a
+   readable caption pill, and a whisper of scroll parallax via --xp-progress
+   (the shared ExperienceLayer page-progress variable). */
+.v2-doors .art-node {
+  translate: 0 calc(var(--xp-progress, 0) * -36px);
+}
+
+.v2-doors .art-plate {
+  animation: v2-door-float 7s ease-in-out infinite;
+  animation-delay: var(--node-delay, 0s);
+}
+
+@keyframes v2-door-float {
+  0%,
+  100% {
+    transform: translateZ(20px) translateY(0);
+  }
+  50% {
+    transform: translateZ(20px) translateY(-7px);
+  }
+}
+
+.v2-doors .art-caption {
+  position: relative;
+  z-index: 2;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(8, 7, 13, 0.78);
+}
+
+/* Fit & fabric: cathedral backdrop, sparkle-separator specs that rise in,
+   table rows that warm on hover. Content unchanged. */
+.v2-fit {
+  background:
+    linear-gradient(rgba(18, 7, 36, 0.9), rgba(18, 7, 36, 0.95)),
+    url("/media/worlds/world-02-concrete-cathedral.webp") center / cover;
+}
+
+.v2-specs > div {
+  position: relative;
+  padding-left: 1.4rem;
+}
+
+.v2-specs > div::before {
+  content: "✦";
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  color: var(--acid);
+  font-size: 0.7rem;
+}
+
+.v2-fit.is-visible .v2-specs > div {
+  animation: v2-spec-rise 0.55s ease both;
+}
+.v2-fit.is-visible .v2-specs > div:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.v2-fit.is-visible .v2-specs > div:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.v2-fit.is-visible .v2-specs > div:nth-child(4) {
+  animation-delay: 0.21s;
+}
+
+@keyframes v2-spec-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.v2-fit-table tbody tr {
+  transition: background-color 233ms ease;
+}
+.v2-fit-table tbody tr:hover {
+  background: color-mix(in srgb, var(--acid) 10%, transparent);
+}
+
+/* Contact: orbit-map backdrop behind the crew (form stays calm on top). */
+.v2-contact-live {
+  background:
+    linear-gradient(rgba(18, 7, 36, 0.9), rgba(18, 7, 36, 0.95)),
+    url("/media/worlds/universe-02-orbit-map.webp") center / cover;
+  border-radius: 18px;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+/* ---- Event Horizon: vote your world ---------------------------------- */
+.v2-event-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 0 4rem;
+}
+
+.v2-event-hero h1 {
+  margin: 0.5rem 0 1rem;
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  line-height: 0.95;
+  text-transform: none;
+}
+
+.v2-event-hero > p:not(.v2-eyebrow) {
+  max-width: 44rem;
+  color: #c9cabb;
+  line-height: 1.65;
+}
+
+.v2-event-slideshow {
+  margin: 2rem 0 3rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0a0810;
+}
+
+.v2-event-slides {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+.v2-event-slides img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.v2-event-slides img.is-active {
+  opacity: 1;
+}
+
+.v2-event-slides-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.6rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font: 700 0.72rem var(--mono);
+  letter-spacing: 0.15em;
+}
+
+.v2-event-slides-bar button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--paper);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: border-color 233ms ease;
+}
+.v2-event-slides-bar button:hover {
+  border-color: var(--acid);
+}
+
+.v2-event-vote fieldset {
+  position: relative;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.v2-event-vote legend {
+  margin-bottom: 1.5rem;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.v2-event-orbit {
+  position: absolute;
+  inset: 6% -2%;
+  border: 1px solid color-mix(in srgb, var(--acid) 22%, transparent);
+  border-radius: 50%;
+  transform: rotate(-4deg);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.v2-event-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+}
+
+.v2-event-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.v2-event-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  padding: 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 14px;
+  background: rgba(10, 9, 16, 0.78);
+  cursor: pointer;
+  transition:
+    transform 233ms cubic-bezier(0.236, 0.618, 0.382, 1),
+    border-color 233ms ease,
+    background-color 233ms ease;
+}
+.v2-event-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: var(--accent);
+}
+.v2-event-item:focus-within .v2-event-card {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.v2-event-card:has(.v2-event-radio:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, rgba(10, 9, 16, 0.78));
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+.v2-event-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.v2-event-card img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.v2-event-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--accent);
+  font: 700 0.62rem var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.v2-event-picked {
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #140826;
+}
+
+.v2-event-card strong {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.v2-event-card em {
+  color: #c9cabb;
+  font-size: 0.88rem;
+}
+.v2-event-card small {
+  color: var(--muted);
+  font: 600 0.62rem var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.v2-event-price {
+  margin-top: auto;
+  color: var(--acid);
+  font-weight: 700;
+}
+
+.v2-event-open {
+  padding: 0.4rem;
+  color: var(--acid);
+  font: 700 0.68rem var(--mono);
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.v2-event-status {
+  margin-top: 1.25rem;
+  border-left: 2px solid var(--acid);
+  padding-left: 0.8rem;
+  color: #e8e6da;
+  line-height: 1.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-doors .art-node {
+    translate: none;
+  }
+  .v2-fit.is-visible .v2-specs > div {
+    animation: none;
+  }
+  .v2-event-slides img {
+    transition: none;
+  }
+  .v2-event-card {
+    transition: none;
+  }
+  .v2-event-card:hover {
+    transform: none;
   }
 }

@@ -52,9 +52,9 @@ test("category and product routes expose shareable metadata", async ({
   page,
 }) => {
   await page.goto("/shop");
-  await expect(page).toHaveTitle(/The full edit — CREWWW/);
+  await expect(page).toHaveTitle(/The full edit — CREW/);
   await page.goto("/products/mind-01-psychedelic-hoodie");
-  await expect(page).toHaveTitle(/TIME DOESN'T EXIST HERE Hoodie — CREWWW/);
+  await expect(page).toHaveTitle(/TIME DOESN'T EXIST HERE Hoodie — CREW/);
 });
 
 test("the + on a product card adds it to the cart in one press", async ({
@@ -62,9 +62,7 @@ test("the + on a product card adds it to the cart in one press", async ({
 }) => {
   await page.goto("/shop");
   await page.locator(".store-quick-add-plus").first().click();
-  await expect(
-    page.getByRole("link", { name: /Shopping cart, 1 items/i }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Bag, 1 items/i })).toBeVisible();
 });
 
 test("active filter chips remove only their own URL parameter", async ({

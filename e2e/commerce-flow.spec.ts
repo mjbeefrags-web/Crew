@@ -12,13 +12,13 @@ test.describe("cart and order flow", () => {
     await addFirstProduct(page);
     await page.reload();
     await expect(page.locator(".bag-count")).toHaveText("1");
-    await page.locator('header a[href="/cart"]').first().click();
+    await page.getByRole("link", { name: /Bag, 1 items/i }).click();
     await expect(page.locator(".cart-preview-line")).toHaveCount(1);
   });
 
   test("quantity and remove controls change the cart", async ({ page }) => {
     await addFirstProduct(page);
-    await page.locator('header a[href="/cart"]').first().click();
+    await page.getByRole("link", { name: /Bag, 1 items/i }).click();
     await expect(page.locator(".cart-preview-line")).toHaveCount(1);
     await page
       .locator(".cart-preview-price button")
@@ -34,8 +34,8 @@ test.describe("cart and order flow", () => {
 
   test("checkout is cash on delivery to Egypt only", async ({ page }) => {
     await addFirstProduct(page);
-    await page.locator('header a[href="/cart"]').first().click();
-    await page.locator('a[href="/checkout"]').first().click();
+    await page.getByRole("link", { name: /Bag, 1 items/i }).click();
+    await page.locator('a[href="/v2/checkout"]').first().click();
     await expect(page.locator('select[name="country"]')).toHaveValue("EG");
     await expect(page.locator('select[name="country"] option')).toHaveCount(1);
     await expect(page.locator('input[name="paymentMethod"]')).toHaveCount(1);
@@ -48,8 +48,8 @@ test.describe("cart and order flow", () => {
     page,
   }) => {
     await addFirstProduct(page);
-    await page.locator('header a[href="/cart"]').first().click();
-    await page.locator('a[href="/checkout"]').first().click();
+    await page.getByRole("link", { name: /Bag, 1 items/i }).click();
+    await page.locator('a[href="/v2/checkout"]').first().click();
     await page.getByRole("button", { name: /place order/i }).click();
     // Native constraint validation blocks submission before the custom
     // handler runs; either path must keep the shopper on checkout.
@@ -61,8 +61,8 @@ test.describe("cart and order flow", () => {
     page,
   }) => {
     await addFirstProduct(page);
-    await page.locator('header a[href="/cart"]').first().click();
-    await page.locator('a[href="/checkout"]').first().click();
+    await page.getByRole("link", { name: /Bag, 1 items/i }).click();
+    await page.locator('a[href="/v2/checkout"]').first().click();
     await page.fill('input[name="firstName"]', "Ada");
     await page.fill('input[name="lastName"]', "Lovelace");
     await page.fill('input[name="email"]', "ada@example.com");
@@ -84,8 +84,8 @@ test.describe("cart and order flow", () => {
     page,
   }) => {
     await addFirstProduct(page);
-    await page.locator('header a[href="/cart"]').first().click();
-    await page.locator('a[href="/checkout"]').first().click();
+    await page.getByRole("link", { name: /Bag, 1 items/i }).click();
+    await page.locator('a[href="/v2/checkout"]').first().click();
     await page.fill('input[name="firstName"]', "Ada");
     await page.fill('input[name="lastName"]', "Lovelace");
     await page.fill('input[name="email"]', "ada@example.com");

@@ -46,6 +46,7 @@ type DropObjectStageProps = {
   colorIndex: number;
   sizeIndex: number;
   soldOut: boolean;
+  v2?: boolean;
   onColorChange: (index: number) => void;
   onSizeChange: (size: string) => void;
   onEquip: () => void;
@@ -67,6 +68,7 @@ export function DropObjectStage({
   colorIndex,
   sizeIndex,
   soldOut,
+  v2 = false,
   onColorChange,
   onSizeChange,
   onEquip,
@@ -314,7 +316,7 @@ export function DropObjectStage({
               <span aria-hidden="true">↗</span>
             </button>
             <Link
-              to={`/products/${product.slug}`}
+              to={`${v2 ? "/v2" : ""}/products/${product.slug}`}
               className="drop-object-detail"
             >
               OPEN FULL DOSSIER ↗

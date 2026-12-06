@@ -36,7 +36,7 @@ export function BrandMark({ inverse = false }: BrandMarkProps) {
     <span
       className={`brand-mark ${inverse ? "brand-mark-inverse" : ""}`}
       role="img"
-      aria-label="Crewww"
+      aria-label="Crew"
     >
       <span className="brand-solar" aria-hidden="true">
         {/* A second system behind the planets: regular 4-polytopes turning in
@@ -67,17 +67,17 @@ export function BrandMark({ inverse = false }: BrandMarkProps) {
         <i className="brand-logo-breath" />
         <img
           className="brand-logo-mark brand-logo-mark--dark"
-          src="/images/brand/logo-mark-dark.png"
+          src="/images/brand/crew-logo-black.png"
           alt=""
-          width={919}
-          height={498}
+          width={800}
+          height={473}
         />
         <img
           className="brand-logo-mark brand-logo-mark--lime"
-          src="/images/brand/logo-mark-lime.png"
+          src="/images/brand/crew-logo-yellow.png"
           alt=""
-          width={1136}
-          height={525}
+          width={800}
+          height={473}
         />
       </span>
     </span>

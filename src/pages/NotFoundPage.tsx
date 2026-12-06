@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 export function NotFoundPage() {
   return (
-    <section className="route-fallback">
+    <section className="route-fallback route-fallback--404">
       <p className="eyebrow">FIELD NOTE / NOT FOUND</p>
       <h1>
         This path

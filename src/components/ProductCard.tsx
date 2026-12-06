@@ -7,7 +7,16 @@ import { useCommerceStore } from "../state/commerceStore";
 import { useUiStore } from "../state/uiStore";
 import { formatCurrency } from "../utils/formatCurrency";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  v2 = false,
+  roomPath,
+}: {
+  product: Product;
+  v2?: boolean;
+  /** When set (new arrivals), the piece can also open its world in the room. */
+  roomPath?: string;
+}) {
   const [failed, setFailed] = useState(false);
   const [sizeOpen, setSizeOpen] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -18,6 +27,7 @@ export function ProductCard({ product }: { product: Product }) {
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   const saved = wishlist.includes(product.id);
+  const productPath = `${v2 ? "/v2" : ""}/products/${product.slug}`;
 
   const sizes = product.sizes.length ? product.sizes : ["ONE SIZE"];
 
@@ -57,10 +67,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="store-product-card">
       <div className="store-product-media" data-tilt data-parallax>
-        <Link
-          to={`/products/${product.slug}`}
-          aria-label={`View ${product.name}`}
-        >
+        <Link to={productPath} aria-label={`View ${product.name}`}>
           {product.imageUrl && !failed ? (
             <img
               src={product.imageUrl}
@@ -100,7 +107,7 @@ export function ProductCard({ product }: { product: Product }) {
           onClick={() => {
             if (API_MODE && !user) {
               showNotice("Sign in to save pieces to your wishlist.");
-              navigate("/login");
+              navigate(v2 ? "/v2/login" : "/login");
               return;
             }
             toggleWishlist(product.id);
@@ -123,7 +130,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="store-product-copy">
         <p>{product.collection.replace("CREWWW / ", "")}</p>
         <div>
-          <Link to={`/products/${product.slug}`}>{product.name}</Link>
+          <Link to={productPath}>{product.name}</Link>
           <span>
             {formatCurrency(
               product.salePrice ?? product.price,
@@ -140,6 +147,11 @@ export function ProductCard({ product }: { product: Product }) {
           <small>
             {product.fit} · {product.wash}
           </small>
+        )}
+        {roomPath && (
+          <Link className="store-product-room-link" to={roomPath}>
+            Open its world <span aria-hidden="true">↗</span>
+          </Link>
         )}
       </div>
       <button

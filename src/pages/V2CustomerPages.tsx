@@ -1,10 +1,9 @@
 ﻿import { useRef } from "react";
 import type { ComponentProps, ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
 import { useScrollReveal } from "../lib/useScrollReveal";
 import { V2Atmosphere } from "../components/V2Atmosphere";
 import type { SystemVariant } from "../components/V2SolarSystem";
-import { V2Nav } from "../components/V2Nav";
+import { V2Header } from "../components/V2Header";
 import { Toast } from "../components/Toast";
 import { useCommerceStore } from "../state/commerceStore";
 import { useUiStore } from "../state/uiStore";
@@ -36,11 +35,13 @@ export function V2CustomerShell({
   title,
   eyebrow,
   atmosphere = "commerce",
+  wide = false,
   children,
 }: {
   title: string;
   eyebrow?: string;
-  atmosphere?: SystemVariant;
+  atmosphere?: SystemVariant | null;
+  wide?: boolean;
   children: ReactNode;
 }) {
   // The wrapped v1 pages carry `[data-reveal]` sections, which start at
@@ -58,32 +59,16 @@ export function V2CustomerShell({
       <a className="v2-skip" href="#main-content">
         Skip to content
       </a>
-      <V2Atmosphere variant={atmosphere} />
-      <header className="v2-header">
-        <Link to="/" className="v2-wordmark" aria-label="CREWWW home">
-          CREWWW<sup>®</sup>
-        </Link>
-        <V2Nav label="Storefront v2" />
-        <div className="v2-header-actions">
-          <Link to="/search" aria-label="Search">
-            ⌕
-          </Link>
-          <NavLink to="/v2/account" aria-label="Your account">
-            ◔
-          </NavLink>
-          <NavLink to="/v2/cart" aria-label={`Bag, ${bagCount} items`}>
-            Bag ({bagCount})
-          </NavLink>
-        </div>
-      </header>
+      {atmosphere && <V2Atmosphere variant={atmosphere} />}
+      <V2Header bagCount={bagCount} />
       <main
         id="main-content"
-        className="v2-commerce-main"
+        className={`v2-commerce-main${wide ? " v2-commerce-main--wide" : ""}`}
         ref={mainRef}
         tabIndex={-1}
       >
         {eyebrow && <p className="v2-eyebrow">{eyebrow}</p>}
-        <h1 className="v2-visually-hidden">{title}</h1>
+        {title ? <h1 className="v2-visually-hidden">{title}</h1> : null}
         {children}
       </main>
       <footer className="v2-footer">

@@ -56,7 +56,7 @@ function readRecentIds(): string[] {
   }
 }
 
-export function ProductPage() {
+export function ProductPage({ v2 = false }: { v2?: boolean } = {}) {
   const { slug = "" } = useParams();
   const productQuery = useQuery({
     queryKey: ["product", slug],
@@ -555,7 +555,7 @@ export function ProductPage() {
         {relatedQuery.data?.length ? (
           <div className="store-product-grid">
             {relatedQuery.data.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <ProductCard key={item.id} product={item} v2={v2} />
             ))}
           </div>
         ) : (
@@ -572,7 +572,7 @@ export function ProductPage() {
           </div>
           <div className="store-product-grid">
             {recentProducts.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <ProductCard key={item.id} product={item} v2={v2} />
             ))}
           </div>
         </section>

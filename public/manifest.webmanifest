@@ -1,12 +1,12 @@
 {
-  "name": "Crewww Storefront",
-  "short_name": "Crewww",
+  "name": "CREW Storefront",
+  "short_name": "CREW",
   "description": "Crewww storefront — graphic fleece, drops and the Psychedelic Minds object world.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#111210",
-  "theme_color": "#111210",
+  "background_color": "#321747",
+  "theme_color": "#321747",
   "icons": [
     { "src": "/images/brand/logo-01.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any" },
     { "src": "/images/brand/logo-02.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any" },

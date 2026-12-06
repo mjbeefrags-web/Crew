@@ -8,6 +8,7 @@ import type { ProductQuery } from "../../domain/service";
 import type { CatalogRoute } from "../../data/mock/storefront";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { useSeo } from "../../lib/useSeo";
+import { psychedelicPieces } from "../../data/psychedelic";
 
 const PAGE_STEP = 12;
 const SORTS: readonly ProductQuery["sort"][] = [
@@ -23,7 +24,18 @@ const SORTS: readonly ProductQuery["sort"][] = [
  * Catalog state lives in the URL. Filters, sort and load-more are shareable,
  * survive refresh, and work with browser back/forward.
  */
-export function CatalogPage({ route }: { route: CatalogRoute }) {
+export function CatalogPage({
+  route,
+  v2 = false,
+  showHero = true,
+  openInRoom = false,
+}: {
+  route: CatalogRoute;
+  v2?: boolean;
+  showHero?: boolean;
+  /** New arrivals: each psychedelic piece also links into its room world. */
+  openInRoom?: boolean;
+}) {
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const read = (key: string) => params.get(key) ?? "";
@@ -165,37 +177,49 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
     else if (filter === wash) update("wash", "");
   };
 
+  const Root = v2 ? "div" : "main";
+
   return (
-    <main className="catalog-route storefront-page">
-      <section
-        className="route-campaign"
-        style={{ "--route-image": `url("${route.image}")` } as CSSProperties}
-      >
-        <div className="route-campaign-shade" />
-        <div
-          className={`route-campaign-copy${route.path === "/shop" ? " shop-eye-hero" : ""}`}
+    <Root
+      className={`catalog-route storefront-page${v2 ? " catalog-route--v2" : ""}`}
+    >
+      {showHero && (
+        <section
+          className="route-campaign"
+          style={{ "--route-image": `url("${route.image}")` } as CSSProperties}
         >
-          <p className="store-eyebrow">{route.eyebrow}</p>
-          {route.path === "/shop" ? (
-            <>
-              <h1 className="visually-hidden">{route.title}</h1>
-              <RinneganPortal />
-            </>
-          ) : (
-            <h1>{route.title}</h1>
-          )}
-          <p>{route.description}</p>
-        </div>
-        <span className="route-campaign-index">
-          CREWWW /{" "}
-          {String(
-            route.path.split("/").filter(Boolean).at(-1) ?? "SHOP",
-          ).toUpperCase()}
-        </span>
-      </section>
+          <div className="route-campaign-shade" />
+          <div
+            className={`route-campaign-copy${route.path === "/shop" ? " shop-eye-hero" : ""}`}
+          >
+            <p className="store-eyebrow">{route.eyebrow}</p>
+            {route.path === "/shop" ? (
+              <>
+                <h1 className="visually-hidden">{route.title}</h1>
+                <RinneganPortal />
+              </>
+            ) : (
+              <h1>{route.title}</h1>
+            )}
+            <p>{route.description}</p>
+          </div>
+          <span className="route-campaign-index">
+            CREWWW /{" "}
+            {String(
+              route.path.split("/").filter(Boolean).at(-1) ?? "SHOP",
+            ).toUpperCase()}
+          </span>
+        </section>
+      )}
       <div className="catalog-breadcrumb">
         <Link to="/">HOME</Link>
         <span> / </span>
+        {v2 && (
+          <>
+            <Link to="/shop">SHOP</Link>
+            <span> / </span>
+          </>
+        )}
         <span>{route.eyebrow.split(" / ").at(-1)}</span>
       </div>
       {route.demoNote && <p className="demo-data-note">{route.demoNote}</p>}
@@ -203,7 +227,7 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
         <p className="store-eyebrow">
           {productsQuery.data?.total ?? "—"} PIECES / CURRENT VIEW
         </p>
-        <Link to="/search">
+        <Link to={v2 ? "/v2/search" : "/search"}>
           SEARCH THE EDIT <span>↗</span>
         </Link>
       </div>
@@ -433,9 +457,25 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
             !productsQuery.isError &&
             products.length > 0 && (
               <div className="store-product-grid">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
+                {products.map((product) => {
+                  const pieceId = product.slug.replace(
+                    /-psychedelic-hoodie$/,
+                    "",
+                  );
+                  const roomPath =
+                    openInRoom &&
+                    psychedelicPieces.some((piece) => piece.id === pieceId)
+                      ? `/v2/drops/psychedelic-minds?piece=${pieceId}&entered=1`
+                      : undefined;
+                  return (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      v2={v2}
+                      roomPath={roomPath}
+                    />
+                  );
+                })}
               </div>
             )}
           {!productsQuery.isPending &&
@@ -444,6 +484,12 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
               <div className="catalog-empty">
                 <span>NOTHING IN THIS EDIT</span>
                 <p>Try a different term or remove a filter.</p>
+                {route.path === "/new-arrivals" && (
+                  <p>
+                    Nothing is marked new in this view right now.{" "}
+                    <Link to="/shop">The full edit is open in SHOP ↗</Link>
+                  </p>
+                )}
                 <button type="button" onClick={clear}>
                   CLEAR FILTERS ↗
                 </button>
@@ -466,6 +512,6 @@ export function CatalogPage({ route }: { route: CatalogRoute }) {
           )}
         </div>
       </section>
-    </main>
+    </Root>
   );
 }

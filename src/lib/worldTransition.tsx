@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SacredSigil } from "../components/SacredSigil";
 
@@ -16,14 +16,17 @@ export { prefersReducedMotion };
 
 export function useWorldNavigate() {
   const navigate = useNavigate();
-  return (to: string) => {
-    if (prefersReducedMotion()) {
-      navigate(to);
-      return;
-    }
-    window.dispatchEvent(new CustomEvent(WORLD_TRANSITION_EVENT));
-    window.setTimeout(() => navigate(to), DURATION);
-  };
+  return useCallback(
+    (to: string) => {
+      if (prefersReducedMotion()) {
+        navigate(to);
+        return;
+      }
+      window.dispatchEvent(new CustomEvent(WORLD_TRANSITION_EVENT));
+      window.setTimeout(() => navigate(to), DURATION);
+    },
+    [navigate],
+  );
 }
 
 export function WorldTransitionOverlay() {

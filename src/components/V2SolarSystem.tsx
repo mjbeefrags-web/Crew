@@ -32,6 +32,16 @@ type Moon = {
   color?: string;
 };
 
+type PlanetKind =
+  | "mercury"
+  | "venus"
+  | "earth"
+  | "mars"
+  | "jupiter"
+  | "saturn"
+  | "uranus"
+  | "neptune";
+
 type Planet = {
   name: string;
   color: string;
@@ -40,6 +50,8 @@ type Planet = {
   orbit: number;
   /** Seconds per revolution. Integer ratios keep the system in sync. */
   period: number;
+  /** Optional real planet surface, drawn from the old CREWWW cosmos. */
+  kind?: PlanetKind;
   moons?: readonly Moon[];
   ring?: boolean;
   reverse?: boolean;
@@ -58,10 +70,25 @@ const SYSTEMS: Record<SystemVariant, System> = {
     period: 24,
     core: "#f3c969",
     planets: [
-      { name: "mercury", color: "#a89c8e", size: 6, orbit: 14, period: 6 },
-      { name: "venus", color: "#e2c294", size: 10, orbit: 22, period: 9 },
+      {
+        name: "mercury",
+        kind: "mercury",
+        color: "#a89c8e",
+        size: 6,
+        orbit: 14,
+        period: 6,
+      },
+      {
+        name: "venus",
+        kind: "venus",
+        color: "#e2c294",
+        size: 10,
+        orbit: 22,
+        period: 9,
+      },
       {
         name: "earth",
+        kind: "earth",
         color: "#72cfdf",
         size: 12,
         orbit: 32,
@@ -70,9 +97,17 @@ const SYSTEMS: Record<SystemVariant, System> = {
           { name: "luna", size: 3, orbit: 11, period: 3, color: "#f4f1e9" },
         ],
       },
-      { name: "mars", color: "#cc7057", size: 9, orbit: 44, period: 16 },
+      {
+        name: "mars",
+        kind: "mars",
+        color: "#cc7057",
+        size: 9,
+        orbit: 44,
+        period: 16,
+      },
       {
         name: "jupiter",
+        kind: "jupiter",
         color: "#ded0ae",
         size: 20,
         orbit: 62,
@@ -84,6 +119,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       },
       {
         name: "saturn",
+        kind: "saturn",
         color: "#d9c79a",
         size: 17,
         orbit: 78,
@@ -93,9 +129,17 @@ const SYSTEMS: Record<SystemVariant, System> = {
           { name: "titan", size: 4, orbit: 21, period: 9, color: "#e2c294" },
         ],
       },
-      { name: "uranus", color: "#9fd8e0", size: 13, orbit: 94, period: 38 },
+      {
+        name: "uranus",
+        kind: "uranus",
+        color: "#9fd8e0",
+        size: 13,
+        orbit: 94,
+        period: 38,
+      },
       {
         name: "neptune",
+        kind: "neptune",
         color: "#6f8fe0",
         size: 13,
         orbit: 110,
@@ -112,19 +156,45 @@ const SYSTEMS: Record<SystemVariant, System> = {
     period: 30,
     core: "#ff4fa3",
     planets: [
-      { name: "ruin", color: "#ff8fc4", size: 8, orbit: 17, period: 8 },
-      { name: "spark", color: "#ff4fa3", size: 13, orbit: 28, period: 13 },
-      { name: "muse", color: "#d7ff3f", size: 10, orbit: 40, period: 18 },
+      {
+        name: "ruin",
+        kind: "mercury",
+        color: "#ff8fc4",
+        size: 8,
+        orbit: 17,
+        period: 8,
+      },
+      {
+        name: "spark",
+        kind: "mars",
+        color: "#ff4fa3",
+        size: 13,
+        orbit: 28,
+        period: 13,
+      },
+      {
+        name: "muse",
+        kind: "jupiter",
+        color: "#d7ff3f",
+        size: 10,
+        orbit: 40,
+        period: 18,
+      },
       {
         name: "echo",
+        kind: "earth",
         color: "#72cfdf",
         size: 16,
         orbit: 55,
         period: 24,
         ring: true,
+        moons: [
+          { name: "luna", size: 4, orbit: 15, period: 5, color: "#f4f1e9" },
+        ],
       },
       {
         name: "dream",
+        kind: "saturn",
         color: "#b07cff",
         size: 22,
         orbit: 74,
@@ -133,8 +203,22 @@ const SYSTEMS: Record<SystemVariant, System> = {
           { name: "hush", size: 4, orbit: 20, period: 6, color: "#ff8fc4" },
         ],
       },
-      { name: "haze", color: "#f4f1e9", size: 12, orbit: 96, period: 40 },
-      { name: "venom", color: "#c9ef68", size: 9, orbit: 116, period: 48 },
+      {
+        name: "haze",
+        kind: "uranus",
+        color: "#f4f1e9",
+        size: 12,
+        orbit: 96,
+        period: 40,
+      },
+      {
+        name: "venom",
+        kind: "neptune",
+        color: "#c9ef68",
+        size: 9,
+        orbit: 116,
+        period: 48,
+      },
     ],
   },
 
@@ -148,6 +232,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       { name: "tape", color: "#f4f1e9", size: 11, orbit: 30, period: 9 },
       {
         name: "signal",
+        kind: "saturn",
         color: "#d7ff3f",
         size: 14,
         orbit: 43,
@@ -156,6 +241,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       },
       {
         name: "static",
+        kind: "earth",
         color: "#ff4fa3",
         size: 18,
         orbit: 61,
@@ -178,6 +264,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       { name: "scroll", color: "#49e6ff", size: 17, orbit: 32, period: 14 },
       {
         name: "becoming",
+        kind: "earth",
         color: "#ff4fa3",
         size: 20,
         orbit: 48,
@@ -189,6 +276,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       { name: "frequency", color: "#b07cff", size: 18, orbit: 68, period: 27 },
       {
         name: "tabs",
+        kind: "saturn",
         color: "#f4f1e9",
         size: 22,
         orbit: 92,
@@ -222,6 +310,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       { name: "wave", color: "#49e6ff", size: 12, orbit: 48, period: 17 },
       {
         name: "bloom",
+        kind: "saturn",
         color: "#d7ff3f",
         size: 19,
         orbit: 65,
@@ -230,6 +319,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       },
       {
         name: "deep",
+        kind: "earth",
         color: "#6f8fe0",
         size: 16,
         orbit: 84,
@@ -263,6 +353,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       },
       {
         name: "lamp",
+        kind: "saturn",
         color: "#e2c294",
         size: 16,
         orbit: 47,
@@ -281,7 +372,17 @@ const SYSTEMS: Record<SystemVariant, System> = {
           { name: "other", size: 3, orbit: 24, period: 8, color: "#ff4fa3" },
         ],
       },
-      { name: "floor", color: "#b07cff", size: 20, orbit: 74, period: 34 },
+      {
+        name: "floor",
+        kind: "earth",
+        color: "#b07cff",
+        size: 20,
+        orbit: 74,
+        period: 34,
+        moons: [
+          { name: "luna", size: 4, orbit: 18, period: 7, color: "#f4f1e9" },
+        ],
+      },
       {
         name: "ceiling",
         color: "#ded0ae",
@@ -313,6 +414,7 @@ const SYSTEMS: Record<SystemVariant, System> = {
       },
       {
         name: "press",
+        kind: "saturn",
         color: "#d9c79a",
         size: 17,
         orbit: 60,
@@ -321,7 +423,17 @@ const SYSTEMS: Record<SystemVariant, System> = {
           { name: "proof", size: 3, orbit: 17, period: 5, color: "#f4f1e9" },
         ],
       },
-      { name: "studio", color: "#72cfdf", size: 13, orbit: 82, period: 27 },
+      {
+        name: "studio",
+        kind: "earth",
+        color: "#72cfdf",
+        size: 13,
+        orbit: 82,
+        period: 27,
+        moons: [
+          { name: "luna", size: 3, orbit: 13, period: 6, color: "#f4f1e9" },
+        ],
+      },
     ],
   },
 
@@ -332,7 +444,17 @@ const SYSTEMS: Record<SystemVariant, System> = {
     planets: [
       { name: "bag", color: "#c9ef68", size: 8, orbit: 18, period: 7 },
       { name: "size", color: "#f4f1e9", size: 11, orbit: 32, period: 11 },
-      { name: "parcel", color: "#e2c294", size: 15, orbit: 50, period: 17 },
+      {
+        name: "parcel",
+        kind: "earth",
+        color: "#e2c294",
+        size: 15,
+        orbit: 50,
+        period: 17,
+        moons: [
+          { name: "luna", size: 4, orbit: 14, period: 5, color: "#f4f1e9" },
+        ],
+      },
       {
         name: "courier",
         color: "#49e6ff",
@@ -343,7 +465,14 @@ const SYSTEMS: Record<SystemVariant, System> = {
           { name: "route", size: 3, orbit: 15, period: 5, color: "#f4f1e9" },
         ],
       },
-      { name: "home", color: "#ff4fa3", size: 18, orbit: 96, period: 33 },
+      {
+        name: "home",
+        kind: "saturn",
+        color: "#ff4fa3",
+        size: 18,
+        orbit: 96,
+        period: 33,
+      },
     ],
   },
 };
@@ -385,8 +514,14 @@ export function V2SolarSystem({
           }
         >
           <span className="v2-solar-body">
-            <i className="v2-solar-planet" />
-            {planet.ring && <i className="v2-solar-ring" />}
+            <i
+              className={`v2-solar-planet v2-solar-planet--${planet.kind ?? planet.name}`}
+            />
+            {planet.ring && (
+              <i
+                className={`v2-solar-ring v2-solar-ring--${planet.kind ?? planet.name}`}
+              />
+            )}
             {planet.moons?.map((moon) => (
               <span
                 key={`${planet.name}-${moon.name}`}

@@ -33,7 +33,6 @@ import { FEATURES } from "../config/features";
 import { routeSeo } from "../config/seo";
 import { useSeo } from "../lib/useSeo";
 import { useDialogFocus } from "../lib/useDialogFocus";
-import { WorldTransitionOverlay } from "../lib/worldTransition";
 import { apiCommerceService } from "../services/apiCommerceService";
 import { apiAuthService } from "../services/apiAuthService";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
@@ -321,7 +320,6 @@ export function SiteLayout() {
       <a className="skip-link" href="#main-content">
         SKIP TO CONTENT
       </a>
-      <WorldTransitionOverlay />
       {FEATURES.commandPalette && <CommandPalette />}
       {!isTrip && (
         <div className="ambient-layer" aria-hidden="true">

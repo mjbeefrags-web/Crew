@@ -66,6 +66,15 @@ export function CartPage() {
       </section>
       {cartLines.length === 0 ? (
         <section className="empty-commerce-state">
+          <img
+            className="empty-state-mark"
+            src="/media/worlds/bubble-mark.webp"
+            alt=""
+            width={700}
+            height={327}
+            loading="lazy"
+            aria-hidden="true"
+          />
           <span>THE CART IS OPEN</span>
           <h2>
             Something good
@@ -224,7 +233,10 @@ export function CartPage() {
               <span>TOTAL / ESTIMATE</span>
               <strong>{formatCurrency(totals.total, totals.currency)}</strong>
             </div>
-            <Link className="primary-store-button checkout-link" to="/checkout">
+            <Link
+              className="primary-store-button checkout-link"
+              to="/v2/checkout"
+            >
               CONTINUE TO CHECKOUT ↗
             </Link>
             <p className="checkout-disclaimer">
