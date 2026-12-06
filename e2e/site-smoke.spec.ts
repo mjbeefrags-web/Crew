@@ -35,10 +35,13 @@ test.describe("every public page", () => {
   test("renders a heading, no error boundary and no placeholder copy on desktop", async ({
     page,
   }) => {
+    // 28 routes with first-hit module transforms on a local dev server can
+    // exceed the default 30s budget under load; assertions unchanged.
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const path of ROUTES) {
-      await page.goto(path, { waitUntil: "domcontentloaded", timeout: 30000 });
-      await page.waitForSelector("#main-content", { timeout: 8000 });
+      await page.goto(path, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForSelector("#main-content", { timeout: 15000 });
       await page.waitForTimeout(500);
       const state = await page.evaluate(() => ({
         text: (
