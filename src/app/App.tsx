@@ -51,16 +51,6 @@ const V2EventHorizonPage = lazy(() =>
     default: module.V2EventHorizonPage,
   })),
 );
-const V2PsychedelicPage = lazy(() =>
-  import("../pages/V2ShopPages").then((module) => ({
-    default: module.V2PsychedelicPage,
-  })),
-);
-const V2ShowroomPage = lazy(() =>
-  import("../pages/V2ShopPages").then((module) => ({
-    default: module.V2ShowroomPage,
-  })),
-);
 const V2CartPage = lazy(() =>
   import("../pages/V2CustomerPages").then((module) => ({
     default: module.V2CartPage,
@@ -178,8 +168,6 @@ const SearchPage = lazy(() =>
     default: module.SearchPage,
   })),
 );
-// Psychedelic room is v2; see V2PsychedelicPage.
-
 // Storefront v2 — the commerce-first edition. Its own header, its own art
 // direction, and CSS-only decoration: no WebGL, no per-frame filters.
 
@@ -234,12 +222,18 @@ export function App() {
             element={<V2PolicyPage kind="shipping" />}
           />
           <Route path="v2/returns" element={<V2PolicyPage kind="returns" />} />
+          {/* The psychedelic room was removed: its old addresses land on
+              the shop, and each piece now opens its own item page (with
+              the room's iris transition and eye backdrop). */}
           <Route
             path="v2/drops/psychedelic-minds"
-            element={<V2PsychedelicPage />}
+            element={<Navigate to="/v2/shop" replace />}
           />
-          <Route path="v2/room" element={<V2ShowroomPage />} />
-          <Route path="v2/showroom" element={<V2ShowroomPage />} />
+          <Route path="v2/room" element={<Navigate to="/v2/shop" replace />} />
+          <Route
+            path="v2/showroom"
+            element={<Navigate to="/v2/shop" replace />}
+          />
           {/* v2 customer pages; reused commerce, v2 shell, not v1. */}
           <Route path="v2/cart" element={<V2CartPage />} />
           <Route path="v2/checkout" element={<V2CheckoutPage />} />
@@ -302,7 +296,7 @@ export function App() {
             <Route path="drops" element={<DropsIndexPage />} />
             <Route
               path="drops/psychedelic-minds"
-              element={<Navigate to="/v2/drops/psychedelic-minds" replace />}
+              element={<Navigate to="/v2/shop" replace />}
             />
             <Route path="drops/:slug" element={<DropPage />} />
             <Route path="about" element={<AboutPage />} />

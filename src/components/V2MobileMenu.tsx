@@ -1,11 +1,10 @@
 import type { RefObject } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { SacredSigil } from "./SacredSigil";
-import { psychedelicPieces } from "../data/psychedelic";
 
 /**
- * Full-screen phone/tablet index. It is the same v2 link set as the desktop
- * bar, plus the five drop worlds, so the header itself can stay one row tall.
+ * Full-screen phone/tablet index: the same short v2 link set as the desktop
+ * bar (HOME / SHOP / ABOUT US / CONTACT US), so the header itself can stay
+ * one row tall.
  */
 export function V2MobileMenu({
   onClose,
@@ -27,9 +26,6 @@ export function V2MobileMenu({
       }}
     >
       <div className="v2-mobile-panel" id="v2-mobile-navigation" ref={panelRef}>
-        <span className="v2-mobile-sigil" aria-hidden="true">
-          <SacredSigil variant="iris" />
-        </span>
         <div className="v2-mobile-head">
           <p>CREWWW / INDEX</p>
           <button
@@ -49,37 +45,6 @@ export function V2MobileMenu({
           <NavLink to="/shop" onClick={onClose}>
             SHOP <span aria-hidden="true">↗</span>
           </NavLink>
-          <NavLink to="/v2/new-arrivals" onClick={onClose}>
-            NEW ARRIVALS <span aria-hidden="true">↗</span>
-          </NavLink>
-          <NavLink to="/v2/drops" end onClick={onClose}>
-            DROPS <span aria-hidden="true">↗</span>
-          </NavLink>
-
-          <details className="v2-mobile-drop">
-            <summary>
-              PSYCHEDELIC <span aria-hidden="true">⌄</span>
-            </summary>
-            <div className="v2-mobile-drop-list">
-              <NavLink to="/v2/drops/psychedelic-minds" onClick={onClose}>
-                <b>PSYCHEDELIC MINDS</b>
-                <small>The room</small>
-              </NavLink>
-              {psychedelicPieces.map((piece, index) => (
-                <Link
-                  key={piece.id}
-                  to={`/v2/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
-                  onClick={onClose}
-                >
-                  <b>
-                    Drop {index + 1} · {piece.name}
-                  </b>
-                  <small>{piece.world.name}</small>
-                </Link>
-              ))}
-            </div>
-          </details>
-
           <NavLink to="/v2/about" onClick={onClose}>
             ABOUT US <span aria-hidden="true">↗</span>
           </NavLink>

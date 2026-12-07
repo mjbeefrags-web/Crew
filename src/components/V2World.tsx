@@ -159,7 +159,7 @@ export function V2BlackHole() {
       title: art.title,
       meta: `${piece.world.glyph} ${piece.world.name}`,
       accent: piece.accent,
-      href: `/v2/drops/psychedelic-minds?piece=${art.pieceId}&entered=1`,
+      href: `/v2/products/${art.pieceId}-psychedelic-hoodie`,
     };
   };
   const innerItems: HoleItem[] = [

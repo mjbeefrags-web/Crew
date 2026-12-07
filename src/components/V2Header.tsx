@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useDialogFocus } from "../lib/useDialogFocus";
-import { V2MushroomCrew } from "./V2MushroomCrew";
 import { V2MobileMenu } from "./V2MobileMenu";
-import { V2Nav, V2NavBackdrop } from "./V2Nav";
+import { V2Nav } from "./V2Nav";
 
 /**
- * The one v2 header.
- *
- * Old-site silhouette and size: a 76px bar (65px on phones), artwork rail and
- * aura filling the whole surface, navigation on the left, wordmark in the
- * middle with the mushroom pair in front of it, utilities on the right.
- * Below 1100px the links move into a full-screen index so the bar keeps the
- * same height instead of growing a second row.
+ * The one v2 header, simplified: a solid deep-purple bar with a yellow
+ * base line. A 76px bar (65px on phones), navigation on the left, the
+ * CREW bubble mark in the middle, utilities on the right. Below 1100px
+ * the links move into a full-screen index so the bar keeps the same
+ * height instead of growing a second row.
  */
 export function V2Header({
   bagCount,
@@ -42,7 +39,6 @@ export function V2Header({
   return (
     <>
       <header className="v2-header">
-        <V2NavBackdrop />
         <button
           ref={menuButtonRef}
           className="v2-menu-toggle"
@@ -67,7 +63,6 @@ export function V2Header({
             height={327}
             aria-hidden="true"
           />
-          <V2MushroomCrew />
         </Link>
         <div className="v2-header-actions">
           <Link className="v2-header-icon" to="/v2/search" aria-label="Search">

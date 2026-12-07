@@ -95,11 +95,11 @@ function DropsOrbitHole() {
 
 export function DropsIndexPage({ v2 = false }: { v2?: boolean }) {
   const roomPath = v2
-    ? "/v2/drops/psychedelic-minds"
+    ? `/v2/products/${psychedelicProducts[0].slug}`
     : "/drops/psychedelic-minds";
   const productPath = (index: number) =>
     v2
-      ? `/v2/drops/psychedelic-minds?piece=${psychedelicPieces[index]?.id ?? "mind-01"}&entered=1`
+      ? `/v2/products/${psychedelicProducts[index]?.slug ?? psychedelicProducts[0].slug}`
       : `/drops/${drops[index]?.slug ?? ""}`;
 
   return (
@@ -126,7 +126,7 @@ export function DropsIndexPage({ v2 = false }: { v2?: boolean }) {
           — open one and the room changes around it.
         </p>
         <Link className="text-link" to={roomPath}>
-          ENTER THE PSYCHEDELIC ROOM ↗
+          SHOP PSYCHEDELIC MINDS ↗
         </Link>
         {!v2 && (
           <Link
@@ -143,7 +143,7 @@ export function DropsIndexPage({ v2 = false }: { v2?: boolean }) {
           Feel the <em>frequency.</em>
         </h2>
         <p>A living psychedelic world. Five pieces, five moods, one trip.</p>
-        <b>ENTER ROOM 01 ↗</b>
+        <b>OPEN THE FIRST PIECE ↗</b>
       </Link>
       <section className="drops-index-grid" data-reveal>
         {drops.map((drop, index) => (

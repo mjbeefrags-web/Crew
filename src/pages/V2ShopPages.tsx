@@ -3,11 +3,9 @@ import { ProductPage } from "../features/catalog/ProductPage";
 import { SearchPage } from "../features/catalog/SearchPage";
 import { catalogRoutes } from "../data/mock/storefront";
 import { DropsIndexPage } from "./DropsPage";
-import { PsychedelicDropPage } from "./PsychedelicDropPage";
-import { V2Room } from "../components/V2Room";
 import { V2GeometryOrbits } from "../components/V2GeometryOrbits";
 import { V2CustomerShell } from "./V2CustomerPages";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
@@ -47,9 +45,9 @@ export function V2ShopPage() {
             <div className="v2-shop-hero-actions">
               <Link
                 className="v2-btn v2-btn--solid"
-                to="/v2/drops/psychedelic-minds?entered=1"
+                to={`/v2/products/${psychedelicProducts[0].slug}`}
               >
-                Enter the room <span aria-hidden="true">↗</span>
+                Shop the drop <span aria-hidden="true">↗</span>
               </Link>
               <Link className="v2-btn v2-btn--ghost" to="/v2/drops">
                 See the drops
@@ -66,11 +64,30 @@ export function V2ShopPage() {
   );
 }
 
-/** A product opened inside the v2 shell, not the old site chrome. */
+/**
+ * A product opened inside the v2 shell, not the old site chrome. For a
+ * Psychedelic Minds piece the page carries the old room's backdrop: the
+ * piece's own artwork (eyes and world) dimmed + softly blurred behind
+ * the garment, while the gallery photos still change per colourway.
+ */
 export function V2ProductPage() {
+  const { slug = "" } = useParams();
+  const piece = psychedelicPieces.find(
+    (item) => item.id === slug.replace(/-psychedelic-hoodie$/, ""),
+  );
   return (
     <V2CustomerShell title="" atmosphere="commerce" wide>
-      <div className="v2-product-page">
+      <div
+        className={`v2-product-page${piece ? " has-piece-art" : ""}`}
+        style={
+          piece
+            ? ({
+                "--piece-art": `url(${psychedelicThumb(piece.artwork)})`,
+                "--accent": piece.accent,
+              } as CSSProperties)
+            : undefined
+        }
+      >
         <ProductPage v2 />
       </div>
     </V2CustomerShell>
@@ -141,9 +158,9 @@ export function V2NewArrivalsPage() {
             <div className="v2-shop-hero-actions">
               <Link
                 className="v2-btn v2-btn--solid"
-                to="/v2/drops/psychedelic-minds?entered=1"
+                to={`/v2/products/${psychedelicProducts[0].slug}`}
               >
-                Enter the room <span aria-hidden="true">↗</span>
+                Shop the drop <span aria-hidden="true">↗</span>
               </Link>
               <Link className="v2-btn v2-btn--ghost" to="/v2/drops">
                 See the drops
@@ -173,81 +190,6 @@ export function V2DropsPage() {
       atmosphere="drops"
     >
       <DropsIndexPage v2 />
-    </V2CustomerShell>
-  );
-}
-
-/** Psychedelic Minds drop, enhanced inside v2. */
-export function V2PsychedelicPage() {
-  return (
-    <V2CustomerShell
-      title="Psychedelic Minds"
-      eyebrow="CREWWW v2 / drop"
-      atmosphere="drop"
-    >
-      <div className="v2-psychedelic-renewed">
-        <PsychedelicDropPage />
-      </div>
-    </V2CustomerShell>
-  );
-}
-
-/** The immersive room inside v2; not a jump back to v1. */
-export function V2ShowroomPage() {
-  return (
-    <V2CustomerShell
-      title="Room / showroom"
-      eyebrow="CREWWW v2 / room"
-      atmosphere="room"
-    >
-      <section className="v2-showroom" aria-labelledby="v2-showroom-title">
-        <div className="v2-showroom-light" aria-hidden="true">
-          <V2Room />
-        </div>
-        <div className="v2-showroom-copy" data-reveal>
-          <p className="v2-eyebrow">Room 01 / the threshold</p>
-          <h1 id="v2-showroom-title">
-            Step inside <em>the room.</em>
-          </h1>
-          <p>
-            Five worlds, one garment at a time. The room changes light, palette
-            and sound with every piece. Same stock, same prices, same cash on
-            delivery - a slower way to choose one.
-          </p>
-          <Link
-            className="v2-btn v2-btn--solid"
-            to="/v2/drops/psychedelic-minds?entered=1"
-          >
-            Enter the full room <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-        <ul className="v2-showroom-worlds" data-reveal>
-          {psychedelicPieces.map((piece, index) => (
-            <li
-              key={piece.id}
-              style={{ "--accent": piece.accent } as CSSProperties}
-            >
-              <Link
-                to={`/v2/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
-              >
-                <img
-                  src={psychedelicThumb(piece.artwork)}
-                  alt={`${piece.name} back print`}
-                  width={420}
-                  height={560}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span>0{index + 1}</span>
-                <strong>{piece.name}</strong>
-                <em>
-                  {piece.world.glyph} {piece.world.name}
-                </em>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
     </V2CustomerShell>
   );
 }
@@ -471,8 +413,8 @@ export function V2EventHorizonPage() {
                     </label>
                     <Link
                       className="v2-event-open"
-                      to={`/v2/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
-                      aria-label={`Open the ${piece.name} garment in the room`}
+                      to={`/v2/products/${product.slug}`}
+                      aria-label={`Open the ${piece.name} garment`}
                     >
                       Open the garment ↗
                     </Link>

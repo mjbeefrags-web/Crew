@@ -29,6 +29,41 @@ export function useWorldNavigate() {
   );
 }
 
+/**
+ * Click handler for item/product links: the same iris rush the room
+ * doorway used, now shared by every "open this piece" link. Modified
+ * clicks (new tab, etc.) and reduced motion keep plain link behaviour.
+ */
+export function useWorldLink() {
+  const navigate = useNavigate();
+  return useCallback(
+    (to: string) =>
+      (event: {
+        button?: number;
+        metaKey?: boolean;
+        ctrlKey?: boolean;
+        shiftKey?: boolean;
+        altKey?: boolean;
+        preventDefault: () => void;
+      }) => {
+        if (
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          prefersReducedMotion()
+        ) {
+          return;
+        }
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent(WORLD_TRANSITION_EVENT));
+        window.setTimeout(() => navigate(to), DURATION);
+      },
+    [navigate],
+  );
+}
+
 export function WorldTransitionOverlay() {
   const [active, setActive] = useState(false);
   useEffect(() => {

@@ -165,7 +165,7 @@ function AboutStory() {
               style={{ "--accent": piece.accent } as CSSProperties}
             >
               <Link
-                to={`/v2/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
+                to={`/v2/products/${piece.id}-psychedelic-hoodie`}
                 aria-label={`Open the ${piece.name} world in the room`}
               >
                 <img

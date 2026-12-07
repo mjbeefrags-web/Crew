@@ -27,6 +27,15 @@ const HoodieViewer = lazy(() =>
 
 const RECENT_KEY = "crewww-recently-viewed";
 
+// Hoodie measurements (cm, laid flat) — moved here from the home Fit &
+// fabric section so the chart lives on the item page itself.
+const SIZE_ROWS = [
+  ["S", "56", "68", "62"],
+  ["M", "59", "70", "64"],
+  ["L", "62", "72", "66"],
+  ["XL", "65", "74", "68"],
+] as const;
+
 function rememberProduct(id: string) {
   try {
     const previous = JSON.parse(
@@ -335,7 +344,10 @@ export function ProductPage({ v2 = false }: { v2?: boolean } = {}) {
             </div>
           )}
         </div>
-        <div className="product-purchase-panel" data-reveal>
+        {/* No data-reveal here: a transform on this panel breaks the fixed
+            mobile buy bar inside it (transformed ancestors become its
+            containing block). Commerce stays calm, by design. */}
+        <div className="product-purchase-panel">
           <p className="store-eyebrow">
             {product.collection} / {product.category.toUpperCase()}
           </p>
@@ -544,6 +556,71 @@ export function ProductPage({ v2 = false }: { v2?: boolean } = {}) {
           </Link>
         </div>
       </section>
+      {v2 && product.category === "hoodies" && (
+        <section className="v2-fit" data-reveal aria-labelledby="pdp-fit-title">
+          <div className="v2-fit-copy">
+            <p className="v2-eyebrow">Fit &amp; fabric</p>
+            <h2 id="pdp-fit-title">
+              Heavyweight,
+              <br />
+              <em>quietly loud.</em>
+            </h2>
+            <p>
+              A 480 GSM brushed-back fleece with a boxy body, dropped shoulder
+              and a double-stitched neckline. The print is the only loud part.
+            </p>
+            <dl className="v2-specs">
+              <div>
+                <dt>Fabric</dt>
+                <dd>80% cotton / 20% recycled polyester, brushed inside</dd>
+              </div>
+              <div>
+                <dt>Weight</dt>
+                <dd>480 GSM — holds its shape, layers over a tee</dd>
+              </div>
+              <div>
+                <dt>Print</dt>
+                <dd>Full-colour DTG back print, chest mark, no cracking</dd>
+              </div>
+              <div>
+                <dt>Care</dt>
+                <dd>Wash cold inside out, air dry, iron the reverse only</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="v2-fit-table">
+            <h3>Garment measurements</h3>
+            <table>
+              <caption className="v2-visually-hidden">
+                Hoodie measurements in centimetres, laid flat
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Size</th>
+                  <th scope="col">Chest</th>
+                  <th scope="col">Length</th>
+                  <th scope="col">Sleeve</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SIZE_ROWS.map((row) => (
+                  <tr key={row[0]}>
+                    <th scope="row">{row[0]}</th>
+                    <td>{row[1]} cm</td>
+                    <td>{row[2]} cm</td>
+                    <td>{row[3]} cm</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              Measured flat, edge to edge. Between two sizes, take the larger
+              one for the intended oversized fit.
+            </p>
+          </div>
+        </section>
+      )}
       {product.isPreviewData && (
         <p className="preview-data-note">ARTWORK / GARMENT DETAILS</p>
       )}

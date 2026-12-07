@@ -147,7 +147,11 @@ export function ColorwayMatrix({ v2 = false }: { v2?: boolean }) {
           <p className="matrix-preview-line">“{piece.line}”</p>
           <div className="matrix-preview-actions">
             <Link
-              to={`${prefix}/drops/psychedelic-minds?piece=${piece.id}&entered=1&colour=${encodeURIComponent(colorway.name)}&mood=ACID`}
+              to={
+                v2
+                  ? `${prefix}/products/${product.slug}`
+                  : `${prefix}/drops/psychedelic-minds?piece=${piece.id}&entered=1&colour=${encodeURIComponent(colorway.name)}&mood=ACID`
+              }
             >
               ENTER THIS WORLD ↗
             </Link>

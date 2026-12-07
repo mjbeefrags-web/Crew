@@ -114,7 +114,7 @@
   text-transform: uppercase;
 }
 
-/* ---- Header: old-site 76px bar, living artwork, mushroom pair ---------- */
+/* ---- Header: a simple solid deep-purple bar with a yellow base line ---- */
 .v2-header {
   --v2-header-h: 76px;
   position: sticky;
@@ -126,8 +126,8 @@
   gap: clamp(0.75rem, 2vw, 2rem);
   height: var(--v2-header-h);
   padding: 0 3.2vw;
-  border-bottom: 1px solid var(--line);
-  background: rgba(50, 23, 71, 0.94);
+  border-bottom: 2px solid var(--acid);
+  background: #321747;
 }
 
 .v2-header::after {
@@ -140,12 +140,11 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(201, 239, 104, 0.55),
+    rgba(254, 198, 82, 0.55),
     transparent
   );
-  opacity: 0.24;
+  opacity: 0.55;
   pointer-events: none;
-  animation: v2-header-breathe 9s ease-in-out infinite;
 }
 
 .v2-header > .v2-nav,
@@ -173,10 +172,10 @@
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: clamp(10px, 1.25vw, 19px);
+  gap: clamp(16px, 1.8vw, 30px);
   min-width: 0;
-  font: 8px/1 var(--mono);
-  letter-spacing: 0.075em;
+  font: 11px/1 var(--mono);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -250,8 +249,13 @@
 }
 
 .v2-header-actions .v2-header-bag {
-  font: 8px/1 var(--mono);
-  letter-spacing: 0.075em;
+  /* The yellow pill: the one bright action in the purple bar. */
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--acid);
+  color: #321747;
+  font: 700 10px/1 var(--mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -4759,7 +4763,7 @@
 .v2-psy-drop > a[aria-current="page"] {
   color: var(--acid);
   border-bottom-color: var(--acid);
-  text-shadow: 0 0 18px rgba(215, 255, 63, 0.45);
+  text-shadow: 0 0 18px rgba(254, 198, 82, 0.45);
 }
 .v2-nav > a.active::after,
 .v2-nav > a[aria-current="page"]::after,
@@ -6941,6 +6945,57 @@
   mask-image: linear-gradient(to bottom, transparent, #000 10%);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%);
   pointer-events: none;
+}
+
+/* Item page backdrop: the old room's eyes-and-artwork atmosphere, now
+   behind the garment for any piece clicked. Dimmed + softly blurred so
+   the buy panel stays calm and readable; photos still change on the
+   hoodie through the gallery. Decorative only. */
+.v2-product-page {
+  position: relative;
+  isolation: isolate;
+}
+/* The v1 page-in animation (world-arrive, fill both) on this wrapper
+   becomes the containing block for the fixed mobile buy bar and strands
+   it at page-bottom instead of the viewport bottom. Cancel it inside
+   the v2 item page — the iris transition already covers page entry. */
+.v2-product-page .storefront-page.product-page {
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  rotate: none !important;
+  animation: none !important;
+}
+.v2-product-page.has-piece-art::before {
+  content: "";
+  position: absolute;
+  inset: -2% 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(10, 8, 18, 0.9), rgba(10, 8, 18, 0.84)),
+    var(--piece-art) center 22% / cover;
+  filter: blur(3px) saturate(1.05);
+  pointer-events: none;
+}
+
+/* Item page on phones: one size action at the sizes (the trust-strip
+   duplicate hides — SIZE GUIDE stays above the size buttons), the
+   thumbnail row scrolls instead of overflowing, and the measurements
+   table fits the screen. */
+@media (max-width: 760px) {
+  .v2-product-page .pdp-trust-strip button {
+    display: none;
+  }
+  .v2-product-page .product-thumbnails {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .v2-product-page .product-thumbnails button {
+    flex: 0 0 auto;
+  }
+  .v2-product-page .v2-fit-table {
+    overflow-x: auto;
+  }
 }
 
 /* Event orbit stage: eight plates phase-locked around the simulation.

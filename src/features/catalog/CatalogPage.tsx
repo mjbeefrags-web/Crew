@@ -466,7 +466,7 @@ export function CatalogPage({
                   const roomPath =
                     openInRoom &&
                     psychedelicPieces.some((piece) => piece.id === pieceId)
-                      ? `/v2/drops/psychedelic-minds?piece=${pieceId}&entered=1`
+                      ? `/v2/products/${product.slug}`
                       : undefined;
                   return (
                     <ProductCard

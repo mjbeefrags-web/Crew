@@ -1,22 +1,11 @@
-﻿import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { psychedelicPieces, psychedelicThumb } from "../data/psychedelic";
 import { psychedelicProducts } from "../data/psychedelicProducts";
 import { useCommerceStore } from "../state/commerceStore";
 import { formatCurrency } from "../utils/formatCurrency";
 import { dropColorways } from "../data/drops";
-import {
-  V2BlackHole,
-  V2Cosmos,
-  V2Loading,
-  V2WaitingRoom,
-} from "../components/V2World";
+import { V2BlackHole, V2Cosmos, V2Loading } from "../components/V2World";
 import { V2Header } from "../components/V2Header";
 import { V2Room } from "../components/V2Room";
 import { V2SolarSystem } from "../components/V2SolarSystem";
@@ -25,6 +14,7 @@ import { SacredSigil } from "../components/SacredSigil";
 import { routeSeo } from "../config/seo";
 import { useSeo } from "../lib/useSeo";
 import { useScrollReveal } from "../lib/useScrollReveal";
+import { useWorldLink } from "../lib/worldTransition";
 import "../styles/v2.css";
 
 /**
@@ -46,13 +36,6 @@ const catalogue = psychedelicProducts.map((product, index) => ({
 
 const heroProduct = catalogue[0];
 const heroPhoto = psychedelicPieces[0].photo ?? catalogue[0].product.imageUrl;
-
-const SIZE_ROWS = [
-  ["S", "56", "68", "62"],
-  ["M", "59", "70", "64"],
-  ["L", "62", "72", "66"],
-  ["XL", "65", "74", "68"],
-] as const;
 
 const SERVICE = [
   {
@@ -371,13 +354,13 @@ export function V2StorefrontPage() {
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [added, setAdded] = useState("");
   const [joined, setJoined] = useState(false);
-  const [waiting, setWaiting] = useState(false);
   const [intro, setIntro] = useState(false);
   const [sizeFilter, setSizeFilter] = useState("");
   const [colorFilter, setColorFilter] = useState("");
 
   const mainRef = useRef<HTMLElement | null>(null);
   useScrollReveal(mainRef);
+  const itemLink = useWorldLink();
   const addCartLine = useCommerceStore((state) => state.addCartLine);
   const cartLines = useCommerceStore((state) => state.cartLines);
   const bagCount = cartLines.reduce((total, line) => total + line.quantity, 0);
@@ -547,61 +530,6 @@ export function V2StorefrontPage() {
 
         <V2BlackHole />
 
-        {/* ---------------------------------------------------------------- */}
-        {/* v1's brush: the five back prints, held as posters on a rail. */}
-        <section
-          className="v2-plates"
-          id="plates"
-          data-reveal
-          aria-labelledby="v2-plates-title"
-        >
-          <header className="v2-section-head">
-            <div>
-              <p className="v2-eyebrow">Five plates — one press run</p>
-              <h2 id="v2-plates-title">
-                Five states <em>of mind.</em>
-              </h2>
-            </div>
-            <p className="v2-section-note">
-              The five back prints, held exactly as they leave the press. Hover
-              a plate to lift it out of the row; open it to walk into its world.
-            </p>
-          </header>
-
-          <ul className="v2-rail">
-            {psychedelicPieces.map((piece, index) => (
-              <li
-                key={piece.id}
-                style={{ "--accent": piece.accent } as CSSProperties}
-              >
-                <Link
-                  to={`/v2/drops/psychedelic-minds?piece=${piece.id}&entered=1`}
-                >
-                  <figure>
-                    <img
-                      src={psychedelicThumb(piece.artwork)}
-                      alt={`${piece.name} back print`}
-                      width={420}
-                      height={560}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <figcaption>
-                      <span>
-                        0{index + 1} / {piece.signal}
-                      </span>
-                      <strong>{piece.name}</strong>
-                      <em>
-                        {piece.world.glyph} {piece.world.name}
-                      </em>
-                    </figcaption>
-                  </figure>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         <section
           className="v2-shop"
           id="shop"
@@ -751,6 +679,7 @@ export function V2StorefrontPage() {
                   <Link
                     className="v2-card-media"
                     to={`/v2/products/${product.slug}`}
+                    onClick={itemLink(`/v2/products/${product.slug}`)}
                     aria-label={`View ${piece.name} hoodie`}
                   >
                     <img
@@ -779,7 +708,10 @@ export function V2StorefrontPage() {
                   <div className="v2-card-info">
                     <div>
                       <h3>
-                        <Link to={`/v2/products/${product.slug}`}>
+                        <Link
+                          to={`/v2/products/${product.slug}`}
+                          onClick={itemLink(`/v2/products/${product.slug}`)}
+                        >
                           {piece.name}
                         </Link>
                       </h3>
@@ -830,225 +762,6 @@ export function V2StorefrontPage() {
               </button>
             </p>
           )}
-        </section>
-
-        <section
-          className="v2-worlds"
-          id="worlds"
-          data-reveal
-          aria-labelledby="v2-worlds-title"
-        >
-          {/* The eye-door world behind the five: breathing backdrop,
-              scroll-scrubbed sigil, orbiting planets. Decorative only. */}
-          <div className="v2-worlds-bg" aria-hidden="true">
-            <span className="v2-worlds-sigil">
-              <SacredSigil variant="iris" />
-            </span>
-            <span className="v2-shop-orbit v2-shop-orbit--2">
-              <span className="v2-shop-planetwrap">
-                <i className="v2-solar-planet v2-solar-planet--neptune" />
-              </span>
-            </span>
-            <span className="v2-shop-orbit v2-shop-orbit--3">
-              <span className="v2-shop-planetwrap">
-                <i className="v2-solar-planet v2-solar-planet--venus" />
-              </span>
-            </span>
-            <span
-              className="v2-shop-sparkle"
-              style={{ top: "14%", left: "10%" }}
-            >
-              ✦
-            </span>
-            <span
-              className="v2-shop-sparkle"
-              style={{ top: "24%", right: "12%", animationDelay: "-1.8s" }}
-            >
-              ✧
-            </span>
-            <span
-              className="v2-shop-sparkle"
-              style={{ bottom: "16%", right: "18%", animationDelay: "-0.9s" }}
-            >
-              ✦
-            </span>
-          </div>
-          <header className="v2-section-head">
-            <div>
-              <p className="v2-eyebrow">Why five</p>
-              <h2 id="v2-worlds-title">
-                The print is <em>a door.</em>
-              </h2>
-            </div>
-            <p className="v2-section-note">
-              Every piece is built around one world from the Psychedelic Minds
-              set. Pick the one you want to live in; the garment is the same
-              weight, cut and finish either way.
-            </p>
-          </header>
-
-          <ol className="v2-world-list">
-            {psychedelicPieces.map((piece, index) => (
-              <li
-                key={piece.id}
-                style={{ "--world": piece.accent } as CSSProperties}
-              >
-                <span className="v2-world-index">0{index + 1}</span>
-                <div>
-                  <p>
-                    {piece.world.glyph} {piece.world.name}
-                  </p>
-                  <h3>{piece.name}</h3>
-                  <span>{piece.world.realm}</span>
-                </div>
-                <img
-                  src={psychedelicThumb(piece.artwork)}
-                  alt={`${piece.name} back print`}
-                  width={420}
-                  height={560}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* ---------------------------------------------------------------- */}
-        {/* v1's brush: one world, full bleed, oversized serif. */}
-        <section
-          className="v2-feature"
-          data-reveal
-          aria-labelledby="v2-feature-title"
-          style={
-            {
-              "--art": `url(${psychedelicThumb(psychedelicPieces[2].artwork)})`,
-            } as CSSProperties
-          }
-        >
-          <div className="v2-feature-art" aria-hidden="true" />
-          <div className="v2-feature-copy">
-            <p className="v2-eyebrow">Concept 03 / The becoming room</p>
-            <h2 id="v2-feature-title">
-              Unfinished <em>evolution.</em>
-            </h2>
-            <p>
-              “Still becoming something.” TV snow, half-drawn rooms and a figure
-              that refuses to finish itself — for the ones who are mid-becoming
-              and not sorry about it.
-            </p>
-            <Link
-              className="v2-btn v2-btn--pink"
-              to={`/v2/products/${catalogue[2].product.slug}`}
-            >
-              Enter this world <span>→</span>
-            </Link>
-          </div>
-        </section>
-
-        {/* ---------------------------------------------------------------- */}
-        <section
-          className="v2-fit"
-          id="fit"
-          data-reveal
-          aria-labelledby="v2-fit-title"
-        >
-          <div className="v2-fit-copy">
-            <p className="v2-eyebrow">Fit &amp; fabric</p>
-            <h2 id="v2-fit-title">
-              Heavyweight,
-              <br />
-              <em>quietly loud.</em>
-            </h2>
-            <p>
-              A 480 GSM brushed-back fleece with a boxy body, dropped shoulder
-              and a double-stitched neckline. The print is the only loud part.
-            </p>
-            <dl className="v2-specs">
-              <div>
-                <dt>Fabric</dt>
-                <dd>80% cotton / 20% recycled polyester, brushed inside</dd>
-              </div>
-              <div>
-                <dt>Weight</dt>
-                <dd>480 GSM — holds its shape, layers over a tee</dd>
-              </div>
-              <div>
-                <dt>Print</dt>
-                <dd>Full-colour DTG back print, chest mark, no cracking</dd>
-              </div>
-              <div>
-                <dt>Care</dt>
-                <dd>Wash cold inside out, air dry, iron the reverse only</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="v2-fit-table">
-            <h3>Garment measurements</h3>
-            <table>
-              <caption className="v2-visually-hidden">
-                Hoodie measurements in centimetres, laid flat
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Size</th>
-                  <th scope="col">Chest</th>
-                  <th scope="col">Length</th>
-                  <th scope="col">Sleeve</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SIZE_ROWS.map((row) => (
-                  <tr key={row[0]}>
-                    <th scope="row">{row[0]}</th>
-                    <td>{row[1]} cm</td>
-                    <td>{row[2]} cm</td>
-                    <td>{row[3]} cm</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>
-              Measured flat, edge to edge. Between two sizes, take the larger
-              one for the intended oversized fit.
-            </p>
-          </div>
-        </section>
-
-        {/* ---------------------------------------------------------------- */}
-        <section
-          className="v2-room"
-          id="room"
-          data-reveal
-          aria-labelledby="v2-room-title"
-        >
-          <div className="v2-room-eye" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-          <div className="v2-room-copy">
-            <p className="v2-eyebrow">The room</p>
-            <h2 id="v2-room-title">
-              Step inside <em>the drop.</em>
-            </h2>
-            <p>
-              A different kind of product page: the five worlds, one garment at
-              a time, with the room's own light and sound. Same pieces, same
-              prices — a slower way to choose one.
-            </p>
-            <button
-              type="button"
-              className="v2-btn v2-btn--solid"
-              onClick={() => setWaiting(true)}
-            >
-              Enter the waiting room <span>→</span>
-            </button>
-            <p className="v2-room-note">
-              Sound is opt-in. You can leave the room at any point.
-            </p>
-          </div>
         </section>
 
         <section
@@ -1165,7 +878,6 @@ export function V2StorefrontPage() {
         </div>
       )}
 
-      <V2WaitingRoom open={waiting} onClose={() => setWaiting(false)} />
       <Bag open={bagOpen} onClose={() => setBagOpen(false)} />
     </div>
   );

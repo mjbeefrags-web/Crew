@@ -6,6 +6,7 @@ import { useAuthStore } from "../state/authStore";
 import { useCommerceStore } from "../state/commerceStore";
 import { useUiStore } from "../state/uiStore";
 import { formatCurrency } from "../utils/formatCurrency";
+import { useWorldLink } from "../lib/worldTransition";
 
 export function ProductCard({
   product,
@@ -28,6 +29,10 @@ export function ProductCard({
   const navigate = useNavigate();
   const saved = wishlist.includes(product.id);
   const productPath = `${v2 ? "/v2" : ""}/products/${product.slug}`;
+  // v2 item links open through the iris rush the room doorway used.
+  const worldLink = useWorldLink();
+  const openProduct = v2 ? worldLink(productPath) : undefined;
+  const openRoom = v2 && roomPath ? worldLink(roomPath) : undefined;
 
   const sizes = product.sizes.length ? product.sizes : ["ONE SIZE"];
 
@@ -67,7 +72,11 @@ export function ProductCard({
   return (
     <article className="store-product-card" data-reveal>
       <div className="store-product-media" data-tilt data-parallax>
-        <Link to={productPath} aria-label={`View ${product.name}`}>
+        <Link
+          to={productPath}
+          onClick={openProduct}
+          aria-label={`View ${product.name}`}
+        >
           {product.imageUrl && !failed ? (
             <img
               src={product.imageUrl}
@@ -130,7 +139,9 @@ export function ProductCard({
       <div className="store-product-copy">
         <p>{product.collection.replace("CREWWW / ", "")}</p>
         <div>
-          <Link to={productPath}>{product.name}</Link>
+          <Link to={productPath} onClick={openProduct}>
+            {product.name}
+          </Link>
           <span>
             {formatCurrency(
               product.salePrice ?? product.price,
@@ -149,7 +160,11 @@ export function ProductCard({
           </small>
         )}
         {roomPath && (
-          <Link className="store-product-room-link" to={roomPath}>
+          <Link
+            className="store-product-room-link"
+            to={roomPath}
+            onClick={openRoom}
+          >
             Open its world <span aria-hidden="true">↗</span>
           </Link>
         )}
