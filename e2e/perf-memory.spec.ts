@@ -15,7 +15,7 @@ const heapMB = async (page: import("@playwright/test").Page) =>
   });
 
 test.describe("long-session memory budget", () => {
-  for (const path of ["/", "/drops/psychedelic-minds"]) {
+  for (const path of ["/", "/v2/products/mind-01-psychedelic-hoodie"]) {
     test(`${path} does not leak memory while idle`, async ({ page }) => {
       test.setTimeout(60_000);
       await page.goto(path, { waitUntil: "networkidle" });

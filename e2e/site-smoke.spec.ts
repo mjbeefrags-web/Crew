@@ -93,20 +93,16 @@ test.describe("every public page", () => {
     expect(before).toBeGreaterThanOrEqual(0);
   });
 
-  test("the psychedelic room opens and offers all five worlds", async ({
+  test("the old psychedelic room address lands on the shop with all five pieces", async ({
     page,
   }) => {
     await page.goto("/drops/psychedelic-minds");
-    await page
-      .getByRole("button", { name: /enter the room/i })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/entered=1/, { timeout: 10000 });
-    await expect(
-      page.locator(".psychedelic-topbar, .trip-picker").first(),
-    ).toBeVisible();
-    await expect(page.locator(".trip-picker button")).toHaveCount(5);
-    await expect(page.locator(".psychedelic-shop-link")).toBeVisible();
-    await expect(page.locator(".drop-shop-bridge")).toBeVisible();
+    await expect(page).toHaveURL(/\/v2\/shop$/, { timeout: 10000 });
+    await expect(page.locator("h1")).toContainText("The full edit");
+    await expect
+      .poll(() => page.locator(".store-product-card").count(), {
+        timeout: 10000,
+      })
+      .toBeGreaterThanOrEqual(5);
   });
 });

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /**
  * The v2 world is SVG/CSS except for one deliberate 2D-canvas exception:
  * the black-hole accretion simulation. No WebGL anywhere on v2. These
- * tests protect both that boundary and the restored path into the room.
+ * tests protect both that boundary and the path into each piece.
  */
 
 test("the world is back, with the simulated black hole", async ({ page }) => {
@@ -25,15 +25,23 @@ test("the world is back, with the simulated black hole", async ({ page }) => {
   expect(await page.locator("canvas").count()).toBe(3);
 });
 
-test("the room opens through the waiting room", async ({ page }) => {
-  // The waiting room skips its 2.4s signal bar when motion is reduced.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+test("the old room address redirects and pieces iris into their item page", async ({
+  page,
+}) => {
+  await page.goto("/v2/drops/psychedelic-minds?entered=1");
+  await expect(page).toHaveURL(/\/v2\/shop$/, { timeout: 10000 });
 
-  await page.locator(".v2-room .v2-btn").click();
-  await expect(page.locator(".v2-wait")).toBeVisible();
-
-  await page.waitForURL(/drops\/psychedelic-minds/, { timeout: 8_000 });
+  // Clicking a piece fires the iris rush, then lands on its item page
+  // carrying the piece-art backdrop (no waiting room anymore).
+  const card = page
+    .locator(".store-product-card .store-product-media a")
+    .first();
+  await card.click();
+  await expect(page.locator(".world-transition")).toBeVisible({
+    timeout: 3000,
+  });
+  await expect(page).toHaveURL(/\/v2\/products\//, { timeout: 10000 });
+  await expect(page.locator(".v2-product-page.has-piece-art")).toBeVisible();
 });
 
 test("still mode keeps the world static and the shop usable", async ({

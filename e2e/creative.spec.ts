@@ -62,9 +62,14 @@ test("event horizon: eight plates orbit forever, hover only raises", async ({
   expect(during.transform).not.toBe("none");
 });
 
-test("mushrooms high-five on add-to-cart", async ({ page }) => {
-  await page.goto("/shop");
-  await page.locator(".store-quick-add-plus").first().click();
+test("mushrooms high-five on the add-to-cart signal", async ({ page }) => {
+  // The crew no longer lives in the header; its showcase is on About now.
+  // The store dispatches `crew:add-to-cart` on every add — simulate it here.
+  await page.goto("/v2/about");
+  await expect(page.locator(".v2-shroom-crew")).toBeVisible();
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent("crew:add-to-cart")),
+  );
   await expect
     .poll(
       () =>
@@ -116,12 +121,6 @@ test("backdrop pictures sit softly blurred into the page", async ({ page }) => {
       getComputedStyle(document.querySelector(".v2-shop")!, "::before").filter,
   );
   expect(shopFilter).toContain("blur(3px)");
-  const worldsFilter = await page.evaluate(
-    () =>
-      getComputedStyle(document.querySelector(".v2-worlds")!, "::before")
-        .filter,
-  );
-  expect(worldsFilter).toContain("blur(3px)");
 
   await page.goto("/v2/new-arrivals");
   await page.waitForSelector(".v2-arrivals-catalog");

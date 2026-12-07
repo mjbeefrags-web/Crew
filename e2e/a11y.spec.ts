@@ -39,10 +39,10 @@ test("route metadata is unique per page", async ({ page }) => {
     /Graphic fleece/,
   );
 
-  await page.goto("/drops/psychedelic-minds");
-  await expect(page).toHaveTitle(/Psychedelic Minds/);
+  await page.goto("/v2/products/mind-01-psychedelic-hoodie");
+  await expect(page).toHaveTitle(/TIME DOESN'T EXIST HERE/i);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    /\/drops\/psychedelic-minds$/,
+    /\/products\/mind-01-psychedelic-hoodie$/,
   );
 });

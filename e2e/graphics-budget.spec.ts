@@ -29,15 +29,17 @@ test("decorative canvases stay inside the pixel budget", async ({ page }) => {
   expect(overBudget).toBe(0);
 });
 
-test("still mode stops the shader backdrop entirely", async ({ page }) => {
+test("still mode keeps the item page canvas-free until the 3D view opens", async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("crewww:graphics", "still");
   });
-  await page.goto("/drops/psychedelic-minds");
+  await page.goto("/v2/products/mind-01-psychedelic-hoodie");
 
   await expect(page.locator("html")).toHaveAttribute("data-graphics", "still");
-  await expect(page.locator(".psychedelic-field canvas")).toHaveCount(0);
-  await expect(page.locator(".psychedelic-field-static")).toHaveCount(1);
+  await expect(page.locator(".v2-product-page.has-piece-art")).toBeVisible();
+  await expect(page.locator(".v2-product-page canvas")).toHaveCount(0);
 });
 
 test("the visitor can stop motion from the footer", async ({ page }) => {

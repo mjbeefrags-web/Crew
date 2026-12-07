@@ -61,16 +61,19 @@ test("visual captures for the new editorial sections", async ({ page }) => {
   }
 });
 
-test("psychedelic room validates size and colourway before adding to cart", async ({
+test("item page validates colourway and size before adding to cart", async ({
   page,
 }) => {
-  await page.goto("/drops/psychedelic-minds");
-  await page.getByRole("button", { name: /enter the room/i }).click();
+  await page.goto("/v2/products/mind-01-psychedelic-hoodie");
+  await page.getByRole("button", { name: "Choose color Petrol Blue" }).click();
   await page
-    .getByRole("button", { name: "Select Petrol Blue colourway" })
+    .locator(".product-size-options button")
+    .filter({ hasText: /^L$/ })
     .click();
-  await page.getByRole("button", { name: "Select size L" }).first().click();
-  await page.getByRole("button", { name: /add to cart/i }).click();
+  await page
+    .getByRole("button", { name: /add to cart/i })
+    .first()
+    .click();
   await expect(page.getByRole("status")).toContainText(
     "Petrol Blue · L added to your cart",
   );

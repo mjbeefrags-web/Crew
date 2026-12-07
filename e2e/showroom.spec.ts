@@ -15,7 +15,7 @@ test("world storefront destinations open real collections and shop all stays dir
 }) => {
   await page.goto("/showroom");
   await page.locator(".art-node").first().click();
-  await expect(page).toHaveURL(/drops\/psychedelic-minds/);
+  await expect(page).toHaveURL(/\/v2\/shop$/);
 });
 
 test("mobile navigation, search focus, home and footer routes work", async ({

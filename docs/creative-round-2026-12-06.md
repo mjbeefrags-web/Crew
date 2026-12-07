@@ -138,3 +138,39 @@ About showcase, shop/worlds synchronized backgrounds, GPU/performance pass.
   typecheck/lint/build clean; Docker Compose healthy, `/api/ready` ready.
   Mobile-home perf budget still exceeds under local throttling (unchanged
   pattern, budgets not weakened).
+
+## Addendum 2 — simpler nav, room retired, item-page atmosphere
+
+- **Nav simplified**: HOME / SHOP / ABOUT US / CONTACT US only. New
+  Arrivals, Drops and the Psychedelic dropdown left the bar (desktop +
+  phone drawer), the smoking mushrooms and the artwork-rail backdrop left
+  the header, and the bar is now solid brand deep-purple (`#321747`) with
+  a yellow base line, yellow active state and a yellow bag pill. The
+  mushrooms still live on About (living-systems card) and Contact, where
+  they were designed as showcases.
+- **Home sections removed**: the five-plates rail, the “print is a door”
+  worlds list, the Concept 03 feature, the home Fit & fabric section and
+  the “step inside the drop” room teaser (plus its waiting-room overlay)
+  are gone. Hero, black hole, shop grid, service/FAQ and newsletter stay.
+- **Psychedelic room retired**: `/v2/drops/psychedelic-minds`, `/v2/room`
+  and `/v2/showroom` redirect to the shop; the immersive room page and
+  its threshold page were deleted from the v2 bundle (entry 542KB →
+  484KB raw). Every former room link now opens the piece’s item page.
+- **Item pages carry the room**: a Psychedelic Minds piece page wears its
+  own artwork (eyes/world) dimmed + softly blurred behind the garment —
+  the room’s backdrop, on every item — gallery photos change per
+  thumbnail/colourway as before, and item links fire the same iris rush
+  the room doorway used (`useWorldLink`, reduced-motion/modifier-click
+  safe). Fit & fabric (specs + cm measurements table) moved from home
+  into hoodie item pages.
+- **Phone item page fixed**: the fixed buy bar was stranded at
+  page-bottom because the v1 `world-arrive` fill-forwards animation on
+  the page wrapper became its containing block — cancelled inside the v2
+  item page (verified: `offsetParent` null, bar at viewport bottom).
+  Duplicate size actions deduped on phones (SIZE GUIDE stays at the
+  sizes), thumbnail row scrolls instead of overflowing.
+- **Checks**: unit 62/62; Playwright 65/65 (room tests rewritten to
+  redirect/iris/item-page coverage; mushroom high-five now exercised on
+  About); typecheck/lint/eslint/build (21 prerenders) clean; Docker
+  Compose web build + healthy stack, `/api/ready` ready, served home has
+  the simple nav and no removed sections. Backend unchanged this round.
