@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import type { CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   drops,
@@ -11,12 +12,86 @@ import { psychedelicProducts } from "../data/psychedelicProducts";
 import { useCommerceStore } from "../state/commerceStore";
 import { trackEvent } from "../lib/insights";
 import { ColorwayMatrix } from "../components/ColorwayMatrix";
+import { BlackHoleCanvas } from "../components/BlackHoleCanvas";
 
 const DropExperience = lazy(() =>
   import("../components/DropExperience").then((module) => ({
     default: module.DropExperience,
   })),
 );
+
+/**
+ * The drops hero corner: the same live accretion simulation as the home
+ * black hole, orbited by five planets on each of two rings (inner races,
+ * outer drifts back; planets counter-rotate so their lit faces keep
+ * looking at the hole). Pure decor — `aria-hidden`, no pointer events,
+ * paused off-screen via the shared motion scope, one still frame for
+ * reduced motion (the canvas budget handles that).
+ */
+const DROP_PLANETS = [
+  {
+    size: 15,
+    bg: "radial-gradient(circle at 35% 32%, #fff3cf, #f5a83d 58%, #8a4d12)",
+  },
+  {
+    size: 11,
+    bg: "radial-gradient(circle at 35% 32%, #f3ffd8, #b7d94e 58%, #4d6414)",
+  },
+  {
+    size: 13,
+    bg: "radial-gradient(circle at 35% 32%, #ffe3f1, #ee5fa2 58%, #7c2150)",
+  },
+  {
+    size: 10,
+    bg: "radial-gradient(circle at 35% 32%, #e9e2ff, #8b6fd8 58%, #3c2a6e)",
+  },
+  {
+    size: 12,
+    bg: "radial-gradient(circle at 35% 32%, #ddf6ff, #58b7dd 58%, #1c4d66)",
+  },
+] as const;
+
+function DropsOrbitHole() {
+  const rings = [
+    { className: "drops-hole-ring--inner", offset: 18 },
+    { className: "drops-hole-ring--outer", offset: 54 },
+  ] as const;
+  return (
+    <div className="drops-hole" aria-hidden="true" data-motion-scope>
+      <BlackHoleCanvas />
+      {rings.map((ring) => (
+        <div
+          key={ring.className}
+          className={`drops-hole-ring ${ring.className}`}
+        >
+          {DROP_PLANETS.map((planet, index) => {
+            const rad = (((ring.offset + index * 72) % 360) * Math.PI) / 180;
+            return (
+              <span
+                key={index}
+                className="drops-hole-planet"
+                style={{
+                  left: `${50 + Math.cos(rad) * 50}%`,
+                  top: `${50 + Math.sin(rad) * 50}%`,
+                }}
+              >
+                <i
+                  style={
+                    {
+                      width: planet.size,
+                      height: planet.size,
+                      background: planet.bg,
+                    } as CSSProperties
+                  }
+                />
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function DropsIndexPage({ v2 = false }: { v2?: boolean }) {
   const roomPath = v2
@@ -41,6 +116,7 @@ export function DropsIndexPage({ v2 = false }: { v2?: boolean }) {
             <img key={piece.id} src={piece.artwork} alt="" loading="lazy" />
           ))}
         </div>
+        <DropsOrbitHole />
         <p className="store-eyebrow">CREW / CONCEPT 02 / PSYCHEDELIC MINDS</p>
         <h1>
           Enter the <em>drop.</em>

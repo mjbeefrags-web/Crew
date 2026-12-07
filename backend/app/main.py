@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, ORJSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from prometheus_fastapi_instrumentator import Instrumentator
@@ -74,6 +74,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.1.0",
         debug=config.debug,
         lifespan=lifespan,
+        # orjson is already a dependency (cache/analytics use it directly).
+        # Serialising every response through the C encoder instead of the
+        # stdlib json path is a pure speed win: identical bytes on the wire,
+        # no response-shape or header change.
+        default_response_class=ORJSONResponse,
         docs_url=None if hide_docs else "/docs",
         redoc_url=None if hide_docs else "/redoc",
         openapi_url=None if hide_docs else "/openapi.json",

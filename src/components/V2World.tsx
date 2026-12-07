@@ -271,9 +271,6 @@ export function V2BlackHole() {
           </span>
           <div className="v2-hole-halo" />
           <BlackHoleCanvas />
-          <p className="v2-hole-centre">
-            EVENT HORIZON <span>/ 02</span>
-          </p>
         </div>
 
         <div

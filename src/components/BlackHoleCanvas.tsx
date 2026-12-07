@@ -45,6 +45,12 @@ export function BlackHoleCanvas() {
     // Simulation clock (accumulates only while animating) so still/reduced
     // frames are pixel-identical no matter when they are redrawn.
     let simTime = 0;
+    // Gradients are rebuilt only when the geometry actually changes
+    // (resize / pulse crossing a whole pixel). Creating two radial
+    // gradients per frame at 30fps was pure waste — same pixels, less work.
+    let cachedKey = "";
+    let cachedGlow: CanvasGradient | null = null;
+    let cachedBand: CanvasGradient | null = null;
 
     const seed = (count: number) => {
       particles = Array.from({ length: count }, () => {
@@ -137,18 +143,37 @@ export function BlackHoleCanvas() {
       }
       ctx.globalAlpha = 1;
 
-      // Disk glow.
-      const glow = ctx.createRadialGradient(
-        cx,
-        cy,
-        shadowR * 0.8,
-        cx,
-        cy,
-        radius * 1.3,
-      );
-      glow.addColorStop(0, "rgba(255, 150, 70, 0.20)");
-      glow.addColorStop(0.55, "rgba(255, 90, 60, 0.08)");
-      glow.addColorStop(1, "rgba(255, 90, 60, 0)");
+      // Disk glow + disk body gradients, cached per geometry (see above).
+      const gradientKey = `${Math.round(cx)}:${Math.round(cy)}:${Math.round(
+        radius,
+      )}`;
+      if (gradientKey !== cachedKey || !cachedGlow || !cachedBand) {
+        cachedKey = gradientKey;
+        cachedGlow = ctx.createRadialGradient(
+          cx,
+          cy,
+          shadowR * 0.8,
+          cx,
+          cy,
+          radius * 1.3,
+        );
+        cachedGlow.addColorStop(0, "rgba(255, 150, 70, 0.20)");
+        cachedGlow.addColorStop(0.55, "rgba(255, 90, 60, 0.08)");
+        cachedGlow.addColorStop(1, "rgba(255, 90, 60, 0)");
+        cachedBand = ctx.createRadialGradient(
+          0,
+          0,
+          shadowR * 0.95,
+          0,
+          0,
+          radius,
+        );
+        cachedBand.addColorStop(0, "rgba(255, 196, 120, 0.5)");
+        cachedBand.addColorStop(0.55, "rgba(255, 128, 64, 0.28)");
+        cachedBand.addColorStop(1, "rgba(255, 110, 60, 0)");
+      }
+      const glow = cachedGlow;
+      const bandGradient = cachedBand;
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 1.3, 0, Math.PI * 2);
@@ -156,17 +181,6 @@ export function BlackHoleCanvas() {
 
       // Disk body: a filled inclined band, back half first (it passes
       // behind the shadow), front half redrawn over it below.
-      const bandGradient = ctx.createRadialGradient(
-        0,
-        0,
-        shadowR * 0.95,
-        0,
-        0,
-        radius,
-      );
-      bandGradient.addColorStop(0, "rgba(255, 196, 120, 0.5)");
-      bandGradient.addColorStop(0.55, "rgba(255, 128, 64, 0.28)");
-      bandGradient.addColorStop(1, "rgba(255, 110, 60, 0)");
       const drawBandHalf = (start: number, end: number) => {
         ctx.save();
         ctx.translate(cx, cy);

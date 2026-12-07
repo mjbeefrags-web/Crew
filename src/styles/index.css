@@ -10063,7 +10063,7 @@ main {
   left: 42%;
   opacity: 0.1;
 }
-.drops-index-hero > *:not(.drops-index-artwall) {
+.drops-index-hero > *:not(.drops-index-artwall):not(.drops-hole) {
   position: relative;
   z-index: 1;
 }

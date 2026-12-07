@@ -332,6 +332,7 @@ function ContactExperience() {
   return (
     <section
       className={`v2-contact-live${status === "sent" ? " is-sent" : ""}`}
+      data-reveal
       style={
         {
           "--topic-accent": TOPIC_ACCENTS[topic] ?? TOPIC_ACCENTS.general,

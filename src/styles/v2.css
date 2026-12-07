@@ -2606,42 +2606,6 @@
   pointer-events: none;
 }
 
-.v2-hole-core {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: clamp(104px, 13vw, 150px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: #000;
-  box-shadow:
-    0 0 0 1px rgba(244, 241, 233, 0.22),
-    0 0 40px 6px rgba(0, 0, 0, 0.9),
-    0 0 70px 10px rgba(255, 79, 163, 0.22);
-  pointer-events: none;
-}
-
-.v2-hole-centre {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 2;
-  margin: 0;
-  transform: translate(-50%, -50%);
-  font-size: 0.52rem;
-  letter-spacing: 0.26em;
-  text-align: center;
-  color: rgba(244, 241, 233, 0.62);
-  pointer-events: none;
-}
-
-.v2-hole-centre span {
-  display: block;
-  margin-top: 0.35rem;
-  color: var(--acid);
-}
-
 /* The simulation itself: centred in the viz box, clear of the plates. */
 .v2-hole-canvas {
   position: absolute;
@@ -2651,6 +2615,84 @@
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+/* Drops hero corner: the live simulation orbited by ten planets (five
+   per ring) in the top-right background. Decorative only. */
+.drops-index-hero {
+  position: relative;
+  overflow: hidden;
+}
+.drops-index-hero > :not(.drops-hole):not(.drops-index-artwall) {
+  position: relative;
+  z-index: 1;
+}
+.drops-index-hero > .drops-hole {
+  position: absolute;
+  z-index: 0;
+  top: -84px;
+  right: -64px;
+  width: clamp(250px, 33vw, 400px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.drops-hole .v2-hole-canvas {
+  width: 88%;
+}
+.drops-hole-ring {
+  position: absolute;
+  border: 1px solid rgba(244, 241, 233, 0.16);
+  border-radius: 50%;
+  animation: drops-hole-spin var(--ring-speed, 44s) linear infinite;
+}
+.drops-hole-ring--inner {
+  inset: 19%;
+  --ring-speed: 44s;
+}
+.drops-hole-ring--outer {
+  inset: 4%;
+  --ring-speed: 68s;
+  animation-direction: reverse;
+  border-style: dashed;
+}
+@keyframes drops-hole-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.drops-hole-planet {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.drops-hole-planet i {
+  display: block;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 0 12px rgba(0, 0, 0, 0.45);
+  animation: drops-hole-counter var(--ring-speed, 44s) linear infinite;
+}
+.drops-hole-ring--outer .drops-hole-planet i {
+  animation-direction: reverse;
+}
+@keyframes drops-hole-counter {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (max-width: 760px) {
+  .drops-hole {
+    top: -58px;
+    right: -78px;
+    width: 208px;
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drops-hole-ring,
+  .drops-hole-planet i {
+    animation: none;
+  }
 }
 
 /* Space behind the hole: real starfield (not a picture), drifting slowly. */
@@ -3355,10 +3397,6 @@
 
   .v2-hole-system {
     inset: 2% 4%;
-  }
-
-  .v2-hole-centre {
-    display: none;
   }
 
   .v2-hole-plates {
@@ -6874,6 +6912,9 @@
   position: absolute;
   inset: -6%;
   z-index: -1;
+  /* Softly blurred into the page so it reads as atmosphere, not a pasted
+     picture (high-quality source underneath, so no pixelation). */
+  filter: blur(3px) saturate(1.05);
   background:
     linear-gradient(rgba(10, 8, 18, 0.74), rgba(10, 8, 18, 0.58)),
     url("/media/worlds/universe-03-melted-grid.webp") center 8% / cover;
@@ -6889,8 +6930,11 @@
 .v2-arrivals-catalog::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -3%;
   z-index: -1;
+  /* Same soft blur as the hero: atmosphere, not a pasted picture. The
+     overscan hides the blur fringe at the edges. */
+  filter: blur(3px) saturate(1.05);
   background:
     linear-gradient(rgba(10, 8, 18, 0.87), rgba(10, 8, 18, 0.8)),
     url("/media/worlds/eye-rainbow.webp") center 28% / cover;
@@ -6934,24 +6978,6 @@
 }
 .v2-event-stage .v2-hole-canvas {
   width: min(330px, 58%);
-}
-.v2-event-centre {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 2;
-  margin: 0;
-  transform: translate(-50%, -50%);
-  font: 700 0.52rem var(--mono);
-  letter-spacing: 0.26em;
-  text-align: center;
-  color: rgba(244, 241, 233, 0.62);
-  pointer-events: none;
-}
-.v2-event-centre span {
-  display: block;
-  margin-top: 0.35rem;
-  color: var(--acid);
 }
 .v2-event-ring {
   position: absolute;
@@ -7339,6 +7365,9 @@
   background:
     linear-gradient(rgba(10, 8, 18, 0.8), rgba(10, 8, 18, 0.66)),
     url("/media/worlds/eye-grid.webp") center 35% / cover;
+  /* Softly blurred into the section so it melts into the page background
+     instead of sitting on the grid as a sharp pasted picture. */
+  filter: blur(3px) saturate(1.06);
   animation: v2-shop-breathe 11s ease-in-out infinite;
   scale: calc(1 + var(--xp-progress, 0) * 0.05);
   will-change: transform, opacity;
@@ -7487,7 +7516,9 @@
     linear-gradient(rgba(10, 8, 18, 0.66), rgba(10, 8, 18, 0.8)),
     url("/media/worlds/eye-door.webp") center 38% / cover;
   /* Melted into the section: dimmed, edges masked away so it never reads
-     as a pasted picture. No zoom — the sigil and planets carry the motion. */
+     as a pasted picture. No zoom — the sigil and planets carry the motion.
+     A light blur matches it into the page the same way as the shop backdrop. */
+  filter: blur(3px) saturate(1.06);
   opacity: 0.62;
   mask-image: radial-gradient(
     ellipse 88% 78% at 50% 42%,

@@ -65,7 +65,7 @@ export function ProductCard({
   };
 
   return (
-    <article className="store-product-card">
+    <article className="store-product-card" data-reveal>
       <div className="store-product-media" data-tilt data-parallax>
         <Link to={productPath} aria-label={`View ${product.name}`}>
           {product.imageUrl && !failed ? (

@@ -40,7 +40,7 @@ export function DenimFitsPage({ detail = false }: { detail?: boolean }) {
     );
   return (
     <div className="storefront-page denim-fits-page">
-      <section className="simple-page-hero">
+      <section className="simple-page-hero" data-reveal>
         <p className="store-eyebrow">DENIM / FIT NOTES / DEVELOPMENT DATA</p>
         <h1>
           {selectedFit ? (
@@ -371,7 +371,7 @@ export function StoreFinderPage({ detail = false }: { detail?: boolean }) {
     const store = selectedQuery.data;
     return store ? (
       <div className="storefront-page store-detail-page">
-        <section className="simple-page-hero">
+        <section className="simple-page-hero" data-reveal>
           <p className="store-eyebrow">
             CREWWW / LOCATION CONCEPT / NOT A LIVE BRANCH
           </p>
@@ -510,7 +510,7 @@ export function ContactPage() {
   };
   return (
     <div className="storefront-page contact-page">
-      <section className="simple-page-hero">
+      <section className="simple-page-hero" data-reveal>
         <p className="store-eyebrow">CREWWW / OPEN LINE</p>
         <h1>
           Say <em>hello.</em>
@@ -601,7 +601,7 @@ const helpTopics = [
 export function SupportPage() {
   return (
     <div className="storefront-page support-page">
-      <section className="simple-page-hero">
+      <section className="simple-page-hero" data-reveal>
         <p className="store-eyebrow">CREWWW / HELP DESK</p>
         <h1>
           Here when
@@ -639,7 +639,7 @@ export function FAQPage() {
   const [open, setOpen] = useState("Products and fit");
   return (
     <div className="storefront-page faq-page">
-      <section className="simple-page-hero">
+      <section className="simple-page-hero" data-reveal>
         <p className="store-eyebrow">CREWWW / ANSWERS</p>
         <h1>
           The <em>FAQ.</em>
@@ -695,14 +695,14 @@ export function PolicyPage({
   }[kind];
   return (
     <article className="storefront-page policy-page">
-      <section className="simple-page-hero">
+      <section className="simple-page-hero" data-reveal>
         <p className="store-eyebrow">CREWWW / {kind.toUpperCase()} / REVIEW</p>
         <h1>{content[0]}</h1>
         <p className="page-hero-copy">
           The approved live policy has not been supplied.
         </p>
       </section>
-      <section className="policy-body">
+      <section className="policy-body" data-reveal>
         <p>{content[1]}</p>
         <p>
           Do not use this content as final customer policy. Add verified

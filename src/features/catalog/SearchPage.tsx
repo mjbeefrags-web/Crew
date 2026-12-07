@@ -62,7 +62,7 @@ export function SearchPage({ v2 = false }: { v2?: boolean } = {}) {
 
   return (
     <div className="storefront-page search-page">
-      <section className="simple-page-hero">
+      <section className="simple-page-hero" data-reveal>
         <p className="store-eyebrow">CREWWW / FIND YOUR PIECE</p>
         <h1>
           Search the <em>edit.</em>
@@ -121,7 +121,11 @@ export function SearchPage({ v2 = false }: { v2?: boolean } = {}) {
           </div>
         )}
       </section>
-      <section className="search-results-section" aria-live="polite">
+      <section
+        className="search-results-section"
+        data-reveal
+        aria-live="polite"
+      >
         {!params.has("q") ? (
           <div className="catalog-empty">
             <span>SEARCH CREWWW</span>

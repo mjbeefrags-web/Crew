@@ -267,7 +267,7 @@ export function ProductPage({ v2 = false }: { v2?: boolean } = {}) {
         <span>{product.name.toUpperCase()}</span>
       </div>
       <section className="product-detail-layout">
-        <div className="product-gallery">
+        <div className="product-gallery" data-reveal>
           <div className="product-main-image">
             <img
               src={gallery[imageIndex] || "/images/crewww/hoodie-01.webp"}
@@ -335,7 +335,7 @@ export function ProductPage({ v2 = false }: { v2?: boolean } = {}) {
             </div>
           )}
         </div>
-        <div className="product-purchase-panel">
+        <div className="product-purchase-panel" data-reveal>
           <p className="store-eyebrow">
             {product.collection} / {product.category.toUpperCase()}
           </p>
@@ -547,7 +547,7 @@ export function ProductPage({ v2 = false }: { v2?: boolean } = {}) {
       {product.isPreviewData && (
         <p className="preview-data-note">ARTWORK / GARMENT DETAILS</p>
       )}
-      <section className="related-products">
+      <section className="related-products" data-reveal>
         <div className="catalog-route-heading">
           <p className="store-eyebrow">KEEP EXPLORING / SAME EDIT</p>
           <Link to="/shop">VIEW ALL ↗</Link>
@@ -565,7 +565,10 @@ export function ProductPage({ v2 = false }: { v2?: boolean } = {}) {
         )}
       </section>
       {recentProducts.length > 0 && (
-        <section className="related-products recently-viewed-products">
+        <section
+          className="related-products recently-viewed-products"
+          data-reveal
+        >
           <div className="catalog-route-heading">
             <p className="store-eyebrow">YOUR TRAIL / RECENTLY VIEWED</p>
             <span>BACK TO WHERE YOU LEFT OFF</span>

@@ -38,7 +38,7 @@ export function V2ShopPage() {
       <div className="v2-shop-page">
         <V2GeometryOrbits />
         <section className="v2-shop-hero" aria-labelledby="v2-shop-title">
-          <div className="v2-shop-hero-copy">
+          <div className="v2-shop-hero-copy" data-reveal>
             <p className="v2-eyebrow">{shopRoute.eyebrow}</p>
             <h1 id="v2-shop-title">
               The full <em>edit.</em>
@@ -132,7 +132,7 @@ export function V2NewArrivalsPage() {
     <V2CustomerShell title="" atmosphere="arrivals" wide>
       <div className="v2-arrivals-page">
         <section className="v2-shop-hero" aria-labelledby="v2-arrivals-title">
-          <div className="v2-shop-hero-copy">
+          <div className="v2-shop-hero-copy" data-reveal>
             <p className="v2-eyebrow">{newArrivalsRoute.eyebrow}</p>
             <h1 id="v2-arrivals-title">
               Just <em>landed.</em>
@@ -204,7 +204,7 @@ export function V2ShowroomPage() {
         <div className="v2-showroom-light" aria-hidden="true">
           <V2Room />
         </div>
-        <div className="v2-showroom-copy">
+        <div className="v2-showroom-copy" data-reveal>
           <p className="v2-eyebrow">Room 01 / the threshold</p>
           <h1 id="v2-showroom-title">
             Step inside <em>the room.</em>
@@ -221,7 +221,7 @@ export function V2ShowroomPage() {
             Enter the full room <span aria-hidden="true">↗</span>
           </Link>
         </div>
-        <ul className="v2-showroom-worlds">
+        <ul className="v2-showroom-worlds" data-reveal>
           {psychedelicPieces.map((piece, index) => (
             <li
               key={piece.id}
@@ -314,6 +314,7 @@ export function EventHorizonSlideshow({
   return (
     <figure
       className="v2-event-slideshow"
+      data-reveal
       role="group"
       aria-roledescription="carousel"
       aria-label="Worlds from the design pack"
@@ -399,7 +400,11 @@ export function V2EventHorizonPage() {
       wide
     >
       <div className="v2-event-page">
-        <section className="v2-event-hero" aria-labelledby="v2-event-title">
+        <section
+          className="v2-event-hero"
+          data-reveal
+          aria-labelledby="v2-event-title"
+        >
           <p className="v2-eyebrow">Event Horizon / Vote</p>
           <h1 id="v2-event-title">
             One gravity. <em>Five plates.</em>
@@ -415,6 +420,7 @@ export function V2EventHorizonPage() {
 
         <form
           className="v2-event-vote"
+          data-reveal
           onSubmit={(event) => event.preventDefault()}
         >
           <fieldset>

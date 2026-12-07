@@ -186,6 +186,7 @@ export function CatalogPage({
       {showHero && (
         <section
           className="route-campaign"
+          data-reveal
           style={{ "--route-image": `url("${route.image}")` } as CSSProperties}
         >
           <div className="route-campaign-shade" />
@@ -223,7 +224,7 @@ export function CatalogPage({
         <span>{route.eyebrow.split(" / ").at(-1)}</span>
       </div>
       {route.demoNote && <p className="demo-data-note">{route.demoNote}</p>}
-      <div className="catalog-route-heading">
+      <div className="catalog-route-heading" data-reveal>
         <p className="store-eyebrow">
           {productsQuery.data?.total ?? "—"} PIECES / CURRENT VIEW
         </p>
