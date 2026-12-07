@@ -94,7 +94,47 @@ About showcase, shop/worlds synchronized backgrounds, GPU/performance pass.
 
 ## Owner-decision leftovers (unchanged, flagged)
 
-- Making chapter still carries an “owner confirmation” note.
+- Making chapter still carries an “owner confirmation” note. (Superseded:
+  the Making chapter was later removed at owner request; see addendum.)
 - Announcement-bar claims (free-shipping threshold, returns window) and
   USD pricing remain as-was pending confirmation; no new commercial facts
   were introduced. The vote is device-local by design (no backend).
+
+## Addendum — centre label, drops hole, reveals, performance, backdrops
+
+- **Centre label removed**: the “EVENT HORIZON / 02” text over the home
+  black hole (and its dead CSS, plus the unused `.v2-hole-core` /
+  `.v2-event-centre` rules) is gone.
+- **Drops orbit hole**: the drops hero’s top-right background now carries
+  the live accretion simulation with five planets on each of two orbit
+  rings (ten total, counter-rotating), `aria-hidden`, pointer-transparent,
+  paused off-screen via the shared motion scope. (Its anchor needed an
+  exclusion from the hero’s generic `position: relative` child rule.)
+- **Scroll reveals everywhere**: `[data-reveal]` added to product cards,
+  catalogue headings/hero, shop + arrivals + event-horizon + showroom
+  heroes, product gallery/purchase panel/related rails, search hero +
+  results, contact experience, and the shared policy/content heroes.
+  All shells (v1 SiteLayout, v2 customer shell, storefront) already own
+  the observer, so nothing can strand invisible.
+- **Performance (no UI change)**:
+  - v2 page modules (shop/customer/content) lazy-split out of the entry
+    chunk behind a routes-level Suspense boundary; entry 601KB → 542KB
+    raw (gzip ≈163KB), prerender unaffected (streaming SSR waits).
+  - Black-hole canvas gradients cached per geometry instead of rebuilt
+    every frame; dead CSS rules deleted.
+  - FastAPI: `default_response_class=ORJSONResponse` (orjson was already a
+    dependency). Same wire bytes/shape; verified live locally (warm
+    products ≈50ms, gzip on, identical keys). The in-container pytest run
+    was cancelled by a server restart and is **not** counted as passed.
+- **Backdrop pictures**: home shop (eye-grid), worlds (eye-door),
+  arrivals hero (melted-grid) and arrivals catalogue (rainbow eye) are
+  re-uploaded from the original masters at WebP quality 90
+  (144/176/306/200KB) and sit under a soft `blur(3px)` so they read as
+  atmosphere matching the page, with overscan hiding blur fringes.
+  Products/text stay sharp — only the backdrop pseudo-layers blur.
+- **Checks**: unit 62/62; Playwright full suite 64/64 (before the backdrop
+  tweak), targeted creative + v2-world 13/13 after it (new coverage:
+  centre-label absence, drops hole + 10 planets, reveals, backdrop blur);
+  typecheck/lint/build clean; Docker Compose healthy, `/api/ready` ready.
+  Mobile-home perf budget still exceeds under local throttling (unchanged
+  pattern, budgets not weakened).
