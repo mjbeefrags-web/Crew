@@ -1,364 +1,87 @@
-﻿import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { catalogRoutes } from "../data/mock/storefront";
-import { DesignSystemPage } from "../pages/DesignSystemPage";
-import { NotFoundPage } from "../pages/NotFoundPage";
-import { RequireAdmin } from "./RequireAdmin";
-import { SiteLayout } from "./SiteLayout";
-import { ExperienceLayer } from "../components/ExperienceLayer";
-// The storefront owns `/`, so it loads with the entry chunk: a lazy chunk would
-// leave the front door empty (and its skip link un-focusable) until a second
-// request resolved. Every other route — v1 and v2 alike — stays code-split:
-// the v2 shop/customer/content page modules download only when a shop,
-// account or content route is actually visited, not on the front door.
-import { V2RouteTransition } from "../components/V2RouteTransition";
-import { V2StorefrontPage } from "../pages/V2StorefrontPage";
-import { WorldTransitionOverlay } from "../lib/worldTransition";
+﻿import { lazy } from "react";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { HomePage } from "../crew/pages/Home";
+import { CrewLayout } from "../crew/shell/CrewLayout";
+import { canonicalFor, withSearch } from "../crew/routes/legacy";
 
-// The home experience is heavy (world + editorial sections). Keep it out of
-// the entry chunk so a direct visit to /shop or a product never downloads it.
-// The v2 page modules get the same treatment: one chunk per source module,
-// fetched only when a matching route first renders (the Suspense boundary
-// around <Routes> below shows the skeleton; the streaming prerenderer waits
-// for these chunks before capturing HTML, entry-ssr onAllReady).
-const V2ShopPage = lazy(() =>
-  import("../pages/V2ShopPages").then((module) => ({
-    default: module.V2ShopPage,
-  })),
-);
-const V2NewArrivalsPage = lazy(() =>
-  import("../pages/V2ShopPages").then((module) => ({
-    default: module.V2NewArrivalsPage,
-  })),
-);
-const V2ProductPage = lazy(() =>
-  import("../pages/V2ShopPages").then((module) => ({
-    default: module.V2ProductPage,
-  })),
-);
-const V2SearchPage = lazy(() =>
-  import("../pages/V2ShopPages").then((module) => ({
-    default: module.V2SearchPage,
-  })),
-);
-const V2DropsPage = lazy(() =>
-  import("../pages/V2ShopPages").then((module) => ({
-    default: module.V2DropsPage,
-  })),
-);
-const V2EventHorizonPage = lazy(() =>
-  import("../pages/V2ShopPages").then((module) => ({
-    default: module.V2EventHorizonPage,
-  })),
-);
-const V2CartPage = lazy(() =>
-  import("../pages/V2CustomerPages").then((module) => ({
-    default: module.V2CartPage,
-  })),
-);
-const V2CheckoutPage = lazy(() =>
-  import("../pages/V2CustomerPages").then((module) => ({
-    default: module.V2CheckoutPage,
-  })),
-);
-const V2WishlistPage = lazy(() =>
-  import("../pages/V2CustomerPages").then((module) => ({
-    default: module.V2WishlistPage,
-  })),
-);
-const V2AccountPage = lazy(() =>
-  import("../pages/V2CustomerPages").then((module) => ({
-    default: module.V2AccountPage,
-  })),
-);
-const V2AuthPage = lazy(() =>
-  import("../pages/V2CustomerPages").then((module) => ({
-    default: module.V2AuthPage,
-  })),
-);
-const V2OAuthCallbackPage = lazy(() =>
-  import("../pages/V2CustomerPages").then((module) => ({
-    default: module.V2OAuthCallbackPage,
-  })),
-);
-const V2OrderConfirmationPage = lazy(() =>
-  import("../pages/V2CustomerPages").then((module) => ({
-    default: module.V2OrderConfirmationPage,
-  })),
-);
-const V2AboutPage = lazy(() =>
-  import("../pages/V2ContentPages").then((module) => ({
-    default: module.V2AboutPage,
-  })),
-);
-const V2ContactPage = lazy(() =>
-  import("../pages/V2ContentPages").then((module) => ({
-    default: module.V2ContactPage,
-  })),
-);
-const V2PolicyPage = lazy(() =>
-  import("../pages/V2ContentPages").then((module) => ({
-    default: module.V2PolicyPage,
-  })),
-);
-const CatalogPage = lazy(() =>
-  import("../features/catalog/CatalogPage").then((module) => ({
-    default: module.CatalogPage,
-  })),
-);
-const ProductPage = lazy(() =>
-  import("../features/catalog/ProductPage").then((module) => ({
-    default: module.ProductPage,
-  })),
-);
-const ShowroomPage = lazy(() =>
-  import("../pages/ShowroomPage").then((module) => ({
-    default: module.ShowroomPage,
-  })),
-);
-const DropPage = lazy(() =>
-  import("../pages/DropsPage").then((module) => ({ default: module.DropPage })),
-);
-const DropsIndexPage = lazy(() =>
-  import("../pages/DropsPage").then((module) => ({
-    default: module.DropsIndexPage,
-  })),
-);
-const AdminDashboardPage = lazy(() =>
-  import("../pages/AdminDashboardPage").then((module) => ({
-    default: module.AdminDashboardPage,
-  })),
-);
+/*
+ * CREW 2.0 routes. Home ships in the entry chunk (it is the prerendered front
+ * door and the LCP page); every other page is its own lazy chunk. Every
+ * address the earlier storefronts published redirects here, see
+ * crew/routes/legacy.ts.
+ */
 
-// Secondary journeys are code-split so the first storefront paint stays light.
-const commerce = <T,>(
-  load: (module: typeof import("../pages/CommercePages")) => T,
-) =>
-  import("../pages/CommercePages").then((module) => ({
-    default: load(module),
-  }));
-const content = <T,>(
-  load: (module: typeof import("../pages/ContentPages")) => T,
-) =>
-  import("../pages/ContentPages").then((module) => ({ default: load(module) }));
-const AccountPage = lazy(() => commerce((module) => module.AccountPage));
-const AuthPage = lazy(() => commerce((module) => module.AuthPage));
-const OAuthCallbackPage = lazy(() =>
-  commerce((module) => module.OAuthCallbackPage),
-);
+const ShopPage = lazy(() => import("../crew/pages/Shop").then((m) => ({ default: m.ShopPage })));
+const ProductPage = lazy(() => import("../crew/pages/Product").then((m) => ({ default: m.ProductPage })));
 
-const CheckoutPage = lazy(() => commerce((module) => module.CheckoutPage));
-const OrderConfirmationPage = lazy(() =>
-  commerce((module) => module.OrderConfirmationPage),
-);
-const WishlistPage = lazy(() => commerce((module) => module.WishlistPage));
-const AboutPage = lazy(() => content((module) => module.AboutPage));
-const ContactPage = lazy(() => content((module) => module.ContactPage));
-const FAQPage = lazy(() => content((module) => module.FAQPage));
-const PolicyPage = lazy(() => content((module) => module.PolicyPage));
-const StoreFinderPage = lazy(() => content((module) => module.StoreFinderPage));
-const SupportPage = lazy(() => content((module) => module.SupportPage));
-const AdminSystemPage = lazy(() =>
-  import("../pages/AdminSystemPage").then((module) => ({
-    default: module.AdminSystemPage,
-  })),
-);
-const SearchPage = lazy(() =>
-  import("../features/catalog/SearchPage").then((module) => ({
-    default: module.SearchPage,
-  })),
-);
-// Storefront v2 — the commerce-first edition. Its own header, its own art
-// direction, and CSS-only decoration: no WebGL, no per-frame filters.
+const commerce = <T,>(pick: (m: typeof import("../crew/pages/Commerce")) => T) =>
+  import("../crew/pages/Commerce").then((m) => ({ default: pick(m) }));
+const CartPage = lazy(() => commerce((m) => m.CartPage));
+const CheckoutPage = lazy(() => commerce((m) => m.CheckoutPage));
+const OrderPage = lazy(() => commerce((m) => m.OrderPage));
+
+const account = <T,>(pick: (m: typeof import("../crew/pages/Account")) => T) =>
+  import("../crew/pages/Account").then((m) => ({ default: pick(m) }));
+const AccountPage = lazy(() => account((m) => m.AccountPage));
+const AuthPage = lazy(() => account((m) => m.AuthPage));
+const OAuthCallbackPage = lazy(() => account((m) => m.OAuthCallbackPage));
+const ResetPasswordPage = lazy(() => account((m) => m.ResetPasswordPage));
+
+const content = <T,>(pick: (m: typeof import("../crew/pages/Content")) => T) =>
+  import("../crew/pages/Content").then((m) => ({ default: pick(m) }));
+const AboutPage = lazy(() => content((m) => m.AboutPage));
+const ContactPage = lazy(() => content((m) => m.ContactPage));
+const PolicyPage = lazy(() => content((m) => m.PolicyPage));
+const SavedPage = lazy(() => content((m) => m.SavedPage));
+const NotFoundPage = lazy(() => content((m) => m.NotFoundPage));
+
+const LegacyAdmin = lazy(() => import("../crew/routes/LegacyAdmin"));
+
+/** Unknown path: redirect if an older storefront published it, else 404. */
+function Fallthrough() {
+  const location = useLocation();
+  const target = canonicalFor(location.pathname);
+  if (target)
+    return <Navigate to={withSearch(target, location.search, location.hash)} replace />;
+  return <NotFoundPage />;
+}
+
+/** Old order-detail paths keep their id. */
+function AccountOrder() {
+  const { orderId = "" } = useParams();
+  return orderId ? <AccountPage section="order" /> : <Navigate to="/account/orders" replace />;
+}
 
 export function App() {
-  const location = useLocation();
-  // Docker preview can override the root route via VITE_INITIAL_ROUTE.
-  // The v2 storefront is the front door at `/`; only a Docker preview with an
-  // explicit drop path redirects away from it.
-  const initialRoute = import.meta.env.VITE_INITIAL_ROUTE?.trim();
-  // Only a different path (e.g. a drop preview) should override the index
-  // route. A stale deployment variable that still points at `/` or a drop does
-  // not replace the storefront; drops are reachable from the nav.
-  const showInitialRoute = false; // v2 is always the front door.
-  initialRoute &&
-    initialRoute !== "/" &&
-    !initialRoute.startsWith("/drops") &&
-    location.pathname === "/" &&
-    !import.meta.env.VITEST;
-  // The shell stays mounted while lazy page chunks load; SiteLayout owns the
-  // Suspense boundary around <Outlet /> so the header and skip link never
-  // disappear during navigation.
   return (
-    <>
-      <ExperienceLayer />
-      <V2RouteTransition />
-      {/* One iris for every doorway: v1 and v2 share the absorption. */}
-      <WorldTransitionOverlay />
-      <Suspense
-        fallback={
-          <div className="catalog-skeleton" role="status">
-            OPENING THE EDIT…
-          </div>
-        }
-      >
-        <Routes>
-          {/* The storefront is the front door. `/v2` stays as a redirect so
-            links from the first build of the edition keep working. */}
-          <Route path="v2" element={<Navigate to="/" replace />} />
-          {/* v2 shop/drop/room pages; not a jump back to v1. SHOP keeps both
-            addresses so old bookmarks and the shared header agree. */}
-          <Route path="shop" element={<V2ShopPage />} />
-          <Route path="v2/shop" element={<V2ShopPage />} />
-          <Route path="v2/products/:slug" element={<V2ProductPage />} />
-          <Route path="v2/search" element={<V2SearchPage />} />
-          <Route path="v2/new-arrivals" element={<V2NewArrivalsPage />} />
-          <Route path="v2/drops" element={<V2DropsPage />} />
-          <Route path="v2/event-horizon" element={<V2EventHorizonPage />} />
-          <Route path="v2/about" element={<V2AboutPage />} />
-          <Route path="v2/contact" element={<V2ContactPage />} />
-          <Route
-            path="v2/shipping"
-            element={<V2PolicyPage kind="shipping" />}
-          />
-          <Route path="v2/returns" element={<V2PolicyPage kind="returns" />} />
-          {/* The psychedelic room was removed: its old addresses land on
-              the shop, and each piece now opens its own item page (with
-              the room's iris transition and eye backdrop). */}
-          <Route
-            path="v2/drops/psychedelic-minds"
-            element={<Navigate to="/v2/shop" replace />}
-          />
-          <Route path="v2/room" element={<Navigate to="/v2/shop" replace />} />
-          <Route
-            path="v2/showroom"
-            element={<Navigate to="/v2/shop" replace />}
-          />
-          {/* v2 customer pages; reused commerce, v2 shell, not v1. */}
-          <Route path="v2/cart" element={<V2CartPage />} />
-          <Route path="v2/checkout" element={<V2CheckoutPage />} />
-          <Route path="v2/wishlist" element={<V2WishlistPage />} />
-          <Route path="v2/account" element={<V2AccountPage />} />
-          <Route
-            path="v2/account/profile"
-            element={<V2AccountPage section="profile" />}
-          />
-          <Route
-            path="v2/account/addresses"
-            element={<V2AccountPage section="addresses" />}
-          />
-          <Route
-            path="v2/account/orders"
-            element={<V2AccountPage section="orders" />}
-          />
-          <Route
-            path="v2/account/orders/:orderId"
-            element={<V2AccountPage section="order-detail" />}
-          />
-          <Route path="v2/login" element={<V2AuthPage mode="login" />} />
-          <Route path="v2/register" element={<V2AuthPage mode="register" />} />
-          <Route
-            path="v2/forgot-password"
-            element={<V2AuthPage mode="forgot" />}
-          />
-          <Route path="v2/auth/callback" element={<V2OAuthCallbackPage />} />
-          <Route
-            path="v2/order-confirmation/:orderId"
-            element={<V2OrderConfirmationPage />}
-          />
-          <Route
-            index
-            element={
-              showInitialRoute ? (
-                <Navigate to={initialRoute} replace />
-              ) : (
-                <V2StorefrontPage />
-              )
-            }
-          />
-          <Route element={<SiteLayout />}>
-            {/* The v1 showroom keeps its own route: it still carries the
-              scroll journey, the 3D inspection studio and the archive rails. */}
-            <Route path="showroom" element={<ShowroomPage />} />
-            {/* `/shop` belongs to v2 now; the catalogue still serves the
-              remaining v1 collection routes. */}
-            {catalogRoutes
-              .filter((route) => route.path !== "/shop")
-              .map((route) => (
-                <Route
-                  key={route.path}
-                  path={route.path.slice(1)}
-                  element={<CatalogPage route={route} />}
-                />
-              ))}
-            <Route path="search" element={<SearchPage />} />
-            <Route path="products/:slug" element={<ProductPage />} />
-            <Route path="drops" element={<DropsIndexPage />} />
-            <Route
-              path="drops/psychedelic-minds"
-              element={<Navigate to="/v2/shop" replace />}
-            />
-            <Route path="drops/:slug" element={<DropPage />} />
-            <Route path="about" element={<AboutPage />} />
-            <Route path="find-stores" element={<StoreFinderPage />} />
-            <Route
-              path="find-stores/:storeSlug"
-              element={<StoreFinderPage detail />}
-            />
-            <Route path="contact" element={<ContactPage />} />
-            <Route path="support" element={<SupportPage />} />
-            <Route path="faq" element={<FAQPage />} />
-            <Route path="shipping" element={<PolicyPage kind="shipping" />} />
-            <Route path="returns" element={<PolicyPage kind="returns" />} />
-            <Route
-              path="policies/privacy"
-              element={<PolicyPage kind="privacy" />}
-            />
-            <Route
-              path="policies/terms"
-              element={<PolicyPage kind="terms" />}
-            />
-            <Route path="wishlist" element={<WishlistPage />} />
-            <Route path="cart" element={<Navigate to="/v2/cart" replace />} />
-            <Route path="checkout" element={<CheckoutPage />} />
-            <Route
-              path="order-confirmation/:orderId"
-              element={<OrderConfirmationPage />}
-            />
-            <Route path="login" element={<AuthPage mode="login" />} />
-            <Route path="register" element={<AuthPage mode="register" />} />
-            <Route
-              path="forgot-password"
-              element={<AuthPage mode="forgot" />}
-            />
-            <Route path="auth/callback" element={<OAuthCallbackPage />} />
-            <Route path="account" element={<AccountPage />} />
-            <Route
-              path="account/profile"
-              element={<AccountPage section="profile" />}
-            />
-            <Route
-              path="account/addresses"
-              element={<AccountPage section="addresses" />}
-            />
-            <Route
-              path="account/orders"
-              element={<AccountPage section="orders" />}
-            />
-            <Route
-              path="account/orders/:orderId"
-              element={<AccountPage section="order-detail" />}
-            />
-            <Route element={<RequireAdmin />}>
-              <Route path="admin" element={<AdminDashboardPage />} />
-              <Route path="admin/system" element={<AdminSystemPage />} />
-            </Route>
-            <Route path="concept" element={<Navigate to="/about" replace />} />
-            <Route path="design-system" element={<DesignSystemPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </Suspense>
-    </>
+    <Routes>
+      <Route path="admin/*" element={<LegacyAdmin />} />
+      <Route element={<CrewLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="shop" element={<ShopPage />} />
+        <Route path="shop/:slug" element={<ProductPage />} />
+        <Route path="about" element={<AboutPage />} />
+        <Route path="contact" element={<ContactPage />} />
+        <Route path="cart" element={<CartPage />} />
+        <Route path="checkout" element={<CheckoutPage />} />
+        <Route path="order/:orderId" element={<OrderPage />} />
+        <Route path="saved" element={<SavedPage />} />
+        <Route path="login" element={<AuthPage mode="login" />} />
+        <Route path="register" element={<AuthPage mode="register" />} />
+        <Route path="forgot-password" element={<AuthPage mode="forgot" />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="auth/callback" element={<OAuthCallbackPage />} />
+        <Route path="account" element={<AccountPage />} />
+        <Route path="account/profile" element={<AccountPage section="profile" />} />
+        <Route path="account/addresses" element={<AccountPage section="addresses" />} />
+        <Route path="account/orders" element={<AccountPage section="orders" />} />
+        <Route path="account/orders/:orderId" element={<AccountOrder />} />
+        <Route path="delivery" element={<PolicyPage kind="delivery" />} />
+        <Route path="returns" element={<PolicyPage kind="returns" />} />
+        <Route path="privacy" element={<PolicyPage kind="privacy" />} />
+        <Route path="terms" element={<PolicyPage kind="terms" />} />
+        <Route path="*" element={<Fallthrough />} />
+      </Route>
+    </Routes>
   );
 }

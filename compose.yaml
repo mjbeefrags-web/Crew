@@ -93,6 +93,12 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       PAYMENT_MODE: ${PAYMENT_MODE:-mock}
       EMAIL_MODE: ${EMAIL_MODE:-console}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-CREW}
       UPLOAD_DIR: /app/uploads
       AI_PROVIDER: ${AI_PROVIDER:-local}
       AI_API_URL: ${AI_API_URL:-}

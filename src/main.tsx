@@ -1,14 +1,7 @@
-﻿import ReactDOM, { hydrateRoot } from "react-dom/client";
+import ReactDOM, { hydrateRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app/App";
-import "./styles/index.css";
-import "./styles/experience.css";
-import "./styles/drop-object.css";
-import "./styles/command-palette.css";
-import "./styles/verse.css";
-import "./styles/performance.css";
-import "./styles/graphics.css";
 import { getDeviceTier } from "./lib/deviceTier";
 import { initGraphicsBudget } from "./lib/graphicsBudget";
 
@@ -65,13 +58,7 @@ const app = (
 // hydrated — otherwise React diffs the home page against the requested route.
 const normalize = (value: string) => value.replace(/\/+$/, "") || "/";
 const prerenderedRoute = container.dataset.route;
-// The immersive room is stateful and mounts WebGL; mounting fresh avoids
-// hydrating markup that changes with URL-driven product state.
-const clientOnly = window.location.pathname.startsWith(
-  "/drops/psychedelic-minds",
-);
 const canHydrate =
-  !clientOnly &&
   container.hasChildNodes() &&
   !!prerenderedRoute &&
   normalize(prerenderedRoute) === normalize(window.location.pathname);

@@ -1,0 +1,41 @@
+# CREW 2.0 canonical routes. Old v1 and /v2 addresses move permanently.
+# The client router has the same map (src/crew/routes/legacy.ts), so any path
+# missed here still lands on the right page. OAuth callbacks are deliberately
+# not redirected at the edge so their one-time code is never dropped.
+
+/v2                          /                       301
+/v2/shop                     /shop                   301
+/v2/products/:slug           /shop/:slug             301
+/v2/search                   /shop                   301
+/v2/new-arrivals             /shop?sort=newest       301
+/v2/drops                    /shop                   301
+/v2/event-horizon            /shop                   301
+/v2/room                     /shop                   301
+/v2/about                    /about                  301
+/v2/contact                  /contact                301
+/v2/returns                  /returns                301
+/v2/cart                     /cart                   301
+/v2/checkout                 /checkout               301
+/v2/wishlist                 /saved                  301
+/v2/login                    /login                  301
+/v2/register                 /register               301
+/v2/account                  /account                301
+
+/products/:slug              /shop/:slug             301
+/new-arrivals                /shop?sort=newest       301
+/search                      /shop                   301
+/showroom                    /shop                   301
+/lookbook                    /shop                   301
+/drops                       /shop                   301
+/drops/*                     /shop                   301
+/find-stores                 /contact                301
+/find-stores/*               /contact                301
+/support                     /contact                301
+/faq                         /contact                301
+/shipping                    /delivery               301
+/policies/privacy            /privacy                301
+/policies/terms              /terms                  301
+/wishlist                    /saved                  301
+/order-confirmation/:id      /order/:id              301
+/concept                     /about                  301
+/design-system               /                       301

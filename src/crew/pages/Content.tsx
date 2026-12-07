@@ -1,0 +1,513 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { commerceService } from "../../app/services";
+import { API_MODE } from "../../config/runtime";
+import { useSeo } from "../../lib/useSeo";
+import { useCommerceStore } from "../../state/commerceStore";
+import { psychedelicThumb } from "../../data/psychedelic";
+import { ABOUT_OWNER_CONTENT } from "../data/about";
+import { editorials } from "../data/editorial";
+import { Horizon } from "../horizon/Horizon";
+import { FACTS } from "../lib/facts";
+import { EXPRESS_MINOR, FREE_STANDARD_FROM_MINOR, STANDARD_MINOR } from "../lib/delivery";
+import { useAllProducts } from "../lib/catalog";
+import { formatMinor } from "../lib/money";
+import { ProductCard } from "../ui/ProductCard";
+
+/* ------------------------------------------------------------------ */
+/* About                                                               */
+/* ------------------------------------------------------------------ */
+
+export function AboutPage() {
+  useSeo({
+    title: "About us — CREW",
+    description: "CREW is psychedelic streetwear: garments built around one full-colour back print each.",
+    path: "/about",
+  });
+  const lead = editorials[0];
+  const owner = [ABOUT_OWNER_CONTENT.story, ABOUT_OWNER_CONTENT.making, ABOUT_OWNER_CONTENT.belief].filter(
+    (section): section is NonNullable<typeof section> => section !== null,
+  );
+  return (
+    <div className="about">
+      <section className="about-open" aria-labelledby="about-title">
+        <Horizon
+          className="about-mark"
+          backdrop={{ kind: "mark" }}
+          placement={{ wide: [0.78, 0.5], narrow: [0.72, 0.3], size: 0.5 }}
+        />
+        <h1 id="about-title" className="about-title">
+          CREW is psychedelic streetwear.
+        </h1>
+      </section>
+
+      <section className="about-print" aria-labelledby="about-print-title">
+        {lead && (
+          <figure className="about-plate">
+            <img src={lead.artwork} alt={`The ${lead.title} back print`} width={664} height={900} loading="lazy" decoding="async" />
+            <figcaption>{lead.title}, printed full size across the back.</figcaption>
+          </figure>
+        )}
+        <div className="about-print-copy">
+          <h2 id="about-print-title">The print is the piece</h2>
+          <p>
+            Every CREW piece is built around one artwork, printed in full colour across the back of the garment. The
+            print isn’t decoration on a hoodie; the hoodie is how you wear the print.
+          </p>
+        </div>
+      </section>
+
+      {owner.map((section) => (
+        <section key={section.heading} className="about-owner">
+          <h2>{section.heading}</h2>
+          {section.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </section>
+      ))}
+
+      <section className="about-index" aria-labelledby="about-index-title">
+        <header className="about-index-head">
+          <h2 id="about-index-title">Psychedelic Minds</h2>
+          <p>The current collection is Drop 02, Psychedelic Minds: five hoodies, five prints, each a world of its own.</p>
+        </header>
+        <ol className="index">
+          {editorials.map((piece) => (
+            <li key={piece.slug} style={{ "--tint": piece.tint } as React.CSSProperties}>
+              <Link className="index-row" to={`/shop/${piece.slug}`}>
+                <span className="index-no" aria-hidden="true">
+                  {piece.slug.match(/^mind-(\d+)/)?.[1] ?? ""}
+                </span>
+                <img src={psychedelicThumb(piece.artwork)} alt="" width={120} height={162} loading="lazy" decoding="async" />
+                <span className="index-name">{piece.title}</span>
+                <span className="index-world">{piece.world}</span>
+                <span className="index-line">“{piece.line}”</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="about-order" aria-labelledby="about-order-title">
+        <h2 id="about-order-title">Ordering</h2>
+        <p>
+          We deliver in Egypt and you pay in cash when your order arrives. You can check out as a guest or with an
+          account.
+        </p>
+        <p className="about-order-links">
+          <Link className="link" to="/delivery">
+            Delivery charges
+          </Link>
+          <Link className="link" to="/returns">
+            Returns and exchanges
+          </Link>
+        </p>
+      </section>
+
+      <section className="about-close" aria-labelledby="about-close-title">
+        <h2 id="about-close-title">Pick the world you’d wear.</h2>
+        <div className="row">
+          <Link className="btn btn--light" to="/shop">
+            Shop the collection
+          </Link>
+          <Link className="btn btn--line" to="/contact">
+            Contact us
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Contact                                                             */
+/* ------------------------------------------------------------------ */
+
+/** Sent as the API's free-text topic (2 to 80 characters). */
+const TOPICS = [
+  { value: "order", label: "An order" },
+  { value: "sizing", label: "Sizing" },
+  { value: "returns", label: "Returns or exchanges" },
+  { value: "collaboration", label: "Collaborations" },
+  { value: "general", label: "Something else" },
+] as const;
+type Topic = (typeof TOPICS)[number]["value"];
+const NEEDS_REFERENCE: readonly Topic[] = ["order", "returns"];
+const MESSAGE_MAX = 4000;
+
+type ContactErrors = Partial<Record<"name" | "email" | "message", string>>;
+
+export function ContactPage() {
+  const [errors, setErrors] = useState<ContactErrors>({});
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [topic, setTopic] = useState<Topic>("general");
+  const [length, setLength] = useState(0);
+  const [sentTo, setSentTo] = useState("");
+  const doneRef = useRef<HTMLHeadingElement | null>(null);
+  useSeo({ title: "Contact us — CREW", description: "Send CREW a message about an order, sizing, a collaboration or anything else.", path: "/contact" });
+
+  useEffect(() => {
+    if (status === "sent") doneRef.current?.focus();
+  }, [status]);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const value = (key: string) => String(data.get(key) ?? "").trim();
+    const found: ContactErrors = {};
+    if (!value("name")) found.name = "Enter your name.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value("email"))) found.email = "Enter an email address like name@example.com.";
+    if (value("message").length < 10) found.message = "Write at least 10 characters so we can help.";
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    setStatus("sending");
+    try {
+      const reference = NEEDS_REFERENCE.includes(topic) ? value("order") : "";
+      await commerceService.submitContact({
+        name: value("name"),
+        email: value("email"),
+        topic,
+        message: reference ? `Order reference: ${reference}\n\n${value("message")}` : value("message"),
+      });
+      setSentTo(value("email"));
+      setStatus("sent");
+      form.reset();
+      setLength(0);
+    } catch {
+      setStatus("error");
+    }
+  };
+
+  const fieldProps = (name: keyof ContactErrors) => ({
+    id: `c-${name}`,
+    name,
+    "aria-invalid": Boolean(errors[name]),
+    "aria-describedby": errors[name] ? `c-${name}-error` : undefined,
+  });
+  const fieldError = (name: keyof ContactErrors) =>
+    errors[name] && (
+      <p id={`c-${name}-error`} className="field-error">
+        {errors[name]}
+      </p>
+    );
+
+  return (
+    <div className="contact">
+      <header className="contact-intro">
+        <h1>Contact us</h1>
+        <p className="lede">Questions about an order, sizing or anything else. We reply by email.</p>
+        <dl className="contact-facts">
+          <div>
+            <dt>Replies</dt>
+            <dd>By email, to the address you give in the form.</dd>
+          </div>
+          {FACTS.contact.email && (
+            <div>
+              <dt>Email</dt>
+              <dd>
+                <a className="link" href={`mailto:${FACTS.contact.email}`}>
+                  {FACTS.contact.email}
+                </a>
+              </dd>
+            </div>
+          )}
+          {FACTS.contact.phone && (
+            <div>
+              <dt>Phone</dt>
+              <dd>
+                <a className="link" href={`tel:${FACTS.contact.phone.replace(/\s/g, "")}`}>
+                  {FACTS.contact.phone}
+                </a>
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>About an order</dt>
+            <dd>Add your order reference. It’s on your confirmation page and under Orders in your account.</dd>
+          </div>
+          <div>
+            <dt>Before you write</dt>
+            <dd>
+              <Link className="link" to="/delivery">
+                Delivery charges
+              </Link>{" "}
+              and{" "}
+              <Link className="link" to="/returns">
+                returns
+              </Link>{" "}
+              may already answer it.
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      {status === "sent" ? (
+        <div className="contact-panel contact-done" role="status">
+          <h2 ref={doneRef} tabIndex={-1}>
+            Message sent
+          </h2>
+          <p>
+            {API_MODE
+              ? `We’ve got your message and will reply to ${sentTo}.`
+              : "Preview build: the message was kept in this browser and nobody at CREW received it."}
+          </p>
+          <button type="button" className="btn btn--line-dark" onClick={() => setStatus("idle")}>
+            Send another message
+          </button>
+        </div>
+      ) : (
+        <form className="contact-panel contact-form" onSubmit={(event) => void submit(event)} noValidate aria-busy={status === "sending"}>
+          <fieldset className="topics">
+            <legend>What’s it about?</legend>
+            <div className="topic-options">
+              {TOPICS.map((item) => (
+                <label key={item.value} className="topic">
+                  <input
+                    type="radio"
+                    name="topic"
+                    value={item.value}
+                    checked={topic === item.value}
+                    onChange={() => setTopic(item.value)}
+                  />
+                  <span>{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="field-grid">
+            <div className={`field${errors.name ? " field--error" : ""}`}>
+              <label htmlFor="c-name">Name</label>
+              <input {...fieldProps("name")} autoComplete="name" required />
+              {fieldError("name")}
+            </div>
+            <div className={`field${errors.email ? " field--error" : ""}`}>
+              <label htmlFor="c-email">Email</label>
+              <input {...fieldProps("email")} type="email" autoComplete="email" spellCheck={false} required />
+              {fieldError("email")}
+            </div>
+            {NEEDS_REFERENCE.includes(topic) && (
+              <div className="field span-2">
+                <label htmlFor="c-order">
+                  Order reference <span className="field-optional">(optional)</span>
+                </label>
+                <input id="c-order" name="order" autoComplete="off" spellCheck={false} />
+              </div>
+            )}
+          </div>
+          <div className={`field${errors.message ? " field--error" : ""}`}>
+            <span className="field-head">
+              <label htmlFor="c-message">Message</label>
+              <span className="field-count" aria-hidden="true">
+                {length.toLocaleString("en")} / {MESSAGE_MAX.toLocaleString("en")}
+              </span>
+            </span>
+            <textarea
+              {...fieldProps("message")}
+              rows={7}
+              maxLength={MESSAGE_MAX}
+              onChange={(event) => setLength(event.target.value.length)}
+              required
+            />
+            {fieldError("message")}
+          </div>
+          {status === "error" && (
+            <p className="form-error" role="alert">
+              Your message didn’t send. Nothing you wrote was lost: check your connection and send it again.
+            </p>
+          )}
+          <button className="btn btn--dark contact-send" type="submit" disabled={status === "sending"}>
+            {status === "sending" ? "Sending…" : "Send message"}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Delivery, returns, privacy, terms                                   */
+/* ------------------------------------------------------------------ */
+
+type PolicyKind = "delivery" | "returns" | "privacy" | "terms";
+
+/** Fees are shown in the catalogue currency; the backend charges in minor units of it. */
+function useCurrency() {
+  const products = useAllProducts();
+  return products.data?.[0]?.currency;
+}
+
+function DeliveryBody() {
+  const currency = useCurrency();
+  const fee = (minor: number) => (currency ? formatMinor(minor, currency) : "…");
+  return (
+    <>
+      <p>We deliver in Egypt. Every order is paid in cash when it arrives.</p>
+      <table className="table">
+        <caption className="visually-hidden">Delivery charges</caption>
+        <thead>
+          <tr>
+            <th scope="col">Method</th>
+            <th scope="col">Charge</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Standard</th>
+            <td>
+              {fee(STANDARD_MINOR)}, free on orders of {fee(FREE_STANDARD_FROM_MINOR)} or more
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Express</th>
+            <td>{fee(EXPRESS_MINOR)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>The charge for your order is shown in the cart and at checkout before you place it.</p>
+    </>
+  );
+}
+
+const POLICIES: Record<PolicyKind, { title: string; description: string; body: () => React.ReactNode }> = {
+  delivery: {
+    title: "Delivery",
+    description: "CREW delivery charges and cash on delivery.",
+    body: DeliveryBody,
+  },
+  returns: {
+    title: "Returns and exchanges",
+    description: "Returns and exchanges at CREW.",
+    body: () => (
+      <>
+        <p>Our full returns policy is being finalised.</p>
+        <p>
+          If something is wrong with your order, contact us with your order
+          reference and we’ll sort it out with you directly.
+        </p>
+      </>
+    ),
+  },
+  privacy: {
+    title: "Privacy",
+    description: "What CREW stores about you and why.",
+    body: () => (
+      <>
+        <p>This is what the CREW website stores and why.</p>
+        <h2>When you order</h2>
+        <p>
+          Your name, email address and delivery address, and the pieces you
+          ordered. We use them to deliver your order and to contact you about it.
+        </p>
+        <h2>When you make an account</h2>
+        <p>
+          Your name, email address and password (stored only as a secure hash),
+          plus any addresses and phone number you save. If you sign in with a
+          social provider, that provider shares your name and email with us.
+        </p>
+        <h2>When you write to us or join the list</h2>
+        <p>The message and email address you send, so we can reply or tell you about the next drop.</p>
+        <h2>In your browser</h2>
+        <p>
+          A session cookie keeps you signed in and keeps your cart. Your cart
+          and saved pieces are also kept in your browser’s storage.
+        </p>
+        <p>
+          To see, correct or delete what we hold about you, <Link className="link" to="/contact">contact us</Link>.
+        </p>
+      </>
+    ),
+  },
+  terms: {
+    title: "Terms",
+    description: "Terms of sale at CREW.",
+    body: () => (
+      <>
+        <p>Our full terms of sale are being finalised. Until then, these are the basics:</p>
+        <ul>
+          <li>Prices, delivery charges and the total are shown before you place your order.</li>
+          <li>Payment is cash on delivery, to the courier, when your order arrives.</li>
+          <li>We deliver in Egypt.</li>
+          <li>If you have a question about an order, contact us with your order reference.</li>
+        </ul>
+      </>
+    ),
+  },
+};
+
+export function PolicyPage({ kind }: { kind: PolicyKind }) {
+  const policy = POLICIES[kind];
+  const Body = policy.body;
+  useSeo({ title: `${policy.title} — CREW`, description: policy.description, path: `/${kind}` });
+  return (
+    <div className="page prose-page">
+      <header className="page-head">
+        <h1>{policy.title}</h1>
+      </header>
+      <div className="prose">
+        <Body />
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Saved, not found                                                    */
+/* ------------------------------------------------------------------ */
+
+export function SavedPage() {
+  const wishlist = useCommerceStore((state) => state.wishlist);
+  const products = useAllProducts();
+  useSeo({ title: "Saved — CREW", description: "Pieces you saved.", path: "/saved" });
+  const saved = (products.data ?? []).filter((product) => wishlist.includes(product.id));
+  return (
+    <div className="shop">
+      <header className="shop-head">
+        <h1>Saved</h1>
+      </header>
+      {products.isPending && wishlist.length > 0 ? (
+        <p role="status">Loading your saved pieces…</p>
+      ) : saved.length === 0 ? (
+        <div className="state">
+          <h2>Nothing saved yet</h2>
+          <p>Save a piece from its page to find it here later.</p>
+          <Link className="btn btn--light" to="/shop">
+            Shop the collection
+          </Link>
+        </div>
+      ) : (
+        <ul className="grid">
+          {saved.map((product) => (
+            <li key={product.id}>
+              <ProductCard product={product} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function NotFoundPage() {
+  useSeo({ title: "Page not found — CREW", description: "This page doesn’t exist.", path: "/404" });
+  return (
+    <div className="page">
+      <div className="state state--page">
+        <h1>This page fell into the black hole</h1>
+        <p>The link may be old or mistyped.</p>
+        <div className="row row--centre">
+          <Link className="btn btn--light" to="/">
+            Go home
+          </Link>
+          <Link className="btn btn--line" to="/shop">
+            Shop the collection
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

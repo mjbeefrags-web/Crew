@@ -1,0 +1,37 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "storefront-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "env": {
+        "BUILD_TARGET": "docker"
+      },
+      "port": 5173
+    },
+    {
+      "name": "storefront-api",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "4174",
+        "--strictPort"
+      ],
+      "env": {
+        "BUILD_TARGET": "docker",
+        "VITE_DATA_MODE": "api",
+        "VITE_API_BASE_URL": "http://127.0.0.1:8000"
+      },
+      "port": 4174
+    }
+  ]
+}

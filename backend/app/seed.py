@@ -58,7 +58,7 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-01-psychedelic-hoodie",
         name="TIME DOESN'T EXIST HERE Hoodie",
-        price_minor=8800,
+        price_minor=100000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
             "five minutes in my head, five hours outside. Full-colour DTG artwork "
@@ -73,7 +73,7 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-02-psychedelic-hoodie",
         name="Life in Scroll Hoodie",
-        price_minor=8800,
+        price_minor=100000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
             "A never-ending feed. A life on repeat. Full-colour DTG artwork "
@@ -88,7 +88,7 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-03-psychedelic-hoodie",
         name="UNFINISHED EVOLUTION Hoodie",
-        price_minor=8800,
+        price_minor=100000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=("still becoming something. Full-colour DTG back print."),
         colors=PSYCHEDELIC_COLORWAYS,
@@ -100,7 +100,7 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-04-psychedelic-hoodie",
         name="Lost in the Frequency Hoodie",
-        price_minor=8800,
+        price_minor=100000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=(
             "Reality is loud. Music takes you somewhere else. Full-colour DTG back print."
@@ -118,7 +118,7 @@ PSYCHEDELIC_PRODUCTS = [
     ProductSeed(
         slug="mind-05-psychedelic-hoodie",
         name="TOO MANY TABS Hoodie",
-        price_minor=8800,
+        price_minor=100000,
         collection="CREWWW / PSYCHEDELIC MINDS",
         description=("one brain. a hundred unfinished thoughts. Full-colour DTG back print."),
         colors=PSYCHEDELIC_COLORWAYS,
@@ -195,7 +195,7 @@ async def seed() -> None:
                     audience="unisex",
                     description=product_seed.description,
                     collection_id=collection.id,
-                    currency="USD",
+                    currency="EGP",
                     image_url=image_url,
                     gallery_urls=list(product_seed.gallery_urls),
                     specifications={
@@ -227,7 +227,7 @@ async def seed() -> None:
                 product.image_url = image_url
                 product.gallery_urls = list(product_seed.gallery_urls)
                 product.colors = colors
-                product.currency = "USD"
+                product.currency = "EGP"
                 product.featured = True
                 product.is_new = product_seed.is_new
                 product.best_seller = product_seed.best_seller

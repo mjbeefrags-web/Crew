@@ -63,7 +63,7 @@ async def test_product_list_payload_matches_frontend_contract(client):
     missing = PRODUCT_KEYS - set(item)
     assert not missing, f"product payload is missing frontend fields: {sorted(missing)}"
     assert set(item["specifications"]) <= {"material", "fit", "care", "details"}
-    assert item["currency"] == "USD"
+    assert item["currency"] == "EGP"
     assert isinstance(item["price"], (int, float))
     assert item["price"] >= 0
 

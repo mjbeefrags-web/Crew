@@ -1,9 +1,26 @@
 import json
+import re
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+PHONE_CHARACTERS = re.compile(r"^\+?[0-9 ()\-]+$")
+
+
+def normalize_phone(value: str) -> str:
+    """Trim a phone number and check it looks like one (8 to 15 digits).
+
+    Spacing and punctuation are kept as typed; an empty value stays empty.
+    """
+    value = " ".join(value.split())
+    if not value:
+        return ""
+    digits = sum(character.isdigit() for character in value)
+    if not PHONE_CHARACTERS.match(value) or not 8 <= digits <= 15:
+        raise ValueError("Enter a phone number of 8 to 15 digits.")
+    return value
 
 
 class UserOut(BaseModel):
@@ -111,6 +128,24 @@ class LoginIn(BaseModel):
         return value.strip().lower()
 
 
+class PasswordResetRequestIn(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class PasswordResetConfirmIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=12, max_length=128)
+
+
+class PasswordResetRequestedOut(BaseModel):
+    status: Literal["requested"] = "requested"
+
+
 class AuthOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -187,7 +222,7 @@ class ProductCreateIn(BaseModel):
     audience: str = "unisex"
     description: str = ""
     collection: str = Field(min_length=2, max_length=160)
-    currency: str = Field(default="USD", min_length=3, max_length=3)
+    currency: str = Field(default="EGP", min_length=3, max_length=3)
     image_url: str = ""
     sizes: list[str] = Field(min_length=1, max_length=30)
     colors: list[ColorOut] = Field(min_length=1, max_length=20)
@@ -289,12 +324,20 @@ class ShippingIn(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     email: EmailStr
+    # Optional in the API so older clients keep working; the storefront
+    # requires it for cash on delivery. Stored in its own orders.phone column.
+    phone: str = Field(default="", max_length=32)
     address_line1: str = Field(min_length=3, max_length=200)
     address_line2: str = Field(default="", max_length=200)
     city: str = Field(min_length=2, max_length=100)
     region: str = Field(default="", max_length=100)
     postal_code: str = Field(default="", max_length=30)
     country_code: Literal["EG"] = "EG"
+
+    @field_validator("phone")
+    @classmethod
+    def check_phone(cls, value: str) -> str:
+        return normalize_phone(value)
 
 
 class CheckoutIn(BaseModel):
@@ -325,6 +368,7 @@ class OrderOut(BaseModel):
     created_at: datetime
     status: str
     email: EmailStr
+    phone: str = ""
     currency: str
     subtotal_minor: int
     delivery_minor: int

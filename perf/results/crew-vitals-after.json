@@ -1,0 +1,191 @@
+[
+  {
+    "label": "after",
+    "profile": "desktop-1440x900",
+    "route": "/",
+    "fcp": 528,
+    "lcp": 660,
+    "cls": 0.0067,
+    "longTasks": 2,
+    "blockingMs": 283,
+    "horizon": "webgl",
+    "canvases": 1,
+    "clickToPaintMs": 35,
+    "kb": 1678,
+    "requests": {
+      "document": 1,
+      "image": 16,
+      "font": 4,
+      "script": 5,
+      "stylesheet": 1
+    }
+  },
+  {
+    "label": "after",
+    "profile": "desktop-1440x900",
+    "route": "/shop",
+    "fcp": 160,
+    "lcp": 260,
+    "cls": 0.0002,
+    "longTasks": 1,
+    "blockingMs": 36,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 11,
+    "kb": 1473,
+    "requests": {
+      "document": 1,
+      "image": 12,
+      "font": 4,
+      "script": 6,
+      "stylesheet": 1
+    }
+  },
+  {
+    "label": "after",
+    "profile": "desktop-1440x900",
+    "route": "/shop/mind-02-psychedelic-hoodie",
+    "fcp": 100,
+    "lcp": 100,
+    "cls": 0.0002,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 18,
+    "kb": 1054,
+    "requests": {
+      "document": 1,
+      "font": 4,
+      "image": 7,
+      "stylesheet": 1,
+      "script": 6
+    }
+  },
+  {
+    "label": "after",
+    "profile": "tablet-768x1024",
+    "route": "/",
+    "fcp": 68,
+    "lcp": 68,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 30,
+    "kb": 1883,
+    "requests": {
+      "document": 1,
+      "image": 21,
+      "script": 5,
+      "stylesheet": 1,
+      "font": 4
+    }
+  },
+  {
+    "label": "after",
+    "profile": "tablet-768x1024",
+    "route": "/shop",
+    "fcp": 48,
+    "lcp": 120,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 7,
+    "kb": 833,
+    "requests": {
+      "document": 1,
+      "image": 7,
+      "font": 4,
+      "script": 6,
+      "stylesheet": 1
+    }
+  },
+  {
+    "label": "after",
+    "profile": "tablet-768x1024",
+    "route": "/shop/mind-02-psychedelic-hoodie",
+    "fcp": 68,
+    "lcp": 120,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 5,
+    "kb": 1056,
+    "requests": {
+      "document": 1,
+      "image": 9,
+      "script": 6,
+      "font": 4,
+      "stylesheet": 1
+    }
+  },
+  {
+    "label": "after",
+    "profile": "mobile-375x812-throttled",
+    "route": "/",
+    "fcp": 1532,
+    "lcp": 1532,
+    "cls": 0.0007,
+    "longTasks": 1,
+    "blockingMs": 14,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 22,
+    "kb": 1297,
+    "requests": {
+      "document": 1,
+      "image": 10,
+      "stylesheet": 1,
+      "script": 5,
+      "font": 4
+    }
+  },
+  {
+    "label": "after",
+    "profile": "mobile-375x812-throttled",
+    "route": "/shop",
+    "fcp": 1428,
+    "lcp": 4856,
+    "cls": 0.0001,
+    "longTasks": 1,
+    "blockingMs": 16,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 18,
+    "kb": 833,
+    "requests": {
+      "document": 1,
+      "image": 7,
+      "stylesheet": 1,
+      "script": 6,
+      "font": 4
+    }
+  },
+  {
+    "label": "after",
+    "profile": "mobile-375x812-throttled",
+    "route": "/shop/mind-02-psychedelic-hoodie",
+    "fcp": 1752,
+    "lcp": 5712,
+    "cls": 0.0001,
+    "longTasks": 1,
+    "blockingMs": 12,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 41,
+    "kb": 1021,
+    "requests": {
+      "document": 1,
+      "image": 7,
+      "script": 6,
+      "stylesheet": 1,
+      "font": 4
+    }
+  }
+]

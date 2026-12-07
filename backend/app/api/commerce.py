@@ -138,7 +138,7 @@ async def get_cart_items(session: AsyncSession, cart_id: UUID) -> list[CartItem]
 
 
 def cart_payload(cart: Cart, items: list[CartItem]) -> CartOut:
-    currency = items[0].variant.product.currency if items else "USD"
+    currency = items[0].variant.product.currency if items else "EGP"
     rows = []
     subtotal = 0
     for item in items:
@@ -369,6 +369,7 @@ def order_payload(order: Order) -> OrderOut:
         created_at=order.created_at,
         status=order.status,
         email=order.email,
+        phone=order.phone or "",
         currency=order.currency,
         subtotal_minor=order.subtotal_minor,
         delivery_minor=order.delivery_minor,
@@ -478,8 +479,9 @@ async def checkout(
                 email=payload.shipping.email.lower(),
                 first_name=payload.shipping.first_name,
                 last_name=payload.shipping.last_name,
+                phone=payload.shipping.phone,
                 shipping_address=payload.shipping.model_dump(
-                    exclude={"first_name", "last_name", "email"}
+                    exclude={"first_name", "last_name", "email", "phone"}
                 ),
                 currency=currency,
                 subtotal_minor=subtotal,

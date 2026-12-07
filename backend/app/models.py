@@ -90,6 +90,22 @@ class RefreshSession(Base):
     user: Mapped[User] = relationship(back_populates="refresh_sessions")
 
 
+class PasswordResetToken(Base):
+    """A single-use password reset link. Only the SHA-256 digest is stored."""
+
+    __tablename__ = "password_reset_tokens"
+    __table_args__ = (Index("ix_password_reset_tokens_user_created", "user_id", "created_at"),)
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class Category(TimestampMixin, Base):
     __tablename__ = "categories"
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
@@ -130,7 +146,7 @@ class Product(TimestampMixin, Base):
     collection_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("collections.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    currency: Mapped[str] = mapped_column(String(3), default="USD")
+    currency: Mapped[str] = mapped_column(String(3), default="EGP")
     image_url: Mapped[str] = mapped_column(String(500), default="")
     gallery_urls: Mapped[list[str]] = mapped_column(JSON, default=list)
     specifications: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
@@ -293,6 +309,9 @@ class Order(TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(320))
     first_name: Mapped[str] = mapped_column(String(100))
     last_name: Mapped[str] = mapped_column(String(100))
+    # Contact number for cash-on-delivery couriers. Empty on orders placed
+    # before the column existed.
+    phone: Mapped[str] = mapped_column(String(32), default="", server_default="")
     shipping_address: Mapped[dict[str, str]] = mapped_column(JSON)
     currency: Mapped[str] = mapped_column(String(3))
     subtotal_minor: Mapped[int] = mapped_column(Integer)

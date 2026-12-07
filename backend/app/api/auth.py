@@ -1,9 +1,20 @@
+import logging
+import secrets
 from datetime import UTC, datetime, timedelta
+from html import escape
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from redis.asyncio import Redis
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -19,12 +30,23 @@ from app.core.security import (
     verify_password,
 )
 from app.db.session import get_session
-from app.models import Cart, RefreshSession, User
-from app.schemas import AuthOut, AuthSessionOut, LoginIn, RegisterIn, UserOut
+from app.integrations.email import EmailMessage, EmailProvider, get_email_provider
+from app.models import Cart, PasswordResetToken, RefreshSession, User
+from app.schemas import (
+    AuthOut,
+    AuthSessionOut,
+    LoginIn,
+    PasswordResetConfirmIn,
+    PasswordResetRequestedOut,
+    PasswordResetRequestIn,
+    RegisterIn,
+    UserOut,
+)
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 COOKIE_NAME = "crewww_refresh"
 CART_COOKIE_NAME = "crewww_cart"
+logger = logging.getLogger("crewww.auth")
 
 
 async def attach_guest_cart(request: Request, user: User, session: AsyncSession) -> None:
@@ -397,3 +419,132 @@ async def logout(
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(current_user)) -> UserOut:
     return UserOut.model_validate(user)
+
+
+def password_reset_message(url: str, minutes: int) -> EmailMessage:
+    text = (
+        "Someone asked to reset the password for your CREW account.\n\n"
+        f"Open this link within {minutes} minutes to choose a new password:\n\n"
+        f"{url}\n\n"
+        "If you didn't ask for this, ignore this email. Your password stays the same.\n"
+    )
+    safe_url = escape(url, quote=True)
+    html = (
+        "<p>Someone asked to reset the password for your CREW account.</p>"
+        f"<p>Open this link within {minutes} minutes to choose a new password:</p>"
+        f'<p><a href="{safe_url}">Choose a new password</a></p>'
+        "<p>If you didn't ask for this, ignore this email. Your password stays the same.</p>"
+    )
+    return EmailMessage(subject="Reset your CREW password", text=text, html=html, action_url=url)
+
+
+async def deliver_reset_email(
+    provider: EmailProvider, recipient: str, message: EmailMessage
+) -> None:
+    """Runs after the response is sent, so timing never reveals whether an account exists."""
+    try:
+        await provider.send("password_reset", recipient, message)
+    except Exception:
+        logger.warning("password_reset_email_failed", exc_info=False)
+
+
+@router.post(
+    "/password-reset/request",
+    response_model=PasswordResetRequestedOut,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def request_password_reset(
+    request: Request,
+    payload: PasswordResetRequestIn,
+    background: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    redis: Redis | None = Depends(get_redis),
+    provider: EmailProvider = Depends(get_email_provider),
+) -> PasswordResetRequestedOut:
+    """Email a reset link if the address has an account. The answer is the same either way."""
+    await throttle(request, redis, settings, f"reset:{payload.email}")
+    user = await session.scalar(select(User).where(User.email == payload.email))
+    if user is None or not user.is_active:
+        return PasswordResetRequestedOut()
+    now = datetime.now(UTC)
+    # Only the newest link works.
+    await session.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    token = secrets.token_urlsafe(32)
+    session.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=digest_token(token),
+            created_at=now,
+            expires_at=now + timedelta(minutes=settings.password_reset_minutes),
+        )
+    )
+    await record_audit(
+        session,
+        actor=user,
+        action="auth.password_reset_requested",
+        resource="auth",
+        request_id=request_id_from(request.headers.get("x-request-id")),
+    )
+    await session.commit()
+    url = f"{settings.post_login_origin}/reset-password?token={token}"
+    background.add_task(
+        deliver_reset_email,
+        provider,
+        user.email,
+        password_reset_message(url, settings.password_reset_minutes),
+    )
+    return PasswordResetRequestedOut()
+
+
+@router.post("/password-reset/confirm", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_password_reset(
+    request: Request,
+    payload: PasswordResetConfirmIn,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    redis: Redis | None = Depends(get_redis),
+) -> Response:
+    """Set a new password from a valid link, then sign out every existing session."""
+    await throttle(request, redis, settings, "reset-confirm")
+    now = datetime.now(UTC)
+    stored = await session.scalar(
+        select(PasswordResetToken).where(
+            PasswordResetToken.token_hash == digest_token(payload.token),
+            PasswordResetToken.used_at.is_(None),
+            PasswordResetToken.expires_at > now,
+        )
+    )
+    user = await session.get(User, stored.user_id) if stored else None
+    if stored is None or user is None or not user.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "invalid_reset_token",
+                "message": "This reset link is invalid or has expired. Request a new one.",
+            },
+        )
+    user.password_hash = hash_password(payload.password)
+    await session.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    await session.execute(
+        update(RefreshSession)
+        .where(RefreshSession.user_id == user.id, RefreshSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await record_audit(
+        session,
+        actor=user,
+        action="auth.password_reset",
+        resource="auth",
+        request_id=request_id_from(request.headers.get("x-request-id")),
+    )
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

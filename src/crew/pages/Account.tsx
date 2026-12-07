@@ -1,0 +1,972 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
+import { commerceService } from "../../app/services";
+import { API_MODE } from "../../config/runtime";
+import { isAdminRole } from "../../lib/isAdmin";
+import { useSeo } from "../../lib/useSeo";
+import {
+  apiAuthService,
+  type AddressInput,
+  type ProfileAddress,
+} from "../../services/apiAuthService";
+import { apiCommerceService } from "../../services/apiCommerceService";
+import { useAuthStore, type AuthUser } from "../../state/authStore";
+import { useCommerceStore } from "../../state/commerceStore";
+import type { DemoOrder } from "../../domain/commerce";
+import { useUiStore } from "../../state/uiStore";
+import { useLineName } from "./Commerce";
+import { formatPrice } from "../lib/money";
+
+/* ------------------------------------------------------------------ */
+/* Session                                                             */
+/* ------------------------------------------------------------------ */
+
+const PREVIEW_KEY = "crewww-demo-session";
+
+/** In API mode the signed-in user; in the dev preview a browser-only stand-in. */
+function useAccountEmail(): [string | undefined, () => void] {
+  const user = useAuthStore((state) => state.user);
+  const [preview, setPreview] = useState<string | undefined>(() => {
+    if (API_MODE || typeof window === "undefined") return undefined;
+    try {
+      return (JSON.parse(window.localStorage.getItem(PREVIEW_KEY) ?? "null") as { email?: string } | null)?.email;
+    } catch {
+      return undefined;
+    }
+  });
+  const signOut = () => {
+    if (API_MODE) {
+      void apiAuthService.logout();
+      useAuthStore.getState().clearSession();
+      useCommerceStore.getState().setRemoteWishlist([]);
+      useCommerceStore.getState().setRemoteCart([]);
+    } else {
+      window.localStorage.removeItem(PREVIEW_KEY);
+      setPreview(undefined);
+    }
+  };
+  return [API_MODE ? user?.email : preview, signOut];
+}
+
+async function loadRemoteBag() {
+  try {
+    useCommerceStore.getState().setRemoteCart(await apiCommerceService.getCart());
+  } catch {
+    /* the cart retries when the session settles */
+  }
+  try {
+    useCommerceStore.getState().setRemoteWishlist(await apiCommerceService.getWishlist());
+  } catch {
+    /* a new account may not have a wishlist yet */
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Sign in, register, forgot password                                  */
+/* ------------------------------------------------------------------ */
+
+const PROVIDER_LABELS: Record<string, string> = {
+  google: "Google",
+  facebook: "Facebook",
+  instagram: "Instagram",
+};
+
+function SocialSignIn() {
+  const [providers, setProviders] = useState<string[]>([]);
+  useEffect(() => {
+    if (!API_MODE) return undefined;
+    let alive = true;
+    void apiAuthService
+      .socialProviders()
+      .then((list) => alive && setProviders(list.map((item) => item.name)))
+      .catch(() => alive && setProviders([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!providers.length) return null;
+  return (
+    <div className="social">
+      <p className="social-or">or</p>
+      {providers.map((provider) => (
+        <a key={provider} className="btn btn--line btn--wide" href={apiAuthService.oauthStartUrl(provider)}>
+          Continue with {PROVIDER_LABELS[provider] ?? provider}
+        </a>
+      ))}
+      <p className="field-hint">The provider shares your name and email with CREW.</p>
+    </div>
+  );
+}
+
+type AuthMode = "login" | "register" | "forgot";
+const AUTH_COPY: Record<AuthMode, { title: string; action: string; path: string }> = {
+  login: { title: "Log in", action: "Log in", path: "/login" },
+  register: { title: "Create an account", action: "Create account", path: "/register" },
+  forgot: { title: "Reset your password", action: "Email me a reset link", path: "/forgot-password" },
+};
+
+export function AuthPage({ mode }: { mode: AuthMode }) {
+  const navigate = useNavigate();
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState("");
+  const copy = AUTH_COPY[mode];
+  useSeo({ title: `${copy.title} — CREW`, description: `${copy.title} at CREW.`, path: copy.path });
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const email = String(data.get("email") ?? "").trim().toLowerCase();
+    const password = String(data.get("password") ?? "");
+    if (mode === "forgot") {
+      if (!API_MODE) {
+        setMessage({ text: "Preview build: reset emails are sent by the live shop only.", error: false });
+        return;
+      }
+      setBusy(true);
+      setMessage(null);
+      try {
+        await apiAuthService.requestPasswordReset(email);
+        setSentTo(email);
+      } catch (cause) {
+        setMessage({
+          text: cause instanceof Error ? cause.message : "The reset email could not be requested. Try again.",
+          error: true,
+        });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    if (!API_MODE) {
+      try {
+        window.localStorage.setItem(PREVIEW_KEY, JSON.stringify({ email, previewOnly: true }));
+      } catch {
+        /* navigation still works */
+      }
+      navigate("/account");
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      if (mode === "register")
+        await apiAuthService.register(
+          email,
+          password,
+          String(data.get("firstName") ?? "").trim(),
+          String(data.get("lastName") ?? "").trim(),
+        );
+      else await apiAuthService.login(email, password);
+      await loadRemoteBag();
+      navigate("/account");
+    } catch (cause) {
+      setMessage({
+        text: cause instanceof Error ? cause.message : "That didn’t work. Check your details and try again.",
+        error: true,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (sentTo)
+    return (
+      <div className="page auth">
+        <div className="auth-panel paper-panel" role="status">
+          <h1>Check your email</h1>
+          <p>
+            If <strong>{sentTo}</strong> has a CREW account, a link to choose a new password is on its way. The
+            link works for one hour.
+          </p>
+          <p className="field-hint">Nothing after a few minutes? Check your spam folder, or ask for another link.</p>
+          <p className="auth-links">
+            <button type="button" className="link" onClick={() => setSentTo("")}>
+              Send another link
+            </button>
+            <Link className="link" to="/login">
+              Back to log in
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="page auth">
+      <div className="auth-panel paper-panel">
+        <h1>{copy.title}</h1>
+        {mode === "forgot" && <p>Enter the email address you use with CREW and we’ll send you a link to choose a new password.</p>}
+        {!API_MODE && (
+          <p className="notice">Preview build: accounts are kept in this browser only.</p>
+        )}
+        <form className="stack" onSubmit={(event) => void submit(event)}>
+          {mode === "register" && (
+            <div className="field-grid">
+              <div className="field">
+                <label htmlFor="a-first">First name</label>
+                <input id="a-first" name="firstName" autoComplete="given-name" required />
+              </div>
+              <div className="field">
+                <label htmlFor="a-last">Last name</label>
+                <input id="a-last" name="lastName" autoComplete="family-name" required />
+              </div>
+            </div>
+          )}
+          <div className="field">
+            <label htmlFor="a-email">Email</label>
+            <input id="a-email" type="email" name="email" autoComplete="email" required />
+          </div>
+          {mode !== "forgot" && (
+            <div className="field">
+              <label htmlFor="a-password">Password</label>
+              <input
+                id="a-password"
+                type="password"
+                name="password"
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                minLength={API_MODE ? 12 : 8}
+                aria-describedby={mode === "register" ? "a-password-hint" : undefined}
+                required
+              />
+              {mode === "register" && (
+                <p id="a-password-hint" className="field-hint">
+                  At least {API_MODE ? 12 : 8} characters.
+                </p>
+              )}
+            </div>
+          )}
+          {message && (
+            <p className={message.error ? "form-error" : "form-note"} role={message.error ? "alert" : "status"}>
+              {message.text}
+            </p>
+          )}
+          <button className="btn btn--dark btn--wide" type="submit" disabled={busy}>
+            {busy ? "One moment…" : copy.action}
+          </button>
+        </form>
+        {mode !== "forgot" && <SocialSignIn />}
+        <p className="auth-links">
+          {mode !== "login" && <Link className="link" to="/login">Log in</Link>}
+          {mode !== "register" && <Link className="link" to="/register">Create an account</Link>}
+          {mode === "login" && <Link className="link" to="/forgot-password">Forgot password?</Link>}
+        </p>
+        {mode !== "forgot" && (
+          <p className="field-hint">No account needed to order: checkout works as a guest.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Reads the token once, then takes it out of the address bar and history. */
+function useResetToken(): string {
+  const [token] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("token") ?? "";
+  });
+  useEffect(() => {
+    if (token && typeof window !== "undefined")
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [token]);
+  return token;
+}
+
+export function ResetPasswordPage() {
+  const token = useResetToken();
+  const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
+  const [failure, setFailure] = useState<{ text: string; expired: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  useSeo({ title: "Choose a new password — CREW", description: "Choose a new password.", path: "/reset-password" });
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const password = String(data.get("password") ?? "");
+    const confirm = String(data.get("confirm") ?? "");
+    const found: typeof errors = {};
+    if (password.length < 12) found.password = "Use at least 12 characters.";
+    if (!found.password && confirm !== password) found.confirm = "The two passwords don’t match.";
+    setErrors(found);
+    if (found.password || found.confirm) {
+      form.querySelector<HTMLElement>(found.password ? "#r-password" : "#r-confirm")?.focus();
+      return;
+    }
+    setBusy(true);
+    setFailure(null);
+    try {
+      await apiAuthService.confirmPasswordReset(token, password);
+      useAuthStore.getState().clearSession();
+      setDone(true);
+    } catch (cause) {
+      const expired = cause instanceof Error && "code" in cause && cause.code === "invalid_reset_token";
+      setFailure({
+        text: cause instanceof Error ? cause.message : "Your password could not be changed. Try again.",
+        expired,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!token || !API_MODE)
+    return (
+      <div className="page auth">
+        <div className="auth-panel paper-panel">
+          <h1>This link is incomplete</h1>
+          <p>Open the link from the email again, or ask for a new one.</p>
+          <p className="auth-links">
+            <Link className="btn btn--dark" to="/forgot-password">
+              Send a new link
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
+
+  if (done)
+    return (
+      <div className="page auth">
+        <div className="auth-panel paper-panel" role="status">
+          <h1>Password changed</h1>
+          <p>You’ve been signed out everywhere. Log in with your new password.</p>
+          <p className="auth-links">
+            <Link className="btn btn--dark" to="/login">
+              Log in
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="page auth">
+      <div className="auth-panel paper-panel">
+        <h1>Choose a new password</h1>
+        <form className="stack" onSubmit={(event) => void submit(event)} noValidate>
+          <div className={`field${errors.password ? " field--error" : ""}`}>
+            <label htmlFor="r-password">New password</label>
+            <input
+              id="r-password"
+              type="password"
+              name="password"
+              autoComplete="new-password"
+              minLength={12}
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? "r-password-error" : "r-password-hint"}
+              required
+            />
+            {errors.password ? (
+              <p id="r-password-error" className="field-error">
+                {errors.password}
+              </p>
+            ) : (
+              <p id="r-password-hint" className="field-hint">
+                At least 12 characters.
+              </p>
+            )}
+          </div>
+          <div className={`field${errors.confirm ? " field--error" : ""}`}>
+            <label htmlFor="r-confirm">Type it again</label>
+            <input
+              id="r-confirm"
+              type="password"
+              name="confirm"
+              autoComplete="new-password"
+              aria-invalid={Boolean(errors.confirm)}
+              aria-describedby={errors.confirm ? "r-confirm-error" : undefined}
+              required
+            />
+            {errors.confirm && (
+              <p id="r-confirm-error" className="field-error">
+                {errors.confirm}
+              </p>
+            )}
+          </div>
+          {failure && (
+            <p className="form-error" role="alert">
+              {failure.text}{" "}
+              {failure.expired && (
+                <Link className="link" to="/forgot-password">
+                  Send a new link
+                </Link>
+              )}
+            </p>
+          )}
+          <button className="btn btn--dark btn--wide" type="submit" disabled={busy}>
+            {busy ? "Saving…" : "Save new password"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function OAuthCallbackPage() {
+  const navigate = useNavigate();
+  const [message, setMessage] = useState("Finishing sign-in…");
+  const [failed, setFailed] = useState(false);
+  useSeo({ title: "Signing in — CREW", description: "Finishing sign-in.", path: "/auth/callback" });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code") ?? "";
+    if (params.get("status") !== "ok" || !code) {
+      setFailed(true);
+      setMessage(
+        params.get("reason") === "access_denied"
+          ? "Sign-in was cancelled at the provider."
+          : "That sign-in link is no longer valid. Try again.",
+      );
+      return undefined;
+    }
+    let alive = true;
+    void (async () => {
+      let user: AuthUser | null = null;
+      try {
+        user = await apiAuthService.exchangeOAuthCode(code);
+      } catch {
+        user = null;
+      }
+      if (!alive) return;
+      if (!user) {
+        setFailed(true);
+        setMessage("The provider sign-in did not complete. Try again.");
+        return;
+      }
+      await loadRemoteBag();
+      navigate("/account", { replace: true });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [navigate]);
+
+  return (
+    <div className="page auth">
+      <div className="auth-panel paper-panel">
+        <h1>{failed ? "Sign-in didn’t finish" : "One moment"}</h1>
+        <p role={failed ? "alert" : "status"}>{message}</p>
+        {failed && (
+          <p className="auth-links">
+            <Link className="link" to="/login">Back to log in</Link>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Account                                                             */
+/* ------------------------------------------------------------------ */
+
+type Section = "overview" | "profile" | "addresses" | "orders" | "order";
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Received",
+  confirmed: "Confirmed",
+  processing: "Being prepared",
+  shipped: "On its way",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+const statusLabel = (status?: string) =>
+  status ? (STATUS_LABELS[status] ?? status.replace(/[_-]/g, " ")) : "Placed";
+const dateLabel = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+function useOrders(enabled: boolean) {
+  return useQuery({
+    queryKey: ["crew", "orders"],
+    queryFn: async () => [...(API_MODE ? await apiCommerceService.listOrders() : await commerceService.listDemoOrders())],
+    enabled,
+  });
+}
+
+function OrdersList({ limit }: { limit?: number }) {
+  const orders = useOrders(true);
+  if (orders.isPending) return <p role="status">Loading orders…</p>;
+  if (orders.isError)
+    return (
+      <div role="alert">
+        <p>Your orders could not load.</p>
+        <button type="button" className="btn btn--line" onClick={() => void orders.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  const list = limit ? orders.data.slice(0, limit) : orders.data;
+  if (!list.length)
+    return (
+      <div className="state state--inline">
+        <p>No orders yet.</p>
+        <Link className="btn btn--dark" to="/shop">
+          Shop the collection
+        </Link>
+      </div>
+    );
+  return (
+    <ul className="orders">
+      {list.map((order) => (
+        <li key={order.id}>
+          <Link className="orders-row" to={`/account/orders/${order.id}`}>
+            <span className="orders-id">{order.id}</span>
+            <span>{dateLabel(order.createdAt)}</span>
+            <span>{statusLabel(order.serverStatus)}</span>
+            <strong>{formatPrice(order.total, order.currency)}</strong>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function OrderDetail() {
+  const { orderId = "" } = useParams();
+  const order = useQuery({
+    queryKey: ["crew", "order", orderId],
+    queryFn: () => (API_MODE ? apiCommerceService.getOrder(orderId) : commerceService.getDemoOrder(orderId)),
+    enabled: Boolean(orderId),
+  });
+  if (order.isPending) return <p role="status">Loading order…</p>;
+  if (order.isError || !order.data)
+    return (
+      <div role="alert">
+        <h2>Order not found</h2>
+        <Link className="link" to="/account/orders">
+          Back to orders
+        </Link>
+      </div>
+    );
+  const data = order.data;
+  return <OrderSummary order={data} />;
+}
+
+function OrderSummary({ order: data }: { order: DemoOrder }) {
+  const lineName = useLineName();
+  return (
+    <div className="order-detail">
+      <h2>Order {data.id}</h2>
+      <p>
+        {dateLabel(data.createdAt)}. {statusLabel(data.serverStatus)}. Cash on delivery.
+      </p>
+      <ul className="lines">
+        {data.lines.map((line, index) => (
+          <li className="line line--plain" key={`${line.sku ?? line.productId}-${index}`}>
+            <div className="line-body">
+              <span className="line-name">{lineName(line)}</span>
+              <span className="line-meta">
+                {line.color}, size {line.size}, quantity {line.quantity}
+              </span>
+            </div>
+            {line.unitPrice !== undefined && (
+              <span className="line-price">{formatPrice(line.unitPrice * line.quantity, data.currency)}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <dl className="totals">
+        <div>
+          <dt>Subtotal</dt>
+          <dd>{formatPrice(data.subtotal, data.currency)}</dd>
+        </div>
+        <div>
+          <dt>Delivery</dt>
+          <dd>{data.delivery === 0 ? "Free" : formatPrice(data.delivery, data.currency)}</dd>
+        </div>
+        <div className="totals-grand">
+          <dt>Total</dt>
+          <dd>{formatPrice(data.total, data.currency)}</dd>
+        </div>
+      </dl>
+      <Link className="link" to="/account/orders">
+        All orders
+      </Link>
+    </div>
+  );
+}
+
+function useProfile() {
+  const client = useQueryClient();
+  const notice = useUiStore((state) => state.showNotice);
+  const query = useQuery({ queryKey: ["customer-profile"], queryFn: apiAuthService.getProfile });
+  const saved = (message: string) => {
+    void client.invalidateQueries({ queryKey: ["customer-profile"] });
+    notice(message);
+  };
+  return { query, saved };
+}
+
+function ProfilePanel() {
+  const { query, saved } = useProfile();
+  const [error, setError] = useState("");
+  const mutation = useMutation({
+    mutationFn: apiAuthService.updateProfile,
+    onSuccess: () => {
+      setError("");
+      saved("Profile saved.");
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "Your profile could not be saved."),
+  });
+  if (query.isPending) return <p role="status">Loading profile…</p>;
+  if (query.isError)
+    return (
+      <div role="alert">
+        <p>Your profile could not load.</p>
+        <button type="button" className="btn btn--line" onClick={() => void query.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  const profile = query.data;
+  return (
+    <form
+      className="stack"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        mutation.mutate({
+          first_name: String(data.get("first_name") ?? "").trim(),
+          last_name: String(data.get("last_name") ?? "").trim(),
+          phone: String(data.get("phone") ?? "").trim(),
+        });
+      }}
+    >
+      <h2>Profile</h2>
+      <div className="field-grid">
+        <div className="field">
+          <label htmlFor="p-first">First name</label>
+          <input id="p-first" name="first_name" defaultValue={profile.first_name} autoComplete="given-name" required />
+        </div>
+        <div className="field">
+          <label htmlFor="p-last">Last name</label>
+          <input id="p-last" name="last_name" defaultValue={profile.last_name} autoComplete="family-name" required />
+        </div>
+        <div className="field">
+          <label htmlFor="p-phone">Phone</label>
+          <input id="p-phone" name="phone" type="tel" defaultValue={profile.phone} autoComplete="tel" />
+        </div>
+        <div className="field">
+          <span className="field-label">Email</span>
+          <p className="field-static">{profile.email}</p>
+        </div>
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="btn btn--dark" type="submit" disabled={mutation.isPending}>
+        {mutation.isPending ? "Saving…" : "Save profile"}
+      </button>
+    </form>
+  );
+}
+
+const EMPTY_ADDRESS: AddressInput = {
+  label: "",
+  full_name: "",
+  phone: "",
+  line1: "",
+  line2: "",
+  city: "",
+  region: "",
+  postal_code: "",
+  country_code: "EG",
+  is_default_shipping: false,
+  is_default_billing: false,
+};
+
+function AddressForm({
+  initial,
+  busy,
+  error,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial: AddressInput;
+  busy: boolean;
+  error: string;
+  submitLabel: string;
+  onSubmit: (values: AddressInput) => void;
+  onCancel?: () => void;
+}) {
+  const [draft, setDraft] = useState(initial);
+  const set = (key: keyof AddressInput) => (event: React.ChangeEvent<HTMLInputElement>) =>
+    setDraft((current) => ({ ...current, [key]: event.target.value }));
+  const id = (name: string) => `ad-${initial.line1 ? "e" : "n"}-${name}`;
+  return (
+    <form
+      className="stack address-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (event.currentTarget.reportValidity()) onSubmit(draft);
+      }}
+    >
+      <div className="field-grid">
+        <div className="field">
+          <label htmlFor={id("name")}>Full name</label>
+          <input id={id("name")} value={draft.full_name} onChange={set("full_name")} autoComplete="name" required />
+        </div>
+        <div className="field">
+          <label htmlFor={id("phone")}>Phone</label>
+          <input id={id("phone")} type="tel" value={draft.phone} onChange={set("phone")} autoComplete="tel" />
+        </div>
+        <div className="field">
+          <label htmlFor={id("line1")}>Street address</label>
+          <input id={id("line1")} value={draft.line1} onChange={set("line1")} autoComplete="address-line1" required />
+        </div>
+        <div className="field">
+          <label htmlFor={id("line2")}>Apartment, floor, building</label>
+          <input id={id("line2")} value={draft.line2} onChange={set("line2")} autoComplete="address-line2" />
+        </div>
+        <div className="field">
+          <label htmlFor={id("city")}>City</label>
+          <input id={id("city")} value={draft.city} onChange={set("city")} autoComplete="address-level2" required />
+        </div>
+        <div className="field">
+          <label htmlFor={id("region")}>Governorate</label>
+          <input id={id("region")} value={draft.region} onChange={set("region")} autoComplete="address-level1" />
+        </div>
+        <div className="field">
+          <label htmlFor={id("postcode")}>Postcode</label>
+          <input id={id("postcode")} value={draft.postal_code} onChange={set("postal_code")} autoComplete="postal-code" />
+        </div>
+        <div className="field">
+          <label htmlFor={id("label")}>Address name</label>
+          <input id={id("label")} value={draft.label} onChange={set("label")} placeholder="Home, work" maxLength={60} required />
+        </div>
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="row">
+        <button className="btn btn--dark" type="submit" disabled={busy}>
+          {busy ? "Saving…" : submitLabel}
+        </button>
+        {onCancel && (
+          <button className="btn btn--line" type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function AddressCard({ address, isDefault, onSaved }: { address: ProfileAddress; isDefault: boolean; onSaved: (message: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+  const fail = (cause: unknown) => setError(cause instanceof Error ? cause.message : "That didn’t save. Try again.");
+  const edit = useMutation({
+    mutationFn: (values: AddressInput) => apiAuthService.updateAddress(address.id, values),
+    onSuccess: () => {
+      setEditing(false);
+      onSaved("Address saved.");
+    },
+    onError: fail,
+  });
+  const remove = useMutation({
+    mutationFn: () => apiAuthService.deleteAddress(address.id),
+    onSuccess: () => onSaved("Address removed."),
+    onError: fail,
+  });
+  const makeDefault = useMutation({
+    mutationFn: () => apiAuthService.setDefaultAddress(address.id, "shipping"),
+    onSuccess: () => onSaved("Default address updated."),
+    onError: fail,
+  });
+  if (editing) {
+    const { id: _id, created_at: _c, updated_at: _u, ...values } = address;
+    return (
+      <li className="address">
+        <AddressForm initial={values} busy={edit.isPending} error={error} submitLabel="Save address" onSubmit={(next) => edit.mutate(next)} onCancel={() => setEditing(false)} />
+      </li>
+    );
+  }
+  return (
+    <li className="address">
+      <p className="address-label">
+        {address.label || "Address"} {isDefault && <span className="tag">Default</span>}
+      </p>
+      <address>
+        {address.full_name}
+        <br />
+        {address.line1}
+        {address.line2 && (
+          <>
+            <br />
+            {address.line2}
+          </>
+        )}
+        <br />
+        {[address.city, address.region, address.postal_code].filter(Boolean).join(", ")}
+        {address.phone && (
+          <>
+            <br />
+            {address.phone}
+          </>
+        )}
+      </address>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="row">
+        <button className="link" type="button" onClick={() => setEditing(true)}>
+          Edit
+        </button>
+        {!isDefault && (
+          <button className="link" type="button" disabled={makeDefault.isPending} onClick={() => makeDefault.mutate()}>
+            Make default
+          </button>
+        )}
+        <button
+          className="link"
+          type="button"
+          disabled={remove.isPending}
+          onClick={() => {
+            if (window.confirm("Remove this address?")) remove.mutate();
+          }}
+        >
+          Remove
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function AddressesPanel() {
+  const { query, saved } = useProfile();
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState("");
+  const create = useMutation({
+    mutationFn: apiAuthService.createAddress,
+    onSuccess: () => {
+      setAdding(false);
+      setError("");
+      saved("Address added.");
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "That address didn’t save."),
+  });
+  if (query.isPending) return <p role="status">Loading addresses…</p>;
+  if (query.isError)
+    return (
+      <div role="alert">
+        <p>Your addresses could not load.</p>
+        <button type="button" className="btn btn--line" onClick={() => void query.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  const { addresses, default_shipping_address_id } = query.data;
+  return (
+    <div className="stack">
+      <h2>Addresses</h2>
+      {addresses.length ? (
+        <ul className="addresses">
+          {addresses.map((address) => (
+            <AddressCard key={address.id} address={address} isDefault={address.id === default_shipping_address_id} onSaved={saved} />
+          ))}
+        </ul>
+      ) : (
+        !adding && <p>No saved addresses yet.</p>
+      )}
+      {adding ? (
+        <AddressForm initial={EMPTY_ADDRESS} busy={create.isPending} error={error} submitLabel="Add address" onSubmit={(values) => create.mutate(values)} onCancel={() => setAdding(false)} />
+      ) : (
+        <button className="btn btn--line" type="button" onClick={() => setAdding(true)}>
+          Add an address
+        </button>
+      )}
+    </div>
+  );
+}
+
+function PreviewOnly({ what }: { what: string }) {
+  return (
+    <div className="stack">
+      <h2>{what}</h2>
+      <p className="notice">This preview build has no account service, so {what.toLowerCase()} can’t be edited here.</p>
+    </div>
+  );
+}
+
+export function AccountPage({ section = "overview" }: { section?: Section }) {
+  const [email, signOut] = useAccountEmail();
+  const user = useAuthStore((state) => state.user);
+  useSeo({ title: "Account — CREW", description: "Your CREW account.", path: "/account" });
+
+  if (!email)
+    return (
+      <div className="page">
+        <div className="state state--page">
+          <h1>Your account</h1>
+          <p>Log in to see your orders, addresses and saved pieces.</p>
+          <div className="row row--centre">
+            <Link className="btn btn--light" to="/login">
+              Log in
+            </Link>
+            <Link className="btn btn--line" to="/register">
+              Create an account
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+
+  const name = user?.first_name;
+  return (
+    <div className="page account">
+      <header className="page-head">
+        <h1>{name ? `Hello, ${name}` : "Your account"}</h1>
+        <p>{email}</p>
+      </header>
+      <div className="account-layout">
+        <nav className="account-nav" aria-label="Account">
+          <NavLink end to="/account">Overview</NavLink>
+          <NavLink to="/account/orders">Orders</NavLink>
+          <NavLink to="/account/profile">Profile</NavLink>
+          <NavLink to="/account/addresses">Addresses</NavLink>
+          <NavLink to="/saved">Saved</NavLink>
+          {API_MODE && isAdminRole(user?.role) && <NavLink to="/admin">Owner console</NavLink>}
+          <button type="button" className="link" onClick={signOut}>
+            Log out
+          </button>
+        </nav>
+        <section className="account-main paper-panel">
+          {section === "overview" && (
+            <div className="stack">
+              <h2>Recent orders</h2>
+              <OrdersList limit={3} />
+              <p>
+                <Link className="link" to="/account/orders">
+                  All orders
+                </Link>
+              </p>
+            </div>
+          )}
+          {section === "orders" && (
+            <div className="stack">
+              <h2>Orders</h2>
+              <OrdersList />
+            </div>
+          )}
+          {section === "order" && <OrderDetail />}
+          {section === "profile" && (API_MODE ? <ProfilePanel /> : <PreviewOnly what="Profile" />)}
+          {section === "addresses" && (API_MODE ? <AddressesPanel /> : <PreviewOnly what="Addresses" />)}
+        </section>
+      </div>
+    </div>
+  );
+}

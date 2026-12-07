@@ -47,8 +47,8 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
       slug: `${piece.id}-psychedelic-hoodie`,
       name: `${piece.name} Hoodie`,
       category: "hoodies",
-      price: 88,
-      currency: "USD",
+      price: 1000,
+      currency: "EGP",
       audience: "unisex",
       color: variant.color,
       sizes,
@@ -79,7 +79,7 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
           size,
           color: color.name,
           colorValue: color.value,
-          price: 88,
+          price: 1000,
           stockQuantity:
             index === 4 && colorIndex === 0 && sizeIndex === 0
               ? 0

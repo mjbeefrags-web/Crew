@@ -28,35 +28,20 @@ const vite = await createServer({
 
 try {
   const { render } = await vite.ssrLoadModule("/src/entry-ssr.tsx");
-  const { catalogRoutes } = await vite.ssrLoadModule(
-    "/src/data/mock/storefront.ts",
-  );
-  const { featuredProducts } = await vite.ssrLoadModule(
-    "/src/data/mock/catalog.ts",
-  );
-  const { psychedelicProducts } = await vite.ssrLoadModule(
-    "/src/data/psychedelicProducts.ts",
-  );
+  const { editorials } = await vite.ssrLoadModule("/src/crew/data/editorial.ts");
 
+  // CREW 2.0 public pages. Cart, checkout, order, account and auth stay
+  // client-rendered because they are user-specific.
   const routes = new Set([
     "/",
-    ...catalogRoutes.map((route) => route.path),
-    "/showroom",
+    "/shop",
     "/about",
     "/contact",
-    "/faq",
-    "/support",
-    "/find-stores",
-    "/lookbook",
-    "/drops",
-    "/drops/psychedelic-minds",
-    "/shipping",
+    "/delivery",
     "/returns",
-    "/policies/privacy",
-    "/policies/terms",
-    ...[...featuredProducts, ...psychedelicProducts].map(
-      (product) => `/products/${product.slug}`,
-    ),
+    "/privacy",
+    "/terms",
+    ...editorials.map((piece) => `/shop/${piece.slug}`),
   ]);
 
   let written = 0;
@@ -65,8 +50,7 @@ try {
     // Preload the first artwork the prerendered page paints. Without this the
     // LCP image is only discovered after CSS/HTML parsing, adding seconds on a
     // throttled phone.
-    const routeImage = catalogRoutes.find((item) => item.path === route)?.image;
-    const art = routeImage ?? html.match(/\/images\/drops\/[^"')]+\.webp/)?.[0];
+    const art = html.match(/\/images\/drops\/[^"')]+\.webp/)?.[0];
     // Avoid preloading artwork that the shared template already preloads.
     const alreadyPreloaded = art ? template.includes(`href="${art}"`) : true;
     const preloadLink =

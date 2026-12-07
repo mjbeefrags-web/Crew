@@ -1,4 +1,4 @@
-import type { CartLine, DemoOrder } from "../domain/commerce";
+﻿import type { CartLine, DemoOrder } from "../domain/commerce";
 import { apiRequest } from "./apiClient";
 
 type ApiCart = {
@@ -22,6 +22,7 @@ type Shipping = {
   first_name: string;
   last_name: string;
   email: string;
+  phone?: string;
   address_line1: string;
   address_line2?: string;
   city: string;
@@ -34,6 +35,7 @@ type ApiOrder = {
   created_at: string;
   status: string;
   email: string;
+  phone?: string;
   currency: string;
   subtotal_minor: number;
   delivery_minor: number;
@@ -70,6 +72,9 @@ function mapOrder(order: ApiOrder): DemoOrder {
       size: item.size,
       color: item.color,
       quantity: item.quantity,
+      sku: item.sku,
+      name: item.product_name,
+      unitPrice: item.unit_price_minor / 100,
     })),
     subtotal: order.subtotal_minor / 100,
     delivery: order.delivery_minor / 100,
@@ -78,6 +83,7 @@ function mapOrder(order: ApiOrder): DemoOrder {
     currency: order.currency,
     paymentMethod: "cash-on-delivery",
     status: "demo-confirmed",
+    serverStatus: order.status,
   };
 }
 

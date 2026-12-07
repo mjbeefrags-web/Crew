@@ -77,6 +77,21 @@ export const apiAuthService = {
       first_name: firstName,
       last_name: lastName,
     }),
+  /** Always resolves the same way whether or not the address has an account. */
+  async requestPasswordReset(email: string): Promise<void> {
+    await apiRequest<{ status: string }>(
+      "/api/v1/auth/password-reset/request",
+      { method: "POST", body: JSON.stringify({ email }) },
+      false,
+    );
+  },
+  async confirmPasswordReset(token: string, password: string): Promise<void> {
+    await apiRequest<void>(
+      "/api/v1/auth/password-reset/confirm",
+      { method: "POST", body: JSON.stringify({ token, password }) },
+      false,
+    );
+  },
   async logout(): Promise<void> {
     try {
       await apiRequest<void>("/api/v1/auth/logout", { method: "POST" }, false);

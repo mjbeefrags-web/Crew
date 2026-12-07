@@ -1,4 +1,4 @@
-export type CartLine = {
+﻿export type CartLine = {
   productId: string;
   size: string;
   color: string;
@@ -7,11 +7,14 @@ export type CartLine = {
   serverLineId?: string;
 };
 
+/** An order line; name and unit price are present when the API returns them. */
+export type OrderLine = CartLine & { name?: string; unitPrice?: number };
+
 export type DemoOrder = {
   id: string;
   createdAt: string;
   email: string;
-  lines: readonly CartLine[];
+  lines: readonly OrderLine[];
   subtotal: number;
   delivery: number;
   discount: number;
@@ -19,6 +22,8 @@ export type DemoOrder = {
   currency: string;
   paymentMethod: "cash-on-delivery";
   status: "demo-confirmed";
+  /** The order status as the API reports it (pending, confirmed, shipped…). */
+  serverStatus?: string;
 };
 
 export type ContactSubmission = {

@@ -1,0 +1,254 @@
+[
+  {
+    "label": "redesign",
+    "profile": "desktop-1440x900",
+    "route": "/",
+    "fcp": 272,
+    "lcp": 360,
+    "cls": 0.0067,
+    "longTasks": 1,
+    "blockingMs": 113,
+    "horizon": "webgl",
+    "canvases": 1,
+    "clickToPaintMs": 31,
+    "kb": 1635,
+    "requests": {
+      "document": 1,
+      "font": 4,
+      "image": 13,
+      "script": 5,
+      "stylesheet": 1
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "desktop-1440x900",
+    "route": "/shop",
+    "fcp": 88,
+    "lcp": 164,
+    "cls": 0.0003,
+    "longTasks": 1,
+    "blockingMs": 9,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 18,
+    "kb": 1606,
+    "requests": {
+      "document": 1,
+      "font": 4,
+      "image": 12,
+      "script": 6,
+      "stylesheet": 1
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "desktop-1440x900",
+    "route": "/about",
+    "fcp": 60,
+    "lcp": 60,
+    "cls": 0.0002,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "webgl",
+    "canvases": 1,
+    "clickToPaintMs": 22,
+    "kb": 1095,
+    "requests": {
+      "document": 1,
+      "image": 7,
+      "stylesheet": 1,
+      "script": 7,
+      "font": 4
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "desktop-1440x900",
+    "route": "/contact",
+    "fcp": 48,
+    "lcp": 48,
+    "cls": 0.0012,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 10,
+    "kb": 764,
+    "requests": {
+      "document": 1,
+      "image": 2,
+      "font": 4,
+      "stylesheet": 1,
+      "script": 7
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "tablet-768x1024",
+    "route": "/",
+    "fcp": 76,
+    "lcp": 76,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 22,
+    "kb": 1805,
+    "requests": {
+      "document": 1,
+      "image": 16,
+      "stylesheet": 1,
+      "font": 4,
+      "script": 5
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "tablet-768x1024",
+    "route": "/shop",
+    "fcp": 56,
+    "lcp": 128,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 9,
+    "kb": 1092,
+    "requests": {
+      "document": 1,
+      "image": 8,
+      "script": 6,
+      "stylesheet": 1,
+      "font": 4
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "tablet-768x1024",
+    "route": "/about",
+    "fcp": 44,
+    "lcp": 44,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 25,
+    "kb": 1095,
+    "requests": {
+      "document": 1,
+      "image": 7,
+      "script": 7,
+      "stylesheet": 1,
+      "font": 4
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "tablet-768x1024",
+    "route": "/contact",
+    "fcp": 40,
+    "lcp": 40,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 18,
+    "kb": 764,
+    "requests": {
+      "document": 1,
+      "image": 2,
+      "stylesheet": 1,
+      "script": 7,
+      "font": 4
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "mobile-375x812-throttled",
+    "route": "/",
+    "fcp": 1876,
+    "lcp": 1876,
+    "cls": 0.0007,
+    "longTasks": 4,
+    "blockingMs": 157,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 40,
+    "kb": 1294,
+    "requests": {
+      "document": 1,
+      "image": 9,
+      "stylesheet": 1,
+      "script": 5,
+      "font": 4
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "mobile-375x812-throttled",
+    "route": "/shop",
+    "fcp": 2108,
+    "lcp": 5412,
+    "cls": 0.0004,
+    "longTasks": 4,
+    "blockingMs": 216,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 77,
+    "kb": 890,
+    "requests": {
+      "document": 1,
+      "image": 5,
+      "script": 6,
+      "stylesheet": 1,
+      "font": 4
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "mobile-375x812-throttled",
+    "route": "/about",
+    "fcp": 2172,
+    "lcp": 2172,
+    "cls": 0.0001,
+    "longTasks": 3,
+    "blockingMs": 156,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 54,
+    "kb": 1014,
+    "requests": {
+      "document": 1,
+      "image": 5,
+      "script": 7,
+      "stylesheet": 1,
+      "font": 4
+    }
+  },
+  {
+    "label": "redesign",
+    "profile": "mobile-375x812-throttled",
+    "route": "/contact",
+    "fcp": 2160,
+    "lcp": 2160,
+    "cls": 0.0136,
+    "longTasks": 3,
+    "blockingMs": 108,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 41,
+    "kb": 764,
+    "requests": {
+      "document": 1,
+      "image": 2,
+      "script": 7,
+      "stylesheet": 1,
+      "font": 4
+    }
+  }
+]

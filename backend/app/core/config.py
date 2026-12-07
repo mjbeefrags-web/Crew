@@ -59,7 +59,20 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = ""
     bootstrap_admin_password: SecretStr | None = None
     payment_mode: Literal["mock"] = "mock"
-    email_mode: Literal["console"] = "console"
+    # `console` records events locally and delivers nothing. `smtp` sends real
+    # mail; for Gmail use smtp.gmail.com:587 with a Google app password (the
+    # account needs 2-Step Verification). Credentials come from the
+    # environment only and are never committed.
+    email_mode: Literal["console", "smtp"] = "console"
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: SecretStr | None = None
+    smtp_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
+    email_from: str = ""
+    email_from_name: str = "CREW"
+    # Lifetime of a password reset link.
+    password_reset_minutes: int = Field(default=60, ge=10, le=24 * 60)
     # Protect Prometheus /metrics when ENABLE_METRICS=1. Required: without it
     # /metrics answers 403; scrapers must send `Authorization: Bearer <token>`.
     metrics_token: SecretStr | None = None
@@ -129,6 +142,11 @@ class Settings(BaseSettings):
         return origins[0].rstrip("/") if origins else "http://localhost:5173"
 
     @property
+    def email_sender(self) -> str:
+        """The From address: EMAIL_FROM, or the SMTP account itself (Gmail's default)."""
+        return self.email_from or self.smtp_username
+
+    @property
     def migration_database_url(self) -> str:
         """Use Neon's direct URL for DDL; fall back to the pooled URL."""
         return self.database_url_unpooled or self.database_url
@@ -175,6 +193,14 @@ class Settings(BaseSettings):
                 )
         if self.redis_required and not self.redis_url:
             raise ValueError("REDIS_URL is required when REDIS_REQUIRED is true")
+        if self.email_mode == "smtp" and (
+            not self.smtp_username
+            or self.smtp_password is None
+            or not self.smtp_password.get_secret_value()
+        ):
+            raise ValueError(
+                "SMTP_USERNAME and SMTP_PASSWORD are required when EMAIL_MODE is 'smtp'"
+            )
         if self.ai_provider == "openai" and (
             not self.ai_api_url or self.ai_api_key is None or not self.ai_api_key.get_secret_value()
         ):
