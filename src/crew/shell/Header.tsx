@@ -218,12 +218,9 @@ export function Header({ overlay }: { overlay: boolean }) {
           MENU
         </button>
         <Link className="hd-logo" to="/" aria-label="CREW home">
-          <img
-            src="/images/brand/crew-logo-white.webp"
-            alt="CREW"
-            width={480}
-            height={284}
-          />
+          {/* The badge, filled in brand gold through its own shape, so a
+              shine can sweep across it (crew.css: .logo-mark). */}
+          <span className="logo-mark" aria-hidden="true" />
           {/* The badge's star catches the light now and then. */}
           <span className="logo-glint" aria-hidden="true" />
         </Link>
