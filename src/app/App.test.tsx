@@ -369,8 +369,8 @@ describe("alive pass", () => {
     const voyage = await screen.findByRole("region", { name: "Fall in" });
     // Plates stay hidden until the flight reaches their stop, so this reads
     // the markup rather than the accessibility tree.
-    await waitFor(() => expect(voyage.querySelectorAll(".voyage-plate-add")).toHaveLength(5));
-    const adds = [...voyage.querySelectorAll<HTMLButtonElement>(".voyage-plate-add")];
+    await waitFor(() => expect(voyage.querySelectorAll(".quick-add")).toHaveLength(5));
+    const adds = [...voyage.querySelectorAll<HTMLButtonElement>(".quick-add")];
     expect(adds.every((button) => button.textContent === "Add to cart")).toBe(true);
     const views = [...voyage.querySelectorAll<HTMLAnchorElement>(".voyage-plate-view")];
     expect(views).toHaveLength(5);

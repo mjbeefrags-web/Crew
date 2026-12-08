@@ -5,10 +5,11 @@ import type { ProductSort } from "../../domain/service";
 import { trackEvent } from "../../lib/insights";
 import { useSeo } from "../../lib/useSeo";
 import { editorialFor, hasBakedLabel, photoFor, productTitle } from "../data/editorial";
-import { colourInStock, isSoldOut, sortSizes, unitPrice, useAllProducts, useProductList } from "../lib/catalog";
+import { isSoldOut, sortSizes, unitPrice, useAllProducts, useProductList } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
 import { leadColour, ProductCard } from "../ui/ProductCard";
+import { QuickBuy } from "../ui/QuickBuy";
 
 const SORTS: readonly { value: ProductSort; label: string }[] = [
   { value: "featured", label: "Featured" },
@@ -24,41 +25,73 @@ const isSort = (value: string | null): value is ProductSort =>
 
 /** A piece in the default view, given the room its print deserves. Every
  *  hoodie gets one; they alternate sides so the run reads like spreads. */
+/** The description without the print's line when it opens with it (the plate
+ *  already shows that line as a quote). */
+function afterLine(description: string, line: string | undefined) {
+  if (!line) return description;
+  const clean = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const words = clean(line);
+  const sentences = description.split(/(?<=[.!?])\s+/);
+  let taken = "";
+  for (let index = 0; index < sentences.length; index += 1) {
+    taken = clean(sentences.slice(0, index + 1).join(" "));
+    if (taken === words) return sentences.slice(index + 1).join(" ") || description;
+    if (!words.startsWith(taken)) break;
+  }
+  return description;
+}
+
 function FeaturePlate({ product, index = 0 }: { product: Product; index?: number }) {
   const first = index === 0;
   const editorial = editorialFor(product.slug);
-  const colour = leadColour(product);
+  const [colour, setColour] = useState(() => leadColour(product));
   const photo = photoFor(product.slug, colour, product.imageUrl);
+  const plateRef = useRef<HTMLElement | null>(null);
   const title = productTitle(product.name);
   const href = `/shop/${product.slug}`;
   const titleId = useId();
   const morph = useMorphLink();
   const go = {
-    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => morph(event, href),
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => morph(event, href, colour ? { colour } : undefined),
     onPointerEnter: () => void preloadProductPage(),
     onFocus: () => void preloadProductPage(),
   };
   return (
     <article
+      ref={plateRef}
       className={`feature${index % 2 === 1 ? " feature--flip" : ""}`}
       aria-labelledby={titleId}
       style={{ ...(editorial ? { "--tint": editorial.tint } : {}), "--i": Math.min(index, 6) } as React.CSSProperties}
     >
       {/* The title link is the one tab stop; the photo repeats it for pointers. */}
-      <Link className="feature-photo" to={href} tabIndex={-1} aria-hidden="true" data-morph-source="" {...go}>
-        <img
-          className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
-          src={photo}
-          alt=""
-          width={800}
-          height={1000}
-          loading={first ? "eager" : "lazy"}
-          fetchPriority={first ? "high" : "auto"}
-          decoding="async"
-        />
+      <Link
+        className="feature-photo"
+        to={href}
+        state={colour ? { colour } : undefined}
+        tabIndex={-1}
+        aria-hidden="true"
+        data-morph-source=""
+        {...go}
+      >
+        {/* Keyed by colourway: a new colour crossfades in. */}
+        <span className="feature-frame" key={photo}>
+          <img
+            className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
+            src={photo}
+            alt=""
+            width={800}
+            height={1000}
+            loading={first ? "eager" : "lazy"}
+            fetchPriority={first ? "high" : "auto"}
+            decoding="async"
+          />
+        </span>
         {isSoldOut(product) && <span className="card-flag">Sold out</span>}
       </Link>
       <div className="feature-copy">
+        <span className="feature-no" aria-hidden="true">
+          {String(index + 1).padStart(2, "0")}
+        </span>
         {editorial && <p className="feature-world">{editorial.world}</p>}
         <h2 id={titleId} className="feature-title">
           <Link to={href} {...go}>{title}</Link>
@@ -68,34 +101,27 @@ function FeaturePlate({ product, index = 0 }: { product: Product; index?: number
             <span className="visually-hidden">Printed on the garment: </span>“{editorial.line}”
           </p>
         )}
-        <div className="feature-buy">
-          <Price
-            className="feature-price"
-            amount={unitPrice(product)}
-            currency={product.currency}
-            compareAt={product.salePrice ? product.price : undefined}
-          />
-          {product.colors.length > 0 && (
-            <ul className="swatches swatches--sm" aria-label={`${product.colors.length} colours`}>
-              {product.colors.map((item) => (
-                <li
-                  key={item.name}
-                  title={item.name}
-                  style={{ background: item.value }}
-                  data-out={colourInStock(product, item.name) ? undefined : ""}
-                >
-                  <span className="visually-hidden">{item.name}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <Link className="btn btn--light feature-cta" to={href} {...go}>
-          See {title}
-          <svg className="feature-cta-arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
+        {product.description && <p className="feature-text">{afterLine(product.description, editorial?.line)}</p>}
+        <Price
+          className="feature-price"
+          amount={unitPrice(product)}
+          currency={product.currency}
+          compareAt={product.salePrice ? product.price : undefined}
+        />
+        <QuickBuy
+          product={product}
+          colour={colour}
+          onColour={setColour}
+          photo={() => plateRef.current?.querySelector<HTMLImageElement>(".feature-photo img")}
+        >
+          <Link className="btn btn--line feature-cta" to={href} state={colour ? { colour } : undefined} {...go}>
+            View
+            <span className="visually-hidden"> {title}</span>
+            <svg className="feature-cta-arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+        </QuickBuy>
         {editorial && (
           <img
             className="feature-art"

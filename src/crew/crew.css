@@ -5370,32 +5370,36 @@ blockquote {
   font-size: 1.0625rem;
   font-variant-numeric: tabular-nums;
 }
-.voyage-plate-options {
+.quick {
+  display: grid;
+  gap: 10px;
+}
+.quick-options {
   border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
 }
-.voyage-plate-swatches,
-.voyage-plate-sizes {
+.quick-swatches,
+.quick-sizes {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.voyage-swatch,
-.voyage-size {
+.quick-swatch,
+.quick-size {
   position: relative;
   cursor: pointer;
 }
-.voyage-swatch input,
-.voyage-size input {
+.quick-swatch input,
+.quick-size input {
   position: absolute;
   inset: 0;
   opacity: 0;
   margin: 0;
   cursor: inherit;
 }
-.voyage-swatch > span:first-of-type {
+.quick-swatch > span:first-of-type {
   display: block;
   width: 22px;
   height: 22px;
@@ -5404,18 +5408,18 @@ blockquote {
   transition: box-shadow 160ms ease, scale 160ms var(--ease-out, ease-out);
 }
 /* 40px hit area around the 22px swatch. */
-.voyage-swatch::before {
+.quick-swatch::before {
   content: "";
   position: absolute;
   inset: -9px;
 }
-.voyage-swatch input:checked + span {
+.quick-swatch input:checked + span {
   box-shadow: 0 0 0 2px #0e0916, 0 0 0 4px var(--star);
 }
-.voyage-swatch input:focus-visible + span {
+.quick-swatch input:focus-visible + span {
   box-shadow: 0 0 0 2px #0e0916, 0 0 0 4px var(--disk);
 }
-.voyage-size > span {
+.quick-size > span {
   display: grid;
   place-items: center;
   min-width: 36px;
@@ -5426,37 +5430,37 @@ blockquote {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
   transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
-.voyage-size input:checked + span {
+.quick-size input:checked + span {
   background: var(--star);
   color: var(--ink);
   box-shadow: none;
 }
-.voyage-size input:focus-visible + span {
+.quick-size input:focus-visible + span {
   box-shadow: 0 0 0 2px var(--disk);
 }
-.voyage-swatch[data-out],
-.voyage-size[data-out] {
+.quick-swatch[data-out],
+.quick-size[data-out] {
   opacity: 0.35;
   cursor: not-allowed;
 }
-.voyage-size[data-out] > span {
+.quick-size[data-out] > span {
   text-decoration: line-through;
 }
-.voyage-plate-error {
+.quick-error {
   font-size: 0.8125rem;
   color: #ffb4a8;
 }
-.voyage-plate-actions {
+.quick-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 2px;
 }
-.voyage-plate-actions .btn {
+.quick-actions .btn {
   min-height: 44px;
   padding-inline: 16px;
 }
-.voyage-plate-add:active,
+.quick-add:active,
 .voyage-plate-view:active {
   scale: 0.97;
 }
@@ -5467,10 +5471,10 @@ blockquote {
   .voyage-plate-photo:hover img {
     scale: 1.05;
   }
-  .voyage-swatch:hover > span:first-of-type {
+  .quick-swatch:hover > span:first-of-type {
     scale: 1.12;
   }
-  .voyage-size:not([data-out]):hover > span {
+  .quick-size:not([data-out]):hover > span {
     box-shadow: inset 0 0 0 1px var(--star);
   }
 }
@@ -5835,5 +5839,221 @@ blockquote {
 @keyframes about-fan {
   from {
     transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Shop plates: buy where you look. Index numeral, the world's glow,   */
+/* description, colour that changes the photo, size, Add to cart, View */
+/* (the same QuickBuy control as the home page's black-hole plates).   */
+/* ------------------------------------------------------------------ */
+.feature-photo {
+  box-shadow:
+    0 0 0 1px rgba(242, 237, 228, 0.08),
+    0 40px 100px -40px color-mix(in srgb, var(--tint) 55%, transparent);
+}
+.feature-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.feature-frame {
+  animation: feature-swap 420ms var(--ease-out, ease-out);
+}
+@keyframes feature-swap {
+  from {
+    opacity: 0.25;
+  }
+}
+.feature-copy {
+  isolation: isolate;
+}
+.feature-no {
+  position: absolute;
+  top: clamp(-8px, 3vw, 48px);
+  right: 0;
+  z-index: -1;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(5rem, 11vw, 10rem);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--tint) 55%, transparent);
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+}
+.feature-text {
+  max-width: 44ch;
+  color: var(--star-dim);
+  font-size: 1rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.feature-copy .quick {
+  gap: 14px;
+}
+.feature-copy .quick-swatch > span:first-of-type {
+  width: 26px;
+  height: 26px;
+}
+.feature-copy .quick-swatch input:checked + span {
+  box-shadow: 0 0 0 3px var(--space), 0 0 0 5px var(--star);
+}
+.feature-copy .quick-swatch input:focus-visible + span {
+  box-shadow: 0 0 0 3px var(--space), 0 0 0 5px var(--disk);
+}
+.feature-copy .quick-size > span {
+  min-width: 48px;
+  height: 44px;
+  font-size: 0.9375rem;
+}
+.feature-copy .quick-actions .btn {
+  min-height: 48px;
+  padding-inline: 22px;
+}
+.feature-copy .quick-error {
+  font-size: 0.875rem;
+}
+@media (max-width: 719px) {
+  .feature-no {
+    top: -6px;
+    font-size: 4.5rem;
+  }
+  .feature-copy .quick-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feature-frame {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The logo's star shines: a soft glow that swells, then a thin        */
+/* four-point sparkle that flares from it and turns as it fades, every */
+/* few seconds, and at once on hover. Centred on the star in the badge */
+/* artwork (50.2% across, 13% down). Off for reduced motion, where a   */
+/* faint steady glow stays.                                            */
+/* ------------------------------------------------------------------ */
+.hd-logo,
+.logo-shine {
+  position: relative;
+  line-height: 0;
+}
+.logo-shine {
+  display: inline-block;
+  justify-self: start;
+}
+.logo-glint {
+  --glint: 30px;
+  position: absolute;
+  left: 50.2%;
+  top: 13%;
+  width: var(--glint);
+  height: var(--glint);
+  margin: calc(var(--glint) / -2) 0 0 calc(var(--glint) / -2);
+  pointer-events: none;
+}
+.ft .logo-glint {
+  --glint: 72px;
+}
+.logo-glint::before,
+.logo-glint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+/* The glow. */
+.logo-glint::before {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 246, 214, 0.9), rgba(254, 198, 82, 0.45) 40%, transparent 72%);
+  opacity: 0.22;
+  transform: scale(0.5);
+}
+/* The sparkle: long thin rays. */
+.logo-glint::after {
+  background: radial-gradient(closest-side, #fff, #fff3cf 45%, #fec652);
+  clip-path: polygon(50% 0, 54% 46%, 100% 50%, 54% 54%, 50% 100%, 46% 54%, 0 50%, 46% 46%);
+  opacity: 0;
+  transform: scale(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .logo-glint::before {
+    animation: logo-glow 5.6s ease-in-out infinite;
+  }
+  .logo-glint::after {
+    animation: logo-sparkle 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  /* The footer's star keeps its own time. */
+  .ft .logo-glint::before,
+  .ft .logo-glint::after {
+    animation-delay: -2.3s;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hd-logo:hover .logo-glint::before {
+      animation: logo-glow-now 900ms ease-out;
+    }
+    .hd-logo:hover .logo-glint::after {
+      animation: logo-sparkle-now 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+}
+@keyframes logo-glow {
+  0%, 62%, 100% {
+    opacity: 0.22;
+    transform: scale(0.5);
+  }
+  72% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+  86% {
+    opacity: 0.3;
+    transform: scale(0.6);
+  }
+}
+@keyframes logo-sparkle {
+  0%, 66% {
+    opacity: 0;
+    transform: scale(0) rotate(0deg);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  84% {
+    opacity: 0;
+    transform: scale(0.35) rotate(90deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(90deg);
+  }
+}
+@keyframes logo-glow-now {
+  30% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+@keyframes logo-sparkle-now {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.35) rotate(90deg);
   }
 }

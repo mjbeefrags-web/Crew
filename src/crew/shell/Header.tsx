@@ -209,6 +209,8 @@ export function Header({ overlay }: { overlay: boolean }) {
             width={480}
             height={284}
           />
+          {/* The badge's star catches the light now and then. */}
+          <span className="logo-glint" aria-hidden="true" />
         </Link>
         <div className="hd-tools">
           {/* Link, not NavLink: "current" covers every account page

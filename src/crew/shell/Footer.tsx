@@ -70,14 +70,17 @@ export function Footer() {
   return (
     <footer className="ft">
       <div className="ft-top">
-        <img
-          className="ft-mark"
-          src="/images/brand/crew-logo-white.webp"
-          alt="CREW"
-          width={480}
-          height={284}
-          loading="lazy"
-        />
+        <span className="logo-shine">
+          <img
+            className="ft-mark"
+            src="/images/brand/crew-logo-white.webp"
+            alt="CREW"
+            width={480}
+            height={284}
+            loading="lazy"
+          />
+          <span className="logo-glint" aria-hidden="true" />
+        </span>
         <Newsletter />
       </div>
       <div className="ft-cols">

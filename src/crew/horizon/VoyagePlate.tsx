@@ -1,14 +1,11 @@
-import { forwardRef, useId, useState } from "react";
+import { forwardRef, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Product } from "../../domain/product";
-import { trackEvent } from "../../lib/insights";
-import { useCommerceStore } from "../../state/commerceStore";
 import { hasBakedLabel, photoFor, productTitle, type Editorial } from "../data/editorial";
-import { colourInStock, sortSizes, stockFor, unitPrice, variantFor } from "../lib/catalog";
-import { flyToCart, lineKey } from "../lib/flight";
-import { useCrewUi } from "../state/ui";
+import { unitPrice } from "../lib/catalog";
 import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
+import { QuickBuy } from "../ui/QuickBuy";
 import { holeOnScreen, plunge } from "./plunge";
 
 /**
@@ -21,18 +18,14 @@ export const VoyagePlate = forwardRef<HTMLElement, { editorial: Editorial; produ
   ref,
 ) {
   const navigate = useNavigate();
-  const add = useCommerceStore((state) => state.addCartLine);
-  const openCart = useCrewUi((state) => state.openCart);
+  const plateRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const [colour, setColour] = useState<string | undefined>(() => (product ? leadColour(product) : undefined));
-  const [size, setSize] = useState("");
-  const [error, setError] = useState("");
 
   const title = product ? productTitle(product.name) : editorial.title;
   const href = `/shop/${editorial.slug}`;
   const activeColour = colour ?? (product ? leadColour(product) : undefined);
   const photo = product ? photoFor(editorial.slug, activeColour ?? "Black", product.imageUrl) : editorial.artwork;
-  const sizes = product ? sortSizes(product.sizes) : [];
 
   // Into the hole, then onto the page.
   const enter = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -44,28 +37,13 @@ export const VoyagePlate = forwardRef<HTMLElement, { editorial: Editorial; produ
     plunge(plate, { x, y }, () => navigate(href, { state: activeColour ? { colour: activeColour } : undefined }));
   };
 
-  const addToCart = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (!product) return;
-    if (!size) {
-      setError("Choose a size first.");
-      return;
-    }
-    if (stockFor(product, activeColour, size) === 0) {
-      setError("That size is sold out in this colour.");
-      return;
-    }
-    setError("");
-    const sku = variantFor(product, activeColour, size)?.sku;
-    add({ productId: product.id, size, color: activeColour ?? product.color, quantity: 1, sku });
-    trackEvent("add_to_bag", { productId: product.id, productSlug: product.slug, sku });
-    const image = event.currentTarget.closest(".voyage-plate")?.querySelector<HTMLImageElement>(".voyage-plate-photo img");
-    flyToCart(image, lineKey(product.id, activeColour ?? product.color, size));
-    openCart();
-  };
-
   return (
     <article
-      ref={ref}
+      ref={(element) => {
+        plateRef.current = element;
+        if (typeof ref === "function") ref(element);
+        else if (ref) ref.current = element;
+      }}
       className="voyage-plate"
       aria-labelledby={titleId}
       style={{ "--tint": editorial.tint } as React.CSSProperties}
@@ -97,73 +75,17 @@ export const VoyagePlate = forwardRef<HTMLElement, { editorial: Editorial; produ
               currency={product.currency}
               compareAt={product.salePrice ? product.price : undefined}
             />
-            {product.colors.length > 0 && (
-              <fieldset className="voyage-plate-options">
-                <legend className="visually-hidden">Colour</legend>
-                <div className="voyage-plate-swatches">
-                  {product.colors.map((item) => {
-                    const out = !colourInStock(product, item.name);
-                    return (
-                      <label key={item.name} className="voyage-swatch" title={item.name} data-out={out ? "" : undefined}>
-                        <input
-                          type="radio"
-                          name={`${titleId}-colour`}
-                          value={item.name}
-                          checked={activeColour === item.name}
-                          disabled={out}
-                          onChange={() => {
-                            setColour(item.name);
-                            setError("");
-                          }}
-                        />
-                        <span style={{ background: item.value }} />
-                        <span className="visually-hidden">{item.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            )}
-            {sizes.length > 0 && (
-              <fieldset className="voyage-plate-options">
-                <legend className="visually-hidden">Size</legend>
-                <div className="voyage-plate-sizes">
-                  {sizes.map((value) => {
-                    const out = stockFor(product, activeColour, value) === 0;
-                    return (
-                      <label key={value} className="voyage-size" data-out={out ? "" : undefined}>
-                        <input
-                          type="radio"
-                          name={`${titleId}-size`}
-                          value={value}
-                          checked={size === value}
-                          disabled={out}
-                          onChange={() => {
-                            setSize(value);
-                            setError("");
-                          }}
-                        />
-                        <span>{value}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            )}
-            {error && (
-              <p className="voyage-plate-error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="voyage-plate-actions">
-              <button type="button" className="btn btn--light voyage-plate-add" onClick={addToCart}>
-                Add to cart
-              </button>
+            <QuickBuy
+              product={product}
+              colour={activeColour}
+              onColour={setColour}
+              photo={() => plateRef.current?.querySelector<HTMLImageElement>(".voyage-plate-photo img")}
+            >
               <Link className="btn btn--line voyage-plate-view" to={href} onClick={enter}>
                 View
                 <span className="visually-hidden"> {title}</span>
               </Link>
-            </div>
+            </QuickBuy>
           </>
         ) : (
           <span className="price price--pending" aria-hidden="true" />
