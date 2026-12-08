@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../../state/authStore";
@@ -40,6 +40,105 @@ function useBump(count: number) {
   return bump;
 }
 
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * One underline for the primary links that slides to the current page, and a
+ * dim one that follows the pointer as a preview of where a click goes. Both
+ * are positioned with transforms set straight on the DOM, so moving the
+ * pointer never re-renders React. Until this runs (prerendered page, no
+ * script) each active link draws its own underline, as before.
+ */
+function useNavIndicator(deps: readonly unknown[]) {
+  const nav = useRef<HTMLElement | null>(null);
+  const shown = useRef(false);
+
+  useIsoLayoutEffect(() => {
+    const element = nav.current;
+    if (!element) return undefined;
+    const place = () => {
+      const active = element.querySelector<HTMLElement>("a.active");
+      if (!active) {
+        element.dataset.ind = "off";
+        shown.current = false;
+        return;
+      }
+      // Appearing from nothing: jump there, slide only between links.
+      if (!shown.current) element.dataset.ind = "still";
+      element.style.setProperty("--ind-x", `${active.offsetLeft}px`);
+      element.style.setProperty("--ind-w", `${active.offsetWidth}`);
+      if (!shown.current) {
+        shown.current = true;
+        requestAnimationFrame(() => {
+          if (element.dataset.ind === "still") element.dataset.ind = "live";
+        });
+      }
+    };
+    place();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    observer?.observe(element);
+    return () => observer?.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  useEffect(() => {
+    const element = nav.current;
+    if (!element) return undefined;
+    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return undefined;
+    const over = (event: PointerEvent) => {
+      const link = (event.target as HTMLElement).closest<HTMLElement>("a");
+      if (!link || !element.contains(link)) return;
+      if (!element.dataset.hover) {
+        // First hover: start under the link, not sliding in from elsewhere.
+        element.style.setProperty("--hov-x", `${link.offsetLeft}px`);
+        element.style.setProperty("--hov-w", `${link.offsetWidth}`);
+        element.dataset.hover = "enter";
+        requestAnimationFrame(() => {
+          if (element.dataset.hover) element.dataset.hover = "on";
+        });
+        return;
+      }
+      element.style.setProperty("--hov-x", `${link.offsetLeft}px`);
+      element.style.setProperty("--hov-w", `${link.offsetWidth}`);
+    };
+    const leave = () => {
+      delete element.dataset.hover;
+    };
+    element.addEventListener("pointerover", over);
+    element.addEventListener("pointerleave", leave);
+    return () => {
+      element.removeEventListener("pointerover", over);
+      element.removeEventListener("pointerleave", leave);
+    };
+  }, []);
+
+  return nav;
+}
+
+/** Marks the header once the page has scrolled, so it can lift off the page. */
+function useScrolled(header: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const element = header.current;
+    if (!element) return undefined;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const scrolled = window.scrollY > 8;
+      if (scrolled) element.dataset.scrolled = "";
+      else delete element.dataset.scrolled;
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", queue, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+    };
+  }, [header]);
+}
+
 export function Header({ overlay }: { overlay: boolean }) {
   const count = useBagCount();
   const user = useAuthStore(useShallow((state) => state.user));
@@ -55,11 +154,16 @@ export function Header({ overlay }: { overlay: boolean }) {
   const bump = useBump(count);
   // How many pieces the shop holds, shown beside SHOP once the catalogue is in.
   const pieces = useAllProducts().data?.length;
+  const headerRef = useRef<HTMLElement | null>(null);
+  const navRef = useNavIndicator([pathname, pieces, inLooks]);
+  useScrolled(headerRef);
 
   return (
-    <header className={`hd${overlay ? " hd--overlay" : ""}`}>
+    <header ref={headerRef} className={`hd${overlay ? " hd--overlay" : ""}`}>
       <div className="hd-row">
-        <nav className="hd-nav" aria-label="Primary">
+        <nav ref={navRef} className="hd-nav" aria-label="Primary">
+          <span className="hd-ind hd-ind--hover" aria-hidden="true" />
+          <span className="hd-ind" aria-hidden="true" />
           {PRIMARY_NAV.map((item) => {
             const tally =
               item.to === "/shop" && pieces ? (
@@ -92,6 +196,10 @@ export function Header({ overlay }: { overlay: boolean }) {
           aria-controls="crew-menu"
           onClick={() => setMenu(true)}
         >
+          <span className="hd-menu-icon" aria-hidden="true">
+            <i />
+            <i />
+          </span>
           MENU
         </button>
         <Link className="hd-logo" to="/" aria-label="CREW home">
@@ -136,17 +244,22 @@ export function Header({ overlay }: { overlay: boolean }) {
         variant="sheet"
       >
         <nav className="sheet-nav" id="crew-menu" aria-label="Menu">
-          {PRIMARY_NAV.map((item) => (
+          {PRIMARY_NAV.map((item, index) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
               onClick={() => setMenu(false)}
+              style={{ "--i": index } as React.CSSProperties}
             >
               {item.label}
+              <span className="sheet-arrow" aria-hidden="true">
+                →
+              </span>
             </NavLink>
           ))}
           <Link
+            style={{ "--i": PRIMARY_NAV.length } as React.CSSProperties}
             className={`sheet-account${inAccount ? " active" : ""}`}
             to={user ? "/account" : "/login"}
             aria-current={inAccount ? "page" : undefined}

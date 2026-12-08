@@ -1,13 +1,35 @@
 /**
- * The original CREW accretion simulation (2D canvas), kept as the phone and
- * no-WebGL renderer: Kepler-paced particles (ω ∝ r^-1.5), a brighter
- * approaching side, a black shadow and photon ring, a lensed ghost arc of
- * the far side, a ±3% breath. Recoloured to the disk light of the new
- * identity; the physics are unchanged.
+ * The CREW accretion simulation (2D canvas), the phone and no-WebGL
+ * renderer. It uses the same physics as the WebGL ray tracer, without the
+ * ray tracing: Kepler-paced particles (Ω = √(M/r³)) from the innermost
+ * stable orbit (6M) out, the Novikov–Thorne flux profile, and the
+ * Schwarzschild redshift g = √(1 − 3M/r) / (1 − Ωλ) with intensity ∝ g⁴
+ * and colour following g·T. The shadow is drawn at b = 3√3 M, with its
+ * photon ring and a lensed ghost arc of the far side.
  */
 type Particle = { r: number; theta: number; size: number; warmth: number };
 
 const TILT = 0.36;
+const SIN_I = Math.sqrt(1 - TILT * TILT);
+/** Shadow radius in M (3√3), and the shadow's share of the drawn radius. */
+const B_CRIT = 5.196152;
+const SHADOW = 0.3;
+const R_IN = 6;
+const R_PEAK = (49 / 36) * R_IN;
+const fluxAt = (r: number) => (1 - Math.sqrt(R_IN / r)) / r ** 3;
+const FLUX_PEAK = fluxAt(R_PEAK);
+
+/** Observed light from a disk element: [intensity 0..1+, temperature]. */
+function shine(radiusUnits: number, theta: number): [number, number] {
+  const r = (radiusUnits / SHADOW) * B_CRIT; // in M
+  const flux = Math.max(fluxAt(r) / FLUX_PEAK, 0);
+  const omega = r ** -1.5;
+  // Photon angular momentum toward us: largest where the gas comes at us.
+  // Particles run far → right → near, so the right side approaches.
+  const lambda = r * SIN_I * Math.cos(theta);
+  const g = Math.sqrt(Math.max(1 - 3 / r, 0.01)) / (1 - omega * lambda);
+  return [flux * g ** 4, g * flux ** 0.25];
+}
 
 export type Canvas2dHole = {
   draw: (dt: number) => void;
@@ -28,7 +50,8 @@ export function createCanvasHole(
 
   const seed = (count: number) => {
     particles = Array.from({ length: count }, () => ({
-      r: 0.36 + Math.pow(Math.random(), 1.5) * 0.82,
+      // From the innermost stable orbit (6M = 1.155 shadow radii) outward.
+      r: SHADOW * (R_IN / B_CRIT) * 1.01 + Math.pow(Math.random(), 1.5) * 0.82,
       theta: Math.random() * Math.PI * 2,
       size: 0.8 + Math.random() * 1.7,
       warmth: Math.random(),
@@ -42,9 +65,8 @@ export function createCanvasHole(
     particle: Particle,
     ghost: boolean,
   ) => {
-    const cos = Math.cos(particle.theta);
-    const doppler = -cos * 0.5 + 0.5;
-    let alpha = 0.45 + doppler * 0.55;
+    const [intensity, temperature] = shine(particle.r, particle.theta);
+    let alpha = Math.min(1, 0.12 + intensity * 0.75);
     const rx = particle.r * radius;
     const ry = rx * TILT;
     const trail = 0.12;
@@ -64,9 +86,10 @@ export function createCanvasHole(
     } else {
       ctx.ellipse(cx, cy, rx, ry, 0, particle.theta - trail, particle.theta);
     }
-    // White-hot to CREW yellow (#fec652) to ember.
-    const g = Math.round(150 + particle.warmth * 48 + doppler * 50);
-    const b = Math.round(60 + particle.warmth * 22 + doppler * 120);
+    // Observed temperature: ember, CREW yellow (#fec652), white-hot.
+    const heat = Math.min(1, Math.max(0, (temperature - 0.35) / 1.0));
+    const g = Math.round(110 + particle.warmth * 30 + heat * 110);
+    const b = Math.round(40 + particle.warmth * 18 + heat * 170);
     ctx.strokeStyle = `rgba(255, ${Math.min(g, 236)}, ${Math.min(b, 210)}, ${alpha.toFixed(3)})`;
     ctx.stroke();
   };
@@ -86,8 +109,8 @@ export function createCanvasHole(
       const [fx, fy] = centre();
       const cx = fx * width;
       const cy = fy * height;
-      const radius = scale() * (1 + 0.03 * Math.sin(time * 0.9));
-      const shadowR = radius * 0.3;
+      const radius = scale();
+      const shadowR = radius * SHADOW;
       ctx.lineCap = "round";
       if (backdrop) ctx.drawImage(backdrop, 0, 0, width, height);
       else {

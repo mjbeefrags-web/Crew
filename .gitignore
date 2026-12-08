@@ -45,3 +45,4 @@ GitHub_Commands_Professional_Guide.pdf
 *.sql.gz
 *railway*token*
 *cloudflare*token*
+.playwright-mcp/

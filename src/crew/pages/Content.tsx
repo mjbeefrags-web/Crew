@@ -12,6 +12,7 @@ import { FACTS } from "../lib/facts";
 import { EXPRESS_MINOR, FREE_STANDARD_FROM_MINOR, STANDARD_MINOR } from "../lib/delivery";
 import { useAllProducts } from "../lib/catalog";
 import { formatMinor } from "../lib/money";
+import { EarthMoon } from "../ui/EarthMoon";
 import { ProductCard } from "../ui/ProductCard";
 
 /* ------------------------------------------------------------------ */
@@ -36,12 +37,19 @@ export function AboutPage() {
           backdrop={{ kind: "mark" }}
           placement={{ wide: [0.78, 0.5], narrow: [0.72, 0.3], size: 0.5 }}
         />
+        {/* Each line rises in turn; the heading still reads as one sentence. */}
         <h1 id="about-title" className="about-title">
-          CREW is psychedelic streetwear.
+          <span className="about-title-line">CREW is </span>
+          <span className="about-title-line">psychedelic </span>
+          <span className="about-title-line">streetwear.</span>
         </h1>
       </section>
 
-      <section className="about-print" aria-labelledby="about-print-title">
+      <section
+        className="about-print"
+        aria-labelledby="about-print-title"
+        style={lead ? ({ "--tint": lead.tint } as React.CSSProperties) : undefined}
+      >
         {lead && (
           <figure className="about-plate">
             <img src={lead.artwork} alt={`The ${lead.title} back print`} width={664} height={900} loading="lazy" decoding="async" />
@@ -54,6 +62,12 @@ export function AboutPage() {
             Every CREW piece is built around one artwork, printed in full colour across the back of the garment. The
             print isn’t decoration on a hoodie; the hoodie is how you wear the print.
           </p>
+          {lead?.line && (
+            <blockquote className="about-quote">
+              <p>“{lead.line}”</p>
+              <footer>Printed under {lead.title}</footer>
+            </blockquote>
+          )}
         </div>
       </section>
 
@@ -82,6 +96,9 @@ export function AboutPage() {
                 <span className="index-name">{piece.title}</span>
                 <span className="index-world">{piece.world}</span>
                 <span className="index-line">“{piece.line}”</span>
+                <span className="index-go" aria-hidden="true">
+                  →
+                </span>
               </Link>
             </li>
           ))}
@@ -107,8 +124,11 @@ export function AboutPage() {
       <section className="about-close" aria-labelledby="about-close-title">
         <h2 id="about-close-title">Pick the world you’d wear.</h2>
         <div className="row">
-          <Link className="btn btn--light" to="/shop">
+          <Link className="btn btn--light about-cta" to="/shop">
             Shop the collection
+            <span className="about-cta-arrow" aria-hidden="true">
+              →
+            </span>
           </Link>
           <Link className="btn btn--line" to="/contact">
             Contact us
@@ -200,9 +220,18 @@ export function ContactPage() {
 
   return (
     <div className="contact">
-      <header className="contact-intro">
-        <h1>Contact us</h1>
-        <p className="lede">Questions about an order, sizing or anything else. We reply by email.</p>
+      <header className="contact-hero">
+        <div className="contact-hero-text">
+          <p className="contact-kicker">
+            <span aria-hidden="true" className="contact-kicker-dot" />
+            Open channel
+          </p>
+          <h1>Contact us</h1>
+          <p className="lede">Questions about an order, sizing or anything else. We reply by email.</p>
+        </div>
+        <EarthMoon />
+      </header>
+      <div className="contact-intro">
         <dl className="contact-facts">
           <div>
             <dt>Replies</dt>
@@ -246,10 +275,14 @@ export function ContactPage() {
             </dd>
           </div>
         </dl>
-      </header>
+      </div>
 
       {status === "sent" ? (
         <div className="contact-panel contact-done" role="status">
+          <svg className="contact-done-mark" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" strokeWidth="2" pathLength={1} />
+            <path d="M14 24.5l7 7 13-14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+          </svg>
           <h2 ref={doneRef} tabIndex={-1}>
             Message sent
           </h2>

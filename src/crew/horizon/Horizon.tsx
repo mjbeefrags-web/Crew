@@ -20,6 +20,9 @@ type Placement = {
   size: number;
 };
 
+/** Every black hole on the site is drawn this much larger than its layout's base size. */
+const HOLE_SCALE = 1;
+
 const DEFAULT_COLOURS: HoleColours = {
   hot: [1.0, 0.84, 0.5],
   warm: [0.92, 0.36, 0.14],
@@ -87,9 +90,17 @@ export function Horizon({
     let easedX = 0;
     let easedY = 0;
 
-    const animate = () => getSceneBudget("ambient").animate;
+    // The black hole is a focal scene, not wallpaper: it takes the viewer
+    // budget (a steady 30 fps, evenly paced on 60 Hz screens) instead of the
+    // ambient 20 fps that made its motion step.
+    const SCENE = "viewer" as const;
+    const animate = () => getSceneBudget(SCENE).animate;
+    // The black hole is the page's focal point: never below the screen's own
+    // resolution (the ambient budget's 0.75x left its edges soft and
+    // stepped). "Full" still allows more, and a slow machine still drops
+    // to the 2D renderer's pace through the budget's fps and adaptation.
     const ratio = () =>
-      Math.min(window.devicePixelRatio || 1, getSceneBudget("ambient").maxPixelRatio);
+      Math.min(window.devicePixelRatio || 1, Math.min(1.5, Math.max(1, getSceneBudget(SCENE).maxPixelRatio)));
 
     // ---------- WebGL path ----------
     let gl: GlState | null = canUseWebGl(rect.width) ? createGl(canvas) : null;
@@ -121,17 +132,26 @@ export function Horizon({
         const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
         lastNow = now;
         if (animate() || force) time += animate() ? dt : 0;
-        easedX += (pointerX - easedX) * 0.06;
-        easedY += (pointerY - easedY) * 0.06;
+        // Time-based easing: the same feel at any frame rate.
+        const follow = 1 - Math.exp(-dt * 2.4);
+        easedX += (pointerX - easedX) * follow;
+        easedY += (pointerY - easedY) * follow;
         const [cx, cy] = centre();
         const short = Math.min(canvas.width, canvas.height);
         drawGl(gl, {
           width: canvas.width,
           height: canvas.height,
-          centre: [cx + easedX * 0.025, cy + easedY * 0.03],
-          radius: short * placement.size * 0.17 * (1 + 0.03 * Math.sin(time * 0.9)),
+          // Fixed in place: the hole never follows the pointer.
+          centre: [cx, cy],
+          // A black hole's size doesn't pulse; the disk's brightness flickers instead (shader).
+          radius: short * placement.size * 0.17 * HOLE_SCALE,
           time,
           tilt: 0.2,
+          // A slow drift of the sky behind it, plus the pointer where allowed.
+          shift: [
+            Math.sin(time * 0.11) * 1.4 + easedX * 4,
+            Math.cos(time * 0.083) * 0.9 - easedY * 3,
+          ],
           colours,
         });
       };
@@ -140,7 +160,7 @@ export function Horizon({
       stopLoop = startAmbientLoop((now) => frame(now), {
         element: canvas,
         fps: 30,
-        scene: "ambient",
+        scene: SCENE,
       });
       const onResize = () => {
         window.clearTimeout(paintTimer);
@@ -190,7 +210,7 @@ export function Horizon({
     const hole = createCanvasHole(
       ctx,
       centre,
-      () => Math.min(canvas.clientWidth, canvas.clientHeight) * placement.size * 0.5,
+      () => Math.min(canvas.clientWidth, canvas.clientHeight) * placement.size * 0.5 * HOLE_SCALE,
     );
     const size2d = () => {
       const r = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -222,7 +242,7 @@ export function Horizon({
         lastNow = now;
         hole.draw(dt);
       },
-      { element: canvas, fps: 30, scene: "ambient" },
+      { element: canvas, fps: 30, scene: SCENE },
     );
     const observer = new ResizeObserver(() => {
       window.clearTimeout(paintTimer);

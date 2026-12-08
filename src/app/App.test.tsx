@@ -136,11 +136,19 @@ describe("shop", () => {
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/shop$/));
   });
 
-  it("leads the unfiltered shop with one featured piece, then the rest", async () => {
+  it("gives every piece in the unfiltered shop its own feature plate, alternating sides", async () => {
     renderApp("/shop");
-    const featured = await screen.findByRole("article", { name: /Hoodie/ }, { timeout: 4000 });
-    expect(featured).toHaveClass("feature");
-    expect(document.querySelectorAll(".plates .card")).toHaveLength(4);
+    await screen.findAllByRole("article", { name: /Hoodie/ }, { timeout: 4000 });
+    const plates = [...document.querySelectorAll(".feature")];
+    expect(plates).toHaveLength(5);
+    expect(plates.map((plate) => plate.classList.contains("feature--flip"))).toEqual([false, true, false, true, false]);
+    // Each plate carries the name, price and a link to the piece.
+    for (const plate of plates) {
+      expect(plate.querySelector(".feature-title a")).not.toBeNull();
+      expect(plate.querySelector(".feature-price")).not.toBeNull();
+      expect(plate.querySelector(".feature-cta")).toHaveAttribute("href", expect.stringMatching(/^\/shop\//));
+    }
+    expect(document.querySelectorAll(".card")).toHaveLength(0);
     expect(document.querySelector(".shop-total")).toHaveTextContent("5 pieces");
   });
 

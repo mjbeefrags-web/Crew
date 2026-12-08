@@ -14,9 +14,24 @@ import { useEffect } from "react";
  * - Forms, the cart, checkout and the order page are never animated.
  * - Each element reveals once; scrolling back up never hides it again.
  * - Off for people who prefer reduced motion.
+ *
+ * Page changes: while the curtain is down and lifting (see PageCurtain),
+ * what is already on screen on the new page rises into place in reading
+ * order instead of simply being there, so every page arrives the same way.
  */
 
 const TARGETS = [
+  ".hz-title",
+  ".hz-lede",
+  ".hz-actions",
+  ".shop-intro h1",
+  ".shop-intro-text",
+  ".shop-bar",
+  ".about-plate",
+  ".about-print-copy",
+  ".about-index-head",
+  ".about-order",
+  ".about-close",
   ".section-head",
   ".orbit > li",
   ".chapter-art",
@@ -34,6 +49,21 @@ const TARGETS = [
 const STEP_MS = 70;
 const MAX_STEPS = 4;
 const SETTLE_MS = 1100;
+/** Page arrival: a touch more spacing, and room for a longer sequence. */
+const ENTER_STEP_MS = 60;
+const ENTER_MAX_STEPS = 6;
+const ENTER_SETTLE_MS = 1400;
+
+/** Until this time, content found on screen arrives instead of standing still. */
+let enterUntil = 0;
+/** The curtain is coming down on a new page (PageCurtain). */
+export function markPageEnter() {
+  enterUntil = performance.now() + 5000;
+}
+/** The curtain has lifted: a short grace for content that is still loading. */
+export function settlePageEnter() {
+  enterUntil = Math.min(enterUntil, performance.now() + 900);
+}
 
 export function useScrollReveal() {
   useEffect(() => {
@@ -67,11 +97,26 @@ export function useScrollReveal() {
 
     const scan = () => {
       const fold = window.innerHeight;
+      const entering = performance.now() < enterUntil;
+      let step = 0;
       for (const element of root.querySelectorAll<HTMLElement>(TARGETS)) {
         if (element.dataset.reveal) continue;
         const box = element.getBoundingClientRect();
-        if (box.top < fold || box.height === 0) {
+        if (box.height === 0) {
           element.dataset.reveal = "static";
+          continue;
+        }
+        if (box.top < fold) {
+          if (!entering) {
+            element.dataset.reveal = "static";
+            continue;
+          }
+          element.style.setProperty("--reveal-delay", `${Math.min(step, ENTER_MAX_STEPS) * ENTER_STEP_MS}ms`);
+          step += 1;
+          element.dataset.reveal = "enter";
+          window.setTimeout(() => {
+            if (element.dataset.reveal === "enter") element.dataset.reveal = "done";
+          }, ENTER_SETTLE_MS);
           continue;
         }
         element.dataset.reveal = "pending";

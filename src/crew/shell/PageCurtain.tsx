@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
+import { markPageEnter, settlePageEnter } from "../lib/reveal";
 
 /**
  * The page change. When the address moves to another page, a panel of space
@@ -69,7 +70,10 @@ function lift(panel: HTMLElement) {
     { duration: LIFT_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" },
   );
   animation.finished.then(
-    () => uncover(panel),
+    () => {
+      uncover(panel);
+      settlePageEnter();
+    },
     () => undefined, // cancelled by a newer page change
   );
 }
@@ -136,6 +140,8 @@ export function PageCurtain() {
       return undefined;
     }
     if (element.dataset.state !== "cover") cover(element);
+    // The new page's visible content rises into place as the panel lifts.
+    markPageEnter();
     return liftWhenReady(element);
   }, [pathname]);
 

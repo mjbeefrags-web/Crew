@@ -22,8 +22,10 @@ const SORTS: readonly { value: ProductSort; label: string }[] = [
 const isSort = (value: string | null): value is ProductSort =>
   SORTS.some((item) => item.value === value);
 
-/** The first piece in the default view, given the room its print deserves. */
-function FeaturePlate({ product }: { product: Product }) {
+/** A piece in the default view, given the room its print deserves. Every
+ *  hoodie gets one; they alternate sides so the run reads like spreads. */
+function FeaturePlate({ product, index = 0 }: { product: Product; index?: number }) {
+  const first = index === 0;
   const editorial = editorialFor(product.slug);
   const colour = leadColour(product);
   const photo = photoFor(product.slug, colour, product.imageUrl);
@@ -38,9 +40,9 @@ function FeaturePlate({ product }: { product: Product }) {
   };
   return (
     <article
-      className="feature"
+      className={`feature${index % 2 === 1 ? " feature--flip" : ""}`}
       aria-labelledby={titleId}
-      style={editorial ? ({ "--tint": editorial.tint } as React.CSSProperties) : undefined}
+      style={{ ...(editorial ? { "--tint": editorial.tint } : {}), "--i": Math.min(index, 6) } as React.CSSProperties}
     >
       {/* The title link is the one tab stop; the photo repeats it for pointers. */}
       <Link className="feature-photo" to={href} tabIndex={-1} aria-hidden="true" data-morph-source="" {...go}>
@@ -50,8 +52,8 @@ function FeaturePlate({ product }: { product: Product }) {
           alt=""
           width={800}
           height={1000}
-          loading="eager"
-          fetchPriority="high"
+          loading={first ? "eager" : "lazy"}
+          fetchPriority={first ? "high" : "auto"}
           decoding="async"
         />
         {isSoldOut(product) && <span className="card-flag">Sold out</span>}
@@ -90,6 +92,9 @@ function FeaturePlate({ product }: { product: Product }) {
         </div>
         <Link className="btn btn--light feature-cta" to={href} {...go}>
           See {title}
+          <svg className="feature-cta-arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </Link>
         {editorial && (
           <img
@@ -118,6 +123,17 @@ export function ShopPage() {
   const activeFilters = [colour, size, inStock].filter(Boolean).length;
   // Opens by itself when a shared link arrives with filters set.
   const [panelOpen, setPanelOpen] = useState(activeFilters > 0);
+  // The panel stays in the page while its exit plays, then is hidden.
+  const [panelClosing, setPanelClosing] = useState(false);
+  const togglePanel = () => {
+    if (!panelOpen) {
+      setPanelClosing(false);
+      setPanelOpen(true);
+      return;
+    }
+    setPanelOpen(false);
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setPanelClosing(true);
+  };
 
   useSeo({
     title: "Shop — CREW",
@@ -185,8 +201,20 @@ export function ShopPage() {
   const narrowed = Boolean(term || activeFilters);
   // The editorial layout is for browsing the collection as curated; a search
   // or filter gets a plain, even grid that is quick to scan.
-  const editorialView = !narrowed && sort === "featured" && items.length >= 3;
-  const [lead, ...rest] = items;
+  const editorialView = !narrowed && sort === "featured" && items.length > 0;
+
+  // When a search, filter or sort changes the results, the new set rises in,
+  // staggered. Never on the first render: the page change already moved.
+  // Keyed on the settled query and layout: while the next set is still on its
+  // way (placeholder data) the old one keeps its key, so it never plays twice.
+  const settledKey = useRef("");
+  if (!list.isPlaceholderData && items.length > 0)
+    settledKey.current = `${editorialView ? "plates" : "grid"}|${term}|${sort}|${colour}|${size}|${inStock}`;
+  const resultsKey = settledKey.current;
+  const firstKey = useRef<string | null>(null);
+  if (firstKey.current === null && resultsKey) firstKey.current = resultsKey;
+  const enter = firstKey.current !== null && firstKey.current !== resultsKey ? " results-enter" : "";
+  const order = (index: number) => ({ "--i": Math.min(index, 6) }) as React.CSSProperties;
   const example = everything.data?.[0] ? productTitle(everything.data[0].name) : "";
 
   const tokens: { key: string; label: string; clear: Record<string, string> }[] = [
@@ -246,10 +274,14 @@ export function ShopPage() {
           className="shop-refine"
           aria-expanded={panelOpen}
           aria-controls="shop-filters"
-          onClick={() => setPanelOpen((open) => !open)}
+          onClick={togglePanel}
         >
           Filter
-          {activeFilters > 0 && <span className="shop-refine-count" aria-hidden="true">{activeFilters}</span>}
+          {activeFilters > 0 && (
+            <span key={activeFilters} className="shop-refine-count" aria-hidden="true">
+              {activeFilters}
+            </span>
+          )}
           {activeFilters > 0 && <span className="visually-hidden"> ({activeFilters} active)</span>}
         </button>
         <label className="shop-sort">
@@ -264,7 +296,15 @@ export function ShopPage() {
         </label>
       </div>
 
-      <div id="shop-filters" className="shop-filters" hidden={!panelOpen}>
+      <div
+        id="shop-filters"
+        className={`shop-filters${panelClosing ? " is-closing" : ""}`}
+        hidden={!panelOpen && !panelClosing}
+        inert={panelClosing || undefined}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget && panelClosing) setPanelClosing(false);
+        }}
+      >
         <fieldset className="filter">
           <legend>Colour</legend>
           <div className="filter-options">
@@ -377,21 +417,16 @@ export function ShopPage() {
             Show every piece
           </button>
         </div>
-      ) : editorialView && lead ? (
-        <div className={list.isPlaceholderData ? "is-busy" : undefined}>
-          <FeaturePlate product={lead} />
-          <ul className="plates">
-            {rest.map((product) => (
-              <li key={product.id}>
-                <ProductCard product={product} />
-              </li>
-            ))}
-          </ul>
+      ) : editorialView ? (
+        <div key={resultsKey} className={`results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}>
+          {items.map((product, index) => (
+            <FeaturePlate key={product.id} product={product} index={index} />
+          ))}
         </div>
       ) : (
-        <ul className={`grid${list.isPlaceholderData ? " is-busy" : ""}`}>
+        <ul key={resultsKey} className={`grid results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}>
           {items.map((product, index) => (
-            <li key={product.id}>
+            <li key={product.id} style={order(index)}>
               <ProductCard product={product} priority={index < 2} colour={colour || undefined} />
             </li>
           ))}
