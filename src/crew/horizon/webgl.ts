@@ -30,11 +30,12 @@
  * full-screen triangle and one texture. Context loss is handled by the
  * caller (see Horizon.tsx), which rebuilds on restore.
  */
-const VERTEX = `
-attribute vec2 aPos;
-void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
-`;
 
+import {
+  createFullscreenGl,
+  disposeFullscreenGl,
+  type FullscreenGl,
+} from "./fullscreenGl";
 const FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
@@ -241,68 +242,13 @@ export type HoleColours = {
   warm: [number, number, number];
 };
 
-export type GlState = {
-  gl: WebGLRenderingContext;
-  program: WebGLProgram;
-  buffer: WebGLBuffer;
-  texture: WebGLTexture;
-  uniforms: Record<string, WebGLUniformLocation | null>;
-};
-
-function compile(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) throw new Error("shader");
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader);
-    gl.deleteShader(shader);
-    throw new Error(log ?? "shader compile failed");
-  }
-  return shader;
-}
+export type GlState = FullscreenGl & { texture: WebGLTexture };
 
 export function createGl(canvas: HTMLCanvasElement): GlState | null {
-  const gl = canvas.getContext("webgl", {
-    antialias: false,
-    alpha: false,
-    depth: false,
-    stencil: false,
-    preserveDrawingBuffer: false,
-    powerPreference: "low-power",
-  });
-  if (!gl) return null;
-  try {
-    const program = gl.createProgram();
-    if (!program) return null;
-    const vs = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    gl.useProgram(program);
-    const buffer = gl.createBuffer();
-    const texture = gl.createTexture();
-    if (!buffer || !texture) return null;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW,
-    );
-    const position = gl.getAttribLocation(program, "aPos");
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const uniforms: GlState["uniforms"] = {};
-    for (const name of [
+  const base = createFullscreenGl(
+    canvas,
+    FRAGMENT,
+    [
       "uRes",
       "uCenter",
       "uRs",
@@ -312,13 +258,20 @@ export function createGl(canvas: HTMLCanvasElement): GlState | null {
       "uBg",
       "uHot",
       "uWarm",
-    ])
-      uniforms[name] = gl.getUniformLocation(program, name);
-    gl.uniform1i(uniforms.uBg, 0);
-    return { gl, program, buffer, texture, uniforms };
-  } catch {
-    return null;
-  }
+    ],
+    "low-power",
+  );
+  if (!base) return null;
+  const { gl } = base;
+  const texture = gl.createTexture();
+  if (!texture) return null;
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(base.uniforms.uBg, 0);
+  return { ...base, texture };
 }
 
 export function uploadBackdrop(state: GlState, source: HTMLCanvasElement) {
@@ -361,12 +314,5 @@ export function drawGl(
 }
 
 export function disposeGl(state: GlState | null) {
-  if (!state) return;
-  const { gl } = state;
-  if (!gl.isContextLost()) {
-    gl.deleteTexture(state.texture);
-    gl.deleteBuffer(state.buffer);
-    gl.deleteProgram(state.program);
-  }
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  disposeFullscreenGl(state, (gl) => state && gl.deleteTexture(state.texture));
 }

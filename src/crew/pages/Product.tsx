@@ -21,7 +21,6 @@ import {
   unitPrice,
   useAllProducts,
   useProduct,
-  variantFor,
 } from "../lib/catalog";
 import {
   EXPRESS_MINOR,
@@ -29,9 +28,8 @@ import {
   STANDARD_MINOR,
 } from "../lib/delivery";
 import { FACTS } from "../lib/facts";
-import { flyToCart, lineKey } from "../lib/flight";
+import { addPiece } from "../lib/addPiece";
 import { formatMinor } from "../lib/money";
-import { useCrewUi } from "../state/ui";
 import { Dialog } from "../ui/Dialog";
 import { Price } from "../ui/Price";
 import { leadColour, ProductCard } from "../ui/ProductCard";
@@ -443,11 +441,9 @@ function Buy({ product }: { product: Product }) {
   const sizesRef = useRef<HTMLFieldSetElement | null>(null);
   const actionsRef = useRef<HTMLDivElement | null>(null);
   const barVisible = useOffscreen(actionsRef);
-  const add = useCommerceStore((state) => state.addCartLine);
   const wishlist = useCommerceStore((state) => state.wishlist);
   const toggleWishlist = useCommerceStore((state) => state.toggleWishlist);
   const user = useAuthStore((state) => state.user);
-  const openCart = useCrewUi((state) => state.openCart);
   const editorial = editorialFor(product.slug);
   const title = productTitle(product.name);
   const saved = wishlist.includes(product.id);
@@ -487,34 +483,13 @@ function Buy({ product }: { product: Product }) {
   };
 
   const submit = () => {
-    if (!size) {
+    const problem = addPiece(product, colour, size, galleryPhotoInView());
+    if (problem === "no-size") {
       setError("Choose a size to add this piece to your cart.");
       focusSizes();
-      return;
-    }
-    if (stock === 0) {
+    } else if (problem === "sold-out") {
       setError("That size is sold out in this colour.");
-      return;
-    }
-    setError("");
-    const sku = variantFor(product, colour, size)?.sku;
-    add({
-      productId: product.id,
-      size,
-      color: colour ?? product.color,
-      quantity: 1,
-      sku,
-    });
-    trackEvent("add_to_bag", {
-      productId: product.id,
-      productSlug: product.slug,
-      sku,
-    });
-    flyToCart(
-      galleryPhotoInView(),
-      lineKey(product.id, colour ?? product.color, size),
-    );
-    openCart();
+    } else setError("");
   };
 
   return (

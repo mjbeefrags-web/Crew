@@ -1,10 +1,7 @@
 import { useId, useState } from "react";
 import type { Product } from "../../domain/product";
-import { trackEvent } from "../../lib/insights";
-import { useCommerceStore } from "../../state/commerceStore";
-import { colourInStock, sortSizes, stockFor, variantFor } from "../lib/catalog";
-import { flyToCart, lineKey } from "../lib/flight";
-import { useCrewUi } from "../state/ui";
+import { addPiece } from "../lib/addPiece";
+import { colourInStock, sortSizes, stockFor } from "../lib/catalog";
 
 /**
  * Buy a piece where you see it: colour, size, Add to cart. Used by the shop's
@@ -29,38 +26,20 @@ export function QuickBuy({
   /** Extra actions beside Add to cart (the View link). */
   children?: React.ReactNode;
 }) {
-  const add = useCommerceStore((state) => state.addCartLine);
-  const openCart = useCrewUi((state) => state.openCart);
   const name = useId();
   const [size, setSize] = useState("");
   const [error, setError] = useState("");
   const sizes = sortSizes(product.sizes);
 
   const addToCart = () => {
-    if (!size) {
-      setError("Choose a size first.");
-      return;
-    }
-    if (stockFor(product, colour, size) === 0) {
-      setError("That size is sold out in this colour.");
-      return;
-    }
-    setError("");
-    const sku = variantFor(product, colour, size)?.sku;
-    add({
-      productId: product.id,
-      size,
-      color: colour ?? product.color,
-      quantity: 1,
-      sku,
-    });
-    trackEvent("add_to_bag", {
-      productId: product.id,
-      productSlug: product.slug,
-      sku,
-    });
-    flyToCart(photo(), lineKey(product.id, colour ?? product.color, size));
-    openCart();
+    const problem = addPiece(product, colour, size, photo());
+    setError(
+      problem === "no-size"
+        ? "Choose a size first."
+        : problem === "sold-out"
+          ? "That size is sold out in this colour."
+          : "",
+    );
   };
 
   return (

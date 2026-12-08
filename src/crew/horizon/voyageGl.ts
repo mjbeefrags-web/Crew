@@ -17,11 +17,12 @@
  *   near 3M); the sky (stars and a nebula) is looked up in each escaping
  *   ray's final direction, so it stretches and rings as the camera moves.
  */
-const VERTEX = `
-attribute vec2 aPos;
-void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
-`;
 
+import {
+  createFullscreenGl,
+  disposeFullscreenGl,
+  type FullscreenGl,
+} from "./fullscreenGl";
 const FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
@@ -195,61 +196,13 @@ void main() {
 }
 `;
 
-export type VoyageGl = {
-  gl: WebGLRenderingContext;
-  program: WebGLProgram;
-  buffer: WebGLBuffer;
-  uniforms: Record<string, WebGLUniformLocation | null>;
-};
-
-function compile(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) throw new Error("shader");
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader);
-    gl.deleteShader(shader);
-    throw new Error(log ?? "shader compile failed");
-  }
-  return shader;
-}
+export type VoyageGl = FullscreenGl;
 
 export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
-  const gl = canvas.getContext("webgl", {
-    antialias: false,
-    alpha: false,
-    depth: false,
-    stencil: false,
-    preserveDrawingBuffer: false,
-    powerPreference: "high-performance",
-  });
-  if (!gl) return null;
-  try {
-    const program = gl.createProgram();
-    if (!program) return null;
-    const vs = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    gl.useProgram(program);
-    const buffer = gl.createBuffer();
-    if (!buffer) return null;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW,
-    );
-    const position = gl.getAttribLocation(program, "aPos");
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    const uniforms: VoyageGl["uniforms"] = {};
-    for (const name of [
+  return createFullscreenGl(
+    canvas,
+    FRAGMENT,
+    [
       "uRes",
       "uUnit",
       "uCenter",
@@ -263,12 +216,9 @@ export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
       "uFade",
       "uHot",
       "uWarm",
-    ])
-      uniforms[name] = gl.getUniformLocation(program, name);
-    return { gl, program, buffer, uniforms };
-  } catch {
-    return null;
-  }
+    ],
+    "high-performance",
+  );
 }
 
 export type Vec3 = readonly [number, number, number];
@@ -316,15 +266,7 @@ export function drawVoyage(
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
-export function disposeVoyageGl(state: VoyageGl | null) {
-  if (!state) return;
-  const { gl } = state;
-  if (!gl.isContextLost()) {
-    gl.deleteBuffer(state.buffer);
-    gl.deleteProgram(state.program);
-  }
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-}
+export const disposeVoyageGl = disposeFullscreenGl;
 
 /* ------------------------------------------------------------------ */
 /* The flight path                                                     */
