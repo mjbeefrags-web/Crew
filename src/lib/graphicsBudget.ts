@@ -296,6 +296,9 @@ export function startAmbientLoop(
   const scene = options.scene ?? "ambient";
   let frame = 0;
   let last = 0;
+  let previous = 0;
+  let since = 0;
+  let refreshMs = 1000 / 60;
   let onscreen = true;
   let stopped = false;
 
@@ -310,7 +313,15 @@ export function startAmbientLoop(
     const budget = getSceneBudget(scene);
     if (!budget.animate) return;
     const fps = Math.max(1, Math.min(options.fps ?? budget.fps, budget.fps));
-    if (now - last < 1000 / fps) return;
+    // Pace in whole display refreshes so frames are evenly spaced: comparing
+    // against 1000 / fps directly let jittery timestamps skip a refresh at
+    // random, and 45 fps on a 60 Hz screen alternates 16 and 33 ms gaps.
+    const gap = now - previous;
+    previous = now;
+    if (gap > 0 && gap < 50) refreshMs = refreshMs * 0.95 + gap * 0.05;
+    const every = Math.max(1, Math.round(1000 / fps / refreshMs));
+    if (last && ++since < every) return;
+    since = 0;
     last = now;
     draw(now);
   };

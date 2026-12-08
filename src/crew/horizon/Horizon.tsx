@@ -160,9 +160,10 @@ export function Horizon({
       };
       sizeGl();
       void repaint();
+      // The GPU path spins as smoothly as the budget allows.
       stopLoop = startAmbientLoop((now) => frame(now), {
         element: canvas,
-        fps: 30,
+        fps: 60,
         scene: SCENE,
       });
       const onResize = () => {

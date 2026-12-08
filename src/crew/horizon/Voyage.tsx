@@ -235,7 +235,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let time = 0;
     let lastNow = performance.now();
     let lastPainted = Number.NaN;
-    let lastDraw = 0;
+    let sinceDraw = 0;
+    let refreshMs = 16.7;
     let drewLast = false;
     let frameMs = 16.7;
     let calm = 0;
@@ -264,7 +265,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
 
     const tick = (now: number) => {
       raf = window.requestAnimationFrame(tick);
-      const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+      const rawMs = now - lastNow;
+      const dt = Math.min(0.1, Math.max(0, rawMs / 1000));
       lastNow = now;
       const budget = getSceneBudget("viewer");
       if (budget.animate) time += dt;
@@ -282,14 +284,17 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         return;
       }
 
-      // Every frame while the camera moves; the budget's pace when only
-      // the disk is turning; not at all when nothing changes.
-      const interval = moving
-        ? 0
+      // Every frame while the camera moves; when only the disk is turning,
+      // every Nth display refresh, N whole, so frames stay evenly spaced (45
+      // fps on a 60 Hz screen would alternate 16 and 33 ms gaps and judder);
+      // not at all when nothing changes.
+      if (rawMs > 0 && rawMs < 50) refreshMs = refreshMs * 0.95 + rawMs * 0.05;
+      const every = moving
+        ? 1
         : budget.animate
-          ? 1000 / budget.fps
+          ? Math.max(1, Math.round(1000 / budget.fps / refreshMs))
           : Number.POSITIVE_INFINITY;
-      if (now - lastDraw < interval - 1) {
+      if (++sinceDraw < every) {
         drewLast = false;
         // Resting: frames aren't back to back, so nothing measures the GPU.
         // Win back sharpness a step at a time; if it is too much, the next
@@ -323,7 +328,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         }
       }
       draw();
-      lastDraw = now;
+      sinceDraw = 0;
       drewLast = true;
       dirty = false;
     };
