@@ -7210,3 +7210,119 @@ blockquote {
   display: block;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------ */
+/* Shop: plates slide into place with the scroll (scroll-driven).     */
+/* Each part is tied to its own position in the viewport, so the      */
+/* motion follows the scrollbar: scroll slowly and it slides slowly,  */
+/* scroll back and it slides back. The photo comes in from its own    */
+/* side, the words from the other, line by line (each line enters     */
+/* the view a little later than the one above it), the print card     */
+/* glides up into its tilt and the big number sweeps across. Without  */
+/* support, reveal.ts fades plates in once instead.                   */
+/* ------------------------------------------------------------------ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .shop .feature-photo,
+    .shop .feature-copy > *,
+    .shop .feature-art,
+    .shop .feature-no,
+    .shop .grid > li {
+      /* Gentle: in scroll-linked motion a steep ease-out would spend the
+         whole slide in the first few pixels of scrolling. */
+      animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
+      animation-fill-mode: both;
+      animation-timeline: view();
+    }
+    .shop .feature-photo {
+      --from: -9vw;
+      animation-name: shop-slide-photo;
+      animation-range: cover 0% cover 40%;
+    }
+    .shop .feature--flip .feature-photo {
+      --from: 9vw;
+    }
+    .shop .feature-copy > * {
+      --from: 72px;
+      animation-name: shop-slide-line;
+      animation-range: cover 4% cover 34%;
+    }
+    .shop .feature--flip .feature-copy > * {
+      --from: -72px;
+    }
+    .shop .feature-art {
+      animation-name: shop-slide-art;
+      animation-range: cover 0% cover 42%;
+    }
+    .shop .feature-no {
+      --from: 40%;
+      animation-name: shop-slide-number;
+      animation-range: cover 0% cover 45%;
+    }
+    .shop .feature--flip .feature-no {
+      --from: -40%;
+    }
+    .shop .grid > li {
+      animation-name: shop-slide-card;
+      animation-range: cover 0% cover 32%;
+    }
+  }
+}
+@keyframes shop-slide-photo {
+  from {
+    opacity: 0;
+    translate: var(--from) 40px;
+    scale: 0.94;
+    clip-path: inset(8% 8% 8% 8% round 24px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+@keyframes shop-slide-line {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes shop-slide-art {
+  from {
+    opacity: 0;
+    translate: 0 120px;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes shop-slide-number {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes shop-slide-card {
+  from {
+    opacity: 0;
+    translate: 0 64px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}

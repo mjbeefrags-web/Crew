@@ -99,6 +99,8 @@ export function useScrollReveal() {
       { rootMargin: "0px 0px -6% 0px", threshold: 0 },
     );
 
+    const scrollLinked =
+      typeof CSS !== "undefined" && CSS.supports("animation-timeline: view()");
     const scan = () => {
       const fold = window.innerHeight;
       const entering = performance.now() < enterUntil;
@@ -107,6 +109,12 @@ export function useScrollReveal() {
         if (element.dataset.reveal) continue;
         const box = element.getBoundingClientRect();
         if (box.height === 0) {
+          element.dataset.reveal = "static";
+          continue;
+        }
+        // Shop plates below the fold slide in with the scrollbar instead
+        // (crew.css, scroll-driven), where the browser can do that.
+        if (box.top >= fold && scrollLinked && element.matches(".feature")) {
           element.dataset.reveal = "static";
           continue;
         }
