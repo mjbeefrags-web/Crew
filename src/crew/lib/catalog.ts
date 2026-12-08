@@ -2,7 +2,9 @@ import {
   keepPreviousData,
   useQuery,
   useQueryClient,
+  type UseQueryResult,
 } from "@tanstack/react-query";
+import { useHydrated } from "../../lib/useHydrated";
 import { catalogService } from "../../app/services";
 import type { Product, ProductVariant } from "../../domain/product";
 import type { ProductQuery } from "../../domain/service";
@@ -19,37 +21,65 @@ export const catalogKeys = {
   product: (slug: string) => ["crew", "product", slug] as const,
 };
 
+/**
+ * Prerendered pages are rendered with no catalogue. A lazy page can finish
+ * loading after the catalogue has arrived, and then its first render would
+ * differ from the static HTML, so React discards the HTML and re-renders.
+ * While hydrating, every hook here reports "still loading", exactly what
+ * the prerender saw; a moment later the real data renders. Client-side
+ * navigation is never affected (hydration is over by then).
+ */
+function useHydrationSafe<T>(query: UseQueryResult<T>): UseQueryResult<T> {
+  const hydrated = useHydrated();
+  if (hydrated) return query;
+  return {
+    ...query,
+    data: undefined,
+    status: "pending",
+    isPending: true,
+    isLoading: true,
+    isSuccess: false,
+    isPlaceholderData: false,
+  } as UseQueryResult<T>;
+}
+
 export function useProductList(query: ProductQuery) {
-  return useQuery({
-    queryKey: catalogKeys.list(query),
-    queryFn: () => catalogService.listProducts(query),
-    placeholderData: keepPreviousData,
-  });
+  return useHydrationSafe(
+    useQuery({
+      queryKey: catalogKeys.list(query),
+      queryFn: () => catalogService.listProducts(query),
+      placeholderData: keepPreviousData,
+    }),
+  );
 }
 
 /** The whole live catalogue (the collection is five pieces today). */
 export function useAllProducts() {
-  return useQuery({
-    queryKey: catalogKeys.all,
-    queryFn: async () =>
-      (await catalogService.listProducts({ pageSize: 48, sort: "featured" }))
-        .items,
-  });
+  return useHydrationSafe(
+    useQuery({
+      queryKey: catalogKeys.all,
+      queryFn: async () =>
+        (await catalogService.listProducts({ pageSize: 48, sort: "featured" }))
+          .items,
+    }),
+  );
 }
 
 export function useProduct(slug: string) {
   const client = useQueryClient();
-  return useQuery({
-    queryKey: catalogKeys.product(slug),
-    queryFn: () => catalogService.getProduct(slug),
-    enabled: Boolean(slug),
-    // Arriving from a card, the catalogue is already cached: show that copy
-    // at once (same API shape) while the product endpoint refreshes it.
-    placeholderData: () =>
-      client
-        .getQueryData<Product[]>(catalogKeys.all)
-        ?.find((product) => product.slug === slug),
-  });
+  return useHydrationSafe(
+    useQuery({
+      queryKey: catalogKeys.product(slug),
+      queryFn: () => catalogService.getProduct(slug),
+      enabled: Boolean(slug),
+      // Arriving from a card, the catalogue is already cached: show that copy
+      // at once (same API shape) while the product endpoint refreshes it.
+      placeholderData: () =>
+        client
+          .getQueryData<Product[]>(catalogKeys.all)
+          ?.find((product) => product.slug === slug),
+    }),
+  );
 }
 
 /** Garment sizes smallest first, whatever order the API lists them in. */

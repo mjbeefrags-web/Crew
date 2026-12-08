@@ -1,7 +1,6 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../../domain/product";
-import { useHydrated } from "../../lib/useHydrated";
 import { useSeo } from "../../lib/useSeo";
 import { editorials, type Editorial } from "../data/editorial";
 import { Horizon } from "../horizon/Horizon";
@@ -19,9 +18,7 @@ type Piece = { editorial: Editorial; product?: Product };
 /** Editorial order, joined to live catalogue data by slug. */
 function usePieces(): { pieces: Piece[]; error: boolean } {
   const query = useAllProducts();
-  // Prerendered HTML has no catalogue: match it until hydration is done.
-  const hydrated = useHydrated();
-  const products = (hydrated && query.data) || [];
+  const products = query.data ?? [];
   const pieces = editorials.map((editorial) => ({
     editorial,
     product: products.find((item) => item.slug === editorial.slug),
