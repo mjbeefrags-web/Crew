@@ -5562,3 +5562,30 @@ blockquote {
     padding-top: calc(var(--header) + 16px);
   }
 }
+
+/* Page change, horizon iris (PageCurtain.tsx): the dark opens from the
+   centre and its edge is the photon ring. --iris is the hole's radius; it
+   starts below zero so a covered panel is all dark. */
+@property --iris {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -120px;
+}
+.curtain[data-iris] {
+  --iris: -120px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--iris),
+    rgba(255, 244, 222, 0.95) calc(var(--iris) + 1px),
+    rgba(254, 198, 82, 0.7) calc(var(--iris) + 4px),
+    rgba(224, 96, 30, 0.28) calc(var(--iris) + 22px),
+    rgba(120, 40, 120, 0.12) calc(var(--iris) + 60px),
+    var(--space) calc(var(--iris) + 120px)
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris), #000 calc(var(--iris) + 1px));
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris), #000 calc(var(--iris) + 1px));
+}
+/* The lift's lit bottom edge belongs to the fallback only. */
+.curtain[data-iris]::after {
+  display: none;
+}

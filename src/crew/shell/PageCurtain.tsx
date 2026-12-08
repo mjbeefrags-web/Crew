@@ -3,11 +3,16 @@ import { useLocation } from "react-router-dom";
 import { markPageEnter, settlePageEnter } from "../lib/reveal";
 
 /**
- * The page change. When the address moves to another page, a panel of space
- * covers the content area (under the header, so the navigation never leaves)
- * and lifts away, its bottom edge lit by the disk's yellow horizon. It is the
- * same motion as the first-visit intro in index.html, so the site opens and
- * turns its pages the same way.
+ * The page change: you fall into the link and come out of a horizon.
+ *
+ * - Leaving: the dark swells out of the point you clicked, like a black
+ *   hole's shadow opening under the cursor (under the header, so the
+ *   navigation never leaves).
+ * - Arriving: the dark opens from the centre as an iris whose edge is the
+ *   lit photon ring, sweeping out past the corners, while the new page's
+ *   content rises into place.
+ * - Browsers that cannot animate the mask (no @property) keep the earlier
+ *   motion: the panel lifts away, its bottom edge lit like the disk.
  *
  * - A click on a link to another page drops the panel at once. React Router
  *   keeps the old page on screen while the new page's code downloads, so
@@ -23,6 +28,15 @@ import { markPageEnter, settlePageEnter } from "../lib/reveal";
  */
 
 const LIFT_MS = 420;
+const SWELL_MS = 220;
+const IRIS_MS = 460;
+/** Masks and animatable registered properties: the horizon iris. */
+const irisSupported = () =>
+  typeof CSS !== "undefined" &&
+  "registerProperty" in CSS &&
+  (CSS.supports("mask-image", "radial-gradient(black, white)") ||
+    CSS.supports("-webkit-mask-image", "radial-gradient(black, white)"));
+let swelling: Animation | null = null;
 const LOADING_AFTER_MS = 160;
 const MAX_WAIT_MS = 4000;
 
@@ -48,13 +62,23 @@ function uncover(panel: HTMLElement) {
   delete panel.dataset.loading;
 }
 
-/** Panel down, the star after a beat; never down for longer than MAX_WAIT_MS. */
-function cover(panel: HTMLElement) {
+/** Panel down, the star after a beat; never down for longer than MAX_WAIT_MS.
+ *  With a point (a click), the dark swells out of it. */
+function cover(panel: HTMLElement, point?: { x: number; y: number }) {
   for (const animation of panel.getAnimations?.() ?? []) animation.cancel();
   window.clearTimeout(loadingTimer);
   window.clearTimeout(failsafe);
   panel.dataset.state = "cover";
   delete panel.dataset.loading;
+  swelling = null;
+  if (point) {
+    const reach = Math.hypot(Math.max(point.x, innerWidth - point.x), Math.max(point.y, innerHeight - point.y)) + 2;
+    const at = `at ${Math.round(point.x)}px ${Math.round(point.y)}px`;
+    swelling = panel.animate([{ clipPath: `circle(0px ${at})` }, { clipPath: `circle(${Math.round(reach)}px ${at})` }], {
+      duration: SWELL_MS,
+      easing: "cubic-bezier(0.45, 0, 0.85, 0.4)",
+    });
+  }
   loadingTimer = window.setTimeout(() => {
     panel.dataset.loading = "";
   }, LOADING_AFTER_MS);
@@ -65,17 +89,34 @@ function cover(panel: HTMLElement) {
 
 function lift(panel: HTMLElement) {
   window.clearTimeout(loadingTimer);
-  const animation = panel.animate(
-    [{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }],
-    { duration: LIFT_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" },
-  );
-  animation.finished.then(
-    () => {
-      uncover(panel);
-      settlePageEnter();
-    },
-    () => undefined, // cancelled by a newer page change
-  );
+  const open = () => {
+    if (panel.dataset.state !== "cover") return;
+    delete panel.dataset.loading;
+    const iris = irisSupported();
+    const animation = iris
+      ? panel.animate([{ "--iris": "-120px" }, { "--iris": `${Math.round(Math.hypot(innerWidth, innerHeight) / 2 + 140)}px` }], {
+          duration: IRIS_MS,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "forwards",
+        })
+      : panel.animate([{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }], {
+          duration: LIFT_MS,
+          easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+          fill: "forwards",
+        });
+    animation.finished.then(
+      () => {
+        uncover(panel);
+        settlePageEnter();
+      },
+      () => undefined, // cancelled by a newer page change
+    );
+  };
+  // Let the dark finish swelling before it opens again.
+  const pending = swelling;
+  swelling = null;
+  if (pending && pending.playState === "running") pending.finished.then(open, () => undefined);
+  else open();
 }
 
 /** Lifts once the page is there (no Suspense fallback on screen). */
@@ -110,6 +151,7 @@ export function PageCurtain() {
   // Drop the panel the moment a link to another page is clicked. This runs
   // after React's handlers, so a morph link has already called skipNextCurtain.
   useEffect(() => {
+    if (panel.current && irisSupported()) panel.current.dataset.iris = "";
     const onClick = (event: MouseEvent) => {
       const element = panel.current;
       if (!element || skipNext || reduced() || typeof element.animate !== "function") return;
@@ -121,7 +163,7 @@ export function PageCurtain() {
       // The router has usually already changed the address; compare with the page on screen.
       const from = last.current ?? window.location.pathname;
       if (url.pathname === from || steppingLooks(from, url.pathname)) return;
-      cover(element);
+      cover(element, event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined);
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
