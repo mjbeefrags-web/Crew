@@ -4,6 +4,8 @@ import type { Product } from "../../domain/product";
 import { useSeo } from "../../lib/useSeo";
 import { editorials, type Editorial } from "../data/editorial";
 import { Horizon } from "../horizon/Horizon";
+import { Voyage } from "../horizon/Voyage";
+import { FEATURES } from "../../config/features";
 import { unitPrice, useAllProducts } from "../lib/catalog";
 import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
@@ -208,13 +210,18 @@ export function HomePage() {
             <Link className="btn btn--light" to="/shop">
               Shop the collection
             </Link>
-            <a className="btn btn--line" href="#five">
+            <a className="btn btn--line" href={FEATURES.voyage ? "#voyage" : "#five"}>
               Meet the five
             </a>
           </div>
         </div>
         <Orbit pieces={pieces} />
       </section>
+
+      {/* v2: the scroll flight around the black hole. Off with VITE_FEATURE_VOYAGE=false. */}
+      {FEATURES.voyage && (
+        <Voyage pieces={pieces} />
+      )}
 
       {error && (
         <p className="notice notice--error" role="alert">
@@ -223,6 +230,8 @@ export function HomePage() {
         </p>
       )}
 
+      {/* With the voyage on, the five live in the black hole instead. */}
+      {!FEATURES.voyage && (
       <section className="five" id="five" aria-labelledby="five-title">
         <header className="section-head">
           <h2 id="five-title">Five prints, five worlds</h2>
@@ -239,6 +248,7 @@ export function HomePage() {
           <Chapter key={piece.editorial.slug} piece={piece} flip={index % 2 === 1} />
         ))}
       </section>
+      )}
 
       <section className="story" aria-labelledby="story-title">
         <div className="story-inner">

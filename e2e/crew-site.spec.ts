@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+/** The home page scroll flight (VITE_FEATURE_VOYAGE, on unless set to false). */
+const VOYAGE = process.env.VITE_FEATURE_VOYAGE !== "false";
+
 /* CREW 2.0 site behaviour that does not need the API (mock data mode). */
 
 const SIZES = [
@@ -62,9 +65,9 @@ test("mobile menu opens, traps focus and closes with Escape", async ({ page }) =
 
 test("shop filters live in the URL and survive a reload", async ({ page }) => {
   await page.goto("/shop");
-  // Unfiltered: one featured plate, then the other four.
-  await expect(page.locator(".feature")).toHaveCount(1);
-  await expect(page.locator(".plates .card")).toHaveCount(4);
+  // Unfiltered: every piece gets its own feature plate.
+  await expect(page.locator(".feature")).toHaveCount(5);
+  await expect(page.locator(".card")).toHaveCount(0);
 
   const toggle = page.getByRole("button", { name: /^Filter/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -188,7 +191,7 @@ test.describe("product page", () => {
         return transition;
       }) as typeof document.startViewTransition;
     });
-    await page.locator(".plates .card-link").first().click();
+    await page.locator(".feature-title a").first().click();
     await expect(page).toHaveURL(/\/shop\/mind-/);
     await expect.poll(() => page.evaluate(() => (window as unknown as { morphs: string[] }).morphs)).toEqual(["started", "finished"]);
     const named = await page.evaluate(() =>
@@ -216,7 +219,7 @@ test.describe("product page", () => {
         return start(update);
       }) as typeof document.startViewTransition;
     });
-    await page.locator(".plates .card-link").first().click();
+    await page.locator(".feature-title a").first().click();
     await expect(page).toHaveURL(/\/shop\/mind-/);
     expect(await page.evaluate(() => (window as unknown as { morphs: number }).morphs)).toBe(0);
     await context.close();
@@ -329,6 +332,7 @@ test.describe("alive pass", () => {
   });
 
   test("home chapter marker follows the reader and jumps", async ({ page }) => {
+    test.skip(VOYAGE, "With the voyage on, the chapters section is replaced by the flight.");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     const marker = page.getByRole("navigation", { name: "Chapters" });
@@ -460,11 +464,11 @@ test.describe("motion: opening, page changes, scrolling", () => {
       ).length,
     );
     expect(onScreenHidden).toBe(0);
-    const chapter = page.locator(".chapter-art").nth(1);
-    await expect(chapter).toHaveAttribute("data-reveal", "pending");
-    await chapter.scrollIntoViewIfNeeded();
-    await expect(chapter).toHaveAttribute("data-reveal", /shown|done/);
-    await expect(chapter).toHaveCSS("opacity", "1");
+    const below = page.locator(VOYAGE ? ".story-inner" : ".chapter-art").first();
+    if (!VOYAGE) await expect(page.locator(".chapter-art").nth(1)).toHaveAttribute("data-reveal", "pending");
+    await below.scrollIntoViewIfNeeded();
+    await expect(below).toBeVisible();
+    await expect(below).toHaveCSS("opacity", "1");
   });
 
   test("with reduced motion: no intro, no curtain, nothing hidden", async ({ browser }) => {
@@ -476,7 +480,7 @@ test.describe("motion: opening, page changes, scrolling", () => {
     await expect(page).toHaveURL(/\/shop$/);
     await expect(page.locator(".curtain")).toBeHidden();
     await page.goto("/");
-    await expect(page.locator(".chapter-art").first()).toBeAttached();
+    await expect(page.locator(VOYAGE ? ".voyage" : ".chapter-art").first()).toBeAttached();
     expect(await page.locator('[data-reveal="pending"]').count()).toBe(0);
     await context.close();
   });

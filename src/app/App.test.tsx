@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
+import { FEATURES } from "../config/features";
 import { Header } from "../crew/shell/Header";
 import { useAuthStore } from "../state/authStore";
 import { useCommerceStore } from "../state/commerceStore";
@@ -362,7 +363,26 @@ describe("alive pass", () => {
     expect(add).toHaveTextContent(/Add to cart.*1,000/);
   });
 
-  it("tells you which of the five chapters you are reading", async () => {
+  it("with the voyage on, the five come out of the black hole as plates you can buy from", async () => {
+    if (!FEATURES.voyage) return;
+    renderApp("/");
+    const voyage = await screen.findByRole("region", { name: "Fall in" });
+    // Plates stay hidden until the flight reaches their stop, so this reads
+    // the markup rather than the accessibility tree.
+    await waitFor(() => expect(voyage.querySelectorAll(".voyage-plate-add")).toHaveLength(5));
+    const adds = [...voyage.querySelectorAll<HTMLButtonElement>(".voyage-plate-add")];
+    expect(adds.every((button) => button.textContent === "Add to cart")).toBe(true);
+    const views = [...voyage.querySelectorAll<HTMLAnchorElement>(".voyage-plate-view")];
+    expect(views).toHaveLength(5);
+    for (const view of views) expect(view.getAttribute("href")).toMatch(/^\/shop\/mind-0\d-psychedelic-hoodie$/);
+    // The chapters section is not on the page: the pieces live in the hole.
+    expect(screen.queryByRole("navigation", { name: "Chapters" })).not.toBeInTheDocument();
+    // Adding without a size asks for one instead.
+    fireEvent.click(adds[0]!);
+    expect(voyage.querySelector("[role=alert]")).toHaveTextContent("Choose a size first.");
+  });
+
+  it.skipIf(FEATURES.voyage)("tells you which of the five chapters you are reading", async () => {
     renderApp("/");
     const chapters = await screen.findByRole("navigation", { name: "Chapters" });
     const links = within(chapters).getAllByRole("link");

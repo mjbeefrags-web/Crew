@@ -3368,7 +3368,8 @@ blockquote {
   inset: 0;
   opacity: 0;
   margin: 0;
-  cursor: pointer;
+  cursor: pointer;  /* Above the chip: its press scale makes a stacking layer of its own. */
+  z-index: 1;
 }
 .topic span {
   display: inline-flex;
@@ -5148,5 +5149,416 @@ blockquote {
   }
   .index-row:hover .index-name {
     translate: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Voyage (v2): "Fall in", the scroll flight round the black hole      */
+/* (src/crew/horizon/Voyage.tsx). A tall section; the stage is pinned  */
+/* while the scroll drives the camera. Before script runs, and for     */
+/* reduced motion, it is a short section of plain captions.            */
+/* ------------------------------------------------------------------ */
+
+.voyage {
+  position: relative;
+  background: #000;
+}
+.voyage[data-live] {
+  height: 820svh;
+}
+.voyage-stage {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  isolation: isolate;
+}
+.voyage[data-live] .voyage-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.voyage-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+.voyage[data-mode="webgl"] .voyage-canvas {
+  display: block;
+}
+
+/* Light version (phones, no WebGL): the hole grows as you fall. */
+.voyage-lite {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: none;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(80, 30, 110, 0.5), transparent 60%),
+    #05030a;
+}
+.voyage[data-mode="lite"] .voyage-lite {
+  display: grid;
+}
+.voyage-lite > span {
+  grid-area: 1 / 1;
+  border-radius: 50%;
+}
+.voyage-lite-disk {
+  width: 70vmin;
+  height: 18vmin;
+  background: radial-gradient(closest-side, #fff4dc 0%, var(--disk) 30%, #e0601e 60%, transparent 100%);
+  filter: blur(6px);
+  rotate: calc(-8deg + var(--fall, 0) * 40deg);
+  scale: calc(0.6 + var(--fall, 0) * 2.6);
+}
+.voyage-lite-shadow {
+  width: 22vmin;
+  height: 22vmin;
+  background: #000;
+  box-shadow: 0 0 0 2px rgba(255, 236, 190, 0.8), 0 0 40px 8px rgba(254, 198, 82, 0.35);
+  scale: calc(0.6 + var(--fall, 0) * var(--fall, 0) * 9);
+}
+
+.voyage-head {
+  align-self: start;
+  display: grid;
+  gap: 8px;
+  padding: calc(var(--header) + 32px) var(--gutter) 0;
+  max-width: var(--wide);
+  width: 100%;
+  margin: 0 auto;
+}
+.voyage-head h2 {
+  font-size: var(--t-1);
+  line-height: 0.95;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.8);
+}
+.voyage-hint {
+  color: var(--star-dim);
+  font-size: 0.9375rem;
+}
+.voyage[data-live] .voyage-head {
+  will-change: opacity;
+}
+.voyage-captions {
+  display: grid;
+  gap: 28px;
+  padding: 32px var(--gutter) 72px;
+  max-width: var(--wide);
+  width: 100%;
+  margin: 0 auto;
+}
+.voyage-caption {
+  display: grid;
+  gap: 8px;
+  max-width: 38ch;
+}
+.voyage-caption h3 {
+  font-size: var(--t-2);
+  line-height: 1;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.9);
+}
+.voyage-caption p {
+  color: var(--star);
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.5;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.95);
+}
+/* Live: captions stack in one place at the lower left; script fades each in
+   and out with the flight. */
+.voyage[data-live] .voyage-captions {
+  align-self: end;
+  grid-template-areas: "caption";
+  padding-bottom: clamp(40px, 9vh, 96px);
+}
+.voyage[data-live] .voyage-caption {
+  grid-area: caption;
+  align-self: end;
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voyage[data-live] {
+    height: auto;
+  }
+  .voyage[data-live] .voyage-stage {
+    position: relative;
+    height: auto;
+  }
+}
+
+/* Voyage plates: at each stop one piece climbs out of the hole as a small
+   shop plate. Script drives transform/opacity per frame; without it (and
+   for reduced motion) they are a plain list. */
+.voyage-pieces {
+  display: grid;
+  gap: 20px;
+  padding: 0 var(--gutter) 48px;
+  max-width: var(--wide);
+  width: 100%;
+  margin: 0 auto;
+}
+.voyage-plate {
+  --tint: var(--disk);
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  gap: 18px;
+  width: min(100%, 520px);
+  padding: 14px;
+  border-radius: 22px;
+  background: rgba(14, 9, 22, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--star);
+  box-shadow:
+    0 0 0 1px rgba(255, 236, 190, 0.16),
+    0 0 48px 4px color-mix(in srgb, var(--tint) 28%, transparent),
+    0 40px 80px -30px rgba(0, 0, 0, 0.95);
+}
+.voyage-plate-photo {
+  display: block;
+  align-self: start;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 8px; /* 22 outer - 14 padding */
+  background: #0b0712;
+  outline: 1px solid rgba(255, 255, 255, 0.08);
+  outline-offset: -1px;
+}
+.voyage-plate-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.voyage-plate-copy {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.voyage-plate-world {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tint) 70%, white);
+}
+.voyage-plate-title {
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.voyage-plate-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.voyage-plate-text {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--star-dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: pretty;
+}
+.voyage-plate-price {
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+.voyage-plate-options {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.voyage-plate-swatches,
+.voyage-plate-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.voyage-swatch,
+.voyage-size {
+  position: relative;
+  cursor: pointer;
+}
+.voyage-swatch input,
+.voyage-size input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.voyage-swatch > span:first-of-type {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  transition: box-shadow 160ms ease, scale 160ms var(--ease-out, ease-out);
+}
+/* 40px hit area around the 22px swatch. */
+.voyage-swatch::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+.voyage-swatch input:checked + span {
+  box-shadow: 0 0 0 2px #0e0916, 0 0 0 4px var(--star);
+}
+.voyage-swatch input:focus-visible + span {
+  box-shadow: 0 0 0 2px #0e0916, 0 0 0 4px var(--disk);
+}
+.voyage-size > span {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.voyage-size input:checked + span {
+  background: var(--star);
+  color: var(--ink);
+  box-shadow: none;
+}
+.voyage-size input:focus-visible + span {
+  box-shadow: 0 0 0 2px var(--disk);
+}
+.voyage-swatch[data-out],
+.voyage-size[data-out] {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.voyage-size[data-out] > span {
+  text-decoration: line-through;
+}
+.voyage-plate-error {
+  font-size: 0.8125rem;
+  color: #ffb4a8;
+}
+.voyage-plate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+.voyage-plate-actions .btn {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+.voyage-plate-add:active,
+.voyage-plate-view:active {
+  scale: 0.97;
+}
+@media (hover: hover) and (pointer: fine) {
+  .voyage-plate-photo img {
+    transition: scale 400ms var(--ease-out, ease-out);
+  }
+  .voyage-plate-photo:hover img {
+    scale: 1.05;
+  }
+  .voyage-swatch:hover > span:first-of-type {
+    scale: 1.12;
+  }
+  .voyage-size:not([data-out]):hover > span {
+    box-shadow: inset 0 0 0 1px var(--star);
+  }
+}
+
+/* Live: the plates float over the flight. */
+.voyage[data-live] .voyage-pieces {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  padding: 0;
+  max-width: none;
+  pointer-events: none;
+}
+.voyage[data-live] .voyage-plate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(480px, 38vw);
+  opacity: 0;
+  visibility: hidden;
+  /* Moved every frame: no backdrop blur to recompute behind it. */
+  background: rgba(14, 9, 22, 0.9);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  will-change: transform, opacity;
+}
+.voyage[data-live] .voyage-caption {
+  will-change: transform, opacity;
+}
+@media (max-width: 719px) {
+  .voyage-plate {
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .voyage[data-live] .voyage-plate {
+    width: calc(100vw - 2 * var(--gutter));
+  }
+  .voyage-plate-text {
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* Through the horizon: the page opens out of the dark. */
+.voyage-exit {
+  display: none;
+}
+.voyage[data-live] .voyage-exit {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--paper);
+  clip-path: circle(0 at 50% 50%);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Falling into the hole on the way to a piece (plunge.ts). */
+.plunge {
+  position: fixed;
+  z-index: 1000;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: #000;
+  box-shadow:
+    0 0 0 2px rgba(255, 238, 200, 0.95),
+    0 0 26px 8px rgba(254, 198, 82, 0.55),
+    0 0 90px 30px rgba(224, 96, 30, 0.3);
+  transform: scale(0.02);
+  pointer-events: none;
+  will-change: transform;
+}
+
+@media (max-width: 719px) {
+  .voyage[data-live] .voyage-captions {
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  .voyage-caption h3 {
+    font-size: clamp(1.75rem, 8vw, 2.25rem);
+  }
+  .voyage-caption p {
+    font-size: 1rem;
+  }
+  .voyage-head {
+    padding-top: calc(var(--header) + 16px);
   }
 }

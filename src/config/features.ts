@@ -19,4 +19,6 @@ export const FEATURES = {
   ambientSound: flag(import.meta.env.VITE_FEATURE_AMBIENT_SOUND, true),
   /** Walk/explore mode in the CREWWW world. */
   worldWalk: flag(import.meta.env.VITE_FEATURE_WORLD_WALK, true),
+  /** Home page "Fall in": the scroll-driven flight around the black hole. */
+  voyage: flag(import.meta.env.VITE_FEATURE_VOYAGE, true),
 } as const;
