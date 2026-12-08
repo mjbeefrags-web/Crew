@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isSoftwareRenderer } from "../../lib/deviceTier";
 import { getSceneBudget, startAmbientLoop } from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
 import { createCanvasHole } from "./canvas2d";
@@ -47,13 +48,14 @@ function canUseWebGl(width: number) {
   return (
     width >= 900 &&
     window.matchMedia("(pointer: fine)").matches &&
-    !prefersReducedMotion()
+    !prefersReducedMotion() &&
+    !isSoftwareRenderer()
   );
 }
 
 /**
  * The black hole. Desktop with a fine pointer gets the lensing shader; phones,
- * coarse pointers and machines without WebGL get the 2D simulation; reduced
+ * coarse pointers and machines without (hardware) WebGL get the 2D simulation; reduced
  * motion or the "still" graphics budget get one frame. Purely decorative:
  * the surrounding page carries every word and link.
  */

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Product } from "../../domain/product";
 import type { Editorial } from "../data/editorial";
+import { isSoftwareRenderer } from "../../lib/deviceTier";
 import { getSceneBudget } from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
 import { coloursFor } from "./Horizon";
@@ -25,7 +26,7 @@ import { VoyagePlate } from "./VoyagePlate";
  *
  * - Desktop with a fine pointer and WebGL: the ray-traced view, with
  *   dynamic resolution that steps down if frames run long.
- * - Phones, no WebGL: a light CSS version (the hole grows as you fall).
+ * - No WebGL, or WebGL drawn in software: a light CSS version (the hole grows as you fall).
  * - Reduced motion: no pinned flight at all, the captions as plain text.
  *
  * Captions are real text in the page, in order; the canvas is decorative.
@@ -139,7 +140,9 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // photon ring breaks into visible dots).
     const MIN_SCALE = coarse ? 0.5 : 0.65;
     let scale = coarse ? 0.7 : 1;
-    let gl: VoyageGl | null = createVoyageGl(canvas);
+    // Software WebGL renders this shader at ~1 fps and freezes the page.
+    const hardware = !isSoftwareRenderer();
+    let gl: VoyageGl | null = hardware ? createVoyageGl(canvas) : null;
     host.dataset.mode = gl ? "webgl" : "lite";
     host.dataset.live = "";
 
@@ -377,7 +380,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       if (element) resize?.observe(element);
     const onLost = (event: Event) => event.preventDefault();
     const onRestored = () => {
-      gl = createVoyageGl(canvas);
+      gl = hardware ? createVoyageGl(canvas) : null;
       layout();
       dirty = true;
     };

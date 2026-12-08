@@ -28,6 +28,20 @@ function softwareRenderer(name: string): boolean {
   );
 }
 
+let cachedSoftware: boolean | null = null;
+
+/**
+ * True when WebGL is drawn on the CPU (SwiftShader, llvmpipe, very old mobile
+ * GPUs): no hardware acceleration, a blocklisted driver, a VM or a CI runner.
+ * Full-screen ray-traced shaders run at about 1 fps there and starve the page,
+ * so callers should take their 2D or CSS path instead.
+ */
+export function isSoftwareRenderer(): boolean {
+  if (cachedSoftware === null)
+    cachedSoftware = softwareRenderer(webglRendererName());
+  return cachedSoftware;
+}
+
 /** Coarse, cached capability signal used to scale back 3D work on weak devices. */
 export function getDeviceTier(): DeviceTier {
   if (cachedTier) {
@@ -46,7 +60,7 @@ export function getDeviceTier(): DeviceTier {
   const coarse =
     (window.matchMedia?.("(pointer: coarse)").matches ?? false) ||
     nav.maxTouchPoints > 0;
-  const renderer = webglRendererName();
+  const software = isSoftwareRenderer();
   const reduced =
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -56,7 +70,7 @@ export function getDeviceTier(): DeviceTier {
     coarse ||
     cores <= 4 ||
     memory <= 4 ||
-    softwareRenderer(renderer) ||
+    software ||
     window.innerWidth < 640
   ) {
     tier = "low";
@@ -78,6 +92,7 @@ export function isLowEnd(): boolean {
 /** Test-only reset for capability-sensitive assertions. */
 export function resetDeviceTierCache(): void {
   cachedTier = null;
+  cachedSoftware = null;
 }
 
 type TierListener = (tier: DeviceTier) => void;
