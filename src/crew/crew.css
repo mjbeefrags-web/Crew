@@ -6806,6 +6806,13 @@ blockquote {
   --size: 3cqw;
   background: radial-gradient(circle at 35% 35%, #d9fbff, #7fd8e6);
 }
+.sol-planet--earth {
+  --size: 2.4cqw;
+  background:
+    radial-gradient(ellipse 34% 26% at 38% 40%, #6fd36a 60%, transparent 64%),
+    radial-gradient(ellipse 22% 18% at 66% 66%, #5cc45a 60%, transparent 64%),
+    radial-gradient(circle at 35% 35%, #8fd0ff, #2f7fe0);
+}
 .sol-planet--neptune {
   --size: 2.9cqw;
   background: radial-gradient(circle at 35% 35%, #7fb0ff, #2f55d4);
@@ -7362,4 +7369,44 @@ blockquote {
    hidden: no scroll container, so sticky parts keep working.) */
 .shop {
   overflow-x: clip;
+}
+
+/* About: the planets circle the black hole in the opener. The box sits on
+   the hole's centre (the Horizon placement: 78% / 50% of the section when
+   it is 760 px or wider, 72% / 30% below that) and sets the size of the
+   system; orbits start outside the hole. */
+.about-sol {
+  position: absolute;
+  z-index: -1;
+  left: 72%;
+  top: 30%;
+  width: min(80vw, 330px);
+  height: 0;
+  translate: -50% 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+@media (min-width: 760px) {
+  .about-sol {
+    left: 78%;
+    top: 50%;
+    width: min(78vmin, 760px);
+  }
+}
+.sol--about {
+  left: 50%;
+  top: 0;
+  --sq: 0.3;
+  --tilt-sol: -8deg;
+}
+.sol--about .sol-orbit {
+  --rr: calc(var(--r) * 0.82 + 12);
+  left: calc(var(--rr) * -1cqw);
+  top: calc(var(--rr) * -1cqw);
+  width: calc(var(--rr) * 2cqw);
+  height: calc(var(--rr) * 2cqw);
+  border-color: rgba(242, 237, 228, 0.1);
+}
+.sol--about .sol-orbit--earth {
+  border-color: rgba(120, 200, 255, 0.22);
 }

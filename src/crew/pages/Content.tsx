@@ -17,6 +17,7 @@ import {
 import { useAllProducts } from "../lib/catalog";
 import { formatMinor } from "../lib/money";
 import { EarthMoon } from "../ui/EarthMoon";
+import { SolarSystem } from "../ui/SpaceCrew";
 import { Marquee, TiltPlate, useCursorPreview, Wobble } from "../ui/tricks";
 import { ProductCard } from "../ui/ProductCard";
 
@@ -48,6 +49,11 @@ export function AboutPage() {
           backdrop={{ kind: "mark" }}
           placement={{ wide: [0.78, 0.5], narrow: [0.72, 0.3], size: 0.5 }}
         />
+        {/* The rest of the solar system, orbiting the black hole above.
+            Positioned with the same fractions as the hole (see .about-sol). */}
+        <div className="about-sol" aria-hidden="true">
+          <SolarSystem sun={false} earth className="sol--about" />
+        </div>
         {/* Each line rises in turn; the heading still reads as one sentence. */}
         <h1 id="about-title" className="about-title">
           <span className="about-title-line">

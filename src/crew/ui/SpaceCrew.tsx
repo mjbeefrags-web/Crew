@@ -421,13 +421,38 @@ const orbitStyle = (r: number, t: number, a: number) =>
     "--d": `${(-(a / 360) * t).toFixed(2)}s`,
   }) as React.CSSProperties;
 
-export function SolarSystem() {
+/**
+ * The planets on their orbits. On the contact page the sun sits in the
+ * middle and Earth is drawn separately (it carries the mushroom crew); on
+ * the About page the black hole is the centre, so there is no sun and
+ * Earth flies with the others.
+ */
+export function SolarSystem({
+  sun = true,
+  earth = false,
+  className = "",
+}: {
+  sun?: boolean;
+  earth?: boolean;
+  className?: string;
+}) {
   return (
-    <div className="sol">
-      <div
-        className="sol-orbit sol-orbit--earth"
-        style={orbitStyle(19, 1, 0)}
-      />
+    <div className={`sol ${className}`.trim()}>
+      {earth ? (
+        <div
+          className="sol-orbit sol-orbit--earth"
+          style={orbitStyle(19, 46, 300)}
+        >
+          <div className="sol-arm">
+            <span className="sol-planet sol-planet--earth" />
+          </div>
+        </div>
+      ) : (
+        <div
+          className="sol-orbit sol-orbit--earth"
+          style={orbitStyle(19, 1, 0)}
+        />
+      )}
       <div className="sol-orbit sol-belt" style={orbitStyle(29, 240, 0)}>
         <div className="sol-arm sol-belt-dust" />
       </div>
@@ -442,43 +467,45 @@ export function SolarSystem() {
           </div>
         </div>
       ))}
-      <div className="sol-sun">
-        <svg viewBox="0 0 100 100" focusable="false">
-          <g className="sol-rays">
-            {Array.from({ length: 12 }, (_, index) => (
-              <path
-                key={index}
-                d={
-                  index % 2
-                    ? "M50 4 L55 16 L45 16 Z"
-                    : "M50 0 L56.5 15 L43.5 15 Z"
-                }
-                transform={`rotate(${index * 30} 50 50)`}
-                fill={index % 2 ? "#ffb43a" : "#ffd23f"}
-                stroke={INK}
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-            ))}
-          </g>
-          <circle
-            cx="50"
-            cy="50"
-            r="33"
-            fill="#ffc93a"
-            stroke={INK}
-            strokeWidth="3"
-          />
-          <path
-            d="M35 64 A22 22 0 0 0 72 52 A28 28 0 0 1 35 64 Z"
-            fill="#ff9f2e"
-            opacity="0.8"
-          />
-          <circle cx="40" cy="38" r="7" fill="#fff6c8" opacity="0.8" />
-          <circle cx="58" cy="60" r="3" fill="#ffb020" />
-          <circle cx="64" cy="42" r="2" fill="#ffb020" />
-        </svg>
-      </div>
+      {sun && (
+        <div className="sol-sun">
+          <svg viewBox="0 0 100 100" focusable="false">
+            <g className="sol-rays">
+              {Array.from({ length: 12 }, (_, index) => (
+                <path
+                  key={index}
+                  d={
+                    index % 2
+                      ? "M50 4 L55 16 L45 16 Z"
+                      : "M50 0 L56.5 15 L43.5 15 Z"
+                  }
+                  transform={`rotate(${index * 30} 50 50)`}
+                  fill={index % 2 ? "#ffb43a" : "#ffd23f"}
+                  stroke={INK}
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+              ))}
+            </g>
+            <circle
+              cx="50"
+              cy="50"
+              r="33"
+              fill="#ffc93a"
+              stroke={INK}
+              strokeWidth="3"
+            />
+            <path
+              d="M35 64 A22 22 0 0 0 72 52 A28 28 0 0 1 35 64 Z"
+              fill="#ff9f2e"
+              opacity="0.8"
+            />
+            <circle cx="40" cy="38" r="7" fill="#fff6c8" opacity="0.8" />
+            <circle cx="58" cy="60" r="3" fill="#ffb020" />
+            <circle cx="64" cy="42" r="2" fill="#ffb020" />
+          </svg>
+        </div>
+      )}
       <span className="sol-comet" />
     </div>
   );
