@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { API_MODE } from "../../config/runtime";
-import { adminService } from "../../app/services";
-import { useAuthStore } from "../../state/authStore";
-import type { MetricRange } from "../../domain/admin";
-import { isAdminRole } from "../../lib/isAdmin";
+import { API_MODE } from "../../../config/runtime";
+import { adminService } from "../../../app/services";
+import { useAuthStore } from "../../../state/authStore";
+import type { MetricRange } from "../../../domain/admin";
+import { isAdminRole } from "../../../lib/isAdmin";
 
 export function useAdminData(rangeDays: MetricRange) {
   const queryClient = useQueryClient();

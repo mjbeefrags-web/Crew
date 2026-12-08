@@ -1,34 +1,33 @@
 import { expect, test } from "@playwright/test";
 
-test("owner console renders demo metrics, charts and tables", async ({
+test("owner console overview renders demo metrics, charts and orders", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/admin");
 
   await expect(
-    page.getByRole("heading", { name: /store signals/i }),
+    page.getByRole("heading", { level: 1, name: /store signals/i }),
   ).toBeVisible();
-  await expect(
-    page.locator(".admin-dashboard-hero .admin-source-badge"),
-  ).toHaveText("LOCAL DEMO DATA");
-  await expect(page.locator(".admin-data-note")).toContainText(
+  await expect(page.locator(".oc-source")).toHaveText("Local demo data");
+  await expect(page.locator(".oc-note")).toContainText(
     "Synthetic local preview",
   );
-  await expect(
-    page.locator(".admin-kpi-grid:not(.admin-model-kpi-grid) .admin-kpi-card"),
-  ).toHaveCount(9);
-  await expect(page.getByText("PAID REVENUE", { exact: true })).toBeVisible();
+  await expect(page.locator(".oc-kpis .oc-kpi")).toHaveCount(7);
+  await expect(page.getByText("Net revenue", { exact: true })).toBeVisible();
   await expect(page.locator(".admin-time-series")).toBeVisible();
   await expect(page.locator(".admin-bar-row").first()).toBeVisible();
-  await expect(page.locator(".admin-insight")).not.toHaveCount(0);
-  await expect(page.locator(".admin-table-panel table")).toHaveCount(4);
-  await expect(
-    page.locator(".admin-table-panel").nth(0).locator("tbody tr").first(),
-  ).toContainText("SAMPLE-");
+  await expect(page.locator(".oc-insight")).not.toHaveCount(0);
+  await expect(page.locator(".oc-table tbody tr").first()).toContainText(
+    "SAMPLE-",
+  );
+  // Everything is priced in the shop's currency, never a stray dollar sign.
+  await expect(page.locator(".oc-view")).not.toContainText("$");
 });
 
-test("owner console switches range and exports orders", async ({ page }) => {
+test("owner console switches range and metric, and exports orders", async ({
+  page,
+}) => {
   await page.goto("/admin");
   await expect(page.locator(".admin-time-series title")).toHaveText(
     /last 30 days/,
@@ -43,28 +42,39 @@ test("owner console switches range and exports orders", async ({ page }) => {
     "true",
   );
 
-  await page.getByRole("button", { name: "UNITS" }).click();
+  await page.getByRole("button", { name: "Units" }).click();
   await expect(page.locator(".admin-time-series title")).toHaveText(
     /Units over the last 7 days/,
   );
 
+  await page.getByRole("link", { name: "Orders", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/orders$/);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: /export orders csv/i }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("crewww-orders-7d.csv");
 });
 
-test("owner console is reachable directly and survives refresh", async ({
+test("every console section is reachable directly and survives a refresh", async ({
   page,
 }) => {
-  // Demo chrome is hidden from shoppers; the console itself stays routable.
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin$/);
+  for (const [path, title] of [
+    ["/admin/orders", /orders/i],
+    ["/admin/products", /products & stock/i],
+    ["/admin/audience", /customers & demand/i],
+    ["/admin/growth", /growth model/i],
+    ["/admin/system", /system status/i],
+  ] as const) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", { level: 1, name: title }),
+    ).toBeVisible();
+  }
+  await page.goto("/admin/products");
+  await expect(page.locator(".admin-product-item")).not.toHaveCount(0);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator(".admin-product-item")).not.toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: /store signals/i }),
-  ).toBeVisible();
-  await page.reload();
-  await expect(
-    page.locator(".admin-kpi-grid:not(.admin-model-kpi-grid) .admin-kpi-card"),
-  ).toHaveCount(9);
+    page.getByRole("link", { name: "Back to the store" }),
+  ).toHaveAttribute("href", "/");
 });

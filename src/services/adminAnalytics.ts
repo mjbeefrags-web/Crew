@@ -395,6 +395,8 @@ export function computeAdminMetrics(
       color: CHART_COLORS[index % CHART_COLORS.length],
     }));
   const insights: AdminMetrics["insights"] = [];
+  const shopCurrency =
+    data.products[0]?.currency ?? data.orders[0]?.currency ?? "EGP";
   if (lowStock.length)
     insights.push({
       tone: "action",
@@ -416,13 +418,13 @@ export function computeAdminMetrics(
     insights.push({
       tone: "action",
       title: `Cart-to-order proxy is ${formatPercent(conversionProxy)}`,
-      body: `Test the ${formatMoneyMinor(FREE_DELIVERY_MINOR)} free-delivery threshold and a cart reminder before checkout.`,
+      body: `Test the ${formatMoneyMinor(FREE_DELIVERY_MINOR, shopCurrency)} free-delivery threshold and a cart reminder before checkout.`,
     });
   if (aovMinor > 0 && aovMinor < FREE_DELIVERY_MINOR)
     insights.push({
       tone: "watch",
-      title: `Average order is ${formatMoneyMinor(aovMinor)}`,
-      body: `Add a complete-the-look bundle to reach the ${formatMoneyMinor(FREE_DELIVERY_MINOR)} delivery threshold.`,
+      title: `Average order is ${formatMoneyMinor(aovMinor, shopCurrency)}`,
+      body: `Add a complete-the-look bundle to reach the ${formatMoneyMinor(FREE_DELIVERY_MINOR, shopCurrency)} delivery threshold.`,
     });
   if (dropBreakdown[0]?.count)
     insights.push({

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { adminService } from "../../app/services";
-import type { AiAdvice } from "../../domain/admin";
+import { adminService } from "../../../app/services";
+import type { AiAdvice } from "../../../domain/admin";
 
 /** Owner-facing RAG advisor. Advice is never applied automatically. */
 export function AiAdvisor({ signals }: { signals: Record<string, unknown> }) {

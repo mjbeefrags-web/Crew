@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AdminOrder, AdminOrderQuery } from "../../domain/admin";
-import { adminService } from "../../app/services";
-import type { OrderStatusChange } from "../../services/adminService";
-import { formatMoneyMinor } from "../../utils/formatMoneyMinor";
+import type { AdminOrder, AdminOrderQuery } from "../../../domain/admin";
+import { adminService } from "../../../app/services";
+import type { OrderStatusChange } from "../../../services/adminService";
+import { formatMoneyMinor } from "../../../utils/formatMoneyMinor";
 
 const STATUSES: Array<{ value: string; label: string }> = [
   { value: "", label: "All states" },
@@ -54,6 +54,10 @@ const emptyFilters: Filters = {
   from: "",
   to: "",
 };
+
+/** UUIDs shortened to their first block; readable ids (demo data) kept whole. */
+const shortId = (id: string) =>
+  id.length > 16 ? id.slice(0, 8).toUpperCase() : id;
 
 function shortDate(iso: string) {
   const date = new Date(iso);
@@ -248,7 +252,7 @@ export function OrderExplorer({ currency }: { currency: string }) {
                   )
                 }
               >
-                <td>{order.id.slice(0, 8).toUpperCase()}</td>
+                <td className="mono">{shortId(order.id)}</td>
                 <td>{shortDate(order.createdAt)}</td>
                 <td>{order.email}</td>
                 <td>

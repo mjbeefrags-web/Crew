@@ -148,10 +148,6 @@ jobs:
       VITE_DATA_MODE: api
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://crewww-api-production.up.railway.app' }}
       VITE_INITIAL_ROUTE: /
-      VITE_FEATURE_RECENTLY_VIEWED: "true"
-      VITE_FEATURE_COMMAND_PALETTE: "true"
-      VITE_FEATURE_AMBIENT_SOUND: "true"
-      VITE_FEATURE_WORLD_WALK: "true"
     steps:
       - uses: actions/checkout@v5
         with:

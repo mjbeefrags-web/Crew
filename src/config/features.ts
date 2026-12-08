@@ -11,14 +11,6 @@ function flag(raw: string | undefined, fallback: boolean): boolean {
 }
 
 export const FEATURES = {
-  /** "Recently viewed" rail on the home page. */
-  recentlyViewed: flag(import.meta.env.VITE_FEATURE_RECENTLY_VIEWED, true),
-  /** Command palette (⌘K / Ctrl+K) and its search affordances. */
-  commandPalette: flag(import.meta.env.VITE_FEATURE_COMMAND_PALETTE, true),
-  /** Ambient home sound when the visitor opts in. */
-  ambientSound: flag(import.meta.env.VITE_FEATURE_AMBIENT_SOUND, true),
-  /** Walk/explore mode in the CREWWW world. */
-  worldWalk: flag(import.meta.env.VITE_FEATURE_WORLD_WALK, true),
   /** Home page "Fall in": the scroll-driven flight around the black hole. */
   voyage: flag(import.meta.env.VITE_FEATURE_VOYAGE, true),
 } as const;

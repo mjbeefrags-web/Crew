@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { adminService } from "../../app/services";
-import { API_MODE } from "../../config/runtime";
-import { useAuthStore } from "../../state/authStore";
-import type { MetricRange } from "../../domain/admin";
-import { hasAdminPermission } from "../../lib/isAdmin";
+import { adminService } from "../../../app/services";
+import { API_MODE } from "../../../config/runtime";
+import { useAuthStore } from "../../../state/authStore";
+import type { MetricRange } from "../../../domain/admin";
+import { hasAdminPermission } from "../../../lib/isAdmin";
 
 /** Server-computed commercial metrics with formulas and assumptions. */
 export function useAdminMetrics(days: MetricRange) {

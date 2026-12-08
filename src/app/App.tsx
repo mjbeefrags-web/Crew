@@ -49,7 +49,7 @@ const PolicyPage = lazy(() => content((m) => m.PolicyPage));
 const SavedPage = lazy(() => content((m) => m.SavedPage));
 const NotFoundPage = lazy(() => content((m) => m.NotFoundPage));
 
-const LegacyAdmin = lazy(() => import("../crew/routes/LegacyAdmin"));
+const AdminConsole = lazy(() => import("../crew/admin/AdminConsole"));
 
 /** Unknown path: redirect if an older storefront published it, else 404. */
 function Fallthrough() {
@@ -78,7 +78,7 @@ function AccountOrder() {
 export function App() {
   return (
     <Routes>
-      <Route path="admin/*" element={<LegacyAdmin />} />
+      <Route path="admin/*" element={<AdminConsole />} />
       <Route element={<CrewLayout />}>
         <Route index element={<HomePage />} />
         <Route path="shop" element={<ShopPage />} />

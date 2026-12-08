@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { BarChart } from "./BarChart";
-import type { ServerMetrics } from "../../domain/admin";
-import { formatMoneyMinor, formatPercent } from "../../utils/formatMoneyMinor";
+import type { ServerMetrics } from "../../../domain/admin";
+import {
+  formatMoneyMinor,
+  formatPercent,
+} from "../../../utils/formatMoneyMinor";
 
 const money = (value: number, currency: string) =>
   formatMoneyMinor(Math.round(value), currency);
@@ -48,8 +51,8 @@ function RevenueChart({
       >
         <defs>
           <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#b69cff" stopOpacity="0.42" />
-            <stop offset="100%" stopColor="#b69cff" stopOpacity="0" />
+            <stop offset="0%" stopColor="#fec452" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="#fec452" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[0, 0.5, 1].map((ratio) => (
@@ -70,12 +73,12 @@ function RevenueChart({
         <path
           d={line("revenueMinor")}
           className="admin-chart-line"
-          stroke="#f2a0c4"
+          stroke="#fec452"
         />
         <path
           d={line("moving_average_7d")}
           className="admin-chart-average"
-          stroke="#b69cff"
+          stroke="#ec3a93"
         />
         {points.map((point, index) => (
           <rect
@@ -96,14 +99,14 @@ function RevenueChart({
               x2={padX + hover * step}
               y1={18}
               y2={baseY}
-              stroke="#f2a0c4"
+              stroke="#fec452"
               strokeDasharray="3 3"
             />
             <circle
               cx={padX + hover * step}
               cy={y(active.revenueMinor)}
               r={5}
-              fill="#f2a0c4"
+              fill="#fec452"
             />
           </g>
         )}
@@ -146,7 +149,12 @@ export function BusinessMetrics({
     ["REPEAT RATE", formatPercent(k.repeatRate)],
     ["CLV / CUSTOMER", money(k.clvMinor, currency)],
     ["SELL-THROUGH", formatPercent(k.sellThrough)],
-    ["DAYS OF COVER", `${Math.round(k.daysOfCover)} days`],
+    [
+      "DAYS OF COVER",
+      Number.isFinite(k.daysOfCover)
+        ? `${Math.round(k.daysOfCover)} days`
+        : "—",
+    ],
   ];
 
   return (

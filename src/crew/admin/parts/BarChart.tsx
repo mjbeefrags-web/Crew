@@ -1,4 +1,5 @@
-import type { BreakdownRow } from "../../domain/admin";
+import type { BreakdownRow } from "../../../domain/admin";
+import { SERIES } from "../ui";
 
 type ValueKey = "revenueMinor" | "units" | "count";
 
@@ -24,7 +25,11 @@ export function BarChart({
   return (
     <ol className="admin-bar-list">
       {visible.map((row, index) => (
-        <li key={row.key} className="admin-bar-row">
+        <li
+          key={row.key}
+          className="admin-bar-row"
+          style={{ "--i": index } as React.CSSProperties}
+        >
           <div className="admin-bar-label">
             <span>{index + 1}</span>
             <strong>{row.label}</strong>
@@ -34,7 +39,7 @@ export function BarChart({
             <span
               style={{
                 width: `${Math.max(2, (row[valueKey] / max) * 100)}%`,
-                background: row.color ?? "#c9ef68",
+                background: SERIES[index % SERIES.length],
               }}
             />
           </div>

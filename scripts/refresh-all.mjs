@@ -28,10 +28,6 @@ const frontendEnv = {
   VITE_DATA_MODE: "api",
   VITE_API_BASE_URL: API_URL,
   VITE_INITIAL_ROUTE: "/",
-  VITE_FEATURE_RECENTLY_VIEWED: "true",
-  VITE_FEATURE_COMMAND_PALETTE: "true",
-  VITE_FEATURE_AMBIENT_SOUND: "true",
-  VITE_FEATURE_WORLD_WALK: "true",
 };
 const liveEnv = {
   ...baseEnv,

@@ -137,7 +137,7 @@ function sampleOrders(now: Date, products: AdminProduct[]): AdminOrder[] {
         id: `SAMPLE-${day}-${index}`,
         createdAt: date.toISOString(),
         email,
-        currency: "USD",
+        currency: "EGP",
         status: cancelled ? "cancelled" : pending ? "processing" : "delivered",
         paymentStatus: cancelled
           ? "refunded_mock"

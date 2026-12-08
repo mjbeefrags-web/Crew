@@ -239,10 +239,6 @@ wrangler login
 $env:VITE_DATA_MODE = 'api'
 $env:VITE_API_BASE_URL = 'https://crewww-api-production.up.railway.app'
 $env:VITE_INITIAL_ROUTE = '/'
-$env:VITE_FEATURE_RECENTLY_VIEWED = 'true'
-$env:VITE_FEATURE_COMMAND_PALETTE = 'true'
-$env:VITE_FEATURE_AMBIENT_SOUND = 'true'
-$env:VITE_FEATURE_WORLD_WALK = 'true'
 ```
 
 Then deploy:
@@ -781,8 +777,7 @@ Copy `.env.example` to `.env`. Important variables:
 | `VITE_INITIAL_ROUTE` | Default route opened by Docker | `/` |
 | `VITE_FEATURE_*` | Build-time feature flags | all `true` |
 
-Feature flags: `VITE_FEATURE_RECENTLY_VIEWED`, `VITE_FEATURE_COMMAND_PALETTE`,
-`VITE_FEATURE_AMBIENT_SOUND`, `VITE_FEATURE_WORLD_WALK`.
+Feature flags: `VITE_FEATURE_VOYAGE` (the home page's black-hole flight).
 
 Staging/production templates: `.env.staging.example`,
 `.env.production.example`. Production validation requires a 40+ character

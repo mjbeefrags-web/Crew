@@ -1,6 +1,6 @@
 import { useId } from "react";
-import type { TimePoint } from "../../domain/admin";
-import { formatMoneyMinor } from "../../utils/formatMoneyMinor";
+import type { TimePoint } from "../../../domain/admin";
+import { formatMoneyMinor } from "../../../utils/formatMoneyMinor";
 
 type Props = {
   points: TimePoint[];
@@ -85,7 +85,7 @@ export function TimeSeriesChart({ points, metric, currency = "USD" }: Props) {
         );
       })}
       {area && <path d={area} className="admin-chart-area" />}
-      {line && <path d={line} className="admin-chart-line" />}
+      {line && <path d={line} className="admin-chart-line" pathLength={1} />}
       {coordinates.map((point, index) => (
         <circle
           key={points[index].date}

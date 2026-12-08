@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { AdminProduct } from "../../domain/admin";
-import { adminService } from "../../app/services";
-import { formatMoneyMinor } from "../../utils/formatMoneyMinor";
+import type { AdminProduct } from "../../../domain/admin";
+import { adminService } from "../../../app/services";
+import { formatMoneyMinor } from "../../../utils/formatMoneyMinor";
 
 type Props = {
   products: AdminProduct[];
