@@ -85,9 +85,15 @@ export const VoyagePlate = forwardRef<
           loading="lazy"
           decoding="async"
         />
+        <span className="voyage-plate-no">
+          {editorial.slug.match(/^mind-(\d+)/)?.[1] ?? ""}
+        </span>
       </Link>
       <div className="voyage-plate-copy">
-        <p className="voyage-plate-world">{editorial.world}</p>
+        <p className="voyage-plate-world">
+          <span className="voyage-plate-dot" aria-hidden="true" />
+          {editorial.world}
+        </p>
         <h3 id={titleId} className="voyage-plate-title">
           <Link to={href} onClick={enter}>
             {title}
@@ -119,8 +125,11 @@ export const VoyagePlate = forwardRef<
                 to={href}
                 onClick={enter}
               >
-                View
+                <span className="voyage-plate-view-label">View</span>
                 <span className="visually-hidden"> {title}</span>
+                <span className="voyage-plate-arrow" aria-hidden="true">
+                  →
+                </span>
               </Link>
             </QuickBuy>
           </>
