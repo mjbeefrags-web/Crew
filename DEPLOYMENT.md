@@ -24,22 +24,22 @@ run summary — `main` never goes red just because the repo is not wired up yet.
 
 **Settings → Secrets and variables → Actions → Secrets**
 
-| Secret | Where it comes from |
-| --- | --- |
-| `RAILWAY_TOKEN` | Railway → project → Settings → Tokens → *New token*. Use a **project token** for `crewww-api`; it is what `railway up` / `railway run` need in CI. |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → My Profile → API Tokens → *Create token* → template **Edit Cloudflare Workers** (Account: Workers Scripts: Edit; Zone: Workers Routes: Edit if you use a custom domain). |
-| `LIVE_ADMIN_EMAIL`, `LIVE_ADMIN_PASSWORD` | Optional. An admin login on the deployed API; enables the live communication test. Omit it and only the readiness/storefront checks run. |
+| Secret                                    | Where it comes from                                                                                                                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RAILWAY_TOKEN` or `RAILWAY_API_TOKEN`    | Either a **project token** (Railway → project → Settings → Tokens) stored as `RAILWAY_TOKEN`, or an **account/workspace token** (Railway → Account → Tokens) stored as `RAILWAY_API_TOKEN`. This repo uses `RAILWAY_API_TOKEN`. |
+| `CLOUDFLARE_API_TOKEN`                    | Cloudflare dashboard → My Profile → API Tokens → _Create token_ → template **Edit Cloudflare Workers** (Account: Workers Scripts: Edit; Zone: Workers Routes: Edit if you use a custom domain).                                 |
+| `LIVE_ADMIN_EMAIL`, `LIVE_ADMIN_PASSWORD` | Optional. An admin login on the deployed API; enables the live communication test. Omit it and only the readiness/storefront checks run.                                                                                        |
 
 **Settings → Secrets and variables → Actions → Variables** (all optional; the
 workflows fall back to the current production URLs)
 
-| Variable | Default |
-| --- | --- |
-| `LIVE_API_URL` | `https://crewww-api-production.up.railway.app` |
-| `FRONTEND_ORIGIN` | `https://crewww-storefront.crewww-storefront.workers.dev` |
-| `LIVE_FRONTEND_URL` | same as `FRONTEND_ORIGIN` |
-| `VITE_API_BASE_URL` | the Railway URL above; change it when the API gets a custom domain |
-| `RAILWAY_PROJECT_ID` / `RAILWAY_SERVICE_ID` | the ids already baked into the workflow |
+| Variable                                    | Default                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------ |
+| `LIVE_API_URL`                              | `https://crewww-api-production.up.railway.app`                     |
+| `FRONTEND_ORIGIN`                           | `https://crewww-storefront.crewww-storefront.workers.dev`          |
+| `LIVE_FRONTEND_URL`                         | same as `FRONTEND_ORIGIN`                                          |
+| `VITE_API_BASE_URL`                         | the Railway URL above; change it when the API gets a custom domain |
+| `RAILWAY_PROJECT_ID` / `RAILWAY_SERVICE_ID` | the ids already baked into the workflow                            |
 
 The deploy jobs run in the `production` GitHub environment, so the run page
 links straight to the live URLs. If you want a manual approval gate, add
@@ -98,16 +98,16 @@ pipeline.
 
 ## Troubleshooting
 
-| Symptom | Cause / fix |
-| --- | --- |
-| `Deploy` run says deployment secrets are missing | Add `RAILWAY_TOKEN` and/or `CLOUDFLARE_API_TOKEN`; the summary lists exactly which. |
-| `railway up` fails with "No service found" | `RAILWAY_PROJECT_ID` / `RAILWAY_SERVICE_ID` point at the wrong project, or the token is a personal token instead of a project token. |
-| Railway deploy fails in "pre-deploy" | A migration or the catalogue sync failed; the previous version keeps serving. Read the deploy logs in Railway. |
-| `railway up` deploys but `/api/ready` returns 503 | A Railway variable is missing (usually `DATABASE_URL`, `REDIS_URL` or `JWT_SECRET`); check the Railway logs. |
-| `wrangler deploy` fails with authentication | Token missing the Workers Scripts permission, or `CLOUDFLARE_API_TOKEN` belongs to a different account than `account_id` in `wrangler.jsonc`. |
-| Site loads but calls the wrong API | `VITE_API_BASE_URL` is baked in at build time — set the variable and re-run Deploy. |
-| Deploy did not start after a push | CI must pass first; a red CI run leaves the deploy skipped. Fix, push again. |
-| Storefront shows an old build | Cloudflare caches assets; the Worker URL updates within seconds, browser hard-refresh if needed. |
+| Symptom                                           | Cause / fix                                                                                                                                   |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Deploy` run says deployment secrets are missing  | Add `RAILWAY_TOKEN` and/or `CLOUDFLARE_API_TOKEN`; the summary lists exactly which.                                                           |
+| `railway up` fails with "No service found"        | `RAILWAY_PROJECT_ID` / `RAILWAY_SERVICE_ID` point at the wrong project, or the token is a personal token instead of a project token.          |
+| Railway deploy fails in "pre-deploy"              | A migration or the catalogue sync failed; the previous version keeps serving. Read the deploy logs in Railway.                                |
+| `railway up` deploys but `/api/ready` returns 503 | A Railway variable is missing (usually `DATABASE_URL`, `REDIS_URL` or `JWT_SECRET`); check the Railway logs.                                  |
+| `wrangler deploy` fails with authentication       | Token missing the Workers Scripts permission, or `CLOUDFLARE_API_TOKEN` belongs to a different account than `account_id` in `wrangler.jsonc`. |
+| Site loads but calls the wrong API                | `VITE_API_BASE_URL` is baked in at build time — set the variable and re-run Deploy.                                                           |
+| Deploy did not start after a push                 | CI must pass first; a red CI run leaves the deploy skipped. Fix, push again.                                                                  |
+| Storefront shows an old build                     | Cloudflare caches assets; the Worker URL updates within seconds, browser hard-refresh if needed.                                              |
 
 Live: https://crewww-storefront.crewww-storefront.workers.dev · API health:
 https://crewww-api-production.up.railway.app/api/ready

@@ -5,7 +5,8 @@ name: Deploy
 # storefront (Cloudflare Workers) and then checks the live site.
 #
 # Nothing is deployed until the two secrets exist:
-#   RAILWAY_TOKEN         project token for the crewww-api service
+#   RAILWAY_TOKEN         project token for the crewww-api service, or
+#   RAILWAY_API_TOKEN     an account/workspace token that can see it
 #   CLOUDFLARE_API_TOKEN  Workers deploy token (Workers Scripts: Edit)
 # Optional, for the live communication test:
 #   LIVE_ADMIN_EMAIL / LIVE_ADMIN_PASSWORD
@@ -45,6 +46,7 @@ jobs:
       live: ${{ steps.probe.outputs.live }}
     env:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       LIVE_ADMIN_EMAIL: ${{ secrets.LIVE_ADMIN_EMAIL }}
       LIVE_ADMIN_PASSWORD: ${{ secrets.LIVE_ADMIN_PASSWORD }}
@@ -56,7 +58,7 @@ jobs:
           backend=false
           frontend=false
           live=false
-          if [ -n "${RAILWAY_TOKEN:-}" ]; then backend=true; fi
+          if [ -n "${RAILWAY_TOKEN:-}" ] || [ -n "${RAILWAY_API_TOKEN:-}" ]; then backend=true; fi
           if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then frontend=true; fi
           if [ "$backend" = true ] && [ "$frontend" = true ] &&
              [ -n "${LIVE_ADMIN_EMAIL:-}" ] && [ -n "${LIVE_ADMIN_PASSWORD:-}" ]; then
@@ -82,7 +84,7 @@ jobs:
               echo "Nothing was deployed. Add the missing values in"
               echo "**Settings -> Secrets and variables -> Actions**:"
               echo ""
-              echo "- \`RAILWAY_TOKEN\` — project token for the crewww-api service"
+              echo "- \`RAILWAY_TOKEN\` (project token) or \`RAILWAY_API_TOKEN\` (account token) for the crewww-api service"
               echo "- \`CLOUDFLARE_API_TOKEN\` — Workers deploy token"
               echo "- \`LIVE_ADMIN_EMAIL\` / \`LIVE_ADMIN_PASSWORD\` — optional, enables the live test"
               echo ""
@@ -101,6 +103,7 @@ jobs:
       url: ${{ vars.LIVE_API_URL || 'https://crewww-api-production.up.railway.app' }}
     env:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
       RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID || 'c6e7ab21-cbe4-4f76-9f24-a7f4ef96defc' }}
       RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID || '148a2a29-5828-42ad-9ebb-1fc4905f9161' }}
       LIVE_API_URL: ${{ vars.LIVE_API_URL || 'https://crewww-api-production.up.railway.app' }}
@@ -121,7 +124,12 @@ jobs:
       # private network. If they fail, the old version keeps serving.
       - name: Deploy API
         working-directory: backend
-        run: railway up --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production --ci
+        run: |
+          # The CLI reads RAILWAY_TOKEN (project) before RAILWAY_API_TOKEN
+          # (account); drop whichever secret is not set.
+          [ -n "${RAILWAY_TOKEN:-}" ] || unset RAILWAY_TOKEN
+          [ -n "${RAILWAY_API_TOKEN:-}" ] || unset RAILWAY_API_TOKEN
+          railway up --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production --ci
 
       - name: Wait for /api/ready
         run: |
