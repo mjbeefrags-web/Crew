@@ -113,7 +113,6 @@ export function LooksPage() {
       window.clearTimeout(timer);
     };
     // go only reads stable values; the row mounts once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Arriving on a phone with a look in the address, bring it to the middle.

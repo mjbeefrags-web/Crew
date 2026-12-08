@@ -88,7 +88,6 @@ function useNavIndicator(deps: readonly unknown[]) {
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     observer?.observe(element);
     return () => observer?.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
   useEffect(() => {

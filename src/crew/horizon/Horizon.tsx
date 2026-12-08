@@ -267,7 +267,6 @@ export function Horizon({
       window.clearTimeout(paintTimer);
     };
     // The placement object is static per call site.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backdropKey, tint, pointer]);
 
   return (

@@ -464,7 +464,6 @@ function Buy({ product }: { product: Product }) {
     setPreview(undefined);
     setSize("");
     setError("");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.id]);
   useEffect(() => {
     trackEvent("product_view", {

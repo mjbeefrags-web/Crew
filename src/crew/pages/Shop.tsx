@@ -252,7 +252,6 @@ export function ShopPage() {
     if (draft === term) return undefined;
     const id = window.setTimeout(() => update({ q: draft.trim() }), 280);
     return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
 
   const list = useProductList({

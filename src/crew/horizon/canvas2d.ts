@@ -45,7 +45,6 @@ export function createCanvasHole(
   let particles: Particle[] = [];
   let width = 0;
   let height = 0;
-  let time = 0;
   let backdrop: HTMLCanvasElement | null = null;
 
   const seed = (count: number) => {
@@ -105,7 +104,6 @@ export function createCanvasHole(
     },
     draw(dt) {
       if (!width) return;
-      time += dt;
       const [fx, fy] = centre();
       const cx = fx * width;
       const cy = fy * height;
