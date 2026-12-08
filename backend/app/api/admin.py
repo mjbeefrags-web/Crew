@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -17,6 +17,7 @@ from app.api.commerce import order_payload
 from app.api.deps import admin_user, require_permission
 from app.core.audit import record_audit, request_id_from
 from app.core.config import Settings, get_settings
+from app.core.errors import api_error
 from app.core.rbac import Permission, can_assign_role, is_owner, normalize_role
 from app.db.session import get_session
 from app.models import (
@@ -71,12 +72,10 @@ def _order_filters(
         wanted = {value.strip().lower() for value in status if value.strip()}
         unknown = wanted - ORDER_STATUSES
         if unknown:
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "invalid_order_status",
-                    "message": f"Unknown order status filter: {', '.join(sorted(unknown))}.",
-                },
+            raise api_error(
+                422,
+                "invalid_order_status",
+                f"Unknown order status filter: {', '.join(sorted(unknown))}.",
             )
         if wanted:
             conditions.append(Order.status.in_(wanted))
@@ -85,13 +84,7 @@ def _order_filters(
     if phone and phone.strip():
         conditions.append(Order.phone.contains(phone.strip(), autoescape=True))
     if from_date and to_date and from_date > to_date:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "invalid_date_range",
-                "message": "from_date must be on or before to_date.",
-            },
-        )
+        raise api_error(422, "invalid_date_range", "from_date must be on or before to_date.")
     if from_date:
         conditions.append(Order.created_at >= datetime.combine(from_date, time.min, tzinfo=UTC))
     if to_date:
@@ -128,21 +121,13 @@ async def upload_image(
     }
     suffix = Path(payload.filename).suffix.lower()
     if suffix not in allowed:
-        raise HTTPException(
-            status_code=415,
-            detail={"code": "unsupported_image", "message": "Use JPG, PNG or WebP images."},
-        )
+        raise api_error(415, "unsupported_image", "Use JPG, PNG or WebP images.")
     try:
         content = base64.b64decode(payload.data, validate=True)
     except Exception as exc:
-        raise HTTPException(
-            status_code=422, detail={"code": "invalid_image", "message": "Invalid base64 image."}
-        ) from exc
+        raise api_error(422, "invalid_image", "Invalid base64 image.") from exc
     if not content or len(content) > 5_000_000:
-        raise HTTPException(
-            status_code=413,
-            detail={"code": "image_too_large", "message": "Images must be under 5 MB."},
-        )
+        raise api_error(413, "image_too_large", "Images must be under 5 MB.")
     directory = Path(os.getenv("UPLOAD_DIR", "uploads"))
     directory.mkdir(parents=True, exist_ok=True)
     name = f"{uuid4().hex}{suffix}"
@@ -264,34 +249,16 @@ async def update_customer(
 ) -> UserOut:
     user = await session.get(User, user_id)
     if user is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "customer_not_found", "message": "Customer not found."}
-        )
+        raise api_error(404, "customer_not_found", "Customer not found.")
     if user.id == actor.id and not active:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "cannot_disable_self",
-                "message": "Administrators cannot disable their own account.",
-            },
+        raise api_error(
+            409, "cannot_disable_self", "Administrators cannot disable their own account."
         )
     if not active and normalize_role(user.role) == "owner":
         if not is_owner(actor.role):
-            raise HTTPException(
-                status_code=403,
-                detail={
-                    "code": "owner_protected",
-                    "message": "Only an Owner can disable an Owner.",
-                },
-            )
+            raise api_error(403, "owner_protected", "Only an Owner can disable an Owner.")
         if await _is_last_owner(session, user.id):
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "code": "last_owner_protected",
-                    "message": "Cannot disable the final Owner account.",
-                },
-            )
+            raise api_error(409, "last_owner_protected", "Cannot disable the final Owner account.")
     before = user.is_active
     user.is_active = active
     await record_audit(
@@ -353,9 +320,7 @@ async def admin_order_detail(
         .options(selectinload(Order.items), selectinload(Order.payments))
     )
     if order is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "order_not_found", "message": "Order not found."}
-        )
+        raise api_error(404, "order_not_found", "Order not found.")
     return order_payload(order)
 
 
@@ -373,9 +338,7 @@ async def update_order_status(
         .options(selectinload(Order.items), selectinload(Order.payments))
     )
     if order is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "order_not_found", "message": "Order not found."}
-        )
+        raise api_error(404, "order_not_found", "Order not found.")
     allowed = {
         # Cancellation is permitted before fulfilment starts; both
         # pre-fulfilment states release stock and clear the COD payment.
@@ -390,20 +353,10 @@ async def update_order_status(
         from app.core.rbac import has_permission as _has
 
         if not _has(actor.role, Permission.ORDERS_CANCEL):
-            raise HTTPException(
-                status_code=403,
-                detail={
-                    "code": "permission_denied",
-                    "message": "Cancellation permission required.",
-                },
-            )
+            raise api_error(403, "permission_denied", "Cancellation permission required.")
     if payload.status not in allowed.get(order.status, set()):
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "invalid_order_transition",
-                "message": "This order status transition is not allowed.",
-            },
+        raise api_error(
+            409, "invalid_order_transition", "This order status transition is not allowed."
         )
     if payload.status == "cancelled":
         for item in order.items:
@@ -466,31 +419,19 @@ async def mark_payment_collected(
         .options(selectinload(Order.items), selectinload(Order.payments))
     )
     if order is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "order_not_found", "message": "Order not found."}
-        )
+        raise api_error(404, "order_not_found", "Order not found.")
     if not order.payments:
-        raise HTTPException(
-            status_code=409, detail={"code": "no_payment", "message": "Order has no payment."}
-        )
+        raise api_error(409, "no_payment", "Order has no payment.")
     payment = order.payments[0]
     if payment.provider != "cash":
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "not_cash_on_delivery",
-                "message": "Only cash-on-delivery payments can be marked collected.",
-            },
+        raise api_error(
+            409, "not_cash_on_delivery", "Only cash-on-delivery payments can be marked collected."
         )
     if payment.status == "collected":
         return order_payload(order)  # already recorded; idempotent
     if payment.status != "pending":
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "invalid_payment_transition",
-                "message": "Only a pending payment can be marked collected.",
-            },
+        raise api_error(
+            409, "invalid_payment_transition", "Only a pending payment can be marked collected."
         )
     payment.status = "collected"
     await record_audit(
@@ -542,18 +483,14 @@ async def update_customer_role(
     """Change a user's role. Backend-enforced; no privilege escalation."""
     user = await session.get(User, user_id)
     if user is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "customer_not_found", "message": "Customer not found."}
-        )
+        raise api_error(404, "customer_not_found", "Customer not found.")
     target_role = normalize_role(role)
     # Cannot grant a role whose permissions exceed your own / one you lack.
     if not can_assign_role(actor.role, target_role, user.role):
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "code": "role_assignment_forbidden",
-                "message": "You cannot grant a role with permissions you do not possess.",
-            },
+        raise api_error(
+            403,
+            "role_assignment_forbidden",
+            "You cannot grant a role with permissions you do not possess.",
         )
     # Protect the final Owner from demotion.
     if (
@@ -561,19 +498,10 @@ async def update_customer_role(
         and target_role != "owner"
         and await _is_last_owner(session, user.id)
     ):
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "last_owner_protected",
-                "message": "Cannot demote the final Owner account.",
-            },
-        )
+        raise api_error(409, "last_owner_protected", "Cannot demote the final Owner account.")
     # Cannot self-escalate to Owner.
     if user.id == actor.id and target_role == "owner" and normalize_role(actor.role) != "owner":
-        raise HTTPException(
-            status_code=403,
-            detail={"code": "no_self_escalation", "message": "Cannot grant yourself Owner."},
-        )
+        raise api_error(403, "no_self_escalation", "Cannot grant yourself Owner.")
     before_role = user.role
     user.role = target_role
     await record_audit(

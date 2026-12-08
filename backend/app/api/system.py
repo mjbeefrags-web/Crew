@@ -1,12 +1,13 @@
 from datetime import UTC, datetime
 from time import monotonic
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import admin_user, require_permission
 from app.core.config import Settings, get_settings
+from app.core.errors import api_error
 from app.core.rbac import Permission
 from app.db.session import get_session
 from app.models import User
@@ -35,28 +36,16 @@ async def ready(
     try:
         await session.execute(text("SELECT 1"))
     except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail={"code": "database_unavailable", "message": "Database readiness check failed."},
-        ) from exc
+        raise api_error(503, "database_unavailable", "Database readiness check failed.") from exc
     redis = getattr(request.app.state, "redis", None)
     if settings.redis_required and redis is None:
-        raise HTTPException(
-            status_code=503,
-            detail={"code": "redis_unavailable", "message": "Redis readiness check failed."},
-        )
+        raise api_error(503, "redis_unavailable", "Redis readiness check failed.")
     if redis is not None:
         try:
             await redis.ping()
         except Exception as exc:
             if settings.redis_required:
-                raise HTTPException(
-                    status_code=503,
-                    detail={
-                        "code": "redis_unavailable",
-                        "message": "Redis readiness check failed.",
-                    },
-                ) from exc
+                raise api_error(503, "redis_unavailable", "Redis readiness check failed.") from exc
     request.app.state.ready_checked_at = monotonic()
     return {"status": "ready"}
 

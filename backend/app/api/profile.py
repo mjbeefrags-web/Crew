@@ -2,12 +2,13 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import current_user
+from app.core.errors import api_error
 from app.db.session import get_session
 from app.models import Address, User
 from app.schemas import (
@@ -28,9 +29,8 @@ async def load_profile(session: AsyncSession, user_id: UUID) -> User:
         .options(selectinload(User.addresses))
     )
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "inactive_user", "message": "This account is unavailable."},
+        raise api_error(
+            status.HTTP_401_UNAUTHORIZED, "inactive_user", "This account is unavailable."
         )
     return user
 
@@ -68,10 +68,7 @@ async def find_address(user: User, address_id: UUID, session: AsyncSession) -> A
             select(Address).where(Address.id == address_id, Address.user_id == user.id)
         )
         if fetched is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail={"code": "address_not_found", "message": "Address not found."},
-            )
+            raise api_error(status.HTTP_404_NOT_FOUND, "address_not_found", "Address not found.")
         return fetched
     return address
 

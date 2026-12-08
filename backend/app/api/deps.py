@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
+from app.core.errors import api_error
 from app.core.rbac import Permission, has_permission, is_admin_role
 from app.core.security import decode_access_token
 from app.db.session import get_session
@@ -50,12 +51,8 @@ async def current_user(
         ) from exc
     user = await session.scalar(select(User).where(User.id == user_id, User.is_active.is_(True)))
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={
-                "code": "inactive_user",
-                "message": "This account is unavailable.",
-            },
+        raise api_error(
+            status.HTTP_401_UNAUTHORIZED, "inactive_user", "This account is unavailable."
         )
     return user
 
@@ -66,12 +63,8 @@ CurrentUser = Annotated[User, Depends(current_user)]
 async def admin_user(user: CurrentUser) -> User:
     """Any active admin role. Backward compatible with role="admin"."""
     if not is_admin_role(user.role):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "code": "admin_required",
-                "message": "Administrator access is required.",
-            },
+        raise api_error(
+            status.HTTP_403_FORBIDDEN, "admin_required", "Administrator access is required."
         )
     return user
 
@@ -99,12 +92,10 @@ def require_permission(permission: Permission):
                 await session.commit()
             except Exception:
                 await session.rollback()
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={
-                    "code": "permission_denied",
-                    "message": "You do not have permission to perform this action.",
-                },
+            raise api_error(
+                status.HTTP_403_FORBIDDEN,
+                "permission_denied",
+                "You do not have permission to perform this action.",
             )
         return user
 

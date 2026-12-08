@@ -2,7 +2,7 @@ import secrets
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +10,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from app.api.deps import current_user, optional_user
 from app.core.config import Settings, get_settings
+from app.core.errors import api_error
 from app.core.security import digest_token
 from app.db.session import get_session
 from app.integrations.email import ConsoleEmailProvider
@@ -217,33 +218,15 @@ async def add_cart_item(
         )
     )
     if variant is None:
-        raise HTTPException(
-            status_code=404,
-            detail={
-                "code": "variant_unavailable",
-                "message": "That size and color are not available.",
-            },
-        )
+        raise api_error(404, "variant_unavailable", "That size and color are not available.")
     if variant.stock_quantity < payload.quantity:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "insufficient_stock",
-                "message": "There is not enough stock for that quantity.",
-            },
-        )
+        raise api_error(409, "insufficient_stock", "There is not enough stock for that quantity.")
     item = await session.scalar(
         select(CartItem).where(CartItem.cart_id == cart.id, CartItem.variant_id == variant.id)
     )
     if item:
         if item.quantity + payload.quantity > 20:
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "quantity_limit",
-                    "message": "A cart line can contain at most 20 pieces.",
-                },
-            )
+            raise api_error(422, "quantity_limit", "A cart line can contain at most 20 pieces.")
         item.quantity += payload.quantity
     else:
         session.add(CartItem(cart_id=cart.id, variant_id=variant.id, quantity=payload.quantity))
@@ -268,18 +251,9 @@ async def update_cart_item(
         .options(joinedload(CartItem.variant))
     )
     if item is None:
-        raise HTTPException(
-            status_code=404,
-            detail={"code": "cart_item_not_found", "message": "Cart item not found."},
-        )
+        raise api_error(404, "cart_item_not_found", "Cart item not found.")
     if item.variant.stock_quantity < payload.quantity:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "insufficient_stock",
-                "message": "There is not enough stock for that quantity.",
-            },
-        )
+        raise api_error(409, "insufficient_stock", "There is not enough stock for that quantity.")
     item.quantity = payload.quantity
     await session.commit()
     return cart_payload(cart, await get_cart_items(session, cart.id))
@@ -324,9 +298,7 @@ async def save_wishlist(
         select(Product).where(Product.id == product_id, Product.status.in_(["active", "sample"]))
     )
     if product is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "product_not_found", "message": "Product not found."}
-        )
+        raise api_error(404, "product_not_found", "Product not found.")
     wishlist = await session.scalar(
         select(Wishlist).where(Wishlist.user_id == user.id).options(selectinload(Wishlist.items))
     )
@@ -410,13 +382,7 @@ async def checkout(
         if existing.user_id != owner_id or (
             owner_id is None and existing.guest_token_hash != request_guest_hash
         ):
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "code": "idempotency_conflict",
-                    "message": "This checkout key was already used.",
-                },
-            )
+            raise api_error(409, "idempotency_conflict", "This checkout key was already used.")
         return order_payload(existing)
     await session.rollback()
     try:
@@ -435,31 +401,21 @@ async def checkout(
                     .with_for_update()
                 )
                 if variant is None:
-                    raise HTTPException(
-                        status_code=409,
-                        detail={
-                            "code": "variant_unavailable",
-                            "message": "A selected product variant is no longer available.",
-                        },
+                    raise api_error(
+                        409,
+                        "variant_unavailable",
+                        "A selected product variant is no longer available.",
                     )
                 product = await session.get(Product, variant.product_id)
                 if product is None or variant.stock_quantity < line.quantity:
-                    raise HTTPException(
-                        status_code=409,
-                        detail={
-                            "code": "insufficient_stock",
-                            "message": "A selected product does not have enough stock.",
-                        },
+                    raise api_error(
+                        409, "insufficient_stock", "A selected product does not have enough stock."
                     )
                 variants.append((variant, product, line.quantity))
             currencies = {product.currency for _, product, _ in variants}
             if len(currencies) != 1:
-                raise HTTPException(
-                    status_code=409,
-                    detail={
-                        "code": "currency_mismatch",
-                        "message": "Products in one order must use a single currency.",
-                    },
+                raise api_error(
+                    409, "currency_mismatch", "Products in one order must use a single currency."
                 )
             currency = currencies.pop()
             subtotal = sum(
@@ -566,12 +522,8 @@ async def checkout(
             if existing.user_id != owner_id or (
                 owner_id is None and existing.guest_token_hash != request_guest_hash
             ):
-                raise HTTPException(
-                    status_code=409,
-                    detail={
-                        "code": "idempotency_conflict",
-                        "message": "This checkout key was already used.",
-                    },
+                raise api_error(
+                    409, "idempotency_conflict", "This checkout key was already used."
                 ) from exc
             return order_payload(existing)
         raise
@@ -624,9 +576,7 @@ async def get_order(
         )
     )
     if not authorized:
-        raise HTTPException(
-            status_code=404, detail={"code": "order_not_found", "message": "Order not found."}
-        )
+        raise api_error(404, "order_not_found", "Order not found.")
     return order_payload(order)
 
 

@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import admin_user, require_permission
 from app.core.audit import record_audit, request_id_from
 from app.core.cache import cached, invalidate_catalog
+from app.core.errors import api_error
 from app.core.rbac import Permission
 from app.db.session import get_session
 from app.models import (
@@ -249,10 +250,7 @@ async def get_product(
         product_statement().where(Product.slug == slug, Product.status.in_(["active", "sample"]))
     )
     if product is None:
-        raise HTTPException(
-            status_code=404,
-            detail={"code": "product_not_found", "message": "This product is no longer available."},
-        )
+        raise api_error(404, "product_not_found", "This product is no longer available.")
     return product_payload(product)
 
 
@@ -359,12 +357,8 @@ async def create_product(
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "product_conflict",
-                "message": "A product with this slug or SKU already exists.",
-            },
+        raise api_error(
+            409, "product_conflict", "A product with this slug or SKU already exists."
         ) from exc
     await invalidate_catalog(request)
     product = await session.scalar(product_statement().where(Product.id == product.id))
@@ -382,9 +376,7 @@ async def update_product(
 ) -> ProductOut:
     product = await session.scalar(product_statement().where(Product.id == product_id))
     if product is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "product_not_found", "message": "Product not found."}
-        )
+        raise api_error(404, "product_not_found", "Product not found.")
     changes = payload.model_dump(exclude_unset=True)
     collection_name = changes.pop("collection", None)
     if collection_name:
@@ -440,9 +432,7 @@ async def archive_product(
     """Remove a product from sale without destroying order history."""
     product = await session.scalar(select(Product).where(Product.id == product_id))
     if product is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "product_not_found", "message": "Product not found."}
-        )
+        raise api_error(404, "product_not_found", "Product not found.")
     product.status = "archived"
     await record_audit(
         session,
@@ -464,13 +454,7 @@ async def create_category(
     actor: User = Depends(require_permission(Permission.CONTENT_UPDATE)),
 ) -> dict[str, str]:
     if await session.scalar(select(Category.id).where(Category.slug == payload.slug)):
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "category_exists",
-                "message": "A category with that slug already exists.",
-            },
-        )
+        raise api_error(409, "category_exists", "A category with that slug already exists.")
     category = Category(name=payload.name, slug=payload.slug)
     session.add(category)
     await session.flush()
@@ -496,13 +480,7 @@ async def create_collection(
     actor: User = Depends(require_permission(Permission.CONTENT_UPDATE)),
 ) -> dict[str, str]:
     if await session.scalar(select(Collection.id).where(Collection.slug == payload.slug)):
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "collection_exists",
-                "message": "A collection with that slug already exists.",
-            },
-        )
+        raise api_error(409, "collection_exists", "A collection with that slug already exists.")
     collection = Collection(name=payload.name, slug=payload.slug, description=payload.description)
     session.add(collection)
     await session.flush()
@@ -537,17 +515,9 @@ async def adjust_inventory(
         select(ProductVariant).where(ProductVariant.id == variant_id).with_for_update()
     )
     if variant is None:
-        raise HTTPException(
-            status_code=404, detail={"code": "variant_not_found", "message": "Variant not found."}
-        )
+        raise api_error(404, "variant_not_found", "Variant not found.")
     if variant.stock_quantity + payload.delta < 0:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "insufficient_stock",
-                "message": "Stock cannot be adjusted below zero.",
-            },
-        )
+        raise api_error(409, "insufficient_stock", "Stock cannot be adjusted below zero.")
     variant.stock_quantity += payload.delta
     session.add(
         InventoryAdjustment(

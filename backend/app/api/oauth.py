@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.auth import attach_guest_cart, prune_refresh_sessions, set_refresh_cookie
 from app.core.audit import record_audit, request_id_from
 from app.core.config import Settings, get_settings
+from app.core.errors import api_error
 from app.core.oauth import (
     STATE_COOKIE,
     Identity,
@@ -79,12 +80,8 @@ async def start(
     spec = configured_providers(settings).get(provider)
     credentials = provider_credentials(settings, provider)
     if spec is None or credentials is None:
-        raise HTTPException(
-            status_code=404,
-            detail={
-                "code": "oauth_provider_unavailable",
-                "message": "This sign-in provider is not configured.",
-            },
+        raise api_error(
+            404, "oauth_provider_unavailable", "This sign-in provider is not configured."
         )
     state, nonce = issue_state(settings, provider)
     callback = redirect_uri(settings, provider, str(request.base_url))
@@ -219,12 +216,8 @@ async def callback(
     spec = configured_providers(settings).get(provider)
     credentials = provider_credentials(settings, provider)
     if spec is None or credentials is None:
-        raise HTTPException(
-            status_code=404,
-            detail={
-                "code": "oauth_provider_unavailable",
-                "message": "This sign-in provider is not configured.",
-            },
+        raise api_error(
+            404, "oauth_provider_unavailable", "This sign-in provider is not configured."
         )
     if error:
         return landing("error", "access_denied")

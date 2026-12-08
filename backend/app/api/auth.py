@@ -22,6 +22,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import current_user, get_redis
 from app.core.audit import record_audit, request_id_from
 from app.core.config import Settings, get_settings
+from app.core.errors import api_error
 from app.core.security import (
     create_access_token,
     digest_token,
@@ -147,12 +148,8 @@ async def reset_throttle(
 async def throttle(request: Request, redis: Redis | None, settings: Settings, email: str) -> None:
     if redis is None:
         if settings.redis_required:
-            raise HTTPException(
-                status_code=503,
-                detail={
-                    "code": "rate_limit_unavailable",
-                    "message": "Authentication is temporarily unavailable.",
-                },
+            raise api_error(
+                503, "rate_limit_unavailable", "Authentication is temporarily unavailable."
             )
         return
     key = throttle_key(request, settings, email)
@@ -162,22 +159,12 @@ async def throttle(request: Request, redis: Redis | None, settings: Settings, em
             await redis.expire(key, 300)
     except Exception as exc:
         if settings.redis_required:
-            raise HTTPException(
-                status_code=503,
-                detail={
-                    "code": "rate_limit_unavailable",
-                    "message": "Authentication is temporarily unavailable.",
-                },
+            raise api_error(
+                503, "rate_limit_unavailable", "Authentication is temporarily unavailable."
             ) from exc
         return
     if attempts > 10:
-        raise HTTPException(
-            status_code=429,
-            detail={
-                "code": "too_many_attempts",
-                "message": "Too many sign-in attempts. Try again later.",
-            },
-        )
+        raise api_error(429, "too_many_attempts", "Too many sign-in attempts. Try again later.")
 
 
 @router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
@@ -210,13 +197,7 @@ async def register(
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "email_in_use",
-                "message": "An account with this email already exists.",
-            },
-        ) from exc
+        raise api_error(409, "email_in_use", "An account with this email already exists.") from exc
     set_refresh_cookie(response, refresh, settings)
     return AuthOut(
         access_token=create_access_token(user.id, user.role, settings),
@@ -287,10 +268,7 @@ async def login(
 def verify_origin(request: Request, settings: Settings) -> None:
     origin = request.headers.get("origin")
     if origin and origin not in settings.allowed_origins:
-        raise HTTPException(
-            status_code=403,
-            detail={"code": "origin_denied", "message": "Request origin is not allowed."},
-        )
+        raise api_error(403, "origin_denied", "Request origin is not allowed.")
 
 
 @router.post("/refresh", response_model=AuthOut)
@@ -303,26 +281,17 @@ async def refresh_access(
     verify_origin(request, settings)
     token = request.cookies.get(COOKIE_NAME)
     if not token:
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "refresh_required", "message": "Sign in again to continue."},
-        )
+        raise api_error(401, "refresh_required", "Sign in again to continue.")
     stored = await session.scalar(
         select(RefreshSession).where(
             RefreshSession.token_hash == digest_token(token), RefreshSession.revoked_at.is_(None)
         )
     )
     if stored is None or stored.expires_at.replace(tzinfo=UTC) <= datetime.now(UTC):
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "refresh_invalid", "message": "Sign in again to continue."},
-        )
+        raise api_error(401, "refresh_invalid", "Sign in again to continue.")
     user = await session.get(User, stored.user_id)
     if user is None or not user.is_active:
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "refresh_invalid", "message": "Sign in again to continue."},
-        )
+        raise api_error(401, "refresh_invalid", "Sign in again to continue.")
     stored.revoked_at = datetime.now(UTC)
     replacement = new_refresh_token()
     session.add(
@@ -521,12 +490,10 @@ async def confirm_password_reset(
     )
     user = await session.get(User, stored.user_id) if stored else None
     if stored is None or user is None or not user.is_active:
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "code": "invalid_reset_token",
-                "message": "This reset link is invalid or has expired. Request a new one.",
-            },
+        raise api_error(
+            400,
+            "invalid_reset_token",
+            "This reset link is invalid or has expired. Request a new one.",
         )
     user.password_hash = hash_password(payload.password)
     await session.execute(

@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -21,6 +21,7 @@ from app.api import admin as admin_routes
 from app.api import analytics, auth, catalog, commerce, oauth, profile, system
 from app.core.cache import ResponseCache
 from app.core.config import Settings, get_settings
+from app.core.errors import api_error
 from app.db.session import SessionFactory
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -213,18 +214,9 @@ async def require_metrics_access(
     """
     expected = settings.metrics_token.get_secret_value() if settings.metrics_token else ""
     if not expected:
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "code": "metrics_disabled",
-                "message": "Metrics require METRICS_TOKEN to be set.",
-            },
-        )
+        raise api_error(403, "metrics_disabled", "Metrics require METRICS_TOKEN to be set.")
     if request.headers.get("authorization", "") != f"Bearer {expected}":
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "metrics_unauthorized", "message": "Invalid metrics token."},
-        )
+        raise api_error(401, "metrics_unauthorized", "Invalid metrics token.")
 
 
 app = create_app()
