@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-type SeoOptions = {
+export type SeoOptions = {
   title: string;
   description: string;
   path?: string;
@@ -28,8 +28,30 @@ function setMeta(attribute: "name" | "property", key: string, content: string) {
   element.content = content;
 }
 
+/**
+ * Build-time capture. The prerender (src/entry-ssr.tsx) resets this before
+ * rendering a route and reads it after, so each static page ships its own
+ * title, description and share card: link previews never run JavaScript.
+ */
+export const seoCapture: { current: SeoOptions | null } = { current: null };
+
+function capture(options: SeoOptions) {
+  const owner = options.owner ?? "page";
+  const held = seoCapture.current;
+  // Same rule as in the browser: a page's own metadata beats the route's.
+  if (held && options.deferTo && (held.owner ?? "page") === options.deferTo)
+    return;
+  if (held && owner === "route" && (held.owner ?? "page") === "page") return;
+  seoCapture.current = options;
+}
+
 /** Keeps document metadata aligned with the active route without a routing-specific dependency. */
-export function useSeo({
+export function useSeo(options: SeoOptions) {
+  if (import.meta.env.SSR) capture(options);
+  useSeoEffect(options);
+}
+
+function useSeoEffect({
   title,
   description,
   path,

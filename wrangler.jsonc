@@ -7,6 +7,9 @@
     "enabled": true
   },
   "assets": {
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Serve /about from about/index.html directly: no redirect to /about/,
+    // and the URL matches the canonical link and the site's own links.
+    "html_handling": "drop-trailing-slash"
   }
 }
