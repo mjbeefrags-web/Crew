@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import { useSeo } from "../../lib/useSeo";
@@ -8,6 +8,7 @@ import { Voyage } from "../horizon/Voyage";
 import { FEATURES } from "../../config/features";
 import { unitPrice, useAllProducts } from "../lib/catalog";
 import { Price } from "../ui/Price";
+import { QuickBuy } from "../ui/QuickBuy";
 import { leadColour } from "../ui/ProductCard";
 import { photoFor } from "../data/editorial";
 import { psychedelicThumb } from "../../data/psychedelic";
@@ -37,29 +38,58 @@ function PiecePrice({ product }: { product?: Product }) {
   );
 }
 
+/**
+ * The five, under the hero: each artwork on a card you can buy from (the
+ * hoodies themselves come out of the black hole further down). Pointing at a
+ * card, or focusing into it, pops its artwork up out of the card.
+ */
 function Orbit({ pieces }: { pieces: Piece[] }) {
   return (
     <ol className="orbit" aria-label="The five pieces">
-      {pieces.map(({ editorial, product }, index) => (
-        <li key={editorial.slug}>
-          <Link className="orbit-item" to={`/shop/${editorial.slug}`}>
-            <span className="orbit-art">
-              <img
-                src={psychedelicThumb(editorial.artwork)}
-                alt=""
-                width={420}
-                height={590}
-                loading={index < 3 ? "eager" : "lazy"}
-                fetchPriority={index === 0 ? "high" : "auto"}
-                decoding="async"
-              />
-            </span>
-            <span className="orbit-name">{editorial.title}</span>
-            <PiecePrice product={product} />
-          </Link>
-        </li>
+      {pieces.map((piece, index) => (
+        <OrbitCard key={piece.editorial.slug} piece={piece} index={index} />
       ))}
     </ol>
+  );
+}
+
+function OrbitCard({ piece, index }: { piece: Piece; index: number }) {
+  const { editorial, product } = piece;
+  const card = useRef<HTMLLIElement>(null);
+  return (
+    <li
+      ref={card}
+      className="orbit-card"
+      style={{ "--tint": editorial.tint } as React.CSSProperties}
+    >
+      <Link className="orbit-item" to={`/shop/${editorial.slug}`}>
+        <span className="orbit-media">
+          <img
+            className="orbit-art"
+            src={psychedelicThumb(editorial.artwork)}
+            alt=""
+            width={420}
+            height={590}
+            loading={index < 3 ? "eager" : "lazy"}
+            fetchPriority={index === 0 ? "high" : "auto"}
+            decoding="async"
+          />
+        </span>
+        <span className="orbit-name">{editorial.title}</span>
+        <PiecePrice product={product} />
+      </Link>
+      {product && (
+        <QuickBuy
+          product={product}
+          colour={leadColour(product)}
+          onColour={() => {}}
+          swatches={false}
+          photo={() =>
+            card.current?.querySelector<HTMLImageElement>(".orbit-art")
+          }
+        />
+      )}
+    </li>
   );
 }
 

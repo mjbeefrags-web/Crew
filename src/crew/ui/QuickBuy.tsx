@@ -16,6 +16,7 @@ export function QuickBuy({
   colour,
   onColour,
   photo,
+  swatches = true,
   children,
 }: {
   product: Product;
@@ -23,6 +24,8 @@ export function QuickBuy({
   onColour: (colour: string) => void;
   /** The photo the added piece flies to the cart from. */
   photo: () => HTMLImageElement | null | undefined;
+  /** Show the colour choice; tight cards leave it to the product's lead colour. */
+  swatches?: boolean;
   /** Extra actions beside Add to cart (the View link). */
   children?: React.ReactNode;
 }) {
@@ -44,7 +47,7 @@ export function QuickBuy({
 
   return (
     <div className="quick">
-      {product.colors.length > 0 && (
+      {swatches && product.colors.length > 0 && (
         <fieldset className="quick-options">
           <legend className="visually-hidden">Colour</legend>
           <div className="quick-swatches">

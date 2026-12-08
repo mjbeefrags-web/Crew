@@ -1112,13 +1112,12 @@ blockquote {
 .hz-copy {
   align-self: center;
   display: grid;
-  gap: 22px;
+  gap: 18px;
   width: min(560px, 100%);
   max-width: var(--wide);
-  margin-top: -6vh;
 }
 .hz-title {
-  font-size: clamp(3rem, 7.4vw, 6.5rem);
+  font-size: clamp(3rem, 6.2vw, 5.75rem);
   line-height: 0.88;
   text-shadow: 0 2px 30px rgba(11, 8, 18, 0.6);
 }
@@ -1139,34 +1138,82 @@ blockquote {
 .orbit {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(10px, 1.4vw, 20px);
-  width: min(980px, 100%);
+  gap: clamp(10px, 1.2vw, 16px);
+  /* Sized by height too, so the whole card fits on a short laptop screen. */
+  width: min(1080px, 100%, 118svh);
+}
+/* Each piece on a card: hoodie, name, price, size, add. */
+.orbit-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  padding: 8px 8px 10px;
+  border-radius: 18px;
+  background: rgba(14, 9, 22, 0.74);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 0 0 1px var(--star-line),
+    0 18px 40px -22px rgba(0, 0, 0, 0.9);
+  transition: box-shadow 300ms ease;
 }
 .orbit-item {
   display: grid;
-  gap: 8px;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
   text-decoration: none;
 }
-.orbit-art {
+.orbit-item .orbit-name,
+.orbit-item .price {
+  padding-inline: 4px;
+}
+.orbit-media {
+  position: relative;
   display: block;
   aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--space-2);
-  box-shadow: 0 0 0 1px var(--star-line);
 }
-.orbit-art img {
+/* The artwork sits in the card, and pops up out of it on hover or focus. */
+.orbit-art {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  border-radius: 10px;
+  outline: 1px solid rgba(255, 255, 255, 0.08);
+  outline-offset: -1px;
+  transform-origin: 50% 85%;
+  transition:
+    transform 460ms cubic-bezier(0.34, 1.5, 0.64, 1),
+    box-shadow 300ms ease;
 }
-.orbit-item:focus-visible .orbit-art img {
-  transform: scale(1.04);
+.orbit-card:focus-within {
+  z-index: 3;
+}
+.orbit-card:focus-within .orbit-art {
+  transform: translateY(-18%) scale(1.16) rotate(-3deg);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.92),
+    0 30px 44px -16px rgba(0, 0, 0, 0.8),
+    0 0 50px -8px var(--tint, var(--disk));
 }
 @media (hover: hover) and (pointer: fine) {
-  .orbit-item:hover .orbit-art img {
-    transform: scale(1.04);
+  .orbit-card:hover {
+    z-index: 3;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.22),
+      0 26px 50px -20px rgba(0, 0, 0, 0.9),
+      0 0 60px -20px var(--tint, var(--disk));
+  }
+  .orbit-card:hover .orbit-art {
+    transform: translateY(-18%) scale(1.16) rotate(-3deg);
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.92),
+      0 30px 44px -16px rgba(0, 0, 0, 0.8),
+      0 0 50px -8px var(--tint, var(--disk));
   }
 }
 .orbit-name {
@@ -1180,6 +1227,37 @@ blockquote {
 }
 .orbit-item .price--pending {
   width: 4em;
+}
+.orbit-card .quick {
+  gap: 6px;
+}
+.orbit-card .quick-sizes {
+  gap: 4px;
+}
+.orbit-card .quick-size > span {
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+  padding: 0 4px;
+  font-size: 0.75rem;
+}
+.orbit-card .quick-size {
+  flex: 1 1 0;
+}
+.orbit-card .quick-actions .btn {
+  flex: 1;
+  min-height: 38px;
+  padding-inline: 10px;
+  font-size: 0.875rem;
+}
+.orbit-card .quick-error {
+  font-size: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-card,
+  .orbit-art {
+    transition: none;
+  }
 }
 
 @media (max-width: 759px) {
@@ -1221,8 +1299,11 @@ blockquote {
     display: none;
   }
   .orbit li {
-    flex: 0 0 116px;
+    flex: 0 0 172px;
     scroll-snap-align: start;
+  }
+  .orbit {
+    padding-top: 12px;
   }
   .orbit-name {
     font-size: 0.8125rem;

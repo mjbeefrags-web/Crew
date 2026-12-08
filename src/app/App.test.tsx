@@ -600,6 +600,21 @@ describe("alive pass", () => {
     expect(add).toHaveTextContent(/Add to cart.*1,000/);
   });
 
+  it("the hero shows the five artworks as cards you can buy from", async () => {
+    renderApp("/");
+    const row = await screen.findByRole("list", { name: "The five pieces" });
+    await waitFor(() =>
+      expect(
+        within(row).getAllByRole("button", { name: "Add to cart" }),
+      ).toHaveLength(5),
+    );
+    const card = within(row).getAllByRole("listitem")[0];
+    fireEvent.click(within(card).getByRole("button", { name: "Add to cart" }));
+    expect(within(card).getByRole("alert")).toHaveTextContent(
+      "Choose a size first.",
+    );
+  });
+
   it("with the voyage on, the five come out of the black hole as plates you can buy from", async () => {
     if (!FEATURES.voyage) return;
     renderApp("/");
