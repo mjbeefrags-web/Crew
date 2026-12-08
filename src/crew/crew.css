@@ -4626,40 +4626,42 @@ blockquote {
   inset: 0;
   border-radius: 50%;
   transform: translateZ(0);
+  /* A cartoon halo: a flat ring of atmosphere, then a soft glow. */
   box-shadow:
-    0 0 0 1px rgba(150, 205, 255, 0.28),
-    0 0 36px 4px rgba(80, 160, 255, 0.4),
-    0 0 120px 24px rgba(60, 120, 255, 0.18);
+    0 0 0 calc(var(--earth) * 0.035) rgba(120, 200, 255, 0.28),
+    0 0 60px 10px rgba(80, 160, 255, 0.3);
+  animation: toon-bob 6s ease-in-out infinite;
 }
-.orbit-earth img {
+@keyframes toon-bob {
+  50% {
+    translate: 0 calc(var(--earth) * -0.025);
+  }
+}
+.toon {
+  display: block;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  animation: orbit-spin 240s linear infinite;
+  overflow: visible;
 }
-/* Day and night: lit from the top left, a thin bright rim of atmosphere. */
-.orbit-earth::after,
-.orbit-moon-face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 30% 28%,
-    rgba(255, 255, 255, 0.16),
-    transparent 34%,
-    rgba(4, 6, 16, 0.55) 66%,
-    rgba(4, 6, 16, 0.92) 100%
-  );
-  box-shadow: inset 6px 6px 14px -6px rgba(170, 220, 255, 0.55);
-  pointer-events: none;
+/* The land and the clouds slide across the disc at different speeds. */
+.toon-land {
+  animation: toon-spin 36s linear infinite;
 }
-.orbit-moon-face::after {
-  box-shadow: inset 3px 3px 8px -4px rgba(255, 255, 255, 0.4);
+.toon-clouds {
+  animation: toon-spin 22s linear infinite;
 }
-@keyframes orbit-spin {
+@keyframes toon-spin {
   to {
-    rotate: 360deg;
+    transform: translateX(-200px);
+  }
+}
+/* Squash and stretch on hover: the planet is a toy. */
+@media (hover: hover) and (pointer: fine) {
+  .toon-earth {
+    transition: scale 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .orbit-scene:hover .toon-earth {
+    scale: 1.06 0.96;
   }
 }
 
@@ -4677,7 +4679,7 @@ blockquote {
   position: absolute;
   inset: calc(var(--earth) * -0.42);
   border-radius: 50%;
-  border: 1px solid rgba(242, 237, 228, 0.12);
+  border: 2px dashed rgba(242, 237, 228, 0.22);
 }
 .orbit-arm {
   position: absolute;
@@ -4702,11 +4704,6 @@ blockquote {
   border-radius: 50%;
   transform: rotateZ(18deg) rotateX(calc(var(--tilt) * -1));
   animation: orbit-face 32s linear infinite;
-}
-.orbit-moon-face img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
 }
 @keyframes orbit-arm {
   from {
@@ -4835,7 +4832,9 @@ blockquote {
   .contact-kicker-dot,
   .orbit-twinkle,
   .orbit-stage,
-  .orbit-earth img,
+  .orbit-earth,
+  .toon-land,
+  .toon-clouds,
   .contact-hero-text > *,
   .contact-facts > div,
   .contact > .contact-panel,
@@ -4861,6 +4860,7 @@ blockquote {
     stroke-dashoffset: 0;
   }
   .orbit-system,
+  .toon-earth,
   .contact-panel input,
   .contact-panel textarea,
   .topic span {
@@ -6327,5 +6327,141 @@ blockquote {
   100% {
     opacity: 0;
     transform: scale(0.35) rotate(90deg);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* About: interaction tricks (src/crew/ui/tricks.tsx)                  */
+/* ------------------------------------------------------------------ */
+
+/* Jelly letters: each one hops when the pointer touches it, and lands
+   with a little overshoot. */
+.wobble-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.wobble-letter {
+  display: inline-block;
+  transition:
+    translate 520ms cubic-bezier(0.34, 1.8, 0.64, 1),
+    rotate 520ms cubic-bezier(0.34, 1.8, 0.64, 1),
+    color 300ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wobble-letter:hover {
+    translate: 0 -0.14em;
+    rotate: -8deg;
+    color: var(--disk);
+    transition-duration: 120ms;
+  }
+}
+
+/* The print tilts toward the pointer; a glare follows it across. */
+.tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition: transform 600ms var(--ease-out, ease-out);
+}
+.tilt[data-tilt] {
+  transition-duration: 140ms;
+}
+.tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 664 / 900;
+  border-radius: var(--r-plate);
+  rotate: -1.5deg;
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 0%),
+    rgba(255, 255, 255, 0.38),
+    transparent 46%
+  );
+  mix-blend-mode: overlay;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.tilt[data-tilt]::after {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tilt[data-tilt] img {
+    rotate: 0deg;
+  }
+}
+
+/* A band of words sliding by; scrolling pushes it along (tricks.tsx). */
+.marquee {
+  overflow: hidden;
+  padding-block: 18px;
+  border-block: 1px solid var(--star-line);
+  rotate: -2deg;
+  background: var(--disk);
+  color: var(--ink);
+  box-shadow: 0 20px 50px -24px rgba(254, 198, 82, 0.5);
+  margin-inline: calc(var(--gutter) * -1);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+.marquee-track span {
+  flex: none;
+  padding-right: 0.5em;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3.6vw, 2.75rem);
+  line-height: 1;
+  white-space: pre;
+  text-transform: uppercase;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* The index: the hovered piece's artwork trails the pointer. */
+.about-index {
+  position: relative;
+}
+.cursor-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 190px;
+  margin: -140px 0 0 24px;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 200ms ease,
+    scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cursor-preview[data-on] {
+  opacity: 1;
+  scale: 1;
+}
+.cursor-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 30px 60px -20px rgba(0, 0, 0, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  .wobble-letter,
+  .tilt,
+  .tilt::after,
+  .cursor-preview {
+    transition: none;
   }
 }

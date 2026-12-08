@@ -17,6 +17,7 @@ import {
 import { useAllProducts } from "../lib/catalog";
 import { formatMinor } from "../lib/money";
 import { EarthMoon } from "../ui/EarthMoon";
+import { Marquee, TiltPlate, useCursorPreview, Wobble } from "../ui/tricks";
 import { ProductCard } from "../ui/ProductCard";
 
 /* ------------------------------------------------------------------ */
@@ -31,6 +32,7 @@ export function AboutPage() {
     path: "/about",
   });
   const lead = editorials[0];
+  const preview = useCursorPreview();
   const owner = [
     ABOUT_OWNER_CONTENT.story,
     ABOUT_OWNER_CONTENT.making,
@@ -48,9 +50,15 @@ export function AboutPage() {
         />
         {/* Each line rises in turn; the heading still reads as one sentence. */}
         <h1 id="about-title" className="about-title">
-          <span className="about-title-line">CREW is </span>
-          <span className="about-title-line">psychedelic </span>
-          <span className="about-title-line">streetwear.</span>
+          <span className="about-title-line">
+            <Wobble text="CREW is " />
+          </span>
+          <span className="about-title-line">
+            <Wobble text="psychedelic " />
+          </span>
+          <span className="about-title-line">
+            <Wobble text="streetwear." />
+          </span>
         </h1>
       </section>
 
@@ -62,7 +70,7 @@ export function AboutPage() {
         }
       >
         {lead && (
-          <figure className="about-plate">
+          <TiltPlate className="about-plate">
             <img
               src={lead.artwork}
               alt={`The ${lead.title} back print`}
@@ -74,7 +82,7 @@ export function AboutPage() {
             <figcaption>
               {lead.title}, printed full size across the back.
             </figcaption>
-          </figure>
+          </TiltPlate>
         )}
         <div className="about-print-copy">
           <h2 id="about-print-title">The print is the piece</h2>
@@ -92,6 +100,16 @@ export function AboutPage() {
         </div>
       </section>
 
+      <Marquee
+        items={[
+          "Psychedelic Minds",
+          "Drop 02",
+          "Five prints",
+          "Five worlds",
+          "Full colour across the back",
+        ]}
+      />
+
       {owner.map((section) => (
         <section key={section.heading} className="about-owner">
           <h2>{section.heading}</h2>
@@ -101,7 +119,13 @@ export function AboutPage() {
         </section>
       ))}
 
-      <section className="about-index" aria-labelledby="about-index-title">
+      <section
+        className="about-index"
+        aria-labelledby="about-index-title"
+        data-preview-host=""
+        {...preview.list}
+      >
+        {preview.preview}
         <header className="about-index-head">
           <h2 id="about-index-title">Psychedelic Minds</h2>
           <p>
@@ -115,7 +139,11 @@ export function AboutPage() {
               key={piece.slug}
               style={{ "--tint": piece.tint } as React.CSSProperties}
             >
-              <Link className="index-row" to={`/shop/${piece.slug}`}>
+              <Link
+                className="index-row"
+                to={`/shop/${piece.slug}`}
+                {...preview.item(psychedelicThumb(piece.artwork))}
+              >
                 <span className="index-no" aria-hidden="true">
                   {piece.slug.match(/^mind-(\d+)/)?.[1] ?? ""}
                 </span>
