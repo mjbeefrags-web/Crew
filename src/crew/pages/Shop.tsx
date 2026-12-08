@@ -4,8 +4,19 @@ import type { Product } from "../../domain/product";
 import type { ProductSort } from "../../domain/service";
 import { trackEvent } from "../../lib/insights";
 import { useSeo } from "../../lib/useSeo";
-import { editorialFor, hasBakedLabel, photoFor, productTitle } from "../data/editorial";
-import { isSoldOut, sortSizes, unitPrice, useAllProducts, useProductList } from "../lib/catalog";
+import {
+  editorialFor,
+  hasBakedLabel,
+  photoFor,
+  productTitle,
+} from "../data/editorial";
+import {
+  isSoldOut,
+  sortSizes,
+  unitPrice,
+  useAllProducts,
+  useProductList,
+} from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
 import { leadColour, ProductCard } from "../ui/ProductCard";
@@ -19,7 +30,6 @@ const SORTS: readonly { value: ProductSort; label: string }[] = [
   { value: "name", label: "Name" },
 ];
 
-
 const isSort = (value: string | null): value is ProductSort =>
   SORTS.some((item) => item.value === value);
 
@@ -29,19 +39,30 @@ const isSort = (value: string | null): value is ProductSort =>
  *  already shows that line as a quote). */
 function afterLine(description: string, line: string | undefined) {
   if (!line) return description;
-  const clean = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const clean = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
   const words = clean(line);
   const sentences = description.split(/(?<=[.!?])\s+/);
   let taken = "";
   for (let index = 0; index < sentences.length; index += 1) {
     taken = clean(sentences.slice(0, index + 1).join(" "));
-    if (taken === words) return sentences.slice(index + 1).join(" ") || description;
+    if (taken === words)
+      return sentences.slice(index + 1).join(" ") || description;
     if (!words.startsWith(taken)) break;
   }
   return description;
 }
 
-function FeaturePlate({ product, index = 0 }: { product: Product; index?: number }) {
+function FeaturePlate({
+  product,
+  index = 0,
+}: {
+  product: Product;
+  index?: number;
+}) {
   const first = index === 0;
   const editorial = editorialFor(product.slug);
   const [colour, setColour] = useState(() => leadColour(product));
@@ -52,7 +73,8 @@ function FeaturePlate({ product, index = 0 }: { product: Product; index?: number
   const titleId = useId();
   const morph = useMorphLink();
   const go = {
-    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => morph(event, href, colour ? { colour } : undefined),
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) =>
+      morph(event, href, colour ? { colour } : undefined),
     onPointerEnter: () => void preloadProductPage(),
     onFocus: () => void preloadProductPage(),
   };
@@ -61,7 +83,12 @@ function FeaturePlate({ product, index = 0 }: { product: Product; index?: number
       ref={plateRef}
       className={`feature${index % 2 === 1 ? " feature--flip" : ""}`}
       aria-labelledby={titleId}
-      style={{ ...(editorial ? { "--tint": editorial.tint } : {}), "--i": Math.min(index, 6) } as React.CSSProperties}
+      style={
+        {
+          ...(editorial ? { "--tint": editorial.tint } : {}),
+          "--i": Math.min(index, 6),
+        } as React.CSSProperties
+      }
     >
       {/* The title link is the one tab stop; the photo repeats it for pointers. */}
       <Link
@@ -94,14 +121,21 @@ function FeaturePlate({ product, index = 0 }: { product: Product; index?: number
         </span>
         {editorial && <p className="feature-world">{editorial.world}</p>}
         <h2 id={titleId} className="feature-title">
-          <Link to={href} {...go}>{title}</Link>
+          <Link to={href} {...go}>
+            {title}
+          </Link>
         </h2>
         {editorial?.line && (
           <p className="feature-line">
-            <span className="visually-hidden">Printed on the garment: </span>“{editorial.line}”
+            <span className="visually-hidden">Printed on the garment: </span>“
+            {editorial.line}”
           </p>
         )}
-        {product.description && <p className="feature-text">{afterLine(product.description, editorial?.line)}</p>}
+        {product.description && (
+          <p className="feature-text">
+            {afterLine(product.description, editorial?.line)}
+          </p>
+        )}
         <Price
           className="feature-price"
           amount={unitPrice(product)}
@@ -112,13 +146,35 @@ function FeaturePlate({ product, index = 0 }: { product: Product; index?: number
           product={product}
           colour={colour}
           onColour={setColour}
-          photo={() => plateRef.current?.querySelector<HTMLImageElement>(".feature-photo img")}
+          photo={() =>
+            plateRef.current?.querySelector<HTMLImageElement>(
+              ".feature-photo img",
+            )
+          }
         >
-          <Link className="btn btn--line feature-cta" to={href} state={colour ? { colour } : undefined} {...go}>
+          <Link
+            className="btn btn--line feature-cta"
+            to={href}
+            state={colour ? { colour } : undefined}
+            {...go}
+          >
             View
             <span className="visually-hidden"> {title}</span>
-            <svg className="feature-cta-arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              className="feature-cta-arrow"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 8h9M8.5 4l4 4-4 4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </Link>
         </QuickBuy>
@@ -141,7 +197,9 @@ function FeaturePlate({ product, index = 0 }: { product: Product; index?: number
 export function ShopPage() {
   const [params, setParams] = useSearchParams();
   const term = params.get("q") ?? "";
-  const sort = isSort(params.get("sort")) ? (params.get("sort") as ProductSort) : "featured";
+  const sort = isSort(params.get("sort"))
+    ? (params.get("sort") as ProductSort)
+    : "featured";
   const colour = params.get("colour") ?? "";
   const size = params.get("size") ?? "";
   const inStock = params.get("stock") === "1";
@@ -158,7 +216,8 @@ export function ShopPage() {
       return;
     }
     setPanelOpen(false);
-    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setPanelClosing(true);
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+      setPanelClosing(true);
   };
 
   useSeo({
@@ -239,15 +298,31 @@ export function ShopPage() {
   const resultsKey = settledKey.current;
   const firstKey = useRef<string | null>(null);
   if (firstKey.current === null && resultsKey) firstKey.current = resultsKey;
-  const enter = firstKey.current !== null && firstKey.current !== resultsKey ? " results-enter" : "";
-  const order = (index: number) => ({ "--i": Math.min(index, 6) }) as React.CSSProperties;
-  const example = everything.data?.[0] ? productTitle(everything.data[0].name) : "";
+  const enter =
+    firstKey.current !== null && firstKey.current !== resultsKey
+      ? " results-enter"
+      : "";
+  const order = (index: number) =>
+    ({ "--i": Math.min(index, 6) }) as React.CSSProperties;
+  const example = everything.data?.[0]
+    ? productTitle(everything.data[0].name)
+    : "";
 
-  const tokens: { key: string; label: string; clear: Record<string, string> }[] = [
+  const tokens: {
+    key: string;
+    label: string;
+    clear: Record<string, string>;
+  }[] = [
     ...(term ? [{ key: "q", label: `“${term}”`, clear: { q: "" } }] : []),
-    ...(colour ? [{ key: "colour", label: colour, clear: { colour: "" } }] : []),
-    ...(size ? [{ key: "size", label: `Size ${size}`, clear: { size: "" } }] : []),
-    ...(inStock ? [{ key: "stock", label: "In stock", clear: { stock: "" } }] : []),
+    ...(colour
+      ? [{ key: "colour", label: colour, clear: { colour: "" } }]
+      : []),
+    ...(size
+      ? [{ key: "size", label: `Size ${size}`, clear: { size: "" } }]
+      : []),
+    ...(inStock
+      ? [{ key: "stock", label: "In stock", clear: { stock: "" } }]
+      : []),
   ];
 
   return (
@@ -255,7 +330,10 @@ export function ShopPage() {
       <header className="shop-intro">
         <h1>Shop</h1>
         <div className="shop-intro-text">
-          <p>Psychedelic Minds, Drop 02. Every piece is built around one full-colour back print.</p>
+          <p>
+            Psychedelic Minds, Drop 02. Every piece is built around one
+            full-colour back print.
+          </p>
           <Link className="link section-link" to="/looks">
             See all five side by side
           </Link>
@@ -286,10 +364,14 @@ export function ShopPage() {
             onChange={(event) => setDraft(event.target.value)}
           />
           {draft && (
-            <button type="button" className="shop-search-clear" onClick={() => {
-              setDraft("");
-              update({ q: "" });
-            }}>
+            <button
+              type="button"
+              className="shop-search-clear"
+              onClick={() => {
+                setDraft("");
+                update({ q: "" });
+              }}
+            >
               <span aria-hidden="true">×</span>
               <span className="visually-hidden">Clear search</span>
             </button>
@@ -304,15 +386,29 @@ export function ShopPage() {
         >
           Filter
           {activeFilters > 0 && (
-            <span key={activeFilters} className="shop-refine-count" aria-hidden="true">
+            <span
+              key={activeFilters}
+              className="shop-refine-count"
+              aria-hidden="true"
+            >
               {activeFilters}
             </span>
           )}
-          {activeFilters > 0 && <span className="visually-hidden"> ({activeFilters} active)</span>}
+          {activeFilters > 0 && (
+            <span className="visually-hidden"> ({activeFilters} active)</span>
+          )}
         </button>
         <label className="shop-sort">
           <span>Sort</span>
-          <select value={sort} onChange={(event) => update({ sort: event.target.value === "featured" ? "" : event.target.value })}>
+          <select
+            value={sort}
+            onChange={(event) =>
+              update({
+                sort:
+                  event.target.value === "featured" ? "" : event.target.value,
+              })
+            }
+          >
             {SORTS.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
@@ -328,7 +424,8 @@ export function ShopPage() {
         hidden={!panelOpen && !panelClosing}
         inert={panelClosing || undefined}
         onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget && panelClosing) setPanelClosing(false);
+          if (event.target === event.currentTarget && panelClosing)
+            setPanelClosing(false);
         }}
       >
         <fieldset className="filter">
@@ -367,7 +464,12 @@ export function ShopPage() {
         <fieldset className="filter">
           <legend>Availability</legend>
           <div className="filter-options">
-            <button type="button" className="chip" aria-pressed={inStock} onClick={() => update({ stock: inStock ? "" : "1" })}>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={inStock}
+              onClick={() => update({ stock: inStock ? "" : "1" })}
+            >
               In stock only
             </button>
           </div>
@@ -376,7 +478,9 @@ export function ShopPage() {
 
       <div className="shop-status">
         <p className="shop-total" role="status" aria-live="polite">
-          {list.isPending ? "Loading pieces…" : `${total} ${total === 1 ? "piece" : "pieces"}`}
+          {list.isPending
+            ? "Loading pieces…"
+            : `${total} ${total === 1 ? "piece" : "pieces"}`}
         </p>
         {tokens.length > 0 && (
           <ul className="tokens" aria-label="Active filters">
@@ -411,7 +515,11 @@ export function ShopPage() {
         <div className="state" role="alert">
           <h2>The shop could not load</h2>
           <p>Check your connection and try again.</p>
-          <button type="button" className="btn btn--light" onClick={() => void list.refetch()}>
+          <button
+            type="button"
+            className="btn btn--light"
+            onClick={() => void list.refetch()}
+          >
             Try again
           </button>
         </div>
@@ -428,7 +536,11 @@ export function ShopPage() {
         </div>
       ) : items.length === 0 ? (
         <div className="state">
-          <h2>{term ? `Nothing matches “${term}”` : "Nothing matches these filters"}</h2>
+          <h2>
+            {term
+              ? `Nothing matches “${term}”`
+              : "Nothing matches these filters"}
+          </h2>
           <p>
             {term
               ? example
@@ -436,24 +548,38 @@ export function ShopPage() {
                 : "Try the name of a print, or clear the search."
               : "Try another colour or size, or clear the filters."}
           </p>
-          <button type="button" className="btn btn--line" onClick={() => {
-            setDraft("");
-            setParams({}, { replace: true });
-          }}>
+          <button
+            type="button"
+            className="btn btn--line"
+            onClick={() => {
+              setDraft("");
+              setParams({}, { replace: true });
+            }}
+          >
             Show every piece
           </button>
         </div>
       ) : editorialView ? (
-        <div key={resultsKey} className={`results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}>
+        <div
+          key={resultsKey}
+          className={`results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}
+        >
           {items.map((product, index) => (
             <FeaturePlate key={product.id} product={product} index={index} />
           ))}
         </div>
       ) : (
-        <ul key={resultsKey} className={`grid results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}>
+        <ul
+          key={resultsKey}
+          className={`grid results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}
+        >
           {items.map((product, index) => (
             <li key={product.id} style={order(index)}>
-              <ProductCard product={product} priority={index < 2} colour={colour || undefined} />
+              <ProductCard
+                product={product}
+                priority={index < 2}
+                colour={colour || undefined}
+              />
             </li>
           ))}
         </ul>

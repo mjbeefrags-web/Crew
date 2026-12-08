@@ -41,12 +41,16 @@ function useAccountEmail(): [string | undefined, () => void] {
 
 async function loadRemoteBag() {
   try {
-    useCommerceStore.getState().setRemoteCart(await apiCommerceService.getCart());
+    useCommerceStore
+      .getState()
+      .setRemoteCart(await apiCommerceService.getCart());
   } catch {
     /* the cart retries when the session settles */
   }
   try {
-    useCommerceStore.getState().setRemoteWishlist(await apiCommerceService.getWishlist());
+    useCommerceStore
+      .getState()
+      .setRemoteWishlist(await apiCommerceService.getWishlist());
   } catch {
     /* a new account may not have a wishlist yet */
   }
@@ -80,40 +84,69 @@ function SocialSignIn() {
     <div className="social">
       <p className="social-or">or</p>
       {providers.map((provider) => (
-        <a key={provider} className="btn btn--line btn--wide" href={apiAuthService.oauthStartUrl(provider)}>
+        <a
+          key={provider}
+          className="btn btn--line btn--wide"
+          href={apiAuthService.oauthStartUrl(provider)}
+        >
           Continue with {PROVIDER_LABELS[provider] ?? provider}
         </a>
       ))}
-      <p className="field-hint">The provider shares your name and email with CREW.</p>
+      <p className="field-hint">
+        The provider shares your name and email with CREW.
+      </p>
     </div>
   );
 }
 
 type AuthMode = "login" | "register" | "forgot";
-const AUTH_COPY: Record<AuthMode, { title: string; action: string; path: string }> = {
+const AUTH_COPY: Record<
+  AuthMode,
+  { title: string; action: string; path: string }
+> = {
   login: { title: "Log in", action: "Log in", path: "/login" },
-  register: { title: "Create an account", action: "Create account", path: "/register" },
-  forgot: { title: "Reset your password", action: "Email me a reset link", path: "/forgot-password" },
+  register: {
+    title: "Create an account",
+    action: "Create account",
+    path: "/register",
+  },
+  forgot: {
+    title: "Reset your password",
+    action: "Email me a reset link",
+    path: "/forgot-password",
+  },
 };
 
 export function AuthPage({ mode }: { mode: AuthMode }) {
   const navigate = useNavigate();
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [message, setMessage] = useState<{
+    text: string;
+    error: boolean;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState("");
   const copy = AUTH_COPY[mode];
-  useSeo({ title: `${copy.title} — CREW`, description: `${copy.title} at CREW.`, path: copy.path });
+  useSeo({
+    title: `${copy.title} — CREW`,
+    description: `${copy.title} at CREW.`,
+    path: copy.path,
+  });
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     const data = new FormData(form);
-    const email = String(data.get("email") ?? "").trim().toLowerCase();
+    const email = String(data.get("email") ?? "")
+      .trim()
+      .toLowerCase();
     const password = String(data.get("password") ?? "");
     if (mode === "forgot") {
       if (!API_MODE) {
-        setMessage({ text: "Preview build: reset emails are sent by the live shop only.", error: false });
+        setMessage({
+          text: "Preview build: reset emails are sent by the live shop only.",
+          error: false,
+        });
         return;
       }
       setBusy(true);
@@ -123,7 +156,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         setSentTo(email);
       } catch (cause) {
         setMessage({
-          text: cause instanceof Error ? cause.message : "The reset email could not be requested. Try again.",
+          text:
+            cause instanceof Error
+              ? cause.message
+              : "The reset email could not be requested. Try again.",
           error: true,
         });
       } finally {
@@ -151,7 +187,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       navigate("/account");
     } catch (cause) {
       setMessage({
-        text: cause instanceof Error ? cause.message : "That didn’t work. Check your details and try again.",
+        text:
+          cause instanceof Error
+            ? cause.message
+            : "That didn’t work. Check your details and try again.",
         error: true,
       });
     } finally {
@@ -165,12 +204,19 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         <div className="auth-panel paper-panel" role="status">
           <h1>Check your email</h1>
           <p>
-            If <strong>{sentTo}</strong> has a CREW account, a link to choose a new password is on its way. The
-            link works for one hour.
+            If <strong>{sentTo}</strong> has a CREW account, a link to choose a
+            new password is on its way. The link works for one hour.
           </p>
-          <p className="field-hint">Nothing after a few minutes? Check your spam folder, or ask for another link.</p>
+          <p className="field-hint">
+            Nothing after a few minutes? Check your spam folder, or ask for
+            another link.
+          </p>
           <p className="auth-links">
-            <button type="button" className="link" onClick={() => setSentTo("")}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => setSentTo("")}
+            >
               Send another link
             </button>
             <Link className="link" to="/login">
@@ -185,26 +231,49 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     <div className="page auth">
       <div className="auth-panel paper-panel">
         <h1>{copy.title}</h1>
-        {mode === "forgot" && <p>Enter the email address you use with CREW and we’ll send you a link to choose a new password.</p>}
+        {mode === "forgot" && (
+          <p>
+            Enter the email address you use with CREW and we’ll send you a link
+            to choose a new password.
+          </p>
+        )}
         {!API_MODE && (
-          <p className="notice">Preview build: accounts are kept in this browser only.</p>
+          <p className="notice">
+            Preview build: accounts are kept in this browser only.
+          </p>
         )}
         <form className="stack" onSubmit={(event) => void submit(event)}>
           {mode === "register" && (
             <div className="field-grid">
               <div className="field">
                 <label htmlFor="a-first">First name</label>
-                <input id="a-first" name="firstName" autoComplete="given-name" required />
+                <input
+                  id="a-first"
+                  name="firstName"
+                  autoComplete="given-name"
+                  required
+                />
               </div>
               <div className="field">
                 <label htmlFor="a-last">Last name</label>
-                <input id="a-last" name="lastName" autoComplete="family-name" required />
+                <input
+                  id="a-last"
+                  name="lastName"
+                  autoComplete="family-name"
+                  required
+                />
               </div>
             </div>
           )}
           <div className="field">
             <label htmlFor="a-email">Email</label>
-            <input id="a-email" type="email" name="email" autoComplete="email" required />
+            <input
+              id="a-email"
+              type="email"
+              name="email"
+              autoComplete="email"
+              required
+            />
           </div>
           {mode !== "forgot" && (
             <div className="field">
@@ -213,9 +282,13 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                 id="a-password"
                 type="password"
                 name="password"
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                autoComplete={
+                  mode === "register" ? "new-password" : "current-password"
+                }
                 minLength={API_MODE ? 12 : 8}
-                aria-describedby={mode === "register" ? "a-password-hint" : undefined}
+                aria-describedby={
+                  mode === "register" ? "a-password-hint" : undefined
+                }
                 required
               />
               {mode === "register" && (
@@ -226,22 +299,43 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             </div>
           )}
           {message && (
-            <p className={message.error ? "form-error" : "form-note"} role={message.error ? "alert" : "status"}>
+            <p
+              className={message.error ? "form-error" : "form-note"}
+              role={message.error ? "alert" : "status"}
+            >
               {message.text}
             </p>
           )}
-          <button className="btn btn--dark btn--wide" type="submit" disabled={busy}>
+          <button
+            className="btn btn--dark btn--wide"
+            type="submit"
+            disabled={busy}
+          >
             {busy ? "One moment…" : copy.action}
           </button>
         </form>
         {mode !== "forgot" && <SocialSignIn />}
         <p className="auth-links">
-          {mode !== "login" && <Link className="link" to="/login">Log in</Link>}
-          {mode !== "register" && <Link className="link" to="/register">Create an account</Link>}
-          {mode === "login" && <Link className="link" to="/forgot-password">Forgot password?</Link>}
+          {mode !== "login" && (
+            <Link className="link" to="/login">
+              Log in
+            </Link>
+          )}
+          {mode !== "register" && (
+            <Link className="link" to="/register">
+              Create an account
+            </Link>
+          )}
+          {mode === "login" && (
+            <Link className="link" to="/forgot-password">
+              Forgot password?
+            </Link>
+          )}
         </p>
         {mode !== "forgot" && (
-          <p className="field-hint">No account needed to order: checkout works as a guest.</p>
+          <p className="field-hint">
+            No account needed to order: checkout works as a guest.
+          </p>
         )}
       </div>
     </div>
@@ -256,18 +350,31 @@ function useResetToken(): string {
   });
   useEffect(() => {
     if (token && typeof window !== "undefined")
-      window.history.replaceState(window.history.state, "", window.location.pathname);
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname,
+      );
   }, [token]);
   return token;
 }
 
 export function ResetPasswordPage() {
   const token = useResetToken();
-  const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
-  const [failure, setFailure] = useState<{ text: string; expired: boolean } | null>(null);
+  const [errors, setErrors] = useState<{ password?: string; confirm?: string }>(
+    {},
+  );
+  const [failure, setFailure] = useState<{
+    text: string;
+    expired: boolean;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  useSeo({ title: "Choose a new password — CREW", description: "Choose a new password.", path: "/reset-password" });
+  useSeo({
+    title: "Choose a new password — CREW",
+    description: "Choose a new password.",
+    path: "/reset-password",
+  });
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -277,10 +384,15 @@ export function ResetPasswordPage() {
     const confirm = String(data.get("confirm") ?? "");
     const found: typeof errors = {};
     if (password.length < 12) found.password = "Use at least 12 characters.";
-    if (!found.password && confirm !== password) found.confirm = "The two passwords don’t match.";
+    if (!found.password && confirm !== password)
+      found.confirm = "The two passwords don’t match.";
     setErrors(found);
     if (found.password || found.confirm) {
-      form.querySelector<HTMLElement>(found.password ? "#r-password" : "#r-confirm")?.focus();
+      form
+        .querySelector<HTMLElement>(
+          found.password ? "#r-password" : "#r-confirm",
+        )
+        ?.focus();
       return;
     }
     setBusy(true);
@@ -290,9 +402,15 @@ export function ResetPasswordPage() {
       useAuthStore.getState().clearSession();
       setDone(true);
     } catch (cause) {
-      const expired = cause instanceof Error && "code" in cause && cause.code === "invalid_reset_token";
+      const expired =
+        cause instanceof Error &&
+        "code" in cause &&
+        cause.code === "invalid_reset_token";
       setFailure({
-        text: cause instanceof Error ? cause.message : "Your password could not be changed. Try again.",
+        text:
+          cause instanceof Error
+            ? cause.message
+            : "Your password could not be changed. Try again.",
         expired,
       });
     } finally {
@@ -320,7 +438,9 @@ export function ResetPasswordPage() {
       <div className="page auth">
         <div className="auth-panel paper-panel" role="status">
           <h1>Password changed</h1>
-          <p>You’ve been signed out everywhere. Log in with your new password.</p>
+          <p>
+            You’ve been signed out everywhere. Log in with your new password.
+          </p>
           <p className="auth-links">
             <Link className="btn btn--dark" to="/login">
               Log in
@@ -334,7 +454,11 @@ export function ResetPasswordPage() {
     <div className="page auth">
       <div className="auth-panel paper-panel">
         <h1>Choose a new password</h1>
-        <form className="stack" onSubmit={(event) => void submit(event)} noValidate>
+        <form
+          className="stack"
+          onSubmit={(event) => void submit(event)}
+          noValidate
+        >
           <div className={`field${errors.password ? " field--error" : ""}`}>
             <label htmlFor="r-password">New password</label>
             <input
@@ -344,7 +468,9 @@ export function ResetPasswordPage() {
               autoComplete="new-password"
               minLength={12}
               aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? "r-password-error" : "r-password-hint"}
+              aria-describedby={
+                errors.password ? "r-password-error" : "r-password-hint"
+              }
               required
             />
             {errors.password ? (
@@ -384,7 +510,11 @@ export function ResetPasswordPage() {
               )}
             </p>
           )}
-          <button className="btn btn--dark btn--wide" type="submit" disabled={busy}>
+          <button
+            className="btn btn--dark btn--wide"
+            type="submit"
+            disabled={busy}
+          >
             {busy ? "Saving…" : "Save new password"}
           </button>
         </form>
@@ -397,7 +527,11 @@ export function OAuthCallbackPage() {
   const navigate = useNavigate();
   const [message, setMessage] = useState("Finishing sign-in…");
   const [failed, setFailed] = useState(false);
-  useSeo({ title: "Signing in — CREW", description: "Finishing sign-in.", path: "/auth/callback" });
+  useSeo({
+    title: "Signing in — CREW",
+    description: "Finishing sign-in.",
+    path: "/auth/callback",
+  });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -440,7 +574,9 @@ export function OAuthCallbackPage() {
         <p role={failed ? "alert" : "status"}>{message}</p>
         {failed && (
           <p className="auth-links">
-            <Link className="link" to="/login">Back to log in</Link>
+            <Link className="link" to="/login">
+              Back to log in
+            </Link>
           </p>
         )}
       </div>
@@ -465,12 +601,20 @@ const STATUS_LABELS: Record<string, string> = {
 const statusLabel = (status?: string) =>
   status ? (STATUS_LABELS[status] ?? status.replace(/[_-]/g, " ")) : "Placed";
 const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
 function useOrders(enabled: boolean) {
   return useQuery({
     queryKey: ["crew", "orders"],
-    queryFn: async () => [...(API_MODE ? await apiCommerceService.listOrders() : await commerceService.listDemoOrders())],
+    queryFn: async () => [
+      ...(API_MODE
+        ? await apiCommerceService.listOrders()
+        : await commerceService.listDemoOrders()),
+    ],
     enabled,
   });
 }
@@ -482,7 +626,11 @@ function OrdersList({ limit }: { limit?: number }) {
     return (
       <div role="alert">
         <p>Your orders could not load.</p>
-        <button type="button" className="btn btn--line" onClick={() => void orders.refetch()}>
+        <button
+          type="button"
+          className="btn btn--line"
+          onClick={() => void orders.refetch()}
+        >
           Try again
         </button>
       </div>
@@ -517,7 +665,10 @@ function OrderDetail() {
   const { orderId = "" } = useParams();
   const order = useQuery({
     queryKey: ["crew", "order", orderId],
-    queryFn: () => (API_MODE ? apiCommerceService.getOrder(orderId) : commerceService.getDemoOrder(orderId)),
+    queryFn: () =>
+      API_MODE
+        ? apiCommerceService.getOrder(orderId)
+        : commerceService.getDemoOrder(orderId),
     enabled: Boolean(orderId),
   });
   if (order.isPending) return <p role="status">Loading order…</p>;
@@ -540,11 +691,15 @@ function OrderSummary({ order: data }: { order: DemoOrder }) {
     <div className="order-detail">
       <h2>Order {data.id}</h2>
       <p>
-        {dateLabel(data.createdAt)}. {statusLabel(data.serverStatus)}. Cash on delivery.
+        {dateLabel(data.createdAt)}. {statusLabel(data.serverStatus)}. Cash on
+        delivery.
       </p>
       <ul className="lines">
         {data.lines.map((line, index) => (
-          <li className="line line--plain" key={`${line.sku ?? line.productId}-${index}`}>
+          <li
+            className="line line--plain"
+            key={`${line.sku ?? line.productId}-${index}`}
+          >
             <div className="line-body">
               <span className="line-name">{lineName(line)}</span>
               <span className="line-meta">
@@ -552,7 +707,9 @@ function OrderSummary({ order: data }: { order: DemoOrder }) {
               </span>
             </div>
             {line.unitPrice !== undefined && (
-              <span className="line-price">{formatPrice(line.unitPrice * line.quantity, data.currency)}</span>
+              <span className="line-price">
+                {formatPrice(line.unitPrice * line.quantity, data.currency)}
+              </span>
             )}
           </li>
         ))}
@@ -564,7 +721,11 @@ function OrderSummary({ order: data }: { order: DemoOrder }) {
         </div>
         <div>
           <dt>Delivery</dt>
-          <dd>{data.delivery === 0 ? "Free" : formatPrice(data.delivery, data.currency)}</dd>
+          <dd>
+            {data.delivery === 0
+              ? "Free"
+              : formatPrice(data.delivery, data.currency)}
+          </dd>
         </div>
         <div className="totals-grand">
           <dt>Total</dt>
@@ -581,7 +742,10 @@ function OrderSummary({ order: data }: { order: DemoOrder }) {
 function useProfile() {
   const client = useQueryClient();
   const notice = useUiStore((state) => state.showNotice);
-  const query = useQuery({ queryKey: ["customer-profile"], queryFn: apiAuthService.getProfile });
+  const query = useQuery({
+    queryKey: ["customer-profile"],
+    queryFn: apiAuthService.getProfile,
+  });
   const saved = (message: string) => {
     void client.invalidateQueries({ queryKey: ["customer-profile"] });
     notice(message);
@@ -598,14 +762,23 @@ function ProfilePanel() {
       setError("");
       saved("Profile saved.");
     },
-    onError: (cause) => setError(cause instanceof Error ? cause.message : "Your profile could not be saved."),
+    onError: (cause) =>
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Your profile could not be saved.",
+      ),
   });
   if (query.isPending) return <p role="status">Loading profile…</p>;
   if (query.isError)
     return (
       <div role="alert">
         <p>Your profile could not load.</p>
-        <button type="button" className="btn btn--line" onClick={() => void query.refetch()}>
+        <button
+          type="button"
+          className="btn btn--line"
+          onClick={() => void query.refetch()}
+        >
           Try again
         </button>
       </div>
@@ -628,15 +801,33 @@ function ProfilePanel() {
       <div className="field-grid">
         <div className="field">
           <label htmlFor="p-first">First name</label>
-          <input id="p-first" name="first_name" defaultValue={profile.first_name} autoComplete="given-name" required />
+          <input
+            id="p-first"
+            name="first_name"
+            defaultValue={profile.first_name}
+            autoComplete="given-name"
+            required
+          />
         </div>
         <div className="field">
           <label htmlFor="p-last">Last name</label>
-          <input id="p-last" name="last_name" defaultValue={profile.last_name} autoComplete="family-name" required />
+          <input
+            id="p-last"
+            name="last_name"
+            defaultValue={profile.last_name}
+            autoComplete="family-name"
+            required
+          />
         </div>
         <div className="field">
           <label htmlFor="p-phone">Phone</label>
-          <input id="p-phone" name="phone" type="tel" defaultValue={profile.phone} autoComplete="tel" />
+          <input
+            id="p-phone"
+            name="phone"
+            type="tel"
+            defaultValue={profile.phone}
+            autoComplete="tel"
+          />
         </div>
         <div className="field">
           <span className="field-label">Email</span>
@@ -648,7 +839,11 @@ function ProfilePanel() {
           {error}
         </p>
       )}
-      <button className="btn btn--dark" type="submit" disabled={mutation.isPending}>
+      <button
+        className="btn btn--dark"
+        type="submit"
+        disabled={mutation.isPending}
+      >
         {mutation.isPending ? "Saving…" : "Save profile"}
       </button>
     </form>
@@ -685,8 +880,9 @@ function AddressForm({
   onCancel?: () => void;
 }) {
   const [draft, setDraft] = useState(initial);
-  const set = (key: keyof AddressInput) => (event: React.ChangeEvent<HTMLInputElement>) =>
-    setDraft((current) => ({ ...current, [key]: event.target.value }));
+  const set =
+    (key: keyof AddressInput) => (event: React.ChangeEvent<HTMLInputElement>) =>
+      setDraft((current) => ({ ...current, [key]: event.target.value }));
   const id = (name: string) => `ad-${initial.line1 ? "e" : "n"}-${name}`;
   return (
     <form
@@ -699,35 +895,81 @@ function AddressForm({
       <div className="field-grid">
         <div className="field">
           <label htmlFor={id("name")}>Full name</label>
-          <input id={id("name")} value={draft.full_name} onChange={set("full_name")} autoComplete="name" required />
+          <input
+            id={id("name")}
+            value={draft.full_name}
+            onChange={set("full_name")}
+            autoComplete="name"
+            required
+          />
         </div>
         <div className="field">
           <label htmlFor={id("phone")}>Phone</label>
-          <input id={id("phone")} type="tel" value={draft.phone} onChange={set("phone")} autoComplete="tel" />
+          <input
+            id={id("phone")}
+            type="tel"
+            value={draft.phone}
+            onChange={set("phone")}
+            autoComplete="tel"
+          />
         </div>
         <div className="field">
           <label htmlFor={id("line1")}>Street address</label>
-          <input id={id("line1")} value={draft.line1} onChange={set("line1")} autoComplete="address-line1" required />
+          <input
+            id={id("line1")}
+            value={draft.line1}
+            onChange={set("line1")}
+            autoComplete="address-line1"
+            required
+          />
         </div>
         <div className="field">
           <label htmlFor={id("line2")}>Apartment, floor, building</label>
-          <input id={id("line2")} value={draft.line2} onChange={set("line2")} autoComplete="address-line2" />
+          <input
+            id={id("line2")}
+            value={draft.line2}
+            onChange={set("line2")}
+            autoComplete="address-line2"
+          />
         </div>
         <div className="field">
           <label htmlFor={id("city")}>City</label>
-          <input id={id("city")} value={draft.city} onChange={set("city")} autoComplete="address-level2" required />
+          <input
+            id={id("city")}
+            value={draft.city}
+            onChange={set("city")}
+            autoComplete="address-level2"
+            required
+          />
         </div>
         <div className="field">
           <label htmlFor={id("region")}>Governorate</label>
-          <input id={id("region")} value={draft.region} onChange={set("region")} autoComplete="address-level1" />
+          <input
+            id={id("region")}
+            value={draft.region}
+            onChange={set("region")}
+            autoComplete="address-level1"
+          />
         </div>
         <div className="field">
           <label htmlFor={id("postcode")}>Postcode</label>
-          <input id={id("postcode")} value={draft.postal_code} onChange={set("postal_code")} autoComplete="postal-code" />
+          <input
+            id={id("postcode")}
+            value={draft.postal_code}
+            onChange={set("postal_code")}
+            autoComplete="postal-code"
+          />
         </div>
         <div className="field">
           <label htmlFor={id("label")}>Address name</label>
-          <input id={id("label")} value={draft.label} onChange={set("label")} placeholder="Home, work" maxLength={60} required />
+          <input
+            id={id("label")}
+            value={draft.label}
+            onChange={set("label")}
+            placeholder="Home, work"
+            maxLength={60}
+            required
+          />
         </div>
       </div>
       {error && (
@@ -749,12 +991,24 @@ function AddressForm({
   );
 }
 
-function AddressCard({ address, isDefault, onSaved }: { address: ProfileAddress; isDefault: boolean; onSaved: (message: string) => void }) {
+function AddressCard({
+  address,
+  isDefault,
+  onSaved,
+}: {
+  address: ProfileAddress;
+  isDefault: boolean;
+  onSaved: (message: string) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
-  const fail = (cause: unknown) => setError(cause instanceof Error ? cause.message : "That didn’t save. Try again.");
+  const fail = (cause: unknown) =>
+    setError(
+      cause instanceof Error ? cause.message : "That didn’t save. Try again.",
+    );
   const edit = useMutation({
-    mutationFn: (values: AddressInput) => apiAuthService.updateAddress(address.id, values),
+    mutationFn: (values: AddressInput) =>
+      apiAuthService.updateAddress(address.id, values),
     onSuccess: () => {
       setEditing(false);
       onSaved("Address saved.");
@@ -775,14 +1029,22 @@ function AddressCard({ address, isDefault, onSaved }: { address: ProfileAddress;
     const { id: _id, created_at: _c, updated_at: _u, ...values } = address;
     return (
       <li className="address">
-        <AddressForm initial={values} busy={edit.isPending} error={error} submitLabel="Save address" onSubmit={(next) => edit.mutate(next)} onCancel={() => setEditing(false)} />
+        <AddressForm
+          initial={values}
+          busy={edit.isPending}
+          error={error}
+          submitLabel="Save address"
+          onSubmit={(next) => edit.mutate(next)}
+          onCancel={() => setEditing(false)}
+        />
       </li>
     );
   }
   return (
     <li className="address">
       <p className="address-label">
-        {address.label || "Address"} {isDefault && <span className="tag">Default</span>}
+        {address.label || "Address"}{" "}
+        {isDefault && <span className="tag">Default</span>}
       </p>
       <address>
         {address.full_name}
@@ -795,7 +1057,9 @@ function AddressCard({ address, isDefault, onSaved }: { address: ProfileAddress;
           </>
         )}
         <br />
-        {[address.city, address.region, address.postal_code].filter(Boolean).join(", ")}
+        {[address.city, address.region, address.postal_code]
+          .filter(Boolean)
+          .join(", ")}
         {address.phone && (
           <>
             <br />
@@ -813,7 +1077,12 @@ function AddressCard({ address, isDefault, onSaved }: { address: ProfileAddress;
           Edit
         </button>
         {!isDefault && (
-          <button className="link" type="button" disabled={makeDefault.isPending} onClick={() => makeDefault.mutate()}>
+          <button
+            className="link"
+            type="button"
+            disabled={makeDefault.isPending}
+            onClick={() => makeDefault.mutate()}
+          >
             Make default
           </button>
         )}
@@ -843,14 +1112,21 @@ function AddressesPanel() {
       setError("");
       saved("Address added.");
     },
-    onError: (cause) => setError(cause instanceof Error ? cause.message : "That address didn’t save."),
+    onError: (cause) =>
+      setError(
+        cause instanceof Error ? cause.message : "That address didn’t save.",
+      ),
   });
   if (query.isPending) return <p role="status">Loading addresses…</p>;
   if (query.isError)
     return (
       <div role="alert">
         <p>Your addresses could not load.</p>
-        <button type="button" className="btn btn--line" onClick={() => void query.refetch()}>
+        <button
+          type="button"
+          className="btn btn--line"
+          onClick={() => void query.refetch()}
+        >
           Try again
         </button>
       </div>
@@ -862,16 +1138,32 @@ function AddressesPanel() {
       {addresses.length ? (
         <ul className="addresses">
           {addresses.map((address) => (
-            <AddressCard key={address.id} address={address} isDefault={address.id === default_shipping_address_id} onSaved={saved} />
+            <AddressCard
+              key={address.id}
+              address={address}
+              isDefault={address.id === default_shipping_address_id}
+              onSaved={saved}
+            />
           ))}
         </ul>
       ) : (
         !adding && <p>No saved addresses yet.</p>
       )}
       {adding ? (
-        <AddressForm initial={EMPTY_ADDRESS} busy={create.isPending} error={error} submitLabel="Add address" onSubmit={(values) => create.mutate(values)} onCancel={() => setAdding(false)} />
+        <AddressForm
+          initial={EMPTY_ADDRESS}
+          busy={create.isPending}
+          error={error}
+          submitLabel="Add address"
+          onSubmit={(values) => create.mutate(values)}
+          onCancel={() => setAdding(false)}
+        />
       ) : (
-        <button className="btn btn--line" type="button" onClick={() => setAdding(true)}>
+        <button
+          className="btn btn--line"
+          type="button"
+          onClick={() => setAdding(true)}
+        >
           Add an address
         </button>
       )}
@@ -883,7 +1175,10 @@ function PreviewOnly({ what }: { what: string }) {
   return (
     <div className="stack">
       <h2>{what}</h2>
-      <p className="notice">This preview build has no account service, so {what.toLowerCase()} can’t be edited here.</p>
+      <p className="notice">
+        This preview build has no account service, so {what.toLowerCase()} can’t
+        be edited here.
+      </p>
     </div>
   );
 }
@@ -892,7 +1187,11 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
   const [email, signOut] = useAccountEmail();
   const user = useAuthStore((state) => state.user);
   const initialized = useAuthStore((state) => state.initialized);
-  useSeo({ title: "Account — CREW", description: "Your CREW account.", path: "/account" });
+  useSeo({
+    title: "Account — CREW",
+    description: "Your CREW account.",
+    path: "/account",
+  });
 
   if (!initialized)
     return (
@@ -931,12 +1230,16 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
       </header>
       <div className="account-layout">
         <nav className="account-nav" aria-label="Account">
-          <NavLink end to="/account">Overview</NavLink>
+          <NavLink end to="/account">
+            Overview
+          </NavLink>
           <NavLink to="/account/orders">Orders</NavLink>
           <NavLink to="/account/profile">Profile</NavLink>
           <NavLink to="/account/addresses">Addresses</NavLink>
           <NavLink to="/saved">Saved</NavLink>
-          {API_MODE && isAdminRole(user?.role) && <NavLink to="/admin">Owner console</NavLink>}
+          {API_MODE && isAdminRole(user?.role) && (
+            <NavLink to="/admin">Owner console</NavLink>
+          )}
           <button type="button" className="link" onClick={signOut}>
             Log out
           </button>
@@ -960,8 +1263,10 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
             </div>
           )}
           {section === "order" && <OrderDetail />}
-          {section === "profile" && (API_MODE ? <ProfilePanel /> : <PreviewOnly what="Profile" />)}
-          {section === "addresses" && (API_MODE ? <AddressesPanel /> : <PreviewOnly what="Addresses" />)}
+          {section === "profile" &&
+            (API_MODE ? <ProfilePanel /> : <PreviewOnly what="Profile" />)}
+          {section === "addresses" &&
+            (API_MODE ? <AddressesPanel /> : <PreviewOnly what="Addresses" />)}
         </section>
       </div>
     </div>

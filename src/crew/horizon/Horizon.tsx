@@ -100,7 +100,10 @@ export function Horizon({
     // stepped). "Full" still allows more, and a slow machine still drops
     // to the 2D renderer's pace through the budget's fps and adaptation.
     const ratio = () =>
-      Math.min(window.devicePixelRatio || 1, Math.min(1.5, Math.max(1, getSceneBudget(SCENE).maxPixelRatio)));
+      Math.min(
+        window.devicePixelRatio || 1,
+        Math.min(1.5, Math.max(1, getSceneBudget(SCENE).maxPixelRatio)),
+      );
 
     // ---------- WebGL path ----------
     let gl: GlState | null = canUseWebGl(rect.width) ? createGl(canvas) : null;
@@ -175,7 +178,8 @@ export function Horizon({
         pointerX = event.clientX / window.innerWidth - 0.5;
         pointerY = event.clientY / window.innerHeight - 0.5;
       };
-      if (pointer) window.addEventListener("pointermove", onMove, { passive: true });
+      if (pointer)
+        window.addEventListener("pointermove", onMove, { passive: true });
       const onLost = (event: Event) => {
         event.preventDefault();
         lost = true;
@@ -210,7 +214,11 @@ export function Horizon({
     const hole = createCanvasHole(
       ctx,
       centre,
-      () => Math.min(canvas.clientWidth, canvas.clientHeight) * placement.size * 0.5 * HOLE_SCALE,
+      () =>
+        Math.min(canvas.clientWidth, canvas.clientHeight) *
+        placement.size *
+        0.5 *
+        HOLE_SCALE,
     );
     const size2d = () => {
       const r = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -262,5 +270,7 @@ export function Horizon({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backdropKey, tint, pointer]);
 
-  return <canvas ref={ref} className={`horizon ${className}`} aria-hidden="true" />;
+  return (
+    <canvas ref={ref} className={`horizon ${className}`} aria-hidden="true" />
+  );
 }

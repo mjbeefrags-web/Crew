@@ -4,7 +4,13 @@ import type { Editorial } from "../data/editorial";
 import { getSceneBudget } from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
 import { coloursFor } from "./Horizon";
-import { cameraAt, createVoyageGl, disposeVoyageGl, drawVoyage, type VoyageGl } from "./voyageGl";
+import {
+  cameraAt,
+  createVoyageGl,
+  disposeVoyageGl,
+  drawVoyage,
+  type VoyageGl,
+} from "./voyageGl";
 import { holeOnScreen } from "./plunge";
 import { VoyagePlate } from "./VoyagePlate";
 
@@ -41,7 +47,12 @@ export type VoyagePiece = { editorial: Editorial; product?: Product };
 type Caption = { from: number; to: number; title: string; text: string };
 
 const CAPTIONS: readonly Caption[] = [
-  { from: 0.0, to: 0.15, title: "Light bends here", text: "Its gravity pulls the stars behind it into a ring around the dark." },
+  {
+    from: 0.0,
+    to: 0.15,
+    title: "Light bends here",
+    text: "Its gravity pulls the stars behind it into a ring around the dark.",
+  },
   {
     from: 0.17,
     to: 0.33,
@@ -66,13 +77,19 @@ const CAPTIONS: readonly Caption[] = [
     title: "The photon sphere",
     text: "At one and a half times the horizon’s radius, light itself can circle the hole.",
   },
-  { from: 0.88, to: 0.955, title: "The event horizon", text: "Past this line nothing comes back. Not even light." },
+  {
+    from: 0.88,
+    to: 0.955,
+    title: "The event horizon",
+    text: "Past this line nothing comes back. Not even light.",
+  },
 ];
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 /** Half the view in CSS px: by height on landscape screens, by width on tall
  *  narrow ones, so a phone in portrait sees as much of the hole as a desktop. */
-const unitOf = (width: number, height: number) => 0.5 * Math.min(height, width * 1.35);
+const unitOf = (width: number, height: number) =>
+  0.5 * Math.min(height, width * 1.35);
 const easeOut = (x: number) => 1 - (1 - x) ** 3;
 const easeIn = (x: number) => x * x * x;
 
@@ -82,7 +99,8 @@ function emergence(progress: number, caption: Caption) {
   const local = (progress - caption.from) / span;
   if (local <= 0 || local >= 1) return { out: 0, leaving: false };
   if (local < 0.38) return { out: easeOut(local / 0.38), leaving: false };
-  if (local > 0.78) return { out: 1 - easeIn((local - 0.78) / 0.22), leaving: true };
+  if (local > 0.78)
+    return { out: 1 - easeIn((local - 0.78) / 0.22), leaving: true };
   return { out: 1, leaving: false };
 }
 
@@ -136,8 +154,14 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       vh = window.innerHeight;
       wide = vw >= 720;
       centreY = wide ? 0.5 : 0.56;
-      header = Number.parseFloat(getComputedStyle(host).getPropertyValue("--header")) || 64;
-      plates = pieceRefs.current.map((element) => ({ w: element?.offsetWidth ?? 0, h: element?.offsetHeight ?? 0 }));
+      header =
+        Number.parseFloat(
+          getComputedStyle(host).getPropertyValue("--header"),
+        ) || 64;
+      plates = pieceRefs.current.map((element) => ({
+        w: element?.offsetWidth ?? 0,
+        h: element?.offsetHeight ?? 0,
+      }));
       top = host.getBoundingClientRect().top + window.scrollY;
       travel = Math.max(1, host.offsetHeight - vh);
       if (gl) {
@@ -170,7 +194,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         exitEl.style.visibility = exit > 0 ? "visible" : "hidden";
         exitEl.style.clipPath = `circle(${(exit * 75).toFixed(2)}vmax at 50% ${(centreY * 100).toFixed(1)}%)`;
       }
-      if (headRef.current) headRef.current.style.opacity = clamp01(1 - progress * 12).toFixed(3);
+      if (headRef.current)
+        headRef.current.style.opacity = clamp01(1 - progress * 12).toFixed(3);
       liteRef.current?.style.setProperty("--fall", progress.toFixed(4));
 
       CAPTIONS.forEach((caption, index) => {
@@ -254,14 +279,18 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
 
       // Every frame while the camera moves; the budget's pace when only
       // the disk is turning; not at all when nothing changes.
-      const interval = moving ? 0 : budget.animate ? 1000 / budget.fps : Number.POSITIVE_INFINITY;
+      const interval = moving
+        ? 0
+        : budget.animate
+          ? 1000 / budget.fps
+          : Number.POSITIVE_INFINITY;
       if (now - lastDraw < interval - 1) {
         drewLast = false;
         return;
       }
       // Dynamic resolution from back-to-back frame times.
       if (drewLast) {
-        frameMs = frameMs * 0.9 + (dt * 1000) * 0.1;
+        frameMs = frameMs * 0.9 + dt * 1000 * 0.1;
         if (frameMs > 24 && scale > 0.45) {
           scale = Math.max(0.45, scale * 0.85);
           frameMs = 16.7;
@@ -319,7 +348,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           });
     resize?.observe(host);
     // Plates grow when their product data arrives.
-    for (const element of pieceRefs.current) if (element) resize?.observe(element);
+    for (const element of pieceRefs.current)
+      if (element) resize?.observe(element);
     const onLost = (event: Event) => event.preventDefault();
     const onRestored = () => {
       gl = createVoyageGl(canvas);
@@ -344,7 +374,12 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
   }, []);
 
   return (
-    <section ref={section} id="voyage" className="voyage" aria-labelledby="voyage-title">
+    <section
+      ref={section}
+      id="voyage"
+      className="voyage"
+      aria-labelledby="voyage-title"
+    >
       <div className="voyage-stage">
         <canvas ref={canvasRef} className="voyage-canvas" aria-hidden="true" />
         <div ref={liteRef} className="voyage-lite" aria-hidden="true">

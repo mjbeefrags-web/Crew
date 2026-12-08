@@ -1567,7 +1567,10 @@ blockquote {
   background: transparent;
   font-size: 0.875rem;
   font-weight: 500;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 .chip i {
   width: 14px;
@@ -1676,7 +1679,9 @@ blockquote {
   height: 10px;
   border-radius: 50%;
   background: var(--tint);
-  box-shadow: 0 0 0 3px var(--space), 0 0 0 4px var(--tint);
+  box-shadow:
+    0 0 0 3px var(--space),
+    0 0 0 4px var(--tint);
 }
 .feature-title {
   font-size: var(--t-1);
@@ -1720,7 +1725,9 @@ blockquote {
   width: min(240px, 60%);
   margin-top: clamp(8px, 3vw, 40px);
   border-radius: var(--r-plate);
-  box-shadow: 0 0 0 1px var(--star-line), 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+  box-shadow:
+    0 0 0 1px var(--star-line),
+    0 24px 60px -24px rgba(0, 0, 0, 0.7);
   rotate: 2deg;
 }
 @media (max-width: 719px) {
@@ -2142,7 +2149,9 @@ blockquote {
 }
 .viewer-thumbs button[aria-current] {
   opacity: 1;
-  box-shadow: 0 0 0 2px var(--space), 0 0 0 4px var(--star);
+  box-shadow:
+    0 0 0 2px var(--space),
+    0 0 0 4px var(--star);
 }
 .viewer-thumbs img {
   width: 44px;
@@ -2315,10 +2324,15 @@ blockquote {
   justify-items: start;
   width: 100%;
   padding: 20px 22px;
-  border: 1.5px solid color-mix(in srgb, var(--tint, var(--star)) 55%, transparent);
+  border: 1.5px solid
+    color-mix(in srgb, var(--tint, var(--star)) 55%, transparent);
   border-radius: var(--r-panel);
   background:
-    radial-gradient(circle at 92% 50%, color-mix(in srgb, var(--tint, var(--disk)) 40%, transparent), transparent 46%),
+    radial-gradient(
+      circle at 92% 50%,
+      color-mix(in srgb, var(--tint, var(--disk)) 40%, transparent),
+      transparent 46%
+    ),
     var(--space-2);
   text-align: left;
 }
@@ -3058,8 +3072,14 @@ blockquote {
 }
 .about > .about-open {
   max-width: none;
-  padding-left: max(var(--gutter), calc((100% - var(--wide)) / 2 + var(--gutter)));
-  padding-right: max(var(--gutter), calc((100% - var(--wide)) / 2 + var(--gutter)));
+  padding-left: max(
+    var(--gutter),
+    calc((100% - var(--wide)) / 2 + var(--gutter))
+  );
+  padding-right: max(
+    var(--gutter),
+    calc((100% - var(--wide)) / 2 + var(--gutter))
+  );
 }
 .about-mark {
   z-index: -1;
@@ -3149,7 +3169,10 @@ blockquote {
 }
 .index-row {
   display: grid;
-  grid-template-columns: 3ch 72px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  grid-template-columns: 3ch 72px minmax(0, 1.2fr) minmax(0, 1fr) minmax(
+      0,
+      1.4fr
+    );
   align-items: center;
   gap: 24px;
   padding: 16px 0;
@@ -3368,7 +3391,7 @@ blockquote {
   inset: 0;
   opacity: 0;
   margin: 0;
-  cursor: pointer;  /* Above the chip: its press scale makes a stacking layer of its own. */
+  cursor: pointer; /* Above the chip: its press scale makes a stacking layer of its own. */
   z-index: 1;
 }
 .topic span {
@@ -3380,7 +3403,10 @@ blockquote {
   border-radius: 999px;
   font-size: 0.9375rem;
   font-weight: 500;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 @media (hover: hover) {
   .topic:hover span {
@@ -3595,7 +3621,9 @@ blockquote {
   margin: -4px 0 0 -4px;
   border-radius: 999px;
   background: var(--star-dim);
-  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease;
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.2s ease;
 }
 .ch-index a[aria-current]::before {
   background: var(--disk);
@@ -3935,7 +3963,16 @@ blockquote {
   width: 26px;
   height: 26px;
   background: var(--star);
-  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  clip-path: polygon(
+    50% 0,
+    58% 42%,
+    100% 50%,
+    58% 58%,
+    50% 100%,
+    42% 58%,
+    0 50%,
+    42% 42%
+  );
 }
 @keyframes crew-star {
   50% {
@@ -4141,7 +4178,9 @@ blockquote {
   }
 }
 .shop-refine::after {
-  transition: transform 220ms var(--ease-in-out), margin-top 220ms var(--ease-in-out);
+  transition:
+    transform 220ms var(--ease-in-out),
+    margin-top 220ms var(--ease-in-out);
 }
 
 /* Pressed controls answer at once with a small give. */
@@ -4294,11 +4333,21 @@ blockquote {
 .feature[data-reveal="shown"] .feature-copy > * {
   animation: shop-rise 520ms var(--ease-out) backwards;
 }
-.feature[data-reveal="shown"] .feature-copy > :nth-child(2) { animation-delay: 70ms; }
-.feature[data-reveal="shown"] .feature-copy > :nth-child(3) { animation-delay: 140ms; }
-.feature[data-reveal="shown"] .feature-copy > :nth-child(4) { animation-delay: 210ms; }
-.feature[data-reveal="shown"] .feature-copy > :nth-child(5) { animation-delay: 280ms; }
-.feature[data-reveal="shown"] .feature-copy > :nth-child(6) { animation-delay: 350ms; }
+.feature[data-reveal="shown"] .feature-copy > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.feature[data-reveal="shown"] .feature-copy > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.feature[data-reveal="shown"] .feature-copy > :nth-child(4) {
+  animation-delay: 210ms;
+}
+.feature[data-reveal="shown"] .feature-copy > :nth-child(5) {
+  animation-delay: 280ms;
+}
+.feature[data-reveal="shown"] .feature-copy > :nth-child(6) {
+  animation-delay: 350ms;
+}
 /* The print card keeps its tilt while it rises. */
 .feature[data-reveal="shown"] .feature-art {
   animation-name: shop-rise-art;
@@ -4328,12 +4377,17 @@ blockquote {
   }
   /* The print card straightens and lifts toward you. */
   .feature-art {
-    transition: rotate 320ms var(--ease-out), translate 320ms var(--ease-out), box-shadow 320ms ease;
+    transition:
+      rotate 320ms var(--ease-out),
+      translate 320ms var(--ease-out),
+      box-shadow 320ms ease;
   }
   .feature-art:hover {
     rotate: 0deg;
     translate: 0 -4px;
-    box-shadow: 0 0 0 1px var(--star-line), 0 32px 70px -24px rgba(0, 0, 0, 0.8);
+    box-shadow:
+      0 0 0 1px var(--star-line),
+      0 32px 70px -24px rgba(0, 0, 0, 0.8);
   }
 }
 .feature-copy .swatches {
@@ -4431,11 +4485,25 @@ blockquote {
   overflow: hidden;
   border-radius: var(--r-panel);
   background:
-    radial-gradient(circle at 50% 52%, rgba(64, 140, 255, 0.22), transparent 42%),
-    radial-gradient(ellipse at 8% 4%, rgba(254, 198, 82, 0.14), transparent 46%),
-    radial-gradient(ellipse at 92% 100%, rgba(150, 80, 220, 0.16), transparent 50%),
+    radial-gradient(
+      circle at 50% 52%,
+      rgba(64, 140, 255, 0.22),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 8% 4%,
+      rgba(254, 198, 82, 0.14),
+      transparent 46%
+    ),
+    radial-gradient(
+      ellipse at 92% 100%,
+      rgba(150, 80, 220, 0.16),
+      transparent 50%
+    ),
     linear-gradient(180deg, #07060d, #0b0812 60%, #0e0a18);
-  box-shadow: inset 0 0 0 1px rgba(242, 237, 228, 0.06), inset 0 -60px 80px -40px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 237, 228, 0.06),
+    inset 0 -60px 80px -40px rgba(0, 0, 0, 0.6);
 }
 .orbit-stars {
   position: absolute;
@@ -4495,7 +4563,13 @@ blockquote {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.16), transparent 34%, rgba(4, 6, 16, 0.55) 66%, rgba(4, 6, 16, 0.92) 100%);
+  background: radial-gradient(
+    circle at 30% 28%,
+    rgba(255, 255, 255, 0.16),
+    transparent 34%,
+    rgba(4, 6, 16, 0.55) 66%,
+    rgba(4, 6, 16, 0.92) 100%
+  );
   box-shadow: inset 6px 6px 14px -6px rgba(170, 220, 255, 0.55);
   pointer-events: none;
 }
@@ -4577,13 +4651,27 @@ blockquote {
 .contact > .contact-panel {
   animation: contact-rise 560ms var(--ease-out) backwards;
 }
-.contact-hero-text > :nth-child(2) { animation-delay: 70ms; }
-.contact-hero-text > :nth-child(3) { animation-delay: 140ms; }
-.contact-facts > div:nth-child(1) { animation-delay: 200ms; }
-.contact-facts > div:nth-child(2) { animation-delay: 250ms; }
-.contact-facts > div:nth-child(3) { animation-delay: 300ms; }
-.contact-facts > div:nth-child(4) { animation-delay: 350ms; }
-.contact-facts > div:nth-child(5) { animation-delay: 400ms; }
+.contact-hero-text > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.contact-hero-text > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.contact-facts > div:nth-child(1) {
+  animation-delay: 200ms;
+}
+.contact-facts > div:nth-child(2) {
+  animation-delay: 250ms;
+}
+.contact-facts > div:nth-child(3) {
+  animation-delay: 300ms;
+}
+.contact-facts > div:nth-child(4) {
+  animation-delay: 350ms;
+}
+.contact-facts > div:nth-child(5) {
+  animation-delay: 400ms;
+}
 .contact > .contact-panel {
   animation-delay: 240ms;
 }
@@ -4598,7 +4686,10 @@ blockquote {
    order reference slides in when an order topic is picked. */
 .contact-panel input,
 .contact-panel textarea {
-  transition: border-color 150ms ease, box-shadow 200ms ease, background-color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 200ms ease,
+    background-color 150ms ease;
 }
 .topic span {
   transition-property: border-color, background-color, color, transform;
@@ -4710,7 +4801,10 @@ blockquote {
 .hd {
   --hd-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --hd-ease-move: cubic-bezier(0.645, 0.045, 0.355, 1);
-  transition: background-color 240ms ease, box-shadow 240ms ease, border-color 240ms ease;
+  transition:
+    background-color 240ms ease,
+    box-shadow 240ms ease,
+    border-color 240ms ease;
 }
 /* Scrolled: a soft layered shadow instead of a hard line under the bar. */
 .hd[data-scrolled]:not(.hd--overlay) {
@@ -4760,7 +4854,9 @@ blockquote {
   opacity: 1;
 }
 .hd-nav[data-ind="live"] .hd-ind:not(.hd-ind--hover) {
-  transition: transform 320ms var(--hd-ease-move), opacity 200ms ease;
+  transition:
+    transform 320ms var(--hd-ease-move),
+    opacity 200ms ease;
 }
 /* Once script has placed the sliding line, links stop drawing their own. */
 .hd-nav[data-ind] a.active::after {
@@ -4774,7 +4870,9 @@ blockquote {
   opacity: 0.45;
 }
 .hd-nav[data-hover="on"] .hd-ind--hover {
-  transition: transform 220ms var(--hd-ease-out), opacity 150ms ease;
+  transition:
+    transform 220ms var(--hd-ease-out),
+    opacity 150ms ease;
 }
 .hd-nav:not([data-hover]) .hd-ind--hover {
   transition: opacity 150ms ease;
@@ -4784,7 +4882,9 @@ blockquote {
 .hd-logo,
 .hd-cart,
 .hd-menu {
-  transition: transform 120ms ease-out, opacity 150ms ease;
+  transition:
+    transform 120ms ease-out,
+    opacity 150ms ease;
 }
 .hd-logo:active,
 .hd-cart:active,
@@ -4865,7 +4965,9 @@ blockquote {
   font-family: var(--text);
   font-size: 1.25rem;
   color: var(--star-dim);
-  transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms ease;
+  transition:
+    translate 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 150ms ease;
 }
 .sheet-nav a.active .sheet-arrow {
   color: var(--disk);
@@ -4925,8 +5027,12 @@ blockquote {
   display: inline-block;
   animation: about-rise 720ms var(--ease-out) backwards;
 }
-.about-title-line:nth-child(2) { animation-delay: 90ms; }
-.about-title-line:nth-child(3) { animation-delay: 180ms; }
+.about-title-line:nth-child(2) {
+  animation-delay: 90ms;
+}
+.about-title-line:nth-child(3) {
+  animation-delay: 180ms;
+}
 @keyframes about-rise {
   from {
     opacity: 0;
@@ -4953,7 +5059,11 @@ blockquote {
   inset: 8% -6% 14%;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint, var(--disk)) 38%, transparent), transparent);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--tint, var(--disk)) 38%, transparent),
+    transparent
+  );
   filter: blur(40px);
   opacity: 0.7;
   pointer-events: none;
@@ -4965,7 +5075,9 @@ blockquote {
     0 2px 4px rgba(0, 0, 0, 0.3),
     0 24px 48px -16px rgba(0, 0, 0, 0.65),
     0 60px 120px -40px rgba(0, 0, 0, 0.7);
-  transition: rotate 420ms var(--ease-out), scale 420ms var(--ease-out);
+  transition:
+    rotate 420ms var(--ease-out),
+    scale 420ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .about-plate:hover img {
@@ -5016,7 +5128,9 @@ blockquote {
    accent slides in from the left, the arrow leans the way the link goes. */
 .index-row {
   position: relative;
-  grid-template-columns: 3ch 72px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 24px;
+  grid-template-columns:
+    3ch 72px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr)
+    24px;
   isolation: isolate;
 }
 .index-row::before {
@@ -5025,7 +5139,11 @@ blockquote {
   inset: 0 calc(var(--gutter) * -0.5);
   z-index: -1;
   border-radius: var(--r-panel);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 16%, transparent), transparent 70%);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tint) 16%, transparent),
+    transparent 70%
+  );
   opacity: 0;
   transition: opacity 240ms ease;
 }
@@ -5048,7 +5166,9 @@ blockquote {
   box-shadow: 0 0 0 1px rgba(242, 237, 228, 0.1);
 }
 .index-name {
-  transition: color 150ms ease, translate 260ms var(--ease-out);
+  transition:
+    color 150ms ease,
+    translate 260ms var(--ease-out);
 }
 .index-go {
   justify-self: end;
@@ -5056,7 +5176,9 @@ blockquote {
   font-size: 1.25rem;
   opacity: 0;
   translate: -6px 0;
-  transition: opacity 180ms ease, translate 220ms var(--ease-out);
+  transition:
+    opacity 180ms ease,
+    translate 220ms var(--ease-out);
 }
 .index-row:focus-visible::before,
 .index-row:focus-visible .index-go {
@@ -5110,7 +5232,9 @@ blockquote {
 
 /* Ordering band: links answer the pointer. */
 .about-order .link {
-  transition: text-decoration-color 150ms ease, color 150ms ease;
+  transition:
+    text-decoration-color 150ms ease,
+    color 150ms ease;
 }
 
 /* Closing: the main button says where it goes. */
@@ -5210,7 +5334,13 @@ blockquote {
 .voyage-lite-disk {
   width: 70vmin;
   height: 18vmin;
-  background: radial-gradient(closest-side, #fff4dc 0%, var(--disk) 30%, #e0601e 60%, transparent 100%);
+  background: radial-gradient(
+    closest-side,
+    #fff4dc 0%,
+    var(--disk) 30%,
+    #e0601e 60%,
+    transparent 100%
+  );
   filter: blur(6px);
   rotate: calc(-8deg + var(--fall, 0) * 40deg);
   scale: calc(0.6 + var(--fall, 0) * 2.6);
@@ -5219,7 +5349,9 @@ blockquote {
   width: 22vmin;
   height: 22vmin;
   background: #000;
-  box-shadow: 0 0 0 2px rgba(255, 236, 190, 0.8), 0 0 40px 8px rgba(254, 198, 82, 0.35);
+  box-shadow:
+    0 0 0 2px rgba(255, 236, 190, 0.8),
+    0 0 40px 8px rgba(254, 198, 82, 0.35);
   scale: calc(0.6 + var(--fall, 0) * var(--fall, 0) * 9);
 }
 
@@ -5405,7 +5537,9 @@ blockquote {
   height: 22px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-  transition: box-shadow 160ms ease, scale 160ms var(--ease-out, ease-out);
+  transition:
+    box-shadow 160ms ease,
+    scale 160ms var(--ease-out, ease-out);
 }
 /* 40px hit area around the 22px swatch. */
 .quick-swatch::before {
@@ -5414,10 +5548,14 @@ blockquote {
   inset: -9px;
 }
 .quick-swatch input:checked + span {
-  box-shadow: 0 0 0 2px #0e0916, 0 0 0 4px var(--star);
+  box-shadow:
+    0 0 0 2px #0e0916,
+    0 0 0 4px var(--star);
 }
 .quick-swatch input:focus-visible + span {
-  box-shadow: 0 0 0 2px #0e0916, 0 0 0 4px var(--disk);
+  box-shadow:
+    0 0 0 2px #0e0916,
+    0 0 0 4px var(--disk);
 }
 .quick-size > span {
   display: grid;
@@ -5428,7 +5566,10 @@ blockquote {
   border-radius: 8px;
   font-size: 0.8125rem;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
 }
 .quick-size input:checked + span {
   background: var(--star);
@@ -5586,8 +5727,16 @@ blockquote {
     rgba(120, 40, 120, 0.12) calc(var(--iris) + 60px),
     var(--space) calc(var(--iris) + 120px)
   );
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris), #000 calc(var(--iris) + 1px));
-  mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris), #000 calc(var(--iris) + 1px));
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--iris),
+    #000 calc(var(--iris) + 1px)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--iris),
+    #000 calc(var(--iris) + 1px)
+  );
 }
 /* The lift's lit bottom edge belongs to the fallback only. */
 .curtain[data-iris]::after {
@@ -5684,17 +5833,27 @@ blockquote {
         about-rise 720ms var(--ease-out) backwards,
         about-part linear both;
       animation-timeline: auto, --about-open;
-      animation-range: normal, exit 0% exit 100%;
+      animation-range:
+        normal,
+        exit 0% exit 100%;
     }
-    .about-title-line:nth-child(1) { --part: -6vw; }
-    .about-title-line:nth-child(2) { --part: 4vw; }
-    .about-title-line:nth-child(3) { --part: -2vw; }
+    .about-title-line:nth-child(1) {
+      --part: -6vw;
+    }
+    .about-title-line:nth-child(2) {
+      --part: 4vw;
+    }
+    .about-title-line:nth-child(3) {
+      --part: -2vw;
+    }
     .about-mark {
       animation:
         about-fade 1400ms ease-out backwards,
         about-sink linear both;
       animation-timeline: auto, --about-open;
-      animation-range: normal, exit 0% exit 100%;
+      animation-range:
+        normal,
+        exit 0% exit 100%;
     }
 
     /* The print straightens and settles as it arrives. */
@@ -5707,16 +5866,27 @@ blockquote {
       animation: about-arrive linear both;
       animation-timeline: view();
     }
-    .about-print-copy > :nth-child(1) { animation-range: entry 10% cover 30%; }
-    .about-print-copy > :nth-child(2) { animation-range: entry 25% cover 38%; }
-    .about-print-copy > :nth-child(3) { animation-range: entry 40% cover 46%; }
+    .about-print-copy > :nth-child(1) {
+      animation-range: entry 10% cover 30%;
+    }
+    .about-print-copy > :nth-child(2) {
+      animation-range: entry 25% cover 38%;
+    }
+    .about-print-copy > :nth-child(3) {
+      animation-range: entry 40% cover 46%;
+    }
 
     /* The pull quote fills with the print's colour as it is read. */
     .about-quote p {
       /* Reach under the hanging opening quote so it fills too. */
       margin-left: -0.5em;
       padding-left: 0.5em;
-      background: linear-gradient(to right, var(--star) 50%, rgba(242, 237, 228, 0.28) 50%) 100% 0 / 200% 100% no-repeat;
+      background: linear-gradient(
+          to right,
+          var(--star) 50%,
+          rgba(242, 237, 228, 0.28) 50%
+        )
+        100% 0 / 200% 100% no-repeat;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -5902,10 +6072,14 @@ blockquote {
   height: 26px;
 }
 .feature-copy .quick-swatch input:checked + span {
-  box-shadow: 0 0 0 3px var(--space), 0 0 0 5px var(--star);
+  box-shadow:
+    0 0 0 3px var(--space),
+    0 0 0 5px var(--star);
 }
 .feature-copy .quick-swatch input:focus-visible + span {
-  box-shadow: 0 0 0 3px var(--space), 0 0 0 5px var(--disk);
+  box-shadow:
+    0 0 0 3px var(--space),
+    0 0 0 5px var(--disk);
 }
 .feature-copy .quick-size > span {
   min-width: 48px;
@@ -5973,14 +6147,28 @@ blockquote {
 /* The glow. */
 .logo-glint::before {
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 246, 214, 0.9), rgba(254, 198, 82, 0.45) 40%, transparent 72%);
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 246, 214, 0.9),
+    rgba(254, 198, 82, 0.45) 40%,
+    transparent 72%
+  );
   opacity: 0.22;
   transform: scale(0.5);
 }
 /* The sparkle: long thin rays. */
 .logo-glint::after {
   background: radial-gradient(closest-side, #fff, #fff3cf 45%, #fec652);
-  clip-path: polygon(50% 0, 54% 46%, 100% 50%, 54% 54%, 50% 100%, 46% 54%, 0 50%, 46% 46%);
+  clip-path: polygon(
+    50% 0,
+    54% 46%,
+    100% 50%,
+    54% 54%,
+    50% 100%,
+    46% 54%,
+    0 50%,
+    46% 46%
+  );
   opacity: 0;
   transform: scale(0);
 }
@@ -6006,7 +6194,9 @@ blockquote {
   }
 }
 @keyframes logo-glow {
-  0%, 62%, 100% {
+  0%,
+  62%,
+  100% {
     opacity: 0.22;
     transform: scale(0.5);
   }
@@ -6020,7 +6210,8 @@ blockquote {
   }
 }
 @keyframes logo-sparkle {
-  0%, 66% {
+  0%,
+  66% {
     opacity: 0;
     transform: scale(0) rotate(0deg);
   }

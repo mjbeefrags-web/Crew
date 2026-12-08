@@ -117,7 +117,14 @@ export function createCanvasHole(
         ctx.fillStyle = "#0b0812";
         ctx.fillRect(0, 0, width, height);
       }
-      const glow = ctx.createRadialGradient(cx, cy, shadowR, cx, cy, radius * 1.3);
+      const glow = ctx.createRadialGradient(
+        cx,
+        cy,
+        shadowR,
+        cx,
+        cy,
+        radius * 1.3,
+      );
       glow.addColorStop(0, "rgba(254, 198, 82, 0.22)");
       glow.addColorStop(0.55, "rgba(255, 120, 60, 0.07)");
       glow.addColorStop(1, "rgba(255, 120, 60, 0)");

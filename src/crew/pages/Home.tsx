@@ -26,7 +26,8 @@ function usePieces(): { pieces: Piece[]; error: boolean } {
 }
 
 function PiecePrice({ product }: { product?: Product }) {
-  if (!product) return <span className="price price--pending" aria-hidden="true" />;
+  if (!product)
+    return <span className="price price--pending" aria-hidden="true" />;
   return (
     <Price
       amount={unitPrice(product)}
@@ -106,9 +107,16 @@ function Chapter({ piece, flip }: { piece: Piece; flip: boolean }) {
         <div className="chapter-buy">
           <PiecePrice product={product} />
           {product && (
-            <ul className="swatches" aria-label={`${product.colors.length} colours`}>
+            <ul
+              className="swatches"
+              aria-label={`${product.colors.length} colours`}
+            >
               {product.colors.map((item) => (
-                <li key={item.name} title={item.name} style={{ background: item.value }}>
+                <li
+                  key={item.name}
+                  title={item.name}
+                  style={{ background: item.value }}
+                >
                   <span className="visually-hidden">{item.name}</span>
                 </li>
               ))}
@@ -135,7 +143,9 @@ function ChapterIndex({ pieces }: { pieces: Piece[] }) {
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return undefined;
     const chapters = pieces
-      .map(({ editorial }) => document.getElementById(`chapter-${editorial.slug}`))
+      .map(({ editorial }) =>
+        document.getElementById(`chapter-${editorial.slug}`),
+      )
       .filter((element): element is HTMLElement => Boolean(element));
     // The chapter crossing the middle band of the screen is the current one.
     const observer = new IntersectionObserver(
@@ -210,7 +220,10 @@ export function HomePage() {
             <Link className="btn btn--light" to="/shop">
               Shop the collection
             </Link>
-            <a className="btn btn--line" href={FEATURES.voyage ? "#voyage" : "#five"}>
+            <a
+              className="btn btn--line"
+              href={FEATURES.voyage ? "#voyage" : "#five"}
+            >
               Meet the five
             </a>
           </div>
@@ -219,9 +232,7 @@ export function HomePage() {
       </section>
 
       {/* v2: the scroll flight around the black hole. Off with VITE_FEATURE_VOYAGE=false. */}
-      {FEATURES.voyage && (
-        <Voyage pieces={pieces} />
-      )}
+      {FEATURES.voyage && <Voyage pieces={pieces} />}
 
       {error && (
         <p className="notice notice--error" role="alert">
@@ -232,22 +243,26 @@ export function HomePage() {
 
       {/* With the voyage on, the five live in the black hole instead. */}
       {!FEATURES.voyage && (
-      <section className="five" id="five" aria-labelledby="five-title">
-        <header className="section-head">
-          <h2 id="five-title">Five prints, five worlds</h2>
-          <p>
-            Every piece in Psychedelic Minds is built around one artwork. The
-            garment is the canvas: the print runs the full back.
-          </p>
-          <Link className="link section-link" to="/looks">
-            See all five side by side
-          </Link>
-        </header>
-        <ChapterIndex pieces={pieces} />
-        {pieces.map((piece, index) => (
-          <Chapter key={piece.editorial.slug} piece={piece} flip={index % 2 === 1} />
-        ))}
-      </section>
+        <section className="five" id="five" aria-labelledby="five-title">
+          <header className="section-head">
+            <h2 id="five-title">Five prints, five worlds</h2>
+            <p>
+              Every piece in Psychedelic Minds is built around one artwork. The
+              garment is the canvas: the print runs the full back.
+            </p>
+            <Link className="link section-link" to="/looks">
+              See all five side by side
+            </Link>
+          </header>
+          <ChapterIndex pieces={pieces} />
+          {pieces.map((piece, index) => (
+            <Chapter
+              key={piece.editorial.slug}
+              piece={piece}
+              flip={index % 2 === 1}
+            />
+          ))}
+        </section>
       )}
 
       <section className="story" aria-labelledby="story-title">

@@ -53,8 +53,16 @@ const plainClick = (event: MouseEvent<HTMLElement>) =>
 
 export function useMorphLink() {
   const navigate = useNavigate();
-  return (event: MouseEvent<HTMLAnchorElement>, href: string, state?: unknown) => {
-    if (!plainClick(event) || typeof document.startViewTransition !== "function") return;
+  return (
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
+    state?: unknown,
+  ) => {
+    if (
+      !plainClick(event) ||
+      typeof document.startViewTransition !== "function"
+    )
+      return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const scope = event.currentTarget.closest("article") ?? event.currentTarget;
     const source = scope.querySelector<HTMLElement>("[data-morph-source]");

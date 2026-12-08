@@ -236,7 +236,10 @@ void main() {
 }
 `;
 
-export type HoleColours = { hot: [number, number, number]; warm: [number, number, number] };
+export type HoleColours = {
+  hot: [number, number, number];
+  warm: [number, number, number];
+};
 
 export type GlState = {
   gl: WebGLRenderingContext;

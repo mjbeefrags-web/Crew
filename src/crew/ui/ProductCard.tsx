@@ -1,6 +1,11 @@
 import { Link } from "react-router-dom";
 import type { Product } from "../../domain/product";
-import { editorialFor, hasBakedLabel, photoFor, productTitle } from "../data/editorial";
+import {
+  editorialFor,
+  hasBakedLabel,
+  photoFor,
+  productTitle,
+} from "../data/editorial";
 import { colourInStock, isSoldOut, unitPrice } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "./Price";
@@ -14,7 +19,10 @@ import { Price } from "./Price";
 const BEST_PHOTOGRAPHED = "Black";
 
 export function leadColour(product: Product): string | undefined {
-  if (product.colors.some((colour) => colour.name === BEST_PHOTOGRAPHED) && colourInStock(product, BEST_PHOTOGRAPHED))
+  if (
+    product.colors.some((colour) => colour.name === BEST_PHOTOGRAPHED) &&
+    colourInStock(product, BEST_PHOTOGRAPHED)
+  )
     return BEST_PHOTOGRAPHED;
   return (
     product.colors.find((colour) => colourInStock(product, colour.name))
@@ -35,7 +43,10 @@ export function ProductCard({
   colour?: string;
 }) {
   const editorial = editorialFor(product.slug);
-  const colour = chosen && product.colors.some((item) => item.name === chosen) ? chosen : leadColour(product);
+  const colour =
+    chosen && product.colors.some((item) => item.name === chosen)
+      ? chosen
+      : leadColour(product);
   const photo = photoFor(product.slug, colour, product.imageUrl);
   const soldOut = isSoldOut(product);
   const title = productTitle(product.name);

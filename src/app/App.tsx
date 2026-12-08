@@ -1,5 +1,11 @@
 ﻿import { lazy } from "react";
-import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import { HomePage } from "../crew/pages/Home";
 import { CrewLayout } from "../crew/shell/CrewLayout";
 import { canonicalFor, withSearch } from "../crew/routes/legacy";
@@ -11,12 +17,19 @@ import { canonicalFor, withSearch } from "../crew/routes/legacy";
  * crew/routes/legacy.ts.
  */
 
-const ShopPage = lazy(() => import("../crew/pages/Shop").then((m) => ({ default: m.ShopPage })));
-const ProductPage = lazy(() => import("../crew/pages/Product").then((m) => ({ default: m.ProductPage })));
-const LooksPage = lazy(() => import("../crew/pages/Looks").then((m) => ({ default: m.LooksPage })));
+const ShopPage = lazy(() =>
+  import("../crew/pages/Shop").then((m) => ({ default: m.ShopPage })),
+);
+const ProductPage = lazy(() =>
+  import("../crew/pages/Product").then((m) => ({ default: m.ProductPage })),
+);
+const LooksPage = lazy(() =>
+  import("../crew/pages/Looks").then((m) => ({ default: m.LooksPage })),
+);
 
-const commerce = <T,>(pick: (m: typeof import("../crew/pages/Commerce")) => T) =>
-  import("../crew/pages/Commerce").then((m) => ({ default: pick(m) }));
+const commerce = <T,>(
+  pick: (m: typeof import("../crew/pages/Commerce")) => T,
+) => import("../crew/pages/Commerce").then((m) => ({ default: pick(m) }));
 const CartPage = lazy(() => commerce((m) => m.CartPage));
 const CheckoutPage = lazy(() => commerce((m) => m.CheckoutPage));
 const OrderPage = lazy(() => commerce((m) => m.OrderPage));
@@ -43,14 +56,23 @@ function Fallthrough() {
   const location = useLocation();
   const target = canonicalFor(location.pathname);
   if (target)
-    return <Navigate to={withSearch(target, location.search, location.hash)} replace />;
+    return (
+      <Navigate
+        to={withSearch(target, location.search, location.hash)}
+        replace
+      />
+    );
   return <NotFoundPage />;
 }
 
 /** Old order-detail paths keep their id. */
 function AccountOrder() {
   const { orderId = "" } = useParams();
-  return orderId ? <AccountPage section="order" /> : <Navigate to="/account/orders" replace />;
+  return orderId ? (
+    <AccountPage section="order" />
+  ) : (
+    <Navigate to="/account/orders" replace />
+  );
 }
 
 export function App() {
@@ -75,9 +97,18 @@ export function App() {
         <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="auth/callback" element={<OAuthCallbackPage />} />
         <Route path="account" element={<AccountPage />} />
-        <Route path="account/profile" element={<AccountPage section="profile" />} />
-        <Route path="account/addresses" element={<AccountPage section="addresses" />} />
-        <Route path="account/orders" element={<AccountPage section="orders" />} />
+        <Route
+          path="account/profile"
+          element={<AccountPage section="profile" />}
+        />
+        <Route
+          path="account/addresses"
+          element={<AccountPage section="addresses" />}
+        />
+        <Route
+          path="account/orders"
+          element={<AccountPage section="orders" />}
+        />
         <Route path="account/orders/:orderId" element={<AccountOrder />} />
         <Route path="delivery" element={<PolicyPage kind="delivery" />} />
         <Route path="returns" element={<PolicyPage kind="returns" />} />

@@ -2,7 +2,12 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import { useSeo } from "../../lib/useSeo";
-import { editorials, hasBakedLabel, photoFor, type Editorial } from "../data/editorial";
+import {
+  editorials,
+  hasBakedLabel,
+  photoFor,
+  type Editorial,
+} from "../data/editorial";
 import { colourInStock, unitPrice, useAllProducts } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
@@ -38,13 +43,16 @@ export function LooksPage() {
   const current = looks[at];
   const { editorial, product } = current;
   const colourOf = (look: Look) =>
-    colours[look.editorial.slug] ?? (look.product ? leadColour(look.product) : "Black") ?? "Black";
+    colours[look.editorial.slug] ??
+    (look.product ? leadColour(look.product) : "Black") ??
+    "Black";
   const colour = colourOf(current);
   const href = `/shop/${editorial.slug}`;
 
   useSeo({
     title: "The lineup",
-    description: "All five CREW Psychedelic Minds hoodies side by side. Pick one to see it up close.",
+    description:
+      "All five CREW Psychedelic Minds hoodies side by side. Pick one to see it up close.",
     path: "/looks",
     image: editorials[0]?.artwork,
   });
@@ -62,8 +70,13 @@ export function LooksPage() {
     go(next);
     const button = buttons.current[next];
     if (focus) button?.focus({ preventScroll: true });
-    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    button?.scrollIntoView?.({ inline: "center", block: "nearest", behavior: smooth ? "smooth" : "auto" });
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)")
+      .matches;
+    button?.scrollIntoView?.({
+      inline: "center",
+      block: "nearest",
+      behavior: smooth ? "smooth" : "auto",
+    });
   };
 
   // On phones the row swipes: whichever look settles in the middle is chosen.
@@ -76,7 +89,8 @@ export function LooksPage() {
     let timer = 0;
     const settle = () => {
       if (element.scrollWidth <= element.clientWidth + 1) return;
-      const middle = element.getBoundingClientRect().left + element.clientWidth / 2;
+      const middle =
+        element.getBoundingClientRect().left + element.clientWidth / 2;
       let nearest = atRef.current;
       let distance = Number.POSITIVE_INFINITY;
       Array.from(element.children).forEach((child, index) => {
@@ -106,10 +120,12 @@ export function LooksPage() {
   useEffect(() => {
     const button = buttons.current[atRef.current];
     const element = row.current;
-    if (!button || !element || element.scrollWidth <= element.clientWidth + 1) return;
+    if (!button || !element || element.scrollWidth <= element.clientWidth + 1)
+      return;
     const box = button.getBoundingClientRect();
     const frame = element.getBoundingClientRect();
-    element.scrollLeft += box.left - frame.left - (element.clientWidth - box.width) / 2;
+    element.scrollLeft +=
+      box.left - frame.left - (element.clientWidth - box.width) / 2;
   }, []);
 
   const onKey = (event: KeyboardEvent<HTMLOListElement>) => {
@@ -129,7 +145,11 @@ export function LooksPage() {
       <ol className="looks-row" aria-label="Looks" onKeyDown={onKey} ref={row}>
         {looks.map((look, index) => {
           const chosen = index === at;
-          const photo = photoFor(look.editorial.slug, colourOf(look), look.product?.imageUrl ?? "");
+          const photo = photoFor(
+            look.editorial.slug,
+            colourOf(look),
+            look.product?.imageUrl ?? "",
+          );
           return (
             <li key={look.editorial.slug} data-chosen={chosen ? "" : undefined}>
               <button
@@ -143,10 +163,15 @@ export function LooksPage() {
                 onClick={() => select(index)}
                 onPointerEnter={() => void preloadProductPage()}
               >
-                <span className="look-frame" data-morph-source={chosen ? "" : undefined}>
+                <span
+                  className="look-frame"
+                  data-morph-source={chosen ? "" : undefined}
+                >
                   {photo && (
                     <img
-                      className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
+                      className={
+                        hasBakedLabel(photo) ? "photo--crop-label" : undefined
+                      }
                       src={photo}
                       alt=""
                       width={800}
@@ -157,7 +182,8 @@ export function LooksPage() {
                   )}
                 </span>
                 <span className="look-label">
-                  <span className="look-num">{pad(index + 1)}</span> {look.editorial.title}
+                  <span className="look-num">{pad(index + 1)}</span>{" "}
+                  {look.editorial.title}
                 </span>
               </button>
             </li>
@@ -165,11 +191,17 @@ export function LooksPage() {
         })}
       </ol>
 
-      <section className="looks-panel" aria-label={`Look ${at + 1} of ${looks.length}`}>
+      <section
+        className="looks-panel"
+        aria-label={`Look ${at + 1} of ${looks.length}`}
+      >
         <p className="looks-count" aria-live="polite">
-          <span className="visually-hidden">Showing look {at + 1} of {looks.length}: {editorial.title}</span>
+          <span className="visually-hidden">
+            Showing look {at + 1} of {looks.length}: {editorial.title}
+          </span>
           <span aria-hidden="true">
-            Look <span className="looks-num">{pad(at + 1)}</span> / {pad(looks.length)}
+            Look <span className="looks-num">{pad(at + 1)}</span> /{" "}
+            {pad(looks.length)}
           </span>
         </p>
         <div className="looks-info">
@@ -199,9 +231,17 @@ export function LooksPage() {
                       name="look-colour"
                       value={item.name}
                       checked={colour === item.name}
-                      onChange={() => setColours((all) => ({ ...all, [editorial.slug]: item.name }))}
+                      onChange={() =>
+                        setColours((all) => ({
+                          ...all,
+                          [editorial.slug]: item.name,
+                        }))
+                      }
                     />
-                    <i style={{ background: item.value }} data-out={available ? undefined : ""} />
+                    <i
+                      style={{ background: item.value }}
+                      data-out={available ? undefined : ""}
+                    />
                     <span className="visually-hidden">
                       {item.name}
                       {available ? "" : ", sold out"}
@@ -213,7 +253,11 @@ export function LooksPage() {
           </fieldset>
         )}
         <div className="looks-actions">
-          <button type="button" className="btn btn--line looks-step" onClick={() => select(at - 1)}>
+          <button
+            type="button"
+            className="btn btn--line looks-step"
+            onClick={() => select(at - 1)}
+          >
             <span aria-hidden="true">←</span>
             <span className="visually-hidden">Previous look</span>
           </button>
@@ -226,7 +270,11 @@ export function LooksPage() {
           >
             View {editorial.title}
           </Link>
-          <button type="button" className="btn btn--line looks-step" onClick={() => select(at + 1)}>
+          <button
+            type="button"
+            className="btn btn--line looks-step"
+            onClick={() => select(at + 1)}
+          >
             <span aria-hidden="true">→</span>
             <span className="visually-hidden">Next look</span>
           </button>

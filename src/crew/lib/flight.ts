@@ -15,12 +15,17 @@ const FLIGHT_MS = 460;
 const WAIT_MS = 900;
 
 function reduced() {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  return (
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+  );
 }
 
 function mostlyVisible(rect: DOMRect) {
-  const visibleHeight = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
-  return rect.width > 0 && rect.height > 0 && visibleHeight / rect.height >= 0.35;
+  const visibleHeight =
+    Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+  return (
+    rect.width > 0 && rect.height > 0 && visibleHeight / rect.height >= 0.35
+  );
 }
 
 /** Resolves with the landing image once the drawer has drawn the line. */
@@ -28,15 +33,17 @@ function waitForLanding(key: string): Promise<HTMLElement | null> {
   const started = performance.now();
   return new Promise((resolve) => {
     const look = () => {
-      const line = document.querySelector<HTMLElement>(`[data-line="${CSS.escape(key)}"]`);
+      const line = document.querySelector<HTMLElement>(
+        `[data-line="${CSS.escape(key)}"]`,
+      );
       const image = line?.querySelector<HTMLElement>(".line-media");
       if (image) {
         // Let the drawer finish sliding in so the target stops moving.
         const panel = line?.closest<HTMLElement>(".dlg-panel");
         const sliding = panel?.getAnimations?.() ?? [];
-        void Promise.all(sliding.map((animation) => animation.finished.catch(() => undefined))).then(() =>
-          resolve(image),
-        );
+        void Promise.all(
+          sliding.map((animation) => animation.finished.catch(() => undefined)),
+        ).then(() => resolve(image));
         return;
       }
       if (performance.now() - started > WAIT_MS) resolve(null);
@@ -46,7 +53,10 @@ function waitForLanding(key: string): Promise<HTMLElement | null> {
   });
 }
 
-export function flyToCart(source: HTMLImageElement | null | undefined, key: string) {
+export function flyToCart(
+  source: HTMLImageElement | null | undefined,
+  key: string,
+) {
   if (!source || typeof document === "undefined" || reduced()) return;
   if (typeof source.animate !== "function") return;
   const from = source.getBoundingClientRect();
@@ -67,10 +77,13 @@ export function flyToCart(source: HTMLImageElement | null | undefined, key: stri
   // Belt and braces: a background tab pauses frames, so never leave the copy
   // (or a hidden thumbnail) behind, whatever happens to the flight.
   let landing: HTMLElement | null = null;
-  const failsafe = window.setTimeout(() => {
-    ghost.remove();
-    if (landing) landing.style.visibility = "";
-  }, WAIT_MS + FLIGHT_MS + 1500);
+  const failsafe = window.setTimeout(
+    () => {
+      ghost.remove();
+      if (landing) landing.style.visibility = "";
+    },
+    WAIT_MS + FLIGHT_MS + 1500,
+  );
 
   void waitForLanding(key).then((target) => {
     if (!target) {
@@ -88,10 +101,21 @@ export function flyToCart(source: HTMLImageElement | null | undefined, key: stri
     const flight = ghost.animate(
       [
         { transform: "translate(0, 0) scale(1)", opacity: 1 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 1, offset: 0.85 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 },
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+          opacity: 1,
+          offset: 0.85,
+        },
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+          opacity: 0,
+        },
       ],
-      { duration: FLIGHT_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" },
+      {
+        duration: FLIGHT_MS,
+        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+        fill: "forwards",
+      },
     );
     const land = () => {
       window.clearTimeout(failsafe);

@@ -11,7 +11,13 @@ import { useAuthStore } from "../../state/authStore";
 import { useCommerceStore } from "../../state/commerceStore";
 import { productTitle } from "../data/editorial";
 import { useAllProducts } from "../lib/catalog";
-import { deliveryMinor, EXPRESS_MINOR, FREE_STANDARD_FROM_MINOR, STANDARD_MINOR, type DeliveryMethod } from "../lib/delivery";
+import {
+  deliveryMinor,
+  EXPRESS_MINOR,
+  FREE_STANDARD_FROM_MINOR,
+  STANDARD_MINOR,
+  type DeliveryMethod,
+} from "../lib/delivery";
 import { formatMinor, formatPrice } from "../lib/money";
 import { isPlausiblePhone } from "../lib/phone";
 import { RestOfTheDrop } from "../shell/CartDrawer";
@@ -20,7 +26,11 @@ import { Steps } from "../ui/Steps";
 
 export function CartPage() {
   const { lines, summary } = useCartView();
-  useSeo({ title: "Cart — CREW", description: "Your CREW cart.", path: "/cart" });
+  useSeo({
+    title: "Cart — CREW",
+    description: "Your CREW cart.",
+    path: "/cart",
+  });
   const toFree = FREE_STANDARD_FROM_MINOR - summary.subtotalMinor;
   return (
     <div className="page page--narrow-head">
@@ -72,7 +82,12 @@ export function CartPage() {
   );
 }
 
-type Errors = Partial<Record<"firstName" | "lastName" | "email" | "phone" | "address" | "city", string>>;
+type Errors = Partial<
+  Record<
+    "firstName" | "lastName" | "email" | "phone" | "address" | "city",
+    string
+  >
+>;
 const REQUIRED: Record<keyof Errors, string> = {
   firstName: "Enter your first name.",
   lastName: "Enter your last name.",
@@ -90,7 +105,9 @@ function validate(data: FormData): Errors {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     errors.email = "Enter an email address like name@example.com.";
   const phone = String(data.get("phone") ?? "").trim();
-  if (phone && !isPlausiblePhone(phone)) errors.phone = "Enter a phone number of 8 to 15 digits, like 0100 123 4567.";
+  if (phone && !isPlausiblePhone(phone))
+    errors.phone =
+      "Enter a phone number of 8 to 15 digits, like 0100 123 4567.";
   return errors;
 }
 
@@ -110,9 +127,13 @@ function Field({
   optional?: boolean;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   const id = `f-${name}`;
-  const described = [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ");
+  const described = [hint ? `${id}-hint` : "", error ? `${id}-error` : ""]
+    .filter(Boolean)
+    .join(" ");
   return (
-    <div className={`field${error ? " field--error" : ""}${className ? ` ${className}` : ""}`}>
+    <div
+      className={`field${error ? " field--error" : ""}${className ? ` ${className}` : ""}`}
+    >
       <label htmlFor={id}>
         {label}
         {optional && <span className="field-optional"> (optional)</span>}
@@ -156,13 +177,20 @@ export function CheckoutPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
-  useSeo({ title: "Checkout — CREW", description: "Checkout.", path: "/checkout" });
+  useSeo({
+    title: "Checkout — CREW",
+    description: "Checkout.",
+    path: "/checkout",
+  });
 
   const onBlur = (event: React.FocusEvent<HTMLFormElement>) => {
     const target = event.target as EventTarget as HTMLInputElement;
     if (!(target.name in REQUIRED) || !formRef.current) return;
     const next = validate(new FormData(formRef.current));
-    setErrors((current) => ({ ...current, [target.name]: next[target.name as keyof Errors] }));
+    setErrors((current) => ({
+      ...current,
+      [target.name]: next[target.name as keyof Errors],
+    }));
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -179,7 +207,9 @@ export function CheckoutPage() {
       return;
     }
     if (summary.missing > 0) {
-      setError("One piece in your cart is no longer available. Remove it to continue.");
+      setError(
+        "One piece in your cart is no longer available. Remove it to continue.",
+      );
       return;
     }
     setBusy(true);
@@ -215,14 +245,21 @@ export function CheckoutPage() {
             paymentMethod: "cash-on-delivery",
           });
       try {
-        window.sessionStorage.setItem(`crewww-order-${order.id}`, JSON.stringify(order));
+        window.sessionStorage.setItem(
+          `crewww-order-${order.id}`,
+          JSON.stringify(order),
+        );
       } catch {
         /* route state still carries the order */
       }
       clearCart();
       navigate(`/order/${order.id}`, { state: { order } });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Your order could not be placed. Try again.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Your order could not be placed. Try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -247,21 +284,35 @@ export function CheckoutPage() {
         <div>
           <h1>Checkout</h1>
           <p>
-            Guest checkout. Cash on delivery in Egypt. <Link to="/cart">Back to cart</Link>
+            Guest checkout. Cash on delivery in Egypt.{" "}
+            <Link to="/cart">Back to cart</Link>
           </p>
         </div>
         <Steps current="details" />
       </header>
-      <form className="checkout" ref={formRef} onSubmit={(event) => void submit(event)} onBlur={onBlur} noValidate>
+      <form
+        className="checkout"
+        ref={formRef}
+        onSubmit={(event) => void submit(event)}
+        onBlur={onBlur}
+        noValidate
+      >
         <div className="checkout-main">
           {/* Phones: the total up front, the lines one tap away. */}
           <details className="checkout-peek">
             <summary>
               <span>
-                Order summary <span className="checkout-peek-count">{summary.count} {summary.count === 1 ? "piece" : "pieces"}</span>
+                Order summary{" "}
+                <span className="checkout-peek-count">
+                  {summary.count} {summary.count === 1 ? "piece" : "pieces"}
+                </span>
               </span>
               <strong>
-                {formatMinor(summary.subtotalMinor + deliveryMinor(summary.subtotalMinor, method), summary.currency)}
+                {formatMinor(
+                  summary.subtotalMinor +
+                    deliveryMinor(summary.subtotalMinor, method),
+                  summary.currency,
+                )}
               </strong>
             </summary>
             <CartLines editable={false} />
@@ -270,9 +321,31 @@ export function CheckoutPage() {
           <fieldset className="block">
             <legend>Contact</legend>
             <div className="field-grid">
-              <Field name="firstName" label="First name" autoComplete="given-name" defaultValue={user?.first_name} error={errors.firstName} required />
-              <Field name="lastName" label="Last name" autoComplete="family-name" defaultValue={user?.last_name} error={errors.lastName} required />
-              <Field name="email" label="Email" type="email" autoComplete="email" defaultValue={user?.email} error={errors.email} required />
+              <Field
+                name="firstName"
+                label="First name"
+                autoComplete="given-name"
+                defaultValue={user?.first_name}
+                error={errors.firstName}
+                required
+              />
+              <Field
+                name="lastName"
+                label="Last name"
+                autoComplete="family-name"
+                defaultValue={user?.last_name}
+                error={errors.lastName}
+                required
+              />
+              <Field
+                name="email"
+                label="Email"
+                type="email"
+                autoComplete="email"
+                defaultValue={user?.email}
+                error={errors.email}
+                required
+              />
               <Field
                 key={savedPhone || "phone"}
                 name="phone"
@@ -290,11 +363,38 @@ export function CheckoutPage() {
           <fieldset className="block">
             <legend>Delivery address</legend>
             <div className="field-grid">
-              <Field name="address" label="Street address" autoComplete="address-line1" error={errors.address} required />
-              <Field name="address2" label="Apartment, floor, building" autoComplete="address-line2" optional />
-              <Field name="city" label="City" autoComplete="address-level2" error={errors.city} required />
-              <Field name="region" label="Governorate" autoComplete="address-level1" optional />
-              <Field name="postcode" label="Postcode" autoComplete="postal-code" optional />
+              <Field
+                name="address"
+                label="Street address"
+                autoComplete="address-line1"
+                error={errors.address}
+                required
+              />
+              <Field
+                name="address2"
+                label="Apartment, floor, building"
+                autoComplete="address-line2"
+                optional
+              />
+              <Field
+                name="city"
+                label="City"
+                autoComplete="address-level2"
+                error={errors.city}
+                required
+              />
+              <Field
+                name="region"
+                label="Governorate"
+                autoComplete="address-level1"
+                optional
+              />
+              <Field
+                name="postcode"
+                label="Postcode"
+                autoComplete="postal-code"
+                optional
+              />
               <div className="field">
                 <span className="field-label">Country</span>
                 <p className="field-static">Egypt</p>
@@ -304,7 +404,12 @@ export function CheckoutPage() {
           <fieldset className="block">
             <legend>Delivery method</legend>
             <label className="choice">
-              <input type="radio" name="method" checked={method === "standard"} onChange={() => setMethod("standard")} />
+              <input
+                type="radio"
+                name="method"
+                checked={method === "standard"}
+                onChange={() => setMethod("standard")}
+              />
               <span className="choice-body">
                 <strong>Standard</strong>
                 <span>
@@ -319,12 +424,19 @@ export function CheckoutPage() {
               </span>
             </label>
             <label className="choice">
-              <input type="radio" name="method" checked={method === "express"} onChange={() => setMethod("express")} />
+              <input
+                type="radio"
+                name="method"
+                checked={method === "express"}
+                onChange={() => setMethod("express")}
+              />
               <span className="choice-body">
                 <strong>Express</strong>
                 <span>Priority handling</span>
               </span>
-              <span className="choice-price">{formatMinor(EXPRESS_MINOR, summary.currency)}</span>
+              <span className="choice-price">
+                {formatMinor(EXPRESS_MINOR, summary.currency)}
+              </span>
             </label>
           </fieldset>
           <fieldset className="block">
@@ -333,7 +445,10 @@ export function CheckoutPage() {
               <input type="radio" name="payment" checked readOnly />
               <span className="choice-body">
                 <strong>Cash on delivery</strong>
-                <span>Pay the courier in cash when your order arrives. No card needed.</span>
+                <span>
+                  Pay the courier in cash when your order arrives. No card
+                  needed.
+                </span>
               </span>
             </label>
           </fieldset>
@@ -347,13 +462,21 @@ export function CheckoutPage() {
               {error}
             </p>
           )}
-          <button className="btn btn--dark btn--wide" type="submit" disabled={busy || loading}>
+          <button
+            className="btn btn--dark btn--wide"
+            type="submit"
+            disabled={busy || loading}
+          >
             {busy ? "Placing order…" : "Place order"}
           </button>
           <p className="summary-note">
             By placing the order you agree to pay{" "}
-            {formatMinor(summary.subtotalMinor + deliveryMinor(summary.subtotalMinor, method), summary.currency)} in
-            cash on delivery.
+            {formatMinor(
+              summary.subtotalMinor +
+                deliveryMinor(summary.subtotalMinor, method),
+              summary.currency,
+            )}{" "}
+            in cash on delivery.
           </p>
         </section>
       </form>
@@ -365,7 +488,9 @@ export function CheckoutPage() {
 export function useLineName() {
   const products = useAllProducts();
   return (line: OrderLine) => {
-    const name = line.name ?? products.data?.find((item) => item.id === line.productId)?.name;
+    const name =
+      line.name ??
+      products.data?.find((item) => item.id === line.productId)?.name;
     return name ? productTitle(name) : "CREW piece";
   };
 }
@@ -375,7 +500,13 @@ function readCachedOrder(orderId: string): DemoOrder | null {
     const value = window.sessionStorage.getItem(`crewww-order-${orderId}`);
     if (!value) return null;
     const parsed: unknown = JSON.parse(value);
-    if (parsed && typeof parsed === "object" && "id" in parsed && "lines" in parsed && "total" in parsed)
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "id" in parsed &&
+      "lines" in parsed &&
+      "total" in parsed
+    )
       return parsed as DemoOrder;
   } catch {
     /* ignore unreadable storage */
@@ -387,10 +518,18 @@ export function OrderPage() {
   const { orderId = "" } = useParams();
   const location = useLocation();
   const routeOrder = (location.state as { order?: DemoOrder } | null)?.order;
-  const cached = routeOrder?.id === orderId ? routeOrder : typeof window === "undefined" ? null : readCachedOrder(orderId);
+  const cached =
+    routeOrder?.id === orderId
+      ? routeOrder
+      : typeof window === "undefined"
+        ? null
+        : readCachedOrder(orderId);
   const query = useQuery({
     queryKey: ["crew", "order", orderId],
-    queryFn: () => (API_MODE ? apiCommerceService.getOrder(orderId) : commerceService.getDemoOrder(orderId)),
+    queryFn: () =>
+      API_MODE
+        ? apiCommerceService.getOrder(orderId)
+        : commerceService.getDemoOrder(orderId),
     enabled: !cached && Boolean(orderId),
     retry: false,
   });
@@ -409,17 +548,31 @@ export function OrderPage() {
       /* the full reference stays visible to copy by hand */
     }
   };
-  useSeo({ title: "Order placed — CREW", description: "Your CREW order.", path: `/order/${orderId}` });
+  useSeo({
+    title: "Order placed — CREW",
+    description: "Your CREW order.",
+    path: `/order/${orderId}`,
+  });
   useEffect(() => heading.current?.focus(), [order]);
 
   if (!order)
     return (
       <div className="page">
-        <div className="state state--page" role={query.isError ? "alert" : "status"}>
-          <h1>{query.isPending && !query.isError ? "Finding your order" : "We couldn’t find that order"}</h1>
+        <div
+          className="state state--page"
+          role={query.isError ? "alert" : "status"}
+        >
+          <h1>
+            {query.isPending && !query.isError
+              ? "Finding your order"
+              : "We couldn’t find that order"}
+          </h1>
           {!query.isPending && (
             <>
-              <p>Open the confirmation from the same browser, or contact us with your order reference.</p>
+              <p>
+                Open the confirmation from the same browser, or contact us with
+                your order reference.
+              </p>
               <Link className="btn btn--light" to="/contact">
                 Contact us
               </Link>
@@ -438,10 +591,17 @@ export function OrderPage() {
         <Steps current="placed" />
         <div className="order-ref-row">
           <p>
-            Order reference <strong className="order-ref">{order.id.slice(0, 8).toUpperCase()}</strong>
+            Order reference{" "}
+            <strong className="order-ref">
+              {order.id.slice(0, 8).toUpperCase()}
+            </strong>
             <span className="order-ref-full">Full reference {order.id}</span>
           </p>
-          <button type="button" className="btn btn--line btn--small" onClick={() => void copy()}>
+          <button
+            type="button"
+            className="btn btn--line btn--small"
+            onClick={() => void copy()}
+          >
             {copied ? "Copied" : "Copy reference"}
           </button>
           <span className="visually-hidden" role="status">
@@ -463,17 +623,24 @@ export function OrderPage() {
               : "Keep the phone you gave at checkout close."}
           </li>
           <li>
-            <strong>Pay {formatPrice(order.total, order.currency)} in cash</strong> when
-            the order arrives. No card needed.
+            <strong>
+              Pay {formatPrice(order.total, order.currency)} in cash
+            </strong>{" "}
+            when the order arrives. No card needed.
           </li>
         </ol>
       </section>
       <div className="cart-layout">
         <section aria-labelledby="order-items">
-          <h2 id="order-items" className="visually-hidden">Items</h2>
+          <h2 id="order-items" className="visually-hidden">
+            Items
+          </h2>
           <ul className="lines">
             {order.lines.map((line, index) => (
-              <li className="line line--plain" key={`${line.sku ?? line.productId}-${index}`}>
+              <li
+                className="line line--plain"
+                key={`${line.sku ?? line.productId}-${index}`}
+              >
                 <div className="line-body">
                   <span className="line-name">{lineName(line)}</span>
                   <span className="line-meta">
@@ -481,7 +648,12 @@ export function OrderPage() {
                   </span>
                 </div>
                 {line.unitPrice !== undefined && (
-                  <span className="line-price">{formatPrice(line.unitPrice * line.quantity, order.currency)}</span>
+                  <span className="line-price">
+                    {formatPrice(
+                      line.unitPrice * line.quantity,
+                      order.currency,
+                    )}
+                  </span>
                 )}
               </li>
             ))}
@@ -496,7 +668,11 @@ export function OrderPage() {
             </div>
             <div>
               <dt>Delivery</dt>
-              <dd>{order.delivery === 0 ? "Free" : formatPrice(order.delivery, order.currency)}</dd>
+              <dd>
+                {order.delivery === 0
+                  ? "Free"
+                  : formatPrice(order.delivery, order.currency)}
+              </dd>
             </div>
             <div className="totals-grand">
               <dt>To pay in cash</dt>

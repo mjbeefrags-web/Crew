@@ -240,12 +240,30 @@ export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
     const buffer = gl.createBuffer();
     if (!buffer) return null;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW,
+    );
     const position = gl.getAttribLocation(program, "aPos");
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     const uniforms: VoyageGl["uniforms"] = {};
-    for (const name of ["uRes", "uUnit", "uCenter", "uStepScale", "uCam", "uRight", "uUp", "uFwd", "uTanHalf", "uTime", "uFade", "uHot", "uWarm"])
+    for (const name of [
+      "uRes",
+      "uUnit",
+      "uCenter",
+      "uStepScale",
+      "uCam",
+      "uRight",
+      "uUp",
+      "uFwd",
+      "uTanHalf",
+      "uTime",
+      "uFade",
+      "uHot",
+      "uWarm",
+    ])
       uniforms[name] = gl.getUniformLocation(program, name);
     return { gl, program, buffer, uniforms };
   } catch {
@@ -266,7 +284,13 @@ export function drawVoyage(
     centreY: number;
     /** Integration step multiplier: above 1 trades accuracy for speed. */
     stepScale: number;
-    camera: { position: Vec3; right: Vec3; up: Vec3; forward: Vec3; tanHalf: number };
+    camera: {
+      position: Vec3;
+      right: Vec3;
+      up: Vec3;
+      forward: Vec3;
+      tanHalf: number;
+    };
     time: number;
     fade: number;
     hot: Vec3;
@@ -308,31 +332,159 @@ export function disposeVoyageGl(state: VoyageGl | null) {
 
 /** One stop on the path: distance (M), inclination from the disk's axis and
  *  azimuth (degrees), vertical field of view (degrees), roll (degrees). */
-type Stop = { at: number; distance: number; inclination: number; azimuth: number; fov: number; roll: number; look: number };
+type Stop = {
+  at: number;
+  distance: number;
+  inclination: number;
+  azimuth: number;
+  fov: number;
+  roll: number;
+  look: number;
+};
 
 // Four laps (each 360° of azimuth), each in its own plane, spiralling in;
 // then straight down through the horizon.
 export const FLIGHT: readonly Stop[] = [
-  { at: 0.0, distance: 70, inclination: 82, azimuth: 0, fov: 30, roll: 0, look: 0 }, // as the hero sees it
+  {
+    at: 0.0,
+    distance: 70,
+    inclination: 82,
+    azimuth: 0,
+    fov: 30,
+    roll: 0,
+    look: 0,
+  }, // as the hero sees it
   // Lap 1: rising over the disk.
-  { at: 0.07, distance: 58, inclination: 62, azimuth: 120, fov: 34, roll: -6, look: 0 },
-  { at: 0.14, distance: 48, inclination: 48, azimuth: 240, fov: 38, roll: -4, look: 0 },
-  { at: 0.21, distance: 42, inclination: 58, azimuth: 360, fov: 40, roll: 0, look: 0 },
+  {
+    at: 0.07,
+    distance: 58,
+    inclination: 62,
+    azimuth: 120,
+    fov: 34,
+    roll: -6,
+    look: 0,
+  },
+  {
+    at: 0.14,
+    distance: 48,
+    inclination: 48,
+    azimuth: 240,
+    fov: 38,
+    roll: -4,
+    look: 0,
+  },
+  {
+    at: 0.21,
+    distance: 42,
+    inclination: 58,
+    azimuth: 360,
+    fov: 40,
+    roll: 0,
+    look: 0,
+  },
   // Lap 2: down through the plane and underneath.
-  { at: 0.28, distance: 36, inclination: 96, azimuth: 480, fov: 44, roll: 8, look: 0 },
-  { at: 0.35, distance: 32, inclination: 128, azimuth: 600, fov: 48, roll: 10, look: 0 },
-  { at: 0.42, distance: 26, inclination: 120, azimuth: 720, fov: 50, roll: 4, look: 0 },
+  {
+    at: 0.28,
+    distance: 36,
+    inclination: 96,
+    azimuth: 480,
+    fov: 44,
+    roll: 8,
+    look: 0,
+  },
+  {
+    at: 0.35,
+    distance: 32,
+    inclination: 128,
+    azimuth: 600,
+    fov: 48,
+    roll: 10,
+    look: 0,
+  },
+  {
+    at: 0.42,
+    distance: 26,
+    inclination: 120,
+    azimuth: 720,
+    fov: 50,
+    roll: 4,
+    look: 0,
+  },
   // Lap 3: back up, skimming the disk edge on.
-  { at: 0.49, distance: 21, inclination: 100, azimuth: 840, fov: 54, roll: -8, look: 4 },
-  { at: 0.56, distance: 17, inclination: 86, azimuth: 960, fov: 58, roll: -10, look: 10 },
-  { at: 0.63, distance: 14, inclination: 74, azimuth: 1080, fov: 62, roll: -4, look: 18 },
+  {
+    at: 0.49,
+    distance: 21,
+    inclination: 100,
+    azimuth: 840,
+    fov: 54,
+    roll: -8,
+    look: 4,
+  },
+  {
+    at: 0.56,
+    distance: 17,
+    inclination: 86,
+    azimuth: 960,
+    fov: 58,
+    roll: -10,
+    look: 10,
+  },
+  {
+    at: 0.63,
+    distance: 14,
+    inclination: 74,
+    azimuth: 1080,
+    fov: 62,
+    roll: -4,
+    look: 18,
+  },
   // Lap 4: close and steep, turned aside to keep the edge of the dark in view.
-  { at: 0.7, distance: 10, inclination: 64, azimuth: 1200, fov: 70, roll: 5, look: 36 },
-  { at: 0.78, distance: 6.5, inclination: 70, azimuth: 1320, fov: 82, roll: 3, look: 54 },
-  { at: 0.86, distance: 4.2, inclination: 76, azimuth: 1440, fov: 88, roll: 0, look: 60 },
+  {
+    at: 0.7,
+    distance: 10,
+    inclination: 64,
+    azimuth: 1200,
+    fov: 70,
+    roll: 5,
+    look: 36,
+  },
+  {
+    at: 0.78,
+    distance: 6.5,
+    inclination: 70,
+    azimuth: 1320,
+    fov: 82,
+    roll: 3,
+    look: 54,
+  },
+  {
+    at: 0.86,
+    distance: 4.2,
+    inclination: 76,
+    azimuth: 1440,
+    fov: 88,
+    roll: 0,
+    look: 60,
+  },
   // The fall: turn to face it and go straight in.
-  { at: 0.93, distance: 3.0, inclination: 82, azimuth: 1480, fov: 80, roll: 0, look: 12 },
-  { at: 1.0, distance: 2.1, inclination: 86, azimuth: 1500, fov: 70, roll: 0, look: 0 },
+  {
+    at: 0.93,
+    distance: 3.0,
+    inclination: 82,
+    azimuth: 1480,
+    fov: 80,
+    roll: 0,
+    look: 12,
+  },
+  {
+    at: 1.0,
+    distance: 2.1,
+    inclination: 86,
+    azimuth: 1500,
+    fov: 70,
+    roll: 0,
+    look: 0,
+  },
 ];
 
 const smoother = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
@@ -344,7 +496,11 @@ function normalise(v: Vec3): Vec3 {
   return [v[0] / length, v[1] / length, v[2] / length];
 }
 function cross(a: Vec3, b: Vec3): Vec3 {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
 }
 
 /** Where the camera is at a point along the flight (0..1), looking at the hole. */
@@ -356,7 +512,9 @@ export function cameraAt(progress: number) {
   const b = FLIGHT[index + 1]!;
   const t = smoother((p - a.at) / (b.at - a.at));
   // Distance eases on a log scale: the dive feels even, not sudden at the end.
-  const distance = Math.exp(lerp(Math.log(a.distance), Math.log(b.distance), t));
+  const distance = Math.exp(
+    lerp(Math.log(a.distance), Math.log(b.distance), t),
+  );
   const inclination = lerp(a.inclination, b.inclination, t) * DEG;
   const azimuth = lerp(a.azimuth, b.azimuth, t) * DEG;
   const fov = lerp(a.fov, b.fov, t) * DEG;
@@ -382,12 +540,23 @@ export function cameraAt(progress: number) {
   // Bank through the turns.
   const c = Math.cos(roll);
   const s = Math.sin(roll);
-  const right: Vec3 = [flatRight[0] * c + flatUp[0] * s, flatRight[1] * c + flatUp[1] * s, flatRight[2] * c + flatUp[2] * s];
-  const up: Vec3 = [flatUp[0] * c - flatRight[0] * s, flatUp[1] * c - flatRight[1] * s, flatUp[2] * c - flatRight[2] * s];
+  const right: Vec3 = [
+    flatRight[0] * c + flatUp[0] * s,
+    flatRight[1] * c + flatUp[1] * s,
+    flatRight[2] * c + flatUp[2] * s,
+  ];
+  const up: Vec3 = [
+    flatUp[0] * c - flatRight[0] * s,
+    flatUp[1] * c - flatRight[1] * s,
+    flatUp[2] * c - flatRight[2] * s,
+  ];
   const tanHalf = Math.tan(fov / 2);
   // Where the hole's centre lands on screen, in units of half the screen's
   // height from its centre (+x right, +y up), held to just past the edges.
-  const depth = Math.max(0.05, toHole[0] * forward[0] + toHole[1] * forward[1] + toHole[2] * forward[2]);
+  const depth = Math.max(
+    0.05,
+    toHole[0] * forward[0] + toHole[1] * forward[1] + toHole[2] * forward[2],
+  );
   const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const hole: readonly [number, number] = [
     Math.max(-2.2, Math.min(2.2, dot(toHole, right) / depth / tanHalf)),

@@ -110,7 +110,9 @@ export function CartLines({
               tabIndex={-1}
               aria-hidden="true"
             >
-              <LineImage src={photoFor(product.slug, line.color, product.imageUrl)} />
+              <LineImage
+                src={photoFor(product.slug, line.color, product.imageUrl)}
+              />
             </Link>
             <div className="line-body">
               <Link
@@ -125,7 +127,11 @@ export function CartLines({
               </span>
               {editable ? (
                 <div className="line-actions">
-                  <div className="qty" role="group" aria-label={`Quantity of ${title}`}>
+                  <div
+                    className="qty"
+                    role="group"
+                    aria-label={`Quantity of ${title}`}
+                  >
                     <button
                       type="button"
                       aria-label="Decrease quantity"
@@ -162,7 +168,10 @@ export function CartLines({
               )}
             </div>
             <span className="line-price">
-              {formatPrice(unitPrice(product) * line.quantity, product.currency)}
+              {formatPrice(
+                unitPrice(product) * line.quantity,
+                product.currency,
+              )}
             </span>
           </li>
         );
@@ -195,9 +204,7 @@ export function Totals({
             </span>
           </dt>
           <dd>
-            {delivery === 0
-              ? "Free"
-              : formatMinor(delivery, summary.currency)}
+            {delivery === 0 ? "Free" : formatMinor(delivery, summary.currency)}
           </dd>
         </div>
       )}

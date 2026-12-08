@@ -47,8 +47,18 @@ export function QuickBuy({
     }
     setError("");
     const sku = variantFor(product, colour, size)?.sku;
-    add({ productId: product.id, size, color: colour ?? product.color, quantity: 1, sku });
-    trackEvent("add_to_bag", { productId: product.id, productSlug: product.slug, sku });
+    add({
+      productId: product.id,
+      size,
+      color: colour ?? product.color,
+      quantity: 1,
+      sku,
+    });
+    trackEvent("add_to_bag", {
+      productId: product.id,
+      productSlug: product.slug,
+      sku,
+    });
     flyToCart(photo(), lineKey(product.id, colour ?? product.color, size));
     openCart();
   };
@@ -62,7 +72,12 @@ export function QuickBuy({
             {product.colors.map((item) => {
               const out = !colourInStock(product, item.name);
               return (
-                <label key={item.name} className="quick-swatch" title={item.name} data-out={out ? "" : undefined}>
+                <label
+                  key={item.name}
+                  className="quick-swatch"
+                  title={item.name}
+                  data-out={out ? "" : undefined}
+                >
                   <input
                     type="radio"
                     name={`${name}-colour`}
@@ -89,7 +104,11 @@ export function QuickBuy({
             {sizes.map((value) => {
               const out = stockFor(product, colour, value) === 0;
               return (
-                <label key={value} className="quick-size" data-out={out ? "" : undefined}>
+                <label
+                  key={value}
+                  className="quick-size"
+                  data-out={out ? "" : undefined}
+                >
                   <input
                     type="radio"
                     name={`${name}-size`}
@@ -115,7 +134,11 @@ export function QuickBuy({
         </p>
       )}
       <div className="quick-actions">
-        <button type="button" className="btn btn--light quick-add" onClick={addToCart}>
+        <button
+          type="button"
+          className="btn btn--light quick-add"
+          onClick={addToCart}
+        >
           Add to cart
         </button>
         {children}

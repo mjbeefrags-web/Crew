@@ -21,7 +21,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   user: null,
   initialized: false,
-  setSession: (accessToken, user) => set({ accessToken, user, initialized: true }),
+  setSession: (accessToken, user) =>
+    set({ accessToken, user, initialized: true }),
   clearSession: () => set({ accessToken: null, user: null, initialized: true }),
   setInitialized: () => set({ initialized: true }),
 }));

@@ -119,7 +119,8 @@ export function CrewLayout() {
     setMenu(false);
     if (last === null || last === location.pathname) return;
     // Stepping between looks changes the address but not the page.
-    if (last.startsWith("/looks") && location.pathname.startsWith("/looks")) return;
+    if (last.startsWith("/looks") && location.pathname.startsWith("/looks"))
+      return;
     window.scrollTo({ top: 0, behavior: "auto" });
     main.current?.focus({ preventScroll: true });
   }, [location.pathname, closeCart, setMenu]);

@@ -49,7 +49,8 @@ export function skipNextCurtain() {
 const reduced = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-const steppingLooks = (from: string, to: string) => from.startsWith("/looks") && to.startsWith("/looks");
+const steppingLooks = (from: string, to: string) =>
+  from.startsWith("/looks") && to.startsWith("/looks");
 
 let loadingTimer = 0;
 let failsafe = 0;
@@ -72,12 +73,22 @@ function cover(panel: HTMLElement, point?: { x: number; y: number }) {
   delete panel.dataset.loading;
   swelling = null;
   if (point) {
-    const reach = Math.hypot(Math.max(point.x, innerWidth - point.x), Math.max(point.y, innerHeight - point.y)) + 2;
+    const reach =
+      Math.hypot(
+        Math.max(point.x, innerWidth - point.x),
+        Math.max(point.y, innerHeight - point.y),
+      ) + 2;
     const at = `at ${Math.round(point.x)}px ${Math.round(point.y)}px`;
-    swelling = panel.animate([{ clipPath: `circle(0px ${at})` }, { clipPath: `circle(${Math.round(reach)}px ${at})` }], {
-      duration: SWELL_MS,
-      easing: "cubic-bezier(0.45, 0, 0.85, 0.4)",
-    });
+    swelling = panel.animate(
+      [
+        { clipPath: `circle(0px ${at})` },
+        { clipPath: `circle(${Math.round(reach)}px ${at})` },
+      ],
+      {
+        duration: SWELL_MS,
+        easing: "cubic-bezier(0.45, 0, 0.85, 0.4)",
+      },
+    );
   }
   loadingTimer = window.setTimeout(() => {
     panel.dataset.loading = "";
@@ -94,16 +105,27 @@ function lift(panel: HTMLElement) {
     delete panel.dataset.loading;
     const iris = irisSupported();
     const animation = iris
-      ? panel.animate([{ "--iris": "-120px" }, { "--iris": `${Math.round(Math.hypot(innerWidth, innerHeight) / 2 + 140)}px` }], {
-          duration: IRIS_MS,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          fill: "forwards",
-        })
-      : panel.animate([{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }], {
-          duration: LIFT_MS,
-          easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-          fill: "forwards",
-        });
+      ? panel.animate(
+          [
+            { "--iris": "-120px" },
+            {
+              "--iris": `${Math.round(Math.hypot(innerWidth, innerHeight) / 2 + 140)}px`,
+            },
+          ],
+          {
+            duration: IRIS_MS,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            fill: "forwards",
+          },
+        )
+      : panel.animate(
+          [{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }],
+          {
+            duration: LIFT_MS,
+            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+            fill: "forwards",
+          },
+        );
     animation.finished.then(
       () => {
         uncover(panel);
@@ -115,7 +137,8 @@ function lift(panel: HTMLElement) {
   // Let the dark finish swelling before it opens again.
   const pending = swelling;
   swelling = null;
-  if (pending && pending.playState === "running") pending.finished.then(open, () => undefined);
+  if (pending && pending.playState === "running")
+    pending.finished.then(open, () => undefined);
   else open();
 }
 
@@ -125,7 +148,10 @@ function liftWhenReady(panel: HTMLElement) {
   let frame = 0;
   let lifting = false;
   const check = () => {
-    if (document.querySelector("main .page-loading") && performance.now() - started < MAX_WAIT_MS) {
+    if (
+      document.querySelector("main .page-loading") &&
+      performance.now() - started < MAX_WAIT_MS
+    ) {
       frame = requestAnimationFrame(check);
       return;
     }
@@ -154,16 +180,43 @@ export function PageCurtain() {
     if (panel.current && irisSupported()) panel.current.dataset.iris = "";
     const onClick = (event: MouseEvent) => {
       const element = panel.current;
-      if (!element || skipNext || reduced() || typeof element.animate !== "function") return;
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (
+        !element ||
+        skipNext ||
+        reduced() ||
+        typeof element.animate !== "function"
+      )
+        return;
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
       const link = (event.target as Element | null)?.closest?.("a[href]");
-      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.target === "_blank" ||
+        link.hasAttribute("download")
+      )
+        return;
       const url = new URL(link.href, window.location.href);
-      if (url.origin !== window.location.origin || url.pathname.startsWith("/admin")) return;
+      if (
+        url.origin !== window.location.origin ||
+        url.pathname.startsWith("/admin")
+      )
+        return;
       // The router has usually already changed the address; compare with the page on screen.
       const from = last.current ?? window.location.pathname;
       if (url.pathname === from || steppingLooks(from, url.pathname)) return;
-      cover(element, event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined);
+      cover(
+        element,
+        event.clientX || event.clientY
+          ? { x: event.clientX, y: event.clientY }
+          : undefined,
+      );
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
@@ -176,8 +229,14 @@ export function PageCurtain() {
     const skip = skipNext;
     skipNext = false;
     const element = panel.current;
-    if (!element || previous === null || previous === pathname) return undefined;
-    if (steppingLooks(previous, pathname) || skip || reduced() || typeof element.animate !== "function") {
+    if (!element || previous === null || previous === pathname)
+      return undefined;
+    if (
+      steppingLooks(previous, pathname) ||
+      skip ||
+      reduced() ||
+      typeof element.animate !== "function"
+    ) {
       uncover(element);
       return undefined;
     }

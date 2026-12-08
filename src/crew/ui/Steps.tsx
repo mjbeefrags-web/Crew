@@ -27,12 +27,22 @@ export function Steps({ current }: { current: Step }) {
                 {state === "done" ? "✓" : index + 1}
               </span>
               <span className="steps-label">{step.label}</span>
-              {state === "done" && <span className="visually-hidden">, done</span>}
+              {state === "done" && (
+                <span className="visually-hidden">, done</span>
+              )}
             </>
           );
           return (
-            <li key={step.key} data-state={state} aria-current={state === "current" ? "step" : undefined}>
-              {linkable ? <Link to={step.to}>{body}</Link> : <span>{body}</span>}
+            <li
+              key={step.key}
+              data-state={state}
+              aria-current={state === "current" ? "step" : undefined}
+            >
+              {linkable ? (
+                <Link to={step.to}>{body}</Link>
+              ) : (
+                <span>{body}</span>
+              )}
             </li>
           );
         })}

@@ -11,10 +11,14 @@ import "../../styles/performance.css";
 import "../../styles/graphics.css";
 
 const AdminDashboardPage = lazy(() =>
-  import("../../pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })),
+  import("../../pages/AdminDashboardPage").then((m) => ({
+    default: m.AdminDashboardPage,
+  })),
 );
 const AdminSystemPage = lazy(() =>
-  import("../../pages/AdminSystemPage").then((m) => ({ default: m.AdminSystemPage })),
+  import("../../pages/AdminSystemPage").then((m) => ({
+    default: m.AdminSystemPage,
+  })),
 );
 
 /**
@@ -25,7 +29,8 @@ const AdminSystemPage = lazy(() =>
 export default function LegacyAdmin() {
   useEffect(
     () => () => {
-      if (!window.location.pathname.startsWith("/admin")) window.location.reload();
+      if (!window.location.pathname.startsWith("/admin"))
+        window.location.reload();
     },
     [],
   );

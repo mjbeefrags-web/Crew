@@ -25,7 +25,10 @@ function previewUser(email: string): AuthUser {
 
 export function startPreviewSession(email: string) {
   try {
-    window.localStorage.setItem(PREVIEW_KEY, JSON.stringify({ email, previewOnly: true }));
+    window.localStorage.setItem(
+      PREVIEW_KEY,
+      JSON.stringify({ email, previewOnly: true }),
+    );
   } catch {
     /* the session still lasts for this visit */
   }
@@ -45,10 +48,15 @@ export function endPreviewSession() {
 export function restorePreviewSession() {
   let email: string | undefined;
   try {
-    email = (JSON.parse(window.localStorage.getItem(PREVIEW_KEY) ?? "null") as { email?: string } | null)?.email;
+    email = (
+      JSON.parse(window.localStorage.getItem(PREVIEW_KEY) ?? "null") as {
+        email?: string;
+      } | null
+    )?.email;
   } catch {
     email = undefined;
   }
-  if (email) useAuthStore.getState().setSession(PREVIEW_TOKEN, previewUser(email));
+  if (email)
+    useAuthStore.getState().setSession(PREVIEW_TOKEN, previewUser(email));
   else useAuthStore.getState().setInitialized();
 }

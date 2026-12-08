@@ -5,9 +5,7 @@
  */
 export const SPACE = "#0b0812";
 
-export type Backdrop =
-  | { kind: "mark" }
-  | { kind: "art"; src: string };
+export type Backdrop = { kind: "mark" } | { kind: "art"; src: string };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
 

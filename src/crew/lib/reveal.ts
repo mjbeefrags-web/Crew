@@ -68,7 +68,8 @@ export function settlePageEnter() {
 export function useScrollReveal() {
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return undefined;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+      return undefined;
     const root = document.querySelector<HTMLElement>(".crew");
     if (!root) return undefined;
 
@@ -86,7 +87,10 @@ export function useScrollReveal() {
           if (!entry.isIntersecting) continue;
           const element = entry.target as HTMLElement;
           observer.unobserve(element);
-          element.style.setProperty("--reveal-delay", `${Math.min(step, MAX_STEPS) * STEP_MS}ms`);
+          element.style.setProperty(
+            "--reveal-delay",
+            `${Math.min(step, MAX_STEPS) * STEP_MS}ms`,
+          );
           step += 1;
           element.dataset.reveal = "shown";
           settle(element);
@@ -111,11 +115,15 @@ export function useScrollReveal() {
             element.dataset.reveal = "static";
             continue;
           }
-          element.style.setProperty("--reveal-delay", `${Math.min(step, ENTER_MAX_STEPS) * ENTER_STEP_MS}ms`);
+          element.style.setProperty(
+            "--reveal-delay",
+            `${Math.min(step, ENTER_MAX_STEPS) * ENTER_STEP_MS}ms`,
+          );
           step += 1;
           element.dataset.reveal = "enter";
           window.setTimeout(() => {
-            if (element.dataset.reveal === "enter") element.dataset.reveal = "done";
+            if (element.dataset.reveal === "enter")
+              element.dataset.reveal = "done";
           }, ENTER_SETTLE_MS);
           continue;
         }
@@ -141,7 +149,9 @@ export function useScrollReveal() {
       mutations.disconnect();
       observer.disconnect();
       // Never leave anything hidden behind.
-      for (const element of root.querySelectorAll<HTMLElement>('[data-reveal="pending"]'))
+      for (const element of root.querySelectorAll<HTMLElement>(
+        '[data-reveal="pending"]',
+      ))
         element.dataset.reveal = "static";
     };
   }, []);

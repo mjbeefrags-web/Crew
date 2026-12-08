@@ -28,7 +28,11 @@ export function RestOfTheDrop({
   const { lines, products } = useCartView();
   const id = useId();
   const rest = products
-    .filter((product) => !isSoldOut(product) && !lines.some((line) => line.productId === product.id))
+    .filter(
+      (product) =>
+        !isSoldOut(product) &&
+        !lines.some((line) => line.productId === product.id),
+    )
     .slice(0, limit);
   if (rest.length === 0) return null;
   const Heading = level === 2 ? "h2" : "h3";
@@ -37,14 +41,22 @@ export function RestOfTheDrop({
       <Heading id={id}>{title}</Heading>
       <ul>
         {rest.map((product) => {
-          const photo = photoFor(product.slug, leadColour(product), product.imageUrl);
+          const photo = photoFor(
+            product.slug,
+            leadColour(product),
+            product.imageUrl,
+          );
           const title = productTitle(product.name);
           return (
             <li key={product.id}>
               <Link to={`/shop/${product.slug}`} onClick={onNavigate}>
                 <span className="drawer-more-media">
                   <img
-                    className={photo && hasBakedLabel(photo) ? "photo--crop-label" : undefined}
+                    className={
+                      photo && hasBakedLabel(photo)
+                        ? "photo--crop-label"
+                        : undefined
+                    }
                     src={photo}
                     alt=""
                     width={160}
@@ -54,7 +66,10 @@ export function RestOfTheDrop({
                   />
                 </span>
                 <span className="drawer-more-name">{title}</span>
-                <Price amount={unitPrice(product)} currency={product.currency} />
+                <Price
+                  amount={unitPrice(product)}
+                  currency={product.currency}
+                />
               </Link>
             </li>
           );
@@ -95,7 +110,11 @@ export function CartDrawer() {
                   : "Standard delivery is free on this order."}{" "}
                 Pay in cash on delivery.
               </p>
-              <Link className="btn btn--light" to="/checkout" onClick={closeCart}>
+              <Link
+                className="btn btn--light"
+                to="/checkout"
+                onClick={closeCart}
+              >
                 Checkout
               </Link>
               <Link className="btn btn--line" to="/cart" onClick={closeCart}>

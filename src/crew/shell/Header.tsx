@@ -24,7 +24,15 @@ export function useBagCount() {
 export const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Pages that belong to the account item, so the header says where you are. */
-const ACCOUNT_PATHS = ["/account", "/login", "/register", "/forgot-password", "/reset-password", "/saved", "/auth/callback"];
+const ACCOUNT_PATHS = [
+  "/account",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/saved",
+  "/auth/callback",
+];
 const CART_PATHS = ["/cart", "/checkout"];
 const within = (path: string, roots: readonly string[]) =>
   roots.some((root) => path === root || path.startsWith(`${root}/`));
@@ -40,7 +48,8 @@ function useBump(count: number) {
   return bump;
 }
 
-const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const useIsoLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
  * One underline for the primary links that slides to the current page, and a
@@ -75,7 +84,8 @@ function useNavIndicator(deps: readonly unknown[]) {
       }
     };
     place();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     observer?.observe(element);
     return () => observer?.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,7 +94,8 @@ function useNavIndicator(deps: readonly unknown[]) {
   useEffect(() => {
     const element = nav.current;
     if (!element) return undefined;
-    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return undefined;
+    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches)
+      return undefined;
     const over = (event: PointerEvent) => {
       const link = (event.target as HTMLElement).closest<HTMLElement>("a");
       if (!link || !element.contains(link)) return;
@@ -175,7 +186,12 @@ export function Header({ overlay }: { overlay: boolean }) {
             // NavLink would drop aria-current off its own route, hence Link.
             if (item.to === "/shop" && inLooks)
               return (
-                <Link key={item.to} to={item.to} className="active" aria-current="page">
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="active"
+                  aria-current="page"
+                >
                   {item.label}
                   {tally}
                 </Link>
@@ -233,7 +249,11 @@ export function Header({ overlay }: { overlay: boolean }) {
             aria-label={`Cart, ${count} ${count === 1 ? "piece" : "pieces"}`}
           >
             CART{" "}
-            <span className="hd-count" key={bump} data-bump={bump > 0 ? "" : undefined}>
+            <span
+              className="hd-count"
+              key={bump}
+              data-bump={bump > 0 ? "" : undefined}
+            >
               {twoDigits(count)}
             </span>
           </button>

@@ -37,7 +37,12 @@ export function Dialog({
         tabIndex={-1}
         onClick={onClose}
       />
-      <div className="dlg-panel" role="dialog" aria-modal="true" aria-label={label}>
+      <div
+        className="dlg-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+      >
         <button type="button" className="dlg-close" onClick={onClose}>
           {closeLabel}
         </button>

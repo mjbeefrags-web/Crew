@@ -1,4 +1,8 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { catalogService } from "../../app/services";
 import type { Product, ProductVariant } from "../../domain/product";
 import type { ProductQuery } from "../../domain/service";
@@ -49,11 +53,22 @@ export function useProduct(slug: string) {
 }
 
 /** Garment sizes smallest first, whatever order the API lists them in. */
-export const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"] as const;
+export const SIZE_ORDER = [
+  "XXS",
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL",
+  "XXL",
+  "XXXL",
+] as const;
 
 export function sortSizes(sizes: readonly string[]): string[] {
   const rank = (size: string) => {
-    const index = SIZE_ORDER.indexOf(size.toUpperCase() as (typeof SIZE_ORDER)[number]);
+    const index = SIZE_ORDER.indexOf(
+      size.toUpperCase() as (typeof SIZE_ORDER)[number],
+    );
     return index === -1 ? SIZE_ORDER.length : index;
   };
   return [...sizes].sort((a, b) => rank(a) - rank(b));

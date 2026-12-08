@@ -9,7 +9,11 @@ import { ABOUT_OWNER_CONTENT } from "../data/about";
 import { editorials } from "../data/editorial";
 import { Horizon } from "../horizon/Horizon";
 import { FACTS } from "../lib/facts";
-import { EXPRESS_MINOR, FREE_STANDARD_FROM_MINOR, STANDARD_MINOR } from "../lib/delivery";
+import {
+  EXPRESS_MINOR,
+  FREE_STANDARD_FROM_MINOR,
+  STANDARD_MINOR,
+} from "../lib/delivery";
 import { useAllProducts } from "../lib/catalog";
 import { formatMinor } from "../lib/money";
 import { EarthMoon } from "../ui/EarthMoon";
@@ -22,11 +26,16 @@ import { ProductCard } from "../ui/ProductCard";
 export function AboutPage() {
   useSeo({
     title: "About us — CREW",
-    description: "CREW is psychedelic streetwear: garments built around one full-colour back print each.",
+    description:
+      "CREW is psychedelic streetwear: garments built around one full-colour back print each.",
     path: "/about",
   });
   const lead = editorials[0];
-  const owner = [ABOUT_OWNER_CONTENT.story, ABOUT_OWNER_CONTENT.making, ABOUT_OWNER_CONTENT.belief].filter(
+  const owner = [
+    ABOUT_OWNER_CONTENT.story,
+    ABOUT_OWNER_CONTENT.making,
+    ABOUT_OWNER_CONTENT.belief,
+  ].filter(
     (section): section is NonNullable<typeof section> => section !== null,
   );
   return (
@@ -48,19 +57,31 @@ export function AboutPage() {
       <section
         className="about-print"
         aria-labelledby="about-print-title"
-        style={lead ? ({ "--tint": lead.tint } as React.CSSProperties) : undefined}
+        style={
+          lead ? ({ "--tint": lead.tint } as React.CSSProperties) : undefined
+        }
       >
         {lead && (
           <figure className="about-plate">
-            <img src={lead.artwork} alt={`The ${lead.title} back print`} width={664} height={900} loading="lazy" decoding="async" />
-            <figcaption>{lead.title}, printed full size across the back.</figcaption>
+            <img
+              src={lead.artwork}
+              alt={`The ${lead.title} back print`}
+              width={664}
+              height={900}
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>
+              {lead.title}, printed full size across the back.
+            </figcaption>
           </figure>
         )}
         <div className="about-print-copy">
           <h2 id="about-print-title">The print is the piece</h2>
           <p>
-            Every CREW piece is built around one artwork, printed in full colour across the back of the garment. The
-            print isn’t decoration on a hoodie; the hoodie is how you wear the print.
+            Every CREW piece is built around one artwork, printed in full colour
+            across the back of the garment. The print isn’t decoration on a
+            hoodie; the hoodie is how you wear the print.
           </p>
           {lead?.line && (
             <blockquote className="about-quote">
@@ -83,16 +104,29 @@ export function AboutPage() {
       <section className="about-index" aria-labelledby="about-index-title">
         <header className="about-index-head">
           <h2 id="about-index-title">Psychedelic Minds</h2>
-          <p>The current collection is Drop 02, Psychedelic Minds: five hoodies, five prints, each a world of its own.</p>
+          <p>
+            The current collection is Drop 02, Psychedelic Minds: five hoodies,
+            five prints, each a world of its own.
+          </p>
         </header>
         <ol className="index">
           {editorials.map((piece) => (
-            <li key={piece.slug} style={{ "--tint": piece.tint } as React.CSSProperties}>
+            <li
+              key={piece.slug}
+              style={{ "--tint": piece.tint } as React.CSSProperties}
+            >
               <Link className="index-row" to={`/shop/${piece.slug}`}>
                 <span className="index-no" aria-hidden="true">
                   {piece.slug.match(/^mind-(\d+)/)?.[1] ?? ""}
                 </span>
-                <img src={psychedelicThumb(piece.artwork)} alt="" width={120} height={162} loading="lazy" decoding="async" />
+                <img
+                  src={psychedelicThumb(piece.artwork)}
+                  alt=""
+                  width={120}
+                  height={162}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <span className="index-name">{piece.title}</span>
                 <span className="index-world">{piece.world}</span>
                 <span className="index-line">“{piece.line}”</span>
@@ -108,8 +142,8 @@ export function AboutPage() {
       <section className="about-order" aria-labelledby="about-order-title">
         <h2 id="about-order-title">Ordering</h2>
         <p>
-          We deliver in Egypt and you pay in cash when your order arrives. You can check out as a guest or with an
-          account.
+          We deliver in Egypt and you pay in cash when your order arrives. You
+          can check out as a guest or with an account.
         </p>
         <p className="about-order-links">
           <Link className="link" to="/delivery">
@@ -133,7 +167,11 @@ export function AboutPage() {
               height={162}
               loading="lazy"
               decoding="async"
-              style={{ "--k": index - (editorials.length - 1) / 2 } as React.CSSProperties}
+              style={
+                {
+                  "--k": index - (editorials.length - 1) / 2,
+                } as React.CSSProperties
+              }
             />
           ))}
         </div>
@@ -174,12 +212,19 @@ type ContactErrors = Partial<Record<"name" | "email" | "message", string>>;
 
 export function ContactPage() {
   const [errors, setErrors] = useState<ContactErrors>({});
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
+    "idle",
+  );
   const [topic, setTopic] = useState<Topic>("general");
   const [length, setLength] = useState(0);
   const [sentTo, setSentTo] = useState("");
   const doneRef = useRef<HTMLHeadingElement | null>(null);
-  useSeo({ title: "Contact us — CREW", description: "Send CREW a message about an order, sizing, a collaboration or anything else.", path: "/contact" });
+  useSeo({
+    title: "Contact us — CREW",
+    description:
+      "Send CREW a message about an order, sizing, a collaboration or anything else.",
+    path: "/contact",
+  });
 
   useEffect(() => {
     if (status === "sent") doneRef.current?.focus();
@@ -194,8 +239,10 @@ export function ContactPage() {
     const value = (key: string) => String(data.get(key) ?? "").trim();
     const found: ContactErrors = {};
     if (!value("name")) found.name = "Enter your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value("email"))) found.email = "Enter an email address like name@example.com.";
-    if (value("message").length < 10) found.message = "Write at least 10 characters so we can help.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value("email")))
+      found.email = "Enter an email address like name@example.com.";
+    if (value("message").length < 10)
+      found.message = "Write at least 10 characters so we can help.";
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
@@ -209,7 +256,9 @@ export function ContactPage() {
         name: value("name"),
         email: value("email"),
         topic,
-        message: reference ? `Order reference: ${reference}\n\n${value("message")}` : value("message"),
+        message: reference
+          ? `Order reference: ${reference}\n\n${value("message")}`
+          : value("message"),
       });
       setSentTo(value("email"));
       setStatus("sent");
@@ -242,7 +291,10 @@ export function ContactPage() {
             Open channel
           </p>
           <h1>Contact us</h1>
-          <p className="lede">Questions about an order, sizing or anything else. We reply by email.</p>
+          <p className="lede">
+            Questions about an order, sizing or anything else. We reply by
+            email.
+          </p>
         </div>
         <EarthMoon />
       </header>
@@ -266,7 +318,10 @@ export function ContactPage() {
             <div>
               <dt>Phone</dt>
               <dd>
-                <a className="link" href={`tel:${FACTS.contact.phone.replace(/\s/g, "")}`}>
+                <a
+                  className="link"
+                  href={`tel:${FACTS.contact.phone.replace(/\s/g, "")}`}
+                >
                   {FACTS.contact.phone}
                 </a>
               </dd>
@@ -274,7 +329,10 @@ export function ContactPage() {
           )}
           <div>
             <dt>About an order</dt>
-            <dd>Add your order reference. It’s on your confirmation page and under Orders in your account.</dd>
+            <dd>
+              Add your order reference. It’s on your confirmation page and under
+              Orders in your account.
+            </dd>
           </div>
           <div>
             <dt>Before you write</dt>
@@ -294,9 +352,31 @@ export function ContactPage() {
 
       {status === "sent" ? (
         <div className="contact-panel contact-done" role="status">
-          <svg className="contact-done-mark" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
-            <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" strokeWidth="2" pathLength={1} />
-            <path d="M14 24.5l7 7 13-14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+          <svg
+            className="contact-done-mark"
+            width="48"
+            height="48"
+            viewBox="0 0 48 48"
+            aria-hidden="true"
+          >
+            <circle
+              cx="24"
+              cy="24"
+              r="22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              pathLength={1}
+            />
+            <path
+              d="M14 24.5l7 7 13-14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={1}
+            />
           </svg>
           <h2 ref={doneRef} tabIndex={-1}>
             Message sent
@@ -306,12 +386,21 @@ export function ContactPage() {
               ? `We’ve got your message and will reply to ${sentTo}.`
               : "Preview build: the message was kept in this browser and nobody at CREW received it."}
           </p>
-          <button type="button" className="btn btn--line-dark" onClick={() => setStatus("idle")}>
+          <button
+            type="button"
+            className="btn btn--line-dark"
+            onClick={() => setStatus("idle")}
+          >
             Send another message
           </button>
         </div>
       ) : (
-        <form className="contact-panel contact-form" onSubmit={(event) => void submit(event)} noValidate aria-busy={status === "sending"}>
+        <form
+          className="contact-panel contact-form"
+          onSubmit={(event) => void submit(event)}
+          noValidate
+          aria-busy={status === "sending"}
+        >
           <fieldset className="topics">
             <legend>What’s it about?</legend>
             <div className="topic-options">
@@ -337,15 +426,27 @@ export function ContactPage() {
             </div>
             <div className={`field${errors.email ? " field--error" : ""}`}>
               <label htmlFor="c-email">Email</label>
-              <input {...fieldProps("email")} type="email" autoComplete="email" spellCheck={false} required />
+              <input
+                {...fieldProps("email")}
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                required
+              />
               {fieldError("email")}
             </div>
             {NEEDS_REFERENCE.includes(topic) && (
               <div className="field span-2">
                 <label htmlFor="c-order">
-                  Order reference <span className="field-optional">(optional)</span>
+                  Order reference{" "}
+                  <span className="field-optional">(optional)</span>
                 </label>
-                <input id="c-order" name="order" autoComplete="off" spellCheck={false} />
+                <input
+                  id="c-order"
+                  name="order"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
               </div>
             )}
           </div>
@@ -353,7 +454,8 @@ export function ContactPage() {
             <span className="field-head">
               <label htmlFor="c-message">Message</label>
               <span className="field-count" aria-hidden="true">
-                {length.toLocaleString("en")} / {MESSAGE_MAX.toLocaleString("en")}
+                {length.toLocaleString("en")} /{" "}
+                {MESSAGE_MAX.toLocaleString("en")}
               </span>
             </span>
             <textarea
@@ -374,10 +476,15 @@ export function ContactPage() {
           </div>
           {status === "error" && (
             <p className="form-error" role="alert">
-              Your message didn’t send. Nothing you wrote was lost: check your connection and send it again.
+              Your message didn’t send. Nothing you wrote was lost: check your
+              connection and send it again.
             </p>
           )}
-          <button className="btn btn--dark contact-send" type="submit" disabled={status === "sending"}>
+          <button
+            className="btn btn--dark contact-send"
+            type="submit"
+            disabled={status === "sending"}
+          >
             {status === "sending" ? "Sending…" : "Send message"}
           </button>
         </form>
@@ -400,7 +507,8 @@ function useCurrency() {
 
 function DeliveryBody() {
   const currency = useCurrency();
-  const fee = (minor: number) => (currency ? formatMinor(minor, currency) : "…");
+  const fee = (minor: number) =>
+    currency ? formatMinor(minor, currency) : "…";
   return (
     <>
       <p>We deliver in Egypt. Every order is paid in cash when it arrives.</p>
@@ -416,7 +524,8 @@ function DeliveryBody() {
           <tr>
             <th scope="row">Standard</th>
             <td>
-              {fee(STANDARD_MINOR)}, free on orders of {fee(FREE_STANDARD_FROM_MINOR)} or more
+              {fee(STANDARD_MINOR)}, free on orders of{" "}
+              {fee(FREE_STANDARD_FROM_MINOR)} or more
             </td>
           </tr>
           <tr>
@@ -425,12 +534,18 @@ function DeliveryBody() {
           </tr>
         </tbody>
       </table>
-      <p>The charge for your order is shown in the cart and at checkout before you place it.</p>
+      <p>
+        The charge for your order is shown in the cart and at checkout before
+        you place it.
+      </p>
     </>
   );
 }
 
-const POLICIES: Record<PolicyKind, { title: string; description: string; body: () => React.ReactNode }> = {
+const POLICIES: Record<
+  PolicyKind,
+  { title: string; description: string; body: () => React.ReactNode }
+> = {
   delivery: {
     title: "Delivery",
     description: "CREW delivery charges and cash on delivery.",
@@ -458,7 +573,8 @@ const POLICIES: Record<PolicyKind, { title: string; description: string; body: (
         <h2>When you order</h2>
         <p>
           Your name, email address and delivery address, and the pieces you
-          ordered. We use them to deliver your order and to contact you about it.
+          ordered. We use them to deliver your order and to contact you about
+          it.
         </p>
         <h2>When you make an account</h2>
         <p>
@@ -467,14 +583,21 @@ const POLICIES: Record<PolicyKind, { title: string; description: string; body: (
           social provider, that provider shares your name and email with us.
         </p>
         <h2>When you write to us or join the list</h2>
-        <p>The message and email address you send, so we can reply or tell you about the next drop.</p>
+        <p>
+          The message and email address you send, so we can reply or tell you
+          about the next drop.
+        </p>
         <h2>In your browser</h2>
         <p>
           A session cookie keeps you signed in and keeps your cart. Your cart
           and saved pieces are also kept in your browser’s storage.
         </p>
         <p>
-          To see, correct or delete what we hold about you, <Link className="link" to="/contact">contact us</Link>.
+          To see, correct or delete what we hold about you,{" "}
+          <Link className="link" to="/contact">
+            contact us
+          </Link>
+          .
         </p>
       </>
     ),
@@ -484,12 +607,24 @@ const POLICIES: Record<PolicyKind, { title: string; description: string; body: (
     description: "Terms of sale at CREW.",
     body: () => (
       <>
-        <p>Our full terms of sale are being finalised. Until then, these are the basics:</p>
+        <p>
+          Our full terms of sale are being finalised. Until then, these are the
+          basics:
+        </p>
         <ul>
-          <li>Prices, delivery charges and the total are shown before you place your order.</li>
-          <li>Payment is cash on delivery, to the courier, when your order arrives.</li>
+          <li>
+            Prices, delivery charges and the total are shown before you place
+            your order.
+          </li>
+          <li>
+            Payment is cash on delivery, to the courier, when your order
+            arrives.
+          </li>
           <li>We deliver in Egypt.</li>
-          <li>If you have a question about an order, contact us with your order reference.</li>
+          <li>
+            If you have a question about an order, contact us with your order
+            reference.
+          </li>
         </ul>
       </>
     ),
@@ -499,7 +634,11 @@ const POLICIES: Record<PolicyKind, { title: string; description: string; body: (
 export function PolicyPage({ kind }: { kind: PolicyKind }) {
   const policy = POLICIES[kind];
   const Body = policy.body;
-  useSeo({ title: `${policy.title} — CREW`, description: policy.description, path: `/${kind}` });
+  useSeo({
+    title: `${policy.title} — CREW`,
+    description: policy.description,
+    path: `/${kind}`,
+  });
   return (
     <div className="page prose-page">
       <header className="page-head">
@@ -519,8 +658,14 @@ export function PolicyPage({ kind }: { kind: PolicyKind }) {
 export function SavedPage() {
   const wishlist = useCommerceStore((state) => state.wishlist);
   const products = useAllProducts();
-  useSeo({ title: "Saved — CREW", description: "Pieces you saved.", path: "/saved" });
-  const saved = (products.data ?? []).filter((product) => wishlist.includes(product.id));
+  useSeo({
+    title: "Saved — CREW",
+    description: "Pieces you saved.",
+    path: "/saved",
+  });
+  const saved = (products.data ?? []).filter((product) =>
+    wishlist.includes(product.id),
+  );
   return (
     <div className="shop">
       <header className="shop-head">
@@ -550,7 +695,11 @@ export function SavedPage() {
 }
 
 export function NotFoundPage() {
-  useSeo({ title: "Page not found — CREW", description: "This page doesn’t exist.", path: "/404" });
+  useSeo({
+    title: "Page not found — CREW",
+    description: "This page doesn’t exist.",
+    path: "/404",
+  });
   return (
     <div className="page">
       <div className="state state--page">

@@ -49,8 +49,12 @@ export function EarthMoon({ className = "" }: { className?: string }) {
     const element = scene.current;
     const host = element?.parentElement;
     if (!element || !host) return undefined;
-    const fine = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const fine = window.matchMedia?.(
+      "(hover: hover) and (pointer: fine)",
+    ).matches;
+    const reduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     if (!fine || reduced) return undefined;
     let frame = 0;
     const move = (event: PointerEvent) => {
@@ -78,8 +82,17 @@ export function EarthMoon({ className = "" }: { className?: string }) {
   }, []);
 
   return (
-    <div ref={scene} className={`orbit-scene ${className}`.trim()} aria-hidden="true">
-      <svg className="orbit-stars" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <div
+      ref={scene}
+      className={`orbit-scene ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <svg
+        className="orbit-stars"
+        viewBox="0 0 1000 640"
+        preserveAspectRatio="xMidYMid slice"
+        focusable="false"
+      >
         {STARS.map((star, index) => (
           <circle
             key={index}
@@ -88,20 +101,36 @@ export function EarthMoon({ className = "" }: { className?: string }) {
             r={star.r}
             opacity={star.o}
             className={star.twinkle === undefined ? undefined : "orbit-twinkle"}
-            style={star.twinkle === undefined ? undefined : { animationDelay: `${star.twinkle}ms` }}
+            style={
+              star.twinkle === undefined
+                ? undefined
+                : { animationDelay: `${star.twinkle}ms` }
+            }
           />
         ))}
       </svg>
       <div className="orbit-stage">
         <div className="orbit-system">
           <div className="orbit-earth">
-            <img src="/images/brand/cosmos/planet-earth.png" alt="" width={256} height={256} decoding="async" />
+            <img
+              src="/images/brand/cosmos/planet-earth.png"
+              alt=""
+              width={256}
+              height={256}
+              decoding="async"
+            />
           </div>
           <div className="orbit-path">
             <div className="orbit-arm">
               <div className="orbit-moon">
                 <div className="orbit-moon-face">
-                  <img src="/images/brand/cosmos/moon.png" alt="" width={256} height={256} decoding="async" />
+                  <img
+                    src="/images/brand/cosmos/moon.png"
+                    alt=""
+                    width={256}
+                    height={256}
+                    decoding="async"
+                  />
                 </div>
               </div>
             </div>

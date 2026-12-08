@@ -1,7 +1,12 @@
 import { forwardRef, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Product } from "../../domain/product";
-import { hasBakedLabel, photoFor, productTitle, type Editorial } from "../data/editorial";
+import {
+  hasBakedLabel,
+  photoFor,
+  productTitle,
+  type Editorial,
+} from "../data/editorial";
 import { unitPrice } from "../lib/catalog";
 import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
@@ -13,28 +18,44 @@ import { holeOnScreen, plunge } from "./plunge";
  * everything needed to buy it right there (colour, size, add to cart) and a
  * way through to its page. Going to the page falls into the hole first.
  */
-export const VoyagePlate = forwardRef<HTMLElement, { editorial: Editorial; product?: Product }>(function VoyagePlate(
-  { editorial, product },
-  ref,
-) {
+export const VoyagePlate = forwardRef<
+  HTMLElement,
+  { editorial: Editorial; product?: Product }
+>(function VoyagePlate({ editorial, product }, ref) {
   const navigate = useNavigate();
   const plateRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
-  const [colour, setColour] = useState<string | undefined>(() => (product ? leadColour(product) : undefined));
+  const [colour, setColour] = useState<string | undefined>(() =>
+    product ? leadColour(product) : undefined,
+  );
 
   const title = product ? productTitle(product.name) : editorial.title;
   const href = `/shop/${editorial.slug}`;
   const activeColour = colour ?? (product ? leadColour(product) : undefined);
-  const photo = product ? photoFor(editorial.slug, activeColour ?? "Black", product.imageUrl) : editorial.artwork;
+  const photo = product
+    ? photoFor(editorial.slug, activeColour ?? "Black", product.imageUrl)
+    : editorial.artwork;
 
   // Into the hole, then onto the page.
   const enter = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     event.preventDefault();
     const plate = event.currentTarget.closest<HTMLElement>(".voyage-plate");
     const x = holeOnScreen.x || innerWidth / 2;
     const y = holeOnScreen.y || innerHeight / 2;
-    plunge(plate, { x, y }, () => navigate(href, { state: activeColour ? { colour: activeColour } : undefined }));
+    plunge(plate, { x, y }, () =>
+      navigate(href, {
+        state: activeColour ? { colour: activeColour } : undefined,
+      }),
+    );
   };
 
   return (
@@ -48,7 +69,13 @@ export const VoyagePlate = forwardRef<HTMLElement, { editorial: Editorial; produ
       aria-labelledby={titleId}
       style={{ "--tint": editorial.tint } as React.CSSProperties}
     >
-      <Link className="voyage-plate-photo" to={href} tabIndex={-1} aria-hidden="true" onClick={enter}>
+      <Link
+        className="voyage-plate-photo"
+        to={href}
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={enter}
+      >
         <img
           className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
           src={photo}
@@ -66,7 +93,9 @@ export const VoyagePlate = forwardRef<HTMLElement, { editorial: Editorial; produ
             {title}
           </Link>
         </h3>
-        {product?.description && <p className="voyage-plate-text">{product.description}</p>}
+        {product?.description && (
+          <p className="voyage-plate-text">{product.description}</p>
+        )}
         {product ? (
           <>
             <Price
@@ -79,9 +108,17 @@ export const VoyagePlate = forwardRef<HTMLElement, { editorial: Editorial; produ
               product={product}
               colour={activeColour}
               onColour={setColour}
-              photo={() => plateRef.current?.querySelector<HTMLImageElement>(".voyage-plate-photo img")}
+              photo={() =>
+                plateRef.current?.querySelector<HTMLImageElement>(
+                  ".voyage-plate-photo img",
+                )
+              }
             >
-              <Link className="btn btn--line voyage-plate-view" to={href} onClick={enter}>
+              <Link
+                className="btn btn--line voyage-plate-view"
+                to={href}
+                onClick={enter}
+              >
                 View
                 <span className="visually-hidden"> {title}</span>
               </Link>

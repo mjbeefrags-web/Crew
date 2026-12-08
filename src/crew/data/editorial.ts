@@ -117,4 +117,5 @@ export const hasBakedLabel = (src: string): boolean =>
  * the colour picker already shows each colourway.
  */
 export const isGalleryExcluded = (src: string): boolean =>
-  src.endsWith("/front-right.webp") || src.startsWith(`${OLD}/alternate-colorway-views/`);
+  src.endsWith("/front-right.webp") ||
+  src.startsWith(`${OLD}/alternate-colorway-views/`);

@@ -41,7 +41,11 @@ function Newsletter() {
       </p>
     );
   return (
-    <form className="ft-form" onSubmit={(event) => void submit(event)} noValidate>
+    <form
+      className="ft-form"
+      onSubmit={(event) => void submit(event)}
+      noValidate
+    >
       <label htmlFor="ft-email">Hear about the next drop first</label>
       <div className="ft-row">
         <input

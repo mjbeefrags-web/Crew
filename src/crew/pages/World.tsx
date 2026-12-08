@@ -17,7 +17,13 @@ export function World({
   onChooseSize: () => void;
 }) {
   return (
-    <Dialog open onClose={onClose} label={`${editorial.world}, the world of ${editorial.title}`} variant="full" closeLabel="Close world">
+    <Dialog
+      open
+      onClose={onClose}
+      label={`${editorial.world}, the world of ${editorial.title}`}
+      variant="full"
+      closeLabel="Close world"
+    >
       <div className="world">
         <Horizon
           className="world-canvas"
@@ -26,11 +32,18 @@ export function World({
           tint={editorial.tint}
           pointer
         />
-        <div className="world-copy" style={{ ["--tint" as string]: editorial.tint }}>
+        <div
+          className="world-copy"
+          style={{ ["--tint" as string]: editorial.tint }}
+        >
           <p className="world-name">{editorial.world}</p>
           <h2>{editorial.title}</h2>
           <p>“{editorial.line}”</p>
-          <button type="button" className="btn btn--light" onClick={onChooseSize}>
+          <button
+            type="button"
+            className="btn btn--light"
+            onClick={onChooseSize}
+          >
             Choose your size
           </button>
         </div>
