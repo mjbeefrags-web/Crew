@@ -80,9 +80,11 @@ test("guest journey: home → shop → product → size → cart → checkout �
 
   await expect(page).toHaveURL(/\/order\/[^/]+$/);
   await expect(page.getByRole("heading", { name: /Your order is placed/ })).toBeVisible();
+  // The confirmation says what happens next, with the phone the courier calls.
+  await expect(page.getByRole("region", { name: "What happens next" })).toContainText("0100 123 4567");
   await expect(page.locator(".totals-grand")).toContainText("1,016");
   await expect(page.getByText("Life in Scroll", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Cart, 0 items/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Cart, 0 pieces/ })).toBeVisible();
   await expect(page.getByText(/staging|demo|preview/i)).toHaveCount(0);
 });
 
@@ -99,6 +101,10 @@ test("account: register, profile, address, orders, log out, log in", async ({ pa
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole("heading", { name: "Hello, Test" })).toBeVisible();
   await expect(page.getByRole("link", { name: "ACCOUNT", exact: true })).toBeVisible();
+  // A refresh keeps the signed-in label, and never shows "LOG IN" first.
+  await page.reload({ waitUntil: "commit" });
+  await expect(page.locator(".hd-account:not([data-pending])")).toHaveText("ACCOUNT");
+  await expect(page.locator(".hd-account")).toHaveAttribute("href", "/account");
 
   await page.getByRole("navigation", { name: "Account" }).getByRole("link", { name: "Profile" }).click();
   await page.getByLabel("Last name").fill("Member-Two");
@@ -132,7 +138,7 @@ test("account: register, profile, address, orders, log out, log in", async ({ pa
   await expect(page.locator(".order-detail")).toContainText("Too Many Tabs");
 
   await page.getByRole("navigation", { name: "Account" }).getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("link", { name: "ACCOUNT / LOG IN" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "LOG IN", exact: true })).toBeVisible();
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);

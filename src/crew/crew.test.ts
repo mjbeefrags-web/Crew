@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { editorials, photoFor } from "./data/editorial";
+import { sortSizes } from "./lib/catalog";
 import { deliveryMinor, EXPRESS_MINOR, FREE_STANDARD_FROM_MINOR, STANDARD_MINOR } from "./lib/delivery";
 import { FACTS } from "./lib/facts";
 import { formatMinor, formatPrice, toMinor } from "./lib/money";
@@ -119,5 +120,12 @@ describe("checkout phone rule", () => {
     const { isPlausiblePhone } = await import("./lib/phone");
     for (const value of ["", "12345", "call me", "0100-abc-4567", "+20 100 123 4567 890 12"])
       expect(isPlausiblePhone(value), value).toBe(false);
+  });
+});
+
+describe("size order", () => {
+  it("puts garment sizes smallest first and unknown sizes last", () => {
+    expect(sortSizes(["L", "M", "S", "XL"])).toEqual(["S", "M", "L", "XL"]);
+    expect(sortSizes(["XXL", "xs", "One size", "M"])).toEqual(["xs", "M", "XXL", "One size"]);
   });
 });

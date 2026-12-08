@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import { commerceService } from "../../app/services";
 import { API_MODE } from "../../config/runtime";
+import { endPreviewSession, startPreviewSession } from "../lib/previewSession";
 import { isAdminRole } from "../../lib/isAdmin";
 import { useSeo } from "../../lib/useSeo";
 import {
@@ -22,19 +23,9 @@ import { formatPrice } from "../lib/money";
 /* Session                                                             */
 /* ------------------------------------------------------------------ */
 
-const PREVIEW_KEY = "crewww-demo-session";
-
-/** In API mode the signed-in user; in the dev preview a browser-only stand-in. */
+/** The signed-in user's email (API session or preview session), and log out. */
 function useAccountEmail(): [string | undefined, () => void] {
   const user = useAuthStore((state) => state.user);
-  const [preview, setPreview] = useState<string | undefined>(() => {
-    if (API_MODE || typeof window === "undefined") return undefined;
-    try {
-      return (JSON.parse(window.localStorage.getItem(PREVIEW_KEY) ?? "null") as { email?: string } | null)?.email;
-    } catch {
-      return undefined;
-    }
-  });
   const signOut = () => {
     if (API_MODE) {
       void apiAuthService.logout();
@@ -42,11 +33,10 @@ function useAccountEmail(): [string | undefined, () => void] {
       useCommerceStore.getState().setRemoteWishlist([]);
       useCommerceStore.getState().setRemoteCart([]);
     } else {
-      window.localStorage.removeItem(PREVIEW_KEY);
-      setPreview(undefined);
+      endPreviewSession();
     }
   };
-  return [API_MODE ? user?.email : preview, signOut];
+  return [user?.email, signOut];
 }
 
 async function loadRemoteBag() {
@@ -142,11 +132,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       return;
     }
     if (!API_MODE) {
-      try {
-        window.localStorage.setItem(PREVIEW_KEY, JSON.stringify({ email, previewOnly: true }));
-      } catch {
-        /* navigation still works */
-      }
+      startPreviewSession(email);
       navigate("/account");
       return;
     }
@@ -905,7 +891,18 @@ function PreviewOnly({ what }: { what: string }) {
 export function AccountPage({ section = "overview" }: { section?: Section }) {
   const [email, signOut] = useAccountEmail();
   const user = useAuthStore((state) => state.user);
+  const initialized = useAuthStore((state) => state.initialized);
   useSeo({ title: "Account — CREW", description: "Your CREW account.", path: "/account" });
+
+  if (!initialized)
+    return (
+      <div className="page" aria-busy="true">
+        <div className="state state--page">
+          <h1>Your account</h1>
+          <p role="status">Checking your session…</p>
+        </div>
+      </div>
+    );
 
   if (!email)
     return (

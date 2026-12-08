@@ -14,7 +14,9 @@ import { useAllProducts } from "../lib/catalog";
 import { deliveryMinor, EXPRESS_MINOR, FREE_STANDARD_FROM_MINOR, STANDARD_MINOR, type DeliveryMethod } from "../lib/delivery";
 import { formatMinor, formatPrice } from "../lib/money";
 import { isPlausiblePhone } from "../lib/phone";
+import { RestOfTheDrop } from "../shell/CartDrawer";
 import { CartLines, Totals, useCartView } from "../shell/CartLines";
+import { Steps } from "../ui/Steps";
 
 export function CartPage() {
   const { lines, summary } = useCartView();
@@ -22,23 +24,32 @@ export function CartPage() {
   const toFree = FREE_STANDARD_FROM_MINOR - summary.subtotalMinor;
   return (
     <div className="page page--narrow-head">
-      <header className="page-head">
+      <header className="page-head page-head--steps">
         <h1>Cart</h1>
+        {lines.length > 0 && <Steps current="cart" />}
       </header>
       {lines.length === 0 ? (
-        <div className="state">
-          <h2>Your cart is empty</h2>
-          <p>Five pieces are waiting in the shop.</p>
-          <Link className="btn btn--light" to="/shop">
-            Shop the collection
-          </Link>
+        <div className="cart-empty">
+          <div className="state">
+            <h2>Your cart is empty</h2>
+            <p>Pick a print below, or see every piece in the shop.</p>
+            <Link className="btn btn--light" to="/shop">
+              Shop the collection
+            </Link>
+          </div>
+          <div className="cart-more">
+            <RestOfTheDrop title="The drop" limit={5} level={2} />
+          </div>
         </div>
       ) : (
         <div className="cart-layout">
           <section aria-label="Items">
             <CartLines editable />
+            <div className="cart-more">
+              <RestOfTheDrop level={2} />
+            </div>
           </section>
-          <aside className="summary paper-panel" aria-label="Order summary">
+          <section className="summary paper-panel" aria-label="Order summary">
             <h2>Summary</h2>
             <Totals method="standard" />
             <p className="summary-note">
@@ -54,7 +65,7 @@ export function CartPage() {
             <Link className="link summary-back" to="/shop">
               Continue shopping
             </Link>
-          </aside>
+          </section>
         </div>
       )}
     </div>
@@ -232,12 +243,30 @@ export function CheckoutPage() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <h1>Checkout</h1>
-        <p>Guest checkout. Cash on delivery in Egypt.</p>
+      <header className="page-head page-head--steps">
+        <div>
+          <h1>Checkout</h1>
+          <p>
+            Guest checkout. Cash on delivery in Egypt. <Link to="/cart">Back to cart</Link>
+          </p>
+        </div>
+        <Steps current="details" />
       </header>
       <form className="checkout" ref={formRef} onSubmit={(event) => void submit(event)} onBlur={onBlur} noValidate>
         <div className="checkout-main">
+          {/* Phones: the total up front, the lines one tap away. */}
+          <details className="checkout-peek">
+            <summary>
+              <span>
+                Order summary <span className="checkout-peek-count">{summary.count} {summary.count === 1 ? "piece" : "pieces"}</span>
+              </span>
+              <strong>
+                {formatMinor(summary.subtotalMinor + deliveryMinor(summary.subtotalMinor, method), summary.currency)}
+              </strong>
+            </summary>
+            <CartLines editable={false} />
+            <Totals method={method} />
+          </details>
           <fieldset className="block">
             <legend>Contact</legend>
             <div className="field-grid">
@@ -309,7 +338,7 @@ export function CheckoutPage() {
             </label>
           </fieldset>
         </div>
-        <aside className="summary paper-panel" aria-label="Order summary">
+        <section className="summary paper-panel" aria-label="Order summary">
           <h2>Your order</h2>
           <CartLines editable={false} />
           <Totals method={method} />
@@ -326,7 +355,7 @@ export function CheckoutPage() {
             {formatMinor(summary.subtotalMinor + deliveryMinor(summary.subtotalMinor, method), summary.currency)} in
             cash on delivery.
           </p>
-        </aside>
+        </section>
       </form>
     </div>
   );
@@ -368,6 +397,18 @@ export function OrderPage() {
   const order = cached ?? query.data ?? null;
   const heading = useRef<HTMLHeadingElement | null>(null);
   const lineName = useLineName();
+  const signedIn = useAuthStore((state) => Boolean(state.user));
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!order) return;
+    try {
+      await navigator.clipboard.writeText(order.id);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* the full reference stays visible to copy by hand */
+    }
+  };
   useSeo({ title: "Order placed — CREW", description: "Your CREW order.", path: `/order/${orderId}` });
   useEffect(() => heading.current?.focus(), [order]);
 
@@ -394,10 +435,39 @@ export function OrderPage() {
         <h1 ref={heading} tabIndex={-1}>
           Thank you. Your order is placed.
         </h1>
-        <p>
-          Order reference <strong className="order-ref">{order.id}</strong>
-        </p>
+        <Steps current="placed" />
+        <div className="order-ref-row">
+          <p>
+            Order reference <strong className="order-ref">{order.id.slice(0, 8).toUpperCase()}</strong>
+            <span className="order-ref-full">Full reference {order.id}</span>
+          </p>
+          <button type="button" className="btn btn--line btn--small" onClick={() => void copy()}>
+            {copied ? "Copied" : "Copy reference"}
+          </button>
+          <span className="visually-hidden" role="status">
+            {copied ? "Order reference copied" : ""}
+          </span>
+        </div>
       </header>
+      <section className="order-next" aria-labelledby="order-next-title">
+        <h2 id="order-next-title">What happens next</h2>
+        <ol>
+          <li>
+            <strong>Keep your reference.</strong> Quote it if you contact us
+            about this order.
+          </li>
+          <li>
+            <strong>The courier calls before delivery.</strong>{" "}
+            {order.phone
+              ? `Keep ${order.phone} close.`
+              : "Keep the phone you gave at checkout close."}
+          </li>
+          <li>
+            <strong>Pay {formatPrice(order.total, order.currency)} in cash</strong> when
+            the order arrives. No card needed.
+          </li>
+        </ol>
+      </section>
       <div className="cart-layout">
         <section aria-labelledby="order-items">
           <h2 id="order-items" className="visually-hidden">Items</h2>
@@ -417,7 +487,7 @@ export function OrderPage() {
             ))}
           </ul>
         </section>
-        <aside className="summary paper-panel">
+        <section className="summary paper-panel">
           <h2>Payment on delivery</h2>
           <dl className="totals">
             <div>
@@ -440,7 +510,12 @@ export function OrderPage() {
           <Link className="btn btn--dark btn--wide" to="/shop">
             Continue shopping
           </Link>
-        </aside>
+          {signedIn && (
+            <Link className="link summary-back" to="/account/orders">
+              See your orders
+            </Link>
+          )}
+        </section>
       </div>
     </div>
   );

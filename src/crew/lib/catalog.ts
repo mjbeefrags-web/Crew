@@ -1,4 +1,4 @@
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { catalogService } from "../../app/services";
 import type { Product, ProductVariant } from "../../domain/product";
 import type { ProductQuery } from "../../domain/service";
@@ -34,11 +34,29 @@ export function useAllProducts() {
 }
 
 export function useProduct(slug: string) {
+  const client = useQueryClient();
   return useQuery({
     queryKey: catalogKeys.product(slug),
     queryFn: () => catalogService.getProduct(slug),
     enabled: Boolean(slug),
+    // Arriving from a card, the catalogue is already cached: show that copy
+    // at once (same API shape) while the product endpoint refreshes it.
+    placeholderData: () =>
+      client
+        .getQueryData<Product[]>(catalogKeys.all)
+        ?.find((product) => product.slug === slug),
   });
+}
+
+/** Garment sizes smallest first, whatever order the API lists them in. */
+export const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"] as const;
+
+export function sortSizes(sizes: readonly string[]): string[] {
+  const rank = (size: string) => {
+    const index = SIZE_ORDER.indexOf(size.toUpperCase() as (typeof SIZE_ORDER)[number]);
+    return index === -1 ? SIZE_ORDER.length : index;
+  };
+  return [...sizes].sort((a, b) => rank(a) - rank(b));
 }
 
 export const unitPrice = (product: Product) =>

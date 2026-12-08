@@ -13,6 +13,7 @@ import { canonicalFor, withSearch } from "../crew/routes/legacy";
 
 const ShopPage = lazy(() => import("../crew/pages/Shop").then((m) => ({ default: m.ShopPage })));
 const ProductPage = lazy(() => import("../crew/pages/Product").then((m) => ({ default: m.ProductPage })));
+const LooksPage = lazy(() => import("../crew/pages/Looks").then((m) => ({ default: m.LooksPage })));
 
 const commerce = <T,>(pick: (m: typeof import("../crew/pages/Commerce")) => T) =>
   import("../crew/pages/Commerce").then((m) => ({ default: pick(m) }));
@@ -60,6 +61,8 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="shop" element={<ShopPage />} />
         <Route path="shop/:slug" element={<ProductPage />} />
+        <Route path="looks" element={<LooksPage />} />
+        <Route path="looks/:slug" element={<LooksPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="contact" element={<ContactPage />} />
         <Route path="cart" element={<CartPage />} />

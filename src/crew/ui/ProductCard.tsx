@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import { editorialFor, hasBakedLabel, photoFor, productTitle } from "../data/editorial";
 import { colourInStock, isSoldOut, unitPrice } from "../lib/catalog";
+import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "./Price";
 
 /**
@@ -38,10 +39,21 @@ export function ProductCard({
   const photo = photoFor(product.slug, colour, product.imageUrl);
   const soldOut = isSoldOut(product);
   const title = productTitle(product.name);
+  const href = `/shop/${product.slug}`;
+  const morph = useMorphLink();
+  // A filtered colour carries over, so the product page opens on it too.
+  const state = chosen && colour === chosen ? { colour } : undefined;
   return (
     <article className="card">
-      <Link className="card-link" to={`/shop/${product.slug}`}>
-        <span className="card-media">
+      <Link
+        className="card-link"
+        to={href}
+        state={state}
+        onClick={(event) => morph(event, href, state)}
+        onPointerEnter={() => void preloadProductPage()}
+        onFocus={() => void preloadProductPage()}
+      >
+        <span className="card-media" data-morph-source="">
           <img
             className={`card-photo${hasBakedLabel(photo) ? " photo--crop-label" : ""}`}
             src={photo}

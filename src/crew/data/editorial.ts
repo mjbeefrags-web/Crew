@@ -106,4 +106,15 @@ export function photoFor(
  * bottom-left corner. Pages crop those frames slightly so the label stays out
  * of view; replacement photography removes the need.
  */
-export const hasBakedLabel = (src: string): boolean => src.startsWith(`${OLD}/`);
+export const hasBakedLabel = (src: string): boolean =>
+  src.startsWith(`${OLD}/hoodie-product-photos/`) ||
+  src.startsWith(`${OLD}/alternate-colorway-views/`) ||
+  src.startsWith(`${OLD}/front-and-chest-mark/`);
+
+/**
+ * Supplied frames that never go in a product gallery: the four-colour
+ * collage and the per-colourway views both carry baked-in colour labels, and
+ * the colour picker already shows each colourway.
+ */
+export const isGalleryExcluded = (src: string): boolean =>
+  src.endsWith("/front-right.webp") || src.startsWith(`${OLD}/alternate-colorway-views/`);

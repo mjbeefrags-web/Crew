@@ -84,6 +84,7 @@ function mapOrder(order: ApiOrder): DemoOrder {
     paymentMethod: "cash-on-delivery",
     status: "demo-confirmed",
     serverStatus: order.status,
+    phone: order.phone || undefined,
   };
 }
 

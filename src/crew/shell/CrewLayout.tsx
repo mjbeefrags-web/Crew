@@ -7,9 +7,13 @@ import { startHeartbeat, trackEvent } from "../../lib/insights";
 import { useCommerceStore } from "../../state/commerceStore";
 import { useUiStore } from "../../state/uiStore";
 import { useCrewUi } from "../state/ui";
+import { useAuthStore } from "../../state/authStore";
+import { restorePreviewSession } from "../lib/previewSession";
+import { useScrollReveal } from "../lib/reveal";
 import { CartDrawer } from "./CartDrawer";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
+import { PageCurtain } from "./PageCurtain";
 import "../crew.css";
 
 function Toast() {
@@ -36,8 +40,12 @@ function Toast() {
 
 /** Restores the server cart, session and wishlist once per visit (API mode). */
 function useSessionBootstrap() {
+  const setInitialized = useAuthStore((state) => state.setInitialized);
   useEffect(() => {
-    if (!API_MODE) return undefined;
+    if (!API_MODE) {
+      restorePreviewSession();
+      return undefined;
+    }
     let alive = true;
     const onApiError = (event: Event) => {
       const message = (event as CustomEvent<{ message?: string }>).detail
@@ -54,27 +62,35 @@ function useSessionBootstrap() {
       } catch {
         /* pages surface connectivity problems where they matter */
       }
-      const user = await apiAuthService.currentUser().catch(() => null);
-      if (alive && user) {
-        try {
-          useCommerceStore
-            .getState()
-            .setRemoteWishlist(await apiCommerceService.getWishlist());
-        } catch {
-          /* the server stays authoritative */
+      try {
+        const user = await apiAuthService.currentUser();
+        if (alive && user) {
+          try {
+            useCommerceStore
+              .getState()
+              .setRemoteWishlist(await apiCommerceService.getWishlist());
+          } catch {
+            /* the server stays authoritative */
+          }
         }
+      } finally {
+        if (alive) setInitialized();
       }
     })();
     return () => {
       alive = false;
       window.removeEventListener("crewww:api-error", onApiError);
     };
-  }, []);
+  }, [setInitialized]);
 }
+
+/** Long reads get a thin progress line under the header (where supported). */
+const READING = ["/about", "/delivery", "/returns", "/privacy", "/terms"];
 
 export function PageFallback() {
   return (
     <div className="page-loading" role="status">
+      <span className="star-mark" aria-hidden="true" />
       <span className="visually-hidden">Loading</span>
     </div>
   );
@@ -87,6 +103,7 @@ export function CrewLayout() {
   const closeCart = useCrewUi((state) => state.closeCart);
   const setMenu = useCrewUi((state) => state.setMenu);
   useSessionBootstrap();
+  useScrollReveal();
 
   // Owner-console analytics, unchanged from the previous storefront: one
   // page_view per path and a visible-tab heartbeat (API mode only).
@@ -101,17 +118,22 @@ export function CrewLayout() {
     closeCart();
     setMenu(false);
     if (last === null || last === location.pathname) return;
+    // Stepping between looks changes the address but not the page.
+    if (last.startsWith("/looks") && location.pathname.startsWith("/looks")) return;
     window.scrollTo({ top: 0, behavior: "auto" });
     main.current?.focus({ preventScroll: true });
   }, [location.pathname, closeCart, setMenu]);
 
   const home = location.pathname === "/";
+  const reading = READING.some((path) => location.pathname === path);
   return (
     <div className={`crew${home ? " crew--home" : ""}`}>
       <a className="skip" href="#main">
         Skip to content
       </a>
       <Header overlay={home} />
+      {reading && <div className="read-progress" aria-hidden="true" />}
+      <PageCurtain />
       <main id="main" ref={main} tabIndex={-1}>
         <Suspense fallback={<PageFallback />}>
           <Outlet />

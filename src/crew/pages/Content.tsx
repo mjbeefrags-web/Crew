@@ -152,6 +152,8 @@ export function ContactPage() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // The keyboard shortcut can fire while the button is disabled.
+    if (status === "sending") return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const value = (key: string) => String(data.get(key) ?? "").trim();
@@ -311,6 +313,13 @@ export function ContactPage() {
               rows={7}
               maxLength={MESSAGE_MAX}
               onChange={(event) => setLength(event.target.value.length)}
+              onKeyDown={(event) => {
+                // Ctrl+Enter / Cmd+Enter sends, as in most message boxes.
+                if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
               required
             />
             {fieldError("message")}

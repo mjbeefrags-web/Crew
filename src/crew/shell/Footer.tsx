@@ -72,10 +72,10 @@ export function Footer() {
       <div className="ft-top">
         <img
           className="ft-mark"
-          src="/images/brand/crew-logo-white.png"
+          src="/images/brand/crew-logo-white.webp"
           alt="CREW"
-          width={800}
-          height={460}
+          width={480}
+          height={284}
           loading="lazy"
         />
         <Newsletter />

@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
+import { Header } from "../crew/shell/Header";
+import { useAuthStore } from "../state/authStore";
 import { useCommerceStore } from "../state/commerceStore";
 
 function Where() {
@@ -27,20 +29,22 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   useCommerceStore.getState().clearCart();
+  useAuthStore.setState({ accessToken: null, user: null, initialized: false });
 });
 
 describe("CREW 2.0 shell", () => {
   it("has the agreed navigation: four pages left, account and cart right", async () => {
     renderApp("/");
     const nav = await screen.findByRole("navigation", { name: "Primary" });
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
+    // The piece count beside SHOP is decorative (aria-hidden), so drop it.
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent?.replace(/\d+$/, ""))).toEqual([
       "HOME",
       "SHOP",
       "ABOUT US",
       "CONTACT US",
     ]);
-    expect(screen.getByRole("link", { name: "ACCOUNT / LOG IN" })).toHaveAttribute("href", "/login");
-    expect(screen.getByRole("button", { name: /^Cart, 0 items$/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "LOG IN" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("button", { name: /^Cart, 0 pieces$/ })).toBeInTheDocument();
     expect(screen.queryByText(/find stores/i)).not.toBeInTheDocument();
   });
 
@@ -56,6 +60,56 @@ describe("CREW 2.0 shell", () => {
   it("shows a real not-found page for unknown paths", async () => {
     renderApp("/no-such-page");
     expect(await screen.findByRole("heading", { name: /fell into the black hole/i })).toBeInTheDocument();
+  });
+});
+
+describe("navbar account state", () => {
+  const account = () => screen.getByRole("navigation", { name: "Primary" }).parentElement!.querySelector(".hd-account")!;
+
+  it("says LOG IN when signed out, ACCOUNT once signed in, and LOG IN again after logging out", async () => {
+    const user = userEvent.setup();
+    renderApp("/login");
+    await waitFor(() => expect(account()).toHaveTextContent(/^LOG IN$/));
+    expect(account()).toHaveAttribute("href", "/login");
+
+    await user.type(await screen.findByLabelText("Email", {}, { timeout: 4000 }), "preview@example.com");
+    await user.type(screen.getByLabelText("Password"), "preview-pass-123");
+    await user.click(screen.getByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/account"));
+    await waitFor(() => expect(account()).toHaveTextContent(/^ACCOUNT$/));
+    expect(account()).toHaveAttribute("href", "/account");
+
+    await user.click(await screen.findByRole("button", { name: "Log out" }));
+    await waitFor(() => expect(account()).toHaveTextContent(/^LOG IN$/));
+  });
+
+  it("restores ACCOUNT after a page refresh", async () => {
+    window.localStorage.setItem("crewww-demo-session", JSON.stringify({ email: "back@example.com", previewOnly: true }));
+    renderApp("/");
+    await waitFor(() => expect(account()).toHaveTextContent(/^ACCOUNT$/));
+    expect(account()).toHaveAttribute("href", "/account");
+  });
+
+  it("does not show either label until the session is known", () => {
+    useAuthStore.setState({ initialized: false });
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <Header overlay={false} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(document.querySelector(".hd-account")).toHaveAttribute("data-pending");
+    unmount();
+    useAuthStore.setState({ initialized: true });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <Header overlay={false} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(document.querySelector(".hd-account")).not.toHaveAttribute("data-pending");
   });
 });
 
@@ -131,6 +185,92 @@ describe("product page and cart", () => {
   });
 });
 
+describe("product page pass", () => {
+  it("lists sizes smallest first, whatever order the catalogue uses", async () => {
+    renderApp("/shop/mind-02-psychedelic-hoodie");
+    await screen.findByRole("button", { name: "Add to cart" }, { timeout: 4000 });
+    const sizes = screen
+      .getAllByRole("radio")
+      .filter((input) => (input as HTMLInputElement).name === "size")
+      .map((input) => (input as HTMLInputElement).value);
+    const order = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(sizes).toEqual([...sizes].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+  });
+
+  it("opens any image full screen, steps with the arrow keys and zooms on click", async () => {
+    const user = userEvent.setup();
+    renderApp("/shop/mind-02-psychedelic-hoodie");
+    const shots = await screen.findAllByRole("button", { name: /^View larger:/ }, { timeout: 4000 });
+    expect(shots.length).toBeGreaterThan(1);
+    await user.click(shots[1]);
+    const viewer = await screen.findByRole("dialog", { name: /^Images of/ });
+    expect(within(viewer).getByText(`2 / ${shots.length}`)).toBeInTheDocument();
+    await user.keyboard("{ArrowRight}");
+    expect(within(viewer).getByText(`${(2 % shots.length) + 1} / ${shots.length}`)).toBeInTheDocument();
+    const zoom = within(viewer).getByRole("button", { name: "Zoom in" });
+    await user.click(zoom);
+    expect(within(viewer).getByRole("button", { name: "Zoom out" })).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Images of/ })).not.toBeInTheDocument());
+  });
+
+  it("offers the rest of the drop in the cart, without the piece already in it", async () => {
+    const user = userEvent.setup();
+    renderApp("/shop/mind-02-psychedelic-hoodie");
+    await user.click(await screen.findByRole("button", { name: "Add to cart" }, { timeout: 4000 }));
+    const sizes = screen.getAllByRole("radio").filter((input) => (input as HTMLInputElement).name === "size" && !(input as HTMLInputElement).disabled);
+    await user.click(sizes[0]);
+    await user.click(screen.getByRole("button", { name: "Add to cart" }));
+    const drawer = await screen.findByRole("dialog", { name: "Cart" });
+    const rest = within(drawer).getByRole("region", { name: "The rest of the drop" });
+    const links = within(rest).getAllByRole("link");
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.map((link) => link.getAttribute("href"))).not.toContain("/shop/mind-02-psychedelic-hoodie");
+  });
+
+  it("keeps the mobile buy bar out of the accessibility tree until it is needed", async () => {
+    renderApp("/shop/mind-02-psychedelic-hoodie");
+    await screen.findByRole("button", { name: "Add to cart" }, { timeout: 4000 });
+    expect(screen.queryByRole("button", { name: "Choose a size" })).not.toBeInTheDocument();
+    expect(document.querySelector(".buy-bar")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("journey wayfinding", () => {
+  it("shows Cart as step one of three and marks Cart current in the header", async () => {
+    useCommerceStore.getState().addCartLine({ productId: "mind-02-psychedelic-hoodie", size: "M", color: "Black", quantity: 1 });
+    renderApp("/cart");
+    const steps = await screen.findByRole("navigation", { name: "Checkout progress" }, { timeout: 4000 });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(steps).getByText("Cart").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(document.querySelector(".hd-cart")).toHaveAttribute("data-current");
+    expect(await screen.findByRole("region", { name: "The rest of the drop" })).toBeInTheDocument();
+  });
+
+  it("gives an empty cart something to look at", async () => {
+    renderApp("/cart");
+    expect(await screen.findByRole("heading", { name: "Your cart is empty" }, { timeout: 4000 })).toBeInTheDocument();
+    const drop = await screen.findByRole("region", { name: "The drop" });
+    expect(within(drop).getAllByRole("link")).toHaveLength(5);
+  });
+
+  it("puts checkout at step two, with the total up front and a way back to the cart", async () => {
+    useCommerceStore.getState().addCartLine({ productId: "mind-02-psychedelic-hoodie", size: "M", color: "Black", quantity: 1 });
+    renderApp("/checkout");
+    const steps = await screen.findByRole("navigation", { name: "Checkout progress" }, { timeout: 4000 });
+    expect(within(steps).getByText("Details").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(within(steps).getByRole("link", { name: /Cart/ })).toHaveAttribute("href", "/cart");
+    expect(screen.getByRole("link", { name: "Back to cart" })).toHaveAttribute("href", "/cart");
+    expect(document.querySelector(".checkout-peek summary")).toHaveTextContent(/Order summary.*1 piece.*1,000/);
+  });
+
+  it("marks the account item current on sign-in and register pages", async () => {
+    renderApp("/register");
+    await waitFor(() => expect(document.querySelector(".hd-account")).toHaveAttribute("aria-current", "page"));
+  });
+});
+
 describe("checkout", () => {
   it("validates every required field before placing an order", async () => {
     const user = userEvent.setup();
@@ -182,5 +322,74 @@ describe("contact", () => {
     expect(screen.getByLabelText("Name")).toHaveFocus();
     // No invented contact details.
     expect(screen.queryByText(/@crew|\+20|whatsapp|within \d+ (hours|days)/i)).not.toBeInTheDocument();
+  });
+
+  it("sends from the message box with Ctrl+Enter", async () => {
+    const user = userEvent.setup();
+    renderApp("/contact");
+    const message = await screen.findByLabelText("Message", {}, { timeout: 4000 });
+    await user.type(message, "Hello there, a question.");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    // The form was submitted: validation ran and moved focus to the first gap.
+    expect(await screen.findByText("Enter your name.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveFocus();
+    expect(message).toHaveValue("Hello there, a question.");
+  });
+});
+
+describe("alive pass", () => {
+  it("counts what is behind SHOP and CART without changing their names", async () => {
+    renderApp("/");
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    const shop = within(nav).getByRole("link", { name: "SHOP" });
+    await waitFor(() => expect(shop.querySelector(".hd-tally")).toHaveTextContent("05"), { timeout: 4000 });
+    expect(shop.querySelector(".hd-tally")).toHaveAttribute("aria-hidden", "true");
+    expect(document.querySelector(".hd-count")).toHaveTextContent("00");
+    expect(screen.getByRole("button", { name: /^Cart, 0 pieces$/ })).toBeInTheDocument();
+  });
+
+  it("puts the price in the add button, keeping its name", async () => {
+    renderApp("/shop/mind-02-psychedelic-hoodie");
+    const add = await screen.findByRole("button", { name: "Add to cart" }, { timeout: 4000 });
+    expect(add).toHaveTextContent(/Add to cart.*1,000/);
+  });
+
+  it("tells you which of the five chapters you are reading", async () => {
+    renderApp("/");
+    const chapters = await screen.findByRole("navigation", { name: "Chapters" });
+    const links = within(chapters).getAllByRole("link");
+    expect(links).toHaveLength(5);
+    expect(links[0]).toHaveAttribute("href", "#chapter-mind-01-psychedelic-hoodie");
+    expect(links[0]).toHaveAttribute("aria-current", "location");
+    expect(chapters).toHaveTextContent(/01 \/ 05/);
+    expect(document.getElementById("chapter-mind-01-psychedelic-hoodie")).toBeInTheDocument();
+  });
+
+  it("steps through the lineup with its own address, and keeps SHOP current", async () => {
+    const user = userEvent.setup();
+    renderApp("/looks/mind-03-psychedelic-hoodie");
+    const row = await screen.findByRole("list", { name: "Looks" }, { timeout: 4000 });
+    expect(document.querySelector(".looks-count")).toHaveTextContent("Look 03 / 05");
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("link", { name: "SHOP" })).toHaveAttribute("aria-current", "page");
+
+    const buttons = within(row).getAllByRole("button");
+    expect(buttons[2]).toHaveAttribute("aria-current", "true");
+    await user.click(buttons[4]);
+    expect(screen.getByTestId("where")).toHaveTextContent("/looks/mind-05-psychedelic-hoodie");
+
+    buttons[4].focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByTestId("where")).toHaveTextContent("/looks/mind-01-psychedelic-hoodie");
+    expect(document.activeElement).toBe(buttons[0]);
+    expect(screen.getByRole("link", { name: /^View Time Doesn't Exist Here$/ })).toHaveAttribute(
+      "href",
+      "/shop/mind-01-psychedelic-hoodie",
+    );
+  });
+
+  it("sends an unknown look back to the lineup", async () => {
+    renderApp("/looks/not-a-piece");
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/looks$/));
   });
 });

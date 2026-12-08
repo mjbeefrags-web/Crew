@@ -1,4 +1,5 @@
-﻿import { Link } from "react-router-dom";
+﻿import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import { useSeo } from "../../lib/useSeo";
 import { editorials, type Editorial } from "../data/editorial";
@@ -65,6 +66,7 @@ function Chapter({ piece, flip }: { piece: Piece; flip: boolean }) {
   const photo = photoFor(editorial.slug, colour, product?.imageUrl ?? "");
   return (
     <article
+      id={`chapter-${editorial.slug}`}
       className={`chapter${flip ? " chapter--flip" : ""}`}
       style={{ ["--tint" as string]: editorial.tint }}
       aria-labelledby={`ch-${editorial.slug}`}
@@ -116,6 +118,62 @@ function Chapter({ piece, flip }: { piece: Piece; flip: boolean }) {
         </Link>
       </div>
     </article>
+  );
+}
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * "02 / 05": where you are in the five chapters, and a dot for each one to
+ * jump straight to it. It rides along at the top of the section while you
+ * read, so the length of the page is never a surprise.
+ */
+function ChapterIndex({ pieces }: { pieces: Piece[] }) {
+  const [current, setCurrent] = useState(0);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const chapters = pieces
+      .map(({ editorial }) => document.getElementById(`chapter-${editorial.slug}`))
+      .filter((element): element is HTMLElement => Boolean(element));
+    // The chapter crossing the middle band of the screen is the current one.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const index = chapters.indexOf(entry.target as HTMLElement);
+          if (index >= 0) setCurrent(index);
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    chapters.forEach((chapter) => observer.observe(chapter));
+    return () => observer.disconnect();
+  }, [pieces]);
+
+  const now = pieces[current]?.editorial;
+  return (
+    <nav className="ch-index" aria-label="Chapters">
+      <p className="ch-count">
+        <span className="ch-num">{pad(current + 1)}</span>
+        <span className="ch-of"> / {pad(pieces.length)}</span>
+        <span className="ch-name">{now?.title}</span>
+      </p>
+      <ol>
+        {pieces.map(({ editorial }, index) => (
+          <li key={editorial.slug}>
+            <a
+              href={`#chapter-${editorial.slug}`}
+              aria-current={index === current ? "location" : undefined}
+              title={editorial.title}
+            >
+              <span className="visually-hidden">
+                Chapter {index + 1}: {editorial.title}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -172,7 +230,11 @@ export function HomePage() {
             Every piece in Psychedelic Minds is built around one artwork. The
             garment is the canvas: the print runs the full back.
           </p>
+          <Link className="link section-link" to="/looks">
+            See all five side by side
+          </Link>
         </header>
+        <ChapterIndex pieces={pieces} />
         {pieces.map((piece, index) => (
           <Chapter key={piece.editorial.slug} piece={piece} flip={index % 2 === 1} />
         ))}

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { API_MODE } from "../../config/runtime";
 import type { Product } from "../../domain/product";
 import { psychedelicFrontViews } from "../../data/psychedelic";
@@ -7,9 +7,10 @@ import { trackEvent } from "../../lib/insights";
 import { useSeo } from "../../lib/useSeo";
 import { useAuthStore } from "../../state/authStore";
 import { useCommerceStore } from "../../state/commerceStore";
-import { editorialFor, photoFor, productTitle } from "../data/editorial";
+import { editorialFor, hasBakedLabel, isGalleryExcluded, photoFor, productTitle } from "../data/editorial";
 import {
   colourInStock,
+  sortSizes,
   stockFor,
   unitPrice,
   useAllProducts,
@@ -18,6 +19,7 @@ import {
 } from "../lib/catalog";
 import { EXPRESS_MINOR, FREE_STANDARD_FROM_MINOR, STANDARD_MINOR } from "../lib/delivery";
 import { FACTS } from "../lib/facts";
+import { flyToCart, lineKey } from "../lib/flight";
 import { formatMinor } from "../lib/money";
 import { useCrewUi } from "../state/ui";
 import { Dialog } from "../ui/Dialog";
@@ -26,10 +28,12 @@ import { leadColour, ProductCard } from "../ui/ProductCard";
 
 const World = lazy(() => import("./World").then((m) => ({ default: m.World })));
 
-function galleryFor(product: Product, colour: string | undefined) {
+type Shot = { src: string; alt: string; kind: "photo" | "art" };
+
+function galleryFor(product: Product, colour: string | undefined): Shot[] {
   const editorial = editorialFor(product.slug);
   const title = productTitle(product.name);
-  const shots: { src: string; alt: string; kind: "photo" | "art" }[] = [];
+  const shots: Shot[] = [];
   const photo = photoFor(product.slug, colour, product.imageUrl);
   if (photo) shots.push({ src: photo, alt: `${title} in ${colour ?? product.color}, back`, kind: "photo" });
   if (editorial)
@@ -39,13 +43,58 @@ function galleryFor(product: Product, colour: string | undefined) {
   const front = psychedelicFrontViews.find((src) => src.endsWith("front-left.webp"));
   if (front) shots.push({ src: front, alt: "CREW hoodie front with chest mark, shown in Black", kind: "photo" });
   for (const src of product.galleryUrls ?? [])
-    if (!shots.some((shot) => shot.src === src))
+    if (!isGalleryExcluded(src) && !shots.some((shot) => shot.src === src))
       shots.push({ src, alt: `${title}, additional view`, kind: src.includes("/art/") || src.includes("print-plates") ? "art" : "photo" });
   return shots;
 }
 
-function Gallery({ product, colour }: { product: Product; colour?: string }) {
-  const shots = galleryFor(product, colour);
+const cropClass = (src: string) => (hasBakedLabel(src) ? "photo--crop-label" : undefined);
+
+/**
+ * An image that crossfades when its source changes (a new colour), instead
+ * of blinking. The old frame stays underneath until the new one has loaded.
+ */
+function FadeImage({ src, alt, eager = false }: { src: string; alt: string; eager?: boolean }) {
+  const [layers, setLayers] = useState<{ src: string; ready: boolean }[]>([{ src, ready: true }]);
+  const top = layers[layers.length - 1];
+  if (top.src !== src) setLayers([{ ...top, ready: true }, { src, ready: false }]);
+  useEffect(() => {
+    if (layers.length < 2 || !layers[layers.length - 1].ready) return undefined;
+    const timer = window.setTimeout(() => setLayers((current) => current.slice(-1)), 260);
+    return () => window.clearTimeout(timer);
+  }, [layers]);
+  const markReady = (value: string) =>
+    setLayers((current) => current.map((layer) => (layer.src === value ? { ...layer, ready: true } : layer)));
+  return (
+    <span className="fade">
+      {layers.map((layer, position) => {
+        const current = position === layers.length - 1;
+        return (
+          <img
+            key={layer.src}
+            className={cropClass(layer.src)}
+            src={layer.src}
+            alt={current ? alt : ""}
+            aria-hidden={current ? undefined : true}
+            data-ready={layer.ready ? "" : undefined}
+            width={800}
+            height={1000}
+            loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "high" : "auto"}
+            decoding="async"
+            ref={(element) => {
+              if (element?.complete && element.naturalWidth > 0 && !layer.ready) markReady(layer.src);
+            }}
+            onLoad={() => markReady(layer.src)}
+            onError={() => markReady(layer.src)}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+function Gallery({ shots, onOpen }: { shots: Shot[]; onOpen: (index: number) => void }) {
   const track = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
   useEffect(() => {
@@ -58,18 +107,21 @@ function Gallery({ product, colour }: { product: Product; colour?: string }) {
   }, []);
   return (
     <div className="gallery">
-      <div className="gallery-track" ref={track} tabIndex={0} aria-label="Product images">
+      <div className="gallery-track" ref={track} role="group" aria-label="Product images">
         {shots.map((shot, position) => (
-          <figure key={shot.src} className={`shot shot--${shot.kind}`}>
-            <img
-              src={shot.src}
-              alt={shot.alt}
-              width={shot.kind === "art" ? 664 : 800}
-              height={shot.kind === "art" ? 900 : 800}
-              loading={position === 0 ? "eager" : "lazy"}
-              fetchPriority={position === 0 ? "high" : "auto"}
-              decoding="async"
-            />
+          <figure
+            key={`${shot.kind}-${position}`}
+            className={`shot shot--${shot.kind}`}
+            data-morph-target={position === 0 ? "" : undefined}
+          >
+            <button
+              type="button"
+              className="shot-open"
+              onClick={() => onOpen(position)}
+              aria-label={`View larger: ${shot.alt}`}
+            >
+              <FadeImage src={shot.src} alt={shot.alt} eager={position === 0} />
+            </button>
           </figure>
         ))}
       </div>
@@ -77,6 +129,116 @@ function Gallery({ product, colour }: { product: Product; colour?: string }) {
         {Math.min(index + 1, shots.length)} / {shots.length}
       </p>
     </div>
+  );
+}
+
+/**
+ * Full-screen viewer. Click or tap the image to zoom in, then move the
+ * pointer (or drag a finger) to travel across the print; click again to zoom
+ * out. Arrow keys and the buttons move between images; Escape closes.
+ */
+function Viewer({
+  shots,
+  start,
+  title,
+  onClose,
+}: {
+  shots: Shot[];
+  start: number;
+  title: string;
+  onClose: () => void;
+}) {
+  const [index, setIndex] = useState(start);
+  const [zoom, setZoom] = useState(false);
+  const [origin, setOrigin] = useState("50% 35%");
+  const shot = shots[index] ?? shots[0];
+  const go = (step: number) => {
+    setZoom(false);
+    setIndex((current) => (current + step + shots.length) % shots.length);
+  };
+  // Arrow keys work wherever focus is inside the viewer (it starts on Close).
+  const step = useRef(go);
+  step.current = go;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      step.current(event.key === "ArrowRight" ? 1 : -1);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  const aim = (event: React.PointerEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = Math.min(100, Math.max(0, ((event.clientX - box.left) / box.width) * 100));
+    const y = Math.min(100, Math.max(0, ((event.clientY - box.top) / box.height) * 100));
+    setOrigin(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+  };
+  return (
+    <Dialog open onClose={onClose} label={`Images of ${title}`} variant="full">
+      <div className="viewer">
+        <figure className="viewer-stage">
+          <button
+            type="button"
+            className="viewer-zoom"
+            data-zoom={zoom ? "" : undefined}
+            aria-pressed={zoom}
+            aria-label={zoom ? "Zoom out" : "Zoom in"}
+            onPointerDown={aim}
+            onPointerMove={(event) => {
+              if (zoom) aim(event);
+            }}
+            onClick={() => setZoom((value) => !value)}
+          >
+            <span className="viewer-frame">
+              <img
+                key={shot.src}
+                style={{ transformOrigin: origin }}
+                className={cropClass(shot.src)}
+                src={shot.src}
+                alt={shot.alt}
+                width={800}
+                height={1000}
+                decoding="async"
+              />
+            </span>
+          </button>
+          <figcaption>
+            <span>{shot.alt}</span>
+            <span className="viewer-count" aria-live="polite">
+              {index + 1} / {shots.length}
+            </span>
+          </figcaption>
+        </figure>
+        {shots.length > 1 && (
+          <div className="viewer-nav">
+            <button type="button" className="viewer-step" onClick={() => go(-1)} aria-label="Previous image">
+              <span aria-hidden="true">‹</span>
+            </button>
+            <ul className="viewer-thumbs">
+              {shots.map((item, position) => (
+                <li key={`${item.kind}-${position}`}>
+                  <button
+                    type="button"
+                    aria-label={`Image ${position + 1}: ${item.alt}`}
+                    aria-current={position === index ? "true" : undefined}
+                    onClick={() => {
+                      setZoom(false);
+                      setIndex(position);
+                    }}
+                  >
+                    <img className={cropClass(item.src)} src={item.src} alt="" width={64} height={80} loading="lazy" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="viewer-step" onClick={() => go(1)} aria-label="Next image">
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </Dialog>
   );
 }
 
@@ -113,13 +275,53 @@ function SizeGuide({ open, onClose, sizes }: { open: boolean; onClose: () => voi
   );
 }
 
+/** The colour a shopper filtered by on the Shop, when it is one of this piece's. */
+function arrivingColour(product: Product, state: unknown): string | undefined {
+  const wanted = (state as { colour?: unknown } | null)?.colour;
+  return typeof wanted === "string" && product.colors.some((item) => item.name === wanted)
+    ? wanted
+    : leadColour(product);
+}
+
+/**
+ * Below 900 px the main Add to cart button scrolls away under the gallery and
+ * accordions, so a compact bar keeps price and the next step in reach. It
+ * only shows while the main button is off screen.
+ */
+function useOffscreen(ref: React.RefObject<HTMLElement | null>) {
+  const [off, setOff] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(([entry]) => setOff(!entry.isIntersecting));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return off;
+}
+
+/** The gallery photo the shopper is looking at (the phone gallery swipes). */
+function galleryPhotoInView(): HTMLImageElement | null {
+  const photos = document.querySelectorAll<HTMLImageElement>(".pdp-gallery-col .shot img");
+  for (const photo of photos) {
+    const rect = photo.getBoundingClientRect();
+    if (rect.right > 0 && rect.left < window.innerWidth) return photo;
+  }
+  return null;
+}
+
 function Buy({ product }: { product: Product }) {
-  const [colour, setColour] = useState<string | undefined>(() => leadColour(product));
+  const location = useLocation();
+  const [colour, setColour] = useState<string | undefined>(() => arrivingColour(product, location.state));
+  const [preview, setPreview] = useState<string | undefined>();
+  const [viewer, setViewer] = useState<number | null>(null);
   const [size, setSize] = useState<string>("");
   const [error, setError] = useState("");
   const [guide, setGuide] = useState(false);
   const [world, setWorld] = useState(false);
   const sizesRef = useRef<HTMLFieldSetElement | null>(null);
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+  const barVisible = useOffscreen(actionsRef);
   const add = useCommerceStore((state) => state.addCartLine);
   const wishlist = useCommerceStore((state) => state.wishlist);
   const toggleWishlist = useCommerceStore((state) => state.toggleWishlist);
@@ -129,20 +331,33 @@ function Buy({ product }: { product: Product }) {
   const title = productTitle(product.name);
   const saved = wishlist.includes(product.id);
   const stock = size ? stockFor(product, colour, size) : undefined;
+  const sizes = useMemo(() => sortSizes(product.sizes), [product.sizes]);
+  const shots = useMemo(() => galleryFor(product, preview ?? colour), [product, preview, colour]);
 
+  // A new piece (not a refreshed copy of the same one) starts fresh.
   useEffect(() => {
-    setColour(leadColour(product));
+    setColour(arrivingColour(product, location.state));
+    setPreview(undefined);
     setSize("");
     setError("");
-  }, [product]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id]);
   useEffect(() => {
     trackEvent("product_view", { productId: product.id, productSlug: product.slug });
   }, [product.id, product.slug]);
 
+  const focusSizes = () => {
+    const fieldset = sizesRef.current;
+    if (!fieldset) return;
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    fieldset.scrollIntoView?.({ block: "center", behavior: smooth ? "smooth" : "auto" });
+    fieldset.querySelector<HTMLInputElement>("input:checked, input:not(:disabled)")?.focus({ preventScroll: true });
+  };
+
   const submit = () => {
     if (!size) {
       setError("Choose a size to add this piece to your cart.");
-      sizesRef.current?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
+      focusSizes();
       return;
     }
     if (stock === 0) {
@@ -159,13 +374,14 @@ function Buy({ product }: { product: Product }) {
       sku,
     });
     trackEvent("add_to_bag", { productId: product.id, productSlug: product.slug, sku });
+    flyToCart(galleryPhotoInView(), lineKey(product.id, colour ?? product.color, size));
     openCart();
   };
 
   return (
     <div className="buy">
       <div className="pdp-gallery-col">
-        <Gallery product={product} colour={colour} />
+        <Gallery shots={shots} onOpen={setViewer} />
       </div>
       <div className="buy-col">
         <div className="buy-sticky">
@@ -181,13 +397,21 @@ function Buy({ product }: { product: Product }) {
 
           <fieldset className="opt">
             <legend>
-              Colour <span>{colour}</span>
+              Colour <span>{preview ?? colour}</span>
             </legend>
-            <div className="opt-colours">
+            <div className="opt-colours" onPointerLeave={() => setPreview(undefined)}>
               {product.colors.map((item) => {
                 const available = colourInStock(product, item.name);
                 return (
-                  <label key={item.name} className="colour" title={item.name}>
+                  <label
+                    key={item.name}
+                    className="colour"
+                    title={item.name}
+                    // Mouse users get a preview of the colourway on hover.
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") setPreview(item.name);
+                    }}
+                  >
                     <input
                       type="radio"
                       name="colour"
@@ -195,6 +419,7 @@ function Buy({ product }: { product: Product }) {
                       checked={colour === item.name}
                       onChange={() => {
                         setColour(item.name);
+                        setPreview(undefined);
                         setError("");
                       }}
                     />
@@ -217,7 +442,7 @@ function Buy({ product }: { product: Product }) {
               </button>
             </legend>
             <div className="opt-sizes">
-              {product.sizes.map((value) => {
+              {sizes.map((value) => {
                 const count = stockFor(product, colour, value);
                 const out = count === 0;
                 return (
@@ -250,9 +475,13 @@ function Buy({ product }: { product: Product }) {
             </p>
           )}
 
-          <div className="buy-actions">
-            <button type="button" className="btn btn--light btn--wide" onClick={submit}>
+          <div className="buy-actions" ref={actionsRef}>
+            <button type="button" className="btn btn--light btn--wide btn--priced" onClick={submit}>
               Add to cart
+              {/* The price is already read out above; here it is for the eye. */}
+              <span className="btn-price" aria-hidden="true">
+                <Price amount={unitPrice(product)} currency={product.currency} />
+              </span>
             </button>
             {API_MODE && !user ? (
               <Link className="btn btn--line" to="/login" state={{ from: `/shop/${product.slug}` }}>
@@ -291,7 +520,7 @@ function Buy({ product }: { product: Product }) {
             <details>
               <summary>Size and fit</summary>
               <p>
-                Available in {product.sizes.join(", ")}.{" "}
+                Available in {sizes.join(", ")}.{" "}
                 {FACTS.measurements
                   ? "See the size guide for measurements."
                   : "Measurements are still being confirmed."}
@@ -307,7 +536,9 @@ function Buy({ product }: { product: Product }) {
               <p>
                 {FACTS.returns ?? "Returns terms are being finalised. Questions about an order? Contact us."}
               </p>
-              <Link to="/delivery">Delivery details</Link>
+              <Link className="details-link" to="/delivery">
+                Delivery details
+              </Link>
             </details>
           </div>
 
@@ -319,7 +550,27 @@ function Buy({ product }: { product: Product }) {
           )}
         </div>
       </div>
-      <SizeGuide open={guide} onClose={() => setGuide(false)} sizes={product.sizes} />
+      <div
+        className="buy-bar"
+        data-show={barVisible ? "" : undefined}
+        aria-hidden={barVisible ? undefined : true}
+        inert={!barVisible}
+      >
+        <div className="buy-bar-text">
+          <span className="buy-bar-title">{title}</span>
+          <span className="buy-bar-meta">
+            <Price amount={unitPrice(product)} currency={product.currency} />
+            <span>{size ? `${colour}, ${size}` : colour}</span>
+          </span>
+        </div>
+        <button type="button" className="btn btn--light" onClick={size ? submit : focusSizes}>
+          {size ? "Add to cart" : "Choose a size"}
+        </button>
+      </div>
+      {viewer !== null && (
+        <Viewer shots={shots} start={viewer} title={title} onClose={() => setViewer(null)} />
+      )}
+      <SizeGuide open={guide} onClose={() => setGuide(false)} sizes={sizes} />
       {editorial && world && (
         <Suspense fallback={null}>
           <World

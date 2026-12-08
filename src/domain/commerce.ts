@@ -24,6 +24,8 @@ export type DemoOrder = {
   status: "demo-confirmed";
   /** The order status as the API reports it (pending, confirmed, shipped…). */
   serverStatus?: string;
+  /** The number the courier calls (API orders). */
+  phone?: string;
 };
 
 export type ContactSubmission = {

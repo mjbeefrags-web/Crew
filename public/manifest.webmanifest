@@ -1,15 +1,30 @@
 {
-  "name": "CREW Storefront",
+  "name": "CREW",
   "short_name": "CREW",
-  "description": "Crewww storefront — graphic fleece, drops and the Psychedelic Minds object world.",
+  "description": "CREW makes psychedelic streetwear. Drop 02, Psychedelic Minds: five hoodies, each with a full-colour back print.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#321747",
-  "theme_color": "#321747",
+  "background_color": "#0b0812",
+  "theme_color": "#0b0812",
   "icons": [
-    { "src": "/images/brand/logo-01.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any" },
-    { "src": "/images/brand/logo-02.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any" },
-    { "src": "/images/brand/logo-main.jpg", "sizes": "1024x1024", "type": "image/jpeg", "purpose": "any maskable" }
+    {
+      "src": "/images/brand/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/brand/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/brand/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

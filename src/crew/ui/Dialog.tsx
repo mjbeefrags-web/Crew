@@ -31,6 +31,9 @@ export function Dialog({
         type="button"
         className="dlg-scrim"
         aria-label={closeLabel}
+        // Pointer-only: the labelled Close button inside the panel is the
+        // accessible way out, so the scrim stays out of the a11y tree.
+        aria-hidden="true"
         tabIndex={-1}
         onClick={onClose}
       />

@@ -46,6 +46,10 @@
   --ink-dim: #574e5d;
   --ink-line: rgba(26, 20, 32, 0.2);
   --disk: #fec652;
+  --disk-hover: #ffd476;
+  --field: #fbf8f2;
+  --ink-hover: #2c2335;
+  --error-wash: #f7d9d3;
   --error-star: #ff9b8a;
   --error-ink: #a4261a;
   --display: "Nutmeg Headline", "Arial Black", system-ui, sans-serif;
@@ -53,14 +57,26 @@
   --gutter: clamp(16px, 4vw, 48px);
   --wide: 1440px;
   --header: 72px;
-  --r-panel: 20px;
-  --r-field: 10px;
+  /* Panels (forms, dialogs, checkout blocks) and fields: printed-matter
+     corners to match the plates, nested so field < panel. */
+  --r-panel: 8px;
+  --r-field: 6px;
   /* Photographs and print plates: nearly square corners, never pill cards. */
   --r-plate: 4px;
   /* Type scale (display face for the top three steps). */
   --t-hero: clamp(3.25rem, 9vw, 8rem);
   --t-1: clamp(2.25rem, 5.2vw, 4.25rem);
   --t-2: clamp(1.625rem, 3vw, 2.5rem);
+  /* Page-level stacking, lowest to highest. Local stacking inside a
+     component (1, 2) stays as plain numbers. */
+  --z-marker: 5; /* sticky chapter marker */
+  --z-buy-bar: 30; /* phone buy bar */
+  --z-curtain: 40; /* page change panel, under the header */
+  --z-header: 50;
+  --z-dialog: 100;
+  --z-toast: 150;
+  --z-skip: 200;
+  --z-flight: 300; /* photo flying into the cart, above the open drawer */
   color-scheme: dark;
 }
 
@@ -133,6 +149,15 @@ textarea {
 button {
   cursor: pointer;
 }
+/* No double-tap zoom on controls (the zoom viewer opts out itself). */
+a,
+button,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
 button:disabled {
   cursor: not-allowed;
 }
@@ -189,7 +214,7 @@ blockquote {
   position: fixed;
   top: 12px;
   left: 12px;
-  z-index: 200;
+  z-index: var(--z-skip);
   padding: 12px 18px;
   border-radius: 999px;
   background: var(--disk);
@@ -247,22 +272,15 @@ blockquote {
   background: var(--disk);
   color: var(--ink);
 }
-.btn--light:hover:not(:disabled) {
-  background: #ffd476;
-}
 .btn--dark {
   background: var(--ink);
   color: var(--disk);
-}
-.btn--dark:hover:not(:disabled) {
-  background: #2c2335;
 }
 .btn--line {
   border-color: var(--star-line);
   background: transparent;
   color: var(--star);
 }
-.btn--line:hover:not(:disabled),
 .btn--line[aria-pressed="true"] {
   border-color: var(--star);
 }
@@ -271,20 +289,29 @@ blockquote {
   background: transparent;
   color: var(--ink);
 }
-.btn--line-dark:hover:not(:disabled) {
-  border-color: var(--ink);
-}
 .paper-panel .btn--line,
 .dlg--drawer .btn--line {
   border-color: var(--ink-line);
   color: var(--ink);
 }
-.paper-panel .btn--line:hover:not(:disabled),
-.dlg--drawer .btn--line:hover:not(:disabled) {
-  border-color: var(--ink);
-}
 .btn--wide {
   width: 100%;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn--light:hover:not(:disabled) {
+    background: var(--disk-hover);
+  }
+  .btn--dark:hover:not(:disabled) {
+    background: var(--ink-hover);
+  }
+  .btn--line:hover:not(:disabled) {
+    border-color: var(--star);
+  }
+  .btn--line-dark:hover:not(:disabled),
+  .paper-panel .btn--line:hover:not(:disabled),
+  .dlg--drawer .btn--line:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
 }
 
 .link {
@@ -297,8 +324,10 @@ blockquote {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
-.link:hover {
-  text-decoration-thickness: 2px;
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
 .row {
@@ -323,7 +352,7 @@ blockquote {
 .hd {
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: var(--z-header);
   background: rgba(11, 8, 18, 0.92);
   border-bottom: 1px solid var(--star-line);
 }
@@ -376,13 +405,23 @@ blockquote {
   padding: 10px 0;
   color: var(--star-dim);
 }
-.hd-nav a:hover,
-.hd-account:hover,
+/* Space kept, label hidden, while the session is being restored. */
+.hd-account[data-pending] {
+  visibility: hidden;
+}
 .hd-nav a.active,
 .hd-account.active {
   color: var(--star);
 }
-.hd-nav a.active::after {
+@media (hover: hover) and (pointer: fine) {
+  .hd-nav a:hover,
+  .hd-account:hover {
+    color: var(--star);
+  }
+}
+.hd-nav a.active::after,
+.hd-account.active::after,
+.hd-cart[data-current]::after {
   content: "";
   position: absolute;
   inset: auto 0 2px;
@@ -399,6 +438,7 @@ blockquote {
 }
 .hd-menu,
 .hd-cart {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -461,6 +501,20 @@ blockquote {
   margin-top: 12px;
   font-size: 1.25rem !important;
 }
+/* Adding a piece: the count gives one short bump. */
+.hd-count[data-bump] {
+  animation: crew-bump 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes crew-bump {
+  40% {
+    transform: scale(1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-count[data-bump] {
+    animation: none;
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Dialogs                                                             */
@@ -469,7 +523,7 @@ blockquote {
 .dlg {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-dialog);
   display: flex;
 }
 .dlg-scrim {
@@ -571,6 +625,7 @@ blockquote {
 }
 .drawer-scroll {
   flex: 1;
+  min-width: 0;
   padding: 0 24px;
 }
 .drawer-foot {
@@ -594,13 +649,62 @@ blockquote {
   background: var(--ink);
   color: var(--disk);
 }
+.drawer-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 24px 0 28px;
+}
+.drawer-more h3 {
+  font-size: 1.125rem;
+}
+.drawer-more ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 112px;
+  padding-bottom: 4px;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.drawer-more a {
+  display: grid;
+  gap: 6px;
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+.drawer-more-media {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-plate);
+  background: var(--paper-2);
+}
+.drawer-more-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.drawer-more-name {
+  font-weight: 700;
+  text-wrap: balance;
+}
+.drawer-more .price {
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .drawer-more a:hover .drawer-more-name {
+    text-decoration: underline;
+  }
+}
 
 .lines {
   display: grid;
 }
 .line {
   display: grid;
-  grid-template-columns: 84px 1fr auto;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
   gap: 16px;
   align-items: start;
   padding: 18px 0;
@@ -610,12 +714,18 @@ blockquote {
 .line--missing {
   grid-template-columns: 1fr auto;
 }
-.line-media img {
+.line-media {
+  display: block;
   width: 84px;
   height: 84px;
-  object-fit: cover;
-  border-radius: 12px;
+  overflow: hidden;
+  border-radius: var(--r-plate);
   background: var(--paper-2);
+}
+.line-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .line-body {
   display: grid;
@@ -625,8 +735,10 @@ blockquote {
   font-weight: 700;
   text-decoration: none;
 }
-.line-name:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .line-name:hover {
+    text-decoration: underline;
+  }
 }
 .line-price {
   font-weight: 700;
@@ -634,8 +746,9 @@ blockquote {
 }
 .line-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   margin-top: 6px;
 }
 .line-note {
@@ -756,8 +869,10 @@ blockquote {
   text-decoration: none;
   font-weight: 500;
 }
-.ft-cols a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ft-cols a:hover {
+    text-decoration: underline;
+  }
 }
 .ft-base {
   color: var(--star-dim);
@@ -868,7 +983,16 @@ blockquote {
   color: var(--ink-dim);
 }
 .page-loading {
+  display: grid;
+  place-items: center;
   min-height: 70vh;
+}
+/* Shown only if the wait is long enough to notice. */
+.page-loading .star-mark {
+  opacity: 0;
+  animation:
+    crew-fade-in 200ms ease-out 300ms forwards,
+    crew-star 1.2s ease-in-out 300ms infinite;
 }
 .crumbs {
   margin-bottom: 20px;
@@ -905,7 +1029,7 @@ blockquote {
   position: fixed;
   left: 50%;
   bottom: 20px;
-  z-index: 150;
+  z-index: var(--z-toast);
   transform: translateX(-50%);
   width: min(520px, calc(100% - 32px));
 }
@@ -915,7 +1039,7 @@ blockquote {
   align-items: center;
   gap: 16px;
   padding: 14px 18px;
-  border-radius: 14px;
+  border-radius: var(--r-field);
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
@@ -1037,9 +1161,13 @@ blockquote {
   object-fit: cover;
   transition: transform 0.3s ease;
 }
-.orbit-item:hover .orbit-art img,
 .orbit-item:focus-visible .orbit-art img {
   transform: scale(1.04);
+}
+@media (hover: hover) and (pointer: fine) {
+  .orbit-item:hover .orbit-art img {
+    transform: scale(1.04);
+  }
 }
 .orbit-name {
   font-weight: 700;
@@ -1219,8 +1347,10 @@ blockquote {
   border-color: var(--ink-line);
   color: var(--ink);
 }
-.story .btn--line:hover {
-  border-color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .story .btn--line:hover {
+    border-color: var(--ink);
+  }
 }
 
 .closing {
@@ -1332,8 +1462,10 @@ blockquote {
   font-size: 1.375rem;
   transform: translateY(-50%);
 }
-.shop-search-clear:hover {
-  color: var(--star);
+@media (hover: hover) and (pointer: fine) {
+  .shop-search-clear:hover {
+    color: var(--star);
+  }
 }
 .shop-refine {
   display: inline-flex;
@@ -1640,6 +1772,11 @@ blockquote {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px 12px;
   }
+  /* Half-width cards: the price goes under the name, so a long word in the
+     name never runs into it. */
+  .grid--four .card-text {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .shop-bar {
     flex-wrap: wrap;
     gap: 0 16px;
@@ -1808,6 +1945,11 @@ blockquote {
   gap: clamp(28px, 4vw, 64px);
   align-items: start;
 }
+/* The column runs the full height of the gallery so the buy panel can stay
+   pinned while the images scroll past. */
+.buy-col {
+  align-self: stretch;
+}
 .buy-sticky {
   position: sticky;
   top: calc(var(--header) + 20px);
@@ -1826,28 +1968,199 @@ blockquote {
   color: var(--star-dim);
   max-width: 40ch;
 }
+/* Gallery: on desktop a printed spread (the photo across the top, then the
+   print and the front side by side) beside the sticky buy column. Every
+   frame is 4:5 like the Shop cards, so the card photo morphs straight in. */
 .gallery {
   position: relative;
 }
 .gallery-track {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 .shot {
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: var(--r-plate);
   background: var(--space-2);
 }
-.shot img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
+.shot:first-child {
+  grid-column: 1 / -1;
 }
-.shot--art img {
-  aspect-ratio: 664 / 900;
-  object-fit: contain;
+.shot img,
+.shot-open {
+  display: block;
+  width: 100%;
+}
+.shot-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+}
+.shot-open:focus-visible {
+  outline: 3px solid var(--disk);
+  outline-offset: -3px;
+}
+.fade {
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+}
+.fade img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fade img[data-ready] {
+  opacity: 1;
+}
+.shot--art .fade img {
+  object-position: top;
+}
+.shot--art img:not(.fade img) {
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: top;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shot-open .fade img[data-ready] {
+    transition:
+      opacity 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .shot-open:hover .fade img[data-ready] {
+    scale: 1.025;
+  }
 }
 .gallery-count {
+  display: none;
+}
+
+/* Full-screen image viewer */
+.viewer {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 16px;
+  height: 100%;
+  padding: 72px var(--gutter) 20px;
+}
+.viewer-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+}
+.viewer-zoom {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  touch-action: manipulation;
+}
+.viewer-zoom[data-zoom] {
+  cursor: zoom-out;
+  touch-action: none;
+}
+.viewer-frame {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--r-plate);
+}
+.viewer-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: scale 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.viewer-zoom[data-zoom] .viewer-frame img {
+  scale: 2.2;
+}
+.viewer-stage figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--star-dim);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+}
+.viewer-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.viewer-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.viewer-step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--star-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--star);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.viewer-step:active,
+.viewer-thumbs button:active {
+  scale: 0.97;
+}
+.viewer-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.viewer-thumbs button {
+  display: block;
+  width: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-plate);
+  background: var(--space-2);
+  opacity: 0.5;
+  transition: opacity 160ms ease-out;
+}
+.viewer-thumbs button[aria-current] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--space), 0 0 0 4px var(--star);
+}
+.viewer-thumbs img {
+  width: 44px;
+  height: 55px;
+  object-fit: cover;
+  object-position: top;
+}
+@media (hover: hover) and (pointer: fine) {
+  .viewer-step:hover {
+    border-color: var(--star);
+  }
+  .viewer-thumbs button:hover {
+    opacity: 1;
+  }
+}
+
+/* Mobile buy bar (shown below 900 px while the main button is off screen) */
+.buy-bar {
   display: none;
 }
 
@@ -1921,8 +2234,10 @@ blockquote {
   border-radius: var(--r-field);
   font-weight: 700;
 }
-.size:hover span:first-of-type {
-  border-color: var(--star-dim);
+@media (hover: hover) and (pointer: fine) {
+  .size:hover span:first-of-type {
+    border-color: var(--star-dim);
+  }
 }
 .size input:checked + span {
   border-color: var(--star);
@@ -2001,7 +2316,7 @@ blockquote {
   width: 100%;
   padding: 20px 22px;
   border: 1.5px solid color-mix(in srgb, var(--tint, var(--star)) 55%, transparent);
-  border-radius: 18px;
+  border-radius: var(--r-panel);
   background:
     radial-gradient(circle at 92% 50%, color-mix(in srgb, var(--tint, var(--disk)) 40%, transparent), transparent 46%),
     var(--space-2);
@@ -2016,8 +2331,10 @@ blockquote {
   color: var(--star-dim);
   font-size: 0.875rem;
 }
-.world-open:hover {
-  border-color: var(--tint, var(--star));
+@media (hover: hover) and (pointer: fine) {
+  .world-open:hover {
+    border-color: var(--tint, var(--star));
+  }
 }
 
 .related {
@@ -2054,9 +2371,6 @@ blockquote {
     border-radius: 0;
     scroll-snap-align: start;
   }
-  .shot--art img {
-    aspect-ratio: 1;
-  }
   .gallery-count {
     display: block;
     position: absolute;
@@ -2070,6 +2384,52 @@ blockquote {
   }
   .buy-sticky {
     position: static;
+  }
+  .pdp {
+    padding-bottom: 88px;
+  }
+  .buy-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-buy-bar);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--star-line);
+    background: var(--space);
+    box-shadow: 0 -12px 32px rgba(11, 8, 18, 0.5);
+    translate: 0 110%;
+    visibility: hidden;
+    transition:
+      translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s 220ms;
+  }
+  .buy-bar[data-show] {
+    translate: 0 0;
+    visibility: visible;
+    transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .buy-bar-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .buy-bar-title {
+    overflow: hidden;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .buy-bar-meta {
+    display: flex;
+    gap: 8px;
+    color: var(--star-dim);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .buy-bar .btn {
+    flex: none;
   }
 }
 
@@ -2132,17 +2492,19 @@ blockquote {
   padding: 10px 14px;
   border: 1.5px solid var(--ink-line);
   border-radius: var(--r-field);
-  background: #fbf8f2;
+  background: var(--field);
   color: var(--ink);
 }
 .field textarea {
   resize: vertical;
   line-height: 1.5;
 }
-.field input:hover,
-.field select:hover,
-.field textarea:hover {
-  border-color: var(--ink-dim);
+@media (hover: hover) and (pointer: fine) {
+  .field input:hover,
+  .field select:hover,
+  .field textarea:hover {
+    border-color: var(--ink-dim);
+  }
 }
 .field--error input,
 .field--error textarea,
@@ -2174,7 +2536,7 @@ blockquote {
 .form-error {
   padding: 12px 14px;
   border-radius: var(--r-field);
-  background: #f7d9d3;
+  background: var(--error-wash);
   color: var(--error-ink);
   font-weight: 500;
 }
@@ -2187,6 +2549,223 @@ blockquote {
 /* ------------------------------------------------------------------ */
 /* Cart page, checkout, order                                          */
 /* ------------------------------------------------------------------ */
+
+/* Checkout progress: Cart, Details, Placed */
+.page-head--steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+.steps ol {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--star-dim);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.steps li + li::before {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: var(--star-line);
+}
+.steps a,
+.steps li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.steps-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.steps li[data-state="done"] {
+  color: var(--star);
+}
+.steps li[data-state="current"] {
+  color: var(--star);
+}
+.steps li[data-state="current"] .steps-mark {
+  border-color: var(--disk);
+  background: var(--disk);
+  color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .steps a:hover .steps-label {
+    text-decoration: underline;
+  }
+}
+
+/* Cart suggestions on the dark page */
+.cart-more {
+  margin-top: 40px;
+}
+.cart-more .drawer-more {
+  padding: 0;
+}
+.cart-more .drawer-more h2 {
+  font-size: var(--t-2);
+}
+.cart-more .drawer-more ul {
+  grid-auto-columns: minmax(140px, 1fr);
+}
+.cart-more .drawer-more-media {
+  background: var(--space-2);
+}
+.cart-more .drawer-more .price {
+  color: var(--star-dim);
+}
+.cart-empty .state {
+  padding-block: 24px 8px;
+}
+
+/* Phones: order total at the top of checkout */
+.checkout-peek {
+  display: none;
+}
+@media (max-width: 899px) {
+  .checkout-peek {
+    display: block;
+    padding: 0 18px;
+    border: 1px solid var(--star-line);
+    border-radius: var(--r-panel);
+    background: var(--space-2);
+  }
+  .checkout-peek summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+  }
+  .checkout-peek summary::-webkit-details-marker {
+    display: none;
+  }
+  .checkout-peek summary strong::after {
+    content: "+";
+    display: inline-block;
+    width: 1em;
+    margin-left: 10px;
+    color: var(--star-dim);
+    font-weight: 400;
+    text-align: center;
+  }
+  .checkout-peek[open] summary strong::after {
+    content: "−";
+  }
+  .checkout-peek-count {
+    color: var(--star-dim);
+    font-weight: 400;
+  }
+  .checkout-peek summary strong {
+    font-variant-numeric: tabular-nums;
+  }
+  .checkout-peek .lines {
+    border-top: 1px solid var(--star-line);
+  }
+  .checkout-peek .line {
+    border-bottom-color: var(--star-line);
+  }
+  .checkout-peek .line-meta,
+  .checkout-peek .totals-note {
+    color: var(--star-dim);
+  }
+  .checkout-peek .totals {
+    padding-bottom: 16px;
+  }
+}
+
+/* Order confirmation */
+.order-ref-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  width: 100%;
+}
+.order-ref {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.order-ref-full {
+  display: block;
+  color: var(--star-dim);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.btn--small {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+}
+.order-next {
+  margin: 8px 0 40px;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--star-line);
+  border-radius: var(--r-panel);
+}
+.order-next h2 {
+  margin-bottom: 16px;
+  font-size: var(--t-2);
+}
+.order-next ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: next;
+}
+.order-next li {
+  counter-increment: next;
+  color: var(--star-dim);
+  text-wrap: pretty;
+}
+.order-next li::before {
+  content: counter(next);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: var(--disk);
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.order-next strong {
+  display: block;
+  color: var(--star);
+}
+@media (max-width: 719px) {
+  .order-next ol {
+    grid-template-columns: 1fr;
+  }
+}
 
 .cart-layout,
 .checkout {
@@ -2208,7 +2787,7 @@ blockquote {
 .cart-layout > section .qty {
   border-color: var(--star-line);
 }
-.cart-layout > section .line-media img {
+.cart-layout > section .line-media {
   background: var(--space-2);
 }
 .summary {
@@ -2225,11 +2804,11 @@ blockquote {
   overflow: auto;
 }
 .summary .line {
-  grid-template-columns: 56px 1fr auto;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
   gap: 12px;
   padding: 12px 0;
 }
-.summary .line-media img {
+.summary .line-media {
   width: 56px;
   height: 56px;
 }
@@ -2269,7 +2848,7 @@ blockquote {
   align-items: start;
   padding: 16px 18px;
   border: 1.5px solid var(--ink-line);
-  border-radius: 14px;
+  border-radius: var(--r-field);
   cursor: pointer;
 }
 .choice + .choice {
@@ -2358,15 +2937,17 @@ blockquote {
 .account-nav button {
   display: block;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-field);
   color: var(--star-dim);
   font-weight: 500;
   text-align: left;
   text-decoration: none;
 }
-.account-nav a:hover,
-.account-nav button:hover {
-  color: var(--star);
+@media (hover: hover) and (pointer: fine) {
+  .account-nav a:hover,
+  .account-nav button:hover {
+    color: var(--star);
+  }
 }
 .account-nav a.active {
   background: var(--space-2);
@@ -2389,8 +2970,10 @@ blockquote {
   text-decoration: none;
   font-variant-numeric: tabular-nums;
 }
-.orders-row:hover {
-  background: var(--paper-2);
+@media (hover: hover) and (pointer: fine) {
+  .orders-row:hover {
+    background: var(--paper-2);
+  }
 }
 .orders-id {
   overflow: hidden;
@@ -2412,7 +2995,7 @@ blockquote {
   gap: 10px;
   padding: 18px;
   border: 1.5px solid var(--ink-line);
-  border-radius: 14px;
+  border-radius: var(--r-field);
 }
 .address:has(.address-form) {
   grid-column: 1 / -1;
@@ -2846,7 +3429,29 @@ blockquote {
 /* Motion preferences                                                  */
 /* ------------------------------------------------------------------ */
 
+/* Card-to-product morph (src/crew/lib/morph.ts). Only the photo travels;
+   the rest of the page crossfades quickly underneath it. */
+::view-transition-group(crew-photo) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(crew-photo),
+::view-transition-new(crew-photo) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {
@@ -2854,5 +3459,581 @@ blockquote {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Alive pass: counts, priced button, flight into the cart             */
+/* ------------------------------------------------------------------ */
+
+/* "SHOP 05": how many pieces are behind the link, before you click. */
+.hd-tally {
+  margin-left: 3px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  vertical-align: super;
+  line-height: 0;
+  color: var(--star-dim);
+}
+.hd-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Add to cart ......... 1,000 EGP": one place to look. */
+.btn--priced {
+  justify-content: space-between;
+  padding-inline: 24px;
+}
+.btn-price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  opacity: 0.82;
+}
+
+/* The photo that flies into the drawer when a piece is added. */
+.fly {
+  position: fixed;
+  z-index: var(--z-flight);
+  margin: 0;
+  object-fit: cover;
+  border-radius: var(--r-plate);
+  pointer-events: none;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  box-shadow: 0 18px 40px rgba(5, 3, 9, 0.35);
+}
+.line[data-landed] .line-media {
+  animation: crew-landed 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes crew-landed {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .line[data-landed] .line-media {
+    animation: none;
+  }
+}
+
+/* Home: "02 / 05" chapter marker that rides along with the five. */
+.ch-index {
+  position: sticky;
+  top: calc(var(--header) + 12px);
+  z-index: var(--z-marker);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto clamp(8px, 2vw, 20px);
+  padding: 2px 8px 2px 18px;
+  border: 1px solid var(--star-line);
+  border-radius: 999px;
+  background: rgba(11, 8, 18, 0.86);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .ch-index {
+    background: rgba(11, 8, 18, 0.66);
+    backdrop-filter: blur(12px);
+  }
+}
+.ch-count {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ch-num {
+  color: var(--disk);
+}
+.ch-of {
+  color: var(--star-dim);
+}
+.ch-name {
+  overflow: hidden;
+  max-width: 18ch;
+  margin-left: 10px;
+  text-overflow: ellipsis;
+  color: var(--star);
+  letter-spacing: 0.02em;
+}
+.ch-index ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-index a {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 44px;
+}
+.ch-index a::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 999px;
+  background: var(--star-dim);
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease;
+}
+.ch-index a[aria-current]::before {
+  background: var(--disk);
+  transform: scale(1.5);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ch-index a:hover::before {
+    background: var(--star);
+  }
+}
+.ch-index a:focus-visible {
+  outline-offset: -6px;
+}
+@media (max-width: 420px) {
+  .ch-name {
+    max-width: 11ch;
+  }
+  .ch-index {
+    gap: 6px;
+    padding-left: 14px;
+  }
+  .ch-index a {
+    width: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-index a::before {
+    transition: none;
+  }
+}
+.section-link {
+  justify-self: start;
+  color: var(--star);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ */
+/* The lineup (/looks)                                                 */
+/* ------------------------------------------------------------------ */
+
+.looks {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 56px) var(--gutter) clamp(56px, 8vw, 96px);
+}
+.looks-head {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 34ch);
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 48px;
+  padding-bottom: clamp(20px, 3vw, 40px);
+}
+.looks-head h1 {
+  font-size: var(--t-hero);
+  line-height: 0.86;
+}
+.looks-head p {
+  color: var(--star-dim);
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}
+.looks-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(10px, 2vw, 24px);
+  margin: 0;
+  padding: 18px 0 8px;
+  list-style: none;
+}
+/* Looks that are not chosen fall back: smaller, lower, and (the photo
+   only, so the labels stay readable) blurred and dimmed. */
+.looks-row li {
+  transform: translateY(14px) scale(0.9);
+  transform-origin: 50% 100%;
+  transition: transform 0.36s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.looks-row li .look-frame {
+  filter: blur(2px) saturate(0.55);
+  opacity: 0.55;
+  transition:
+    filter 0.36s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.36s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.looks-row li:not([data-chosen]) .look-label {
+  color: var(--star-dim);
+}
+.looks-row li:not([data-chosen]) .look-num {
+  color: inherit;
+}
+.looks-row li[data-chosen] {
+  position: relative;
+  z-index: 1;
+  transform: none;
+}
+.looks-row li[data-chosen] .look-frame {
+  filter: none;
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .looks-row li:not([data-chosen]):hover .look-frame {
+    filter: none;
+    opacity: 0.85;
+  }
+}
+.look {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.look-frame {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--r-plate);
+  background: var(--paper-2);
+  outline: 1px solid rgba(242, 237, 228, 0.08);
+  outline-offset: -1px;
+}
+.look-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.look:focus-visible {
+  outline: none;
+}
+.look:focus-visible .look-frame {
+  outline: 2px solid var(--disk);
+  outline-offset: 3px;
+}
+.look-label {
+  display: block;
+  margin-top: 10px;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.look-num {
+  color: var(--disk);
+  font-variant-numeric: tabular-nums;
+}
+
+.looks-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 20px clamp(20px, 3vw, 40px);
+  margin-top: clamp(24px, 3vw, 36px);
+  padding-top: 24px;
+  border-top: 1px solid var(--star-line);
+}
+.looks-count {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--star-dim);
+}
+.looks-num {
+  color: var(--disk);
+}
+.looks-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.looks-world {
+  margin: 0;
+  color: var(--star-dim);
+  font-size: 0.875rem;
+}
+.looks-title {
+  font-size: var(--t-2);
+  line-height: 1;
+}
+.looks-price {
+  font-weight: 700;
+}
+.looks-colours {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.looks-colours legend {
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.looks-colours legend span {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--star-dim);
+}
+.looks-colours .colour i {
+  width: 32px;
+  height: 32px;
+}
+.looks-colours .colour {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.looks-actions {
+  display: flex;
+  gap: 10px;
+}
+.looks-step {
+  min-width: 48px;
+  padding: 0;
+}
+
+@media (max-width: 1023px) {
+  .looks-panel {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .looks-colours,
+  .looks-actions {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 719px) {
+  .looks-head {
+    grid-template-columns: 1fr;
+  }
+  .looks-row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 64%;
+    overflow-x: auto;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: 18%;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+  .looks-row li {
+    scroll-snap-align: center;
+  }
+  .looks-panel {
+    grid-template-columns: 1fr;
+  }
+  .looks-actions .btn--light {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .looks-row li,
+  .looks-row li .look-frame {
+    transition: none;
+  }
+}
+.shop-intro-text {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 719px) {
+  .looks-actions .btn--light {
+    min-width: 0;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .looks-step {
+    flex: none;
+  }
+}
+
+/* Touch: every standalone control gets at least a 44 px target. Hit areas
+   grow with invisible pseudo-elements, so the layout does not move. */
+@media (pointer: coarse) {
+  .qty button {
+    width: 44px;
+    height: 44px;
+  }
+  .hd-logo {
+    padding-block: 7px;
+  }
+  /* The hidden radio already covers the swatch; let it reach 44 px. */
+  .colour input {
+    inset: -2px;
+  }
+  .line-remove,
+  .opt-guide,
+  .summary-back,
+  .section-link,
+  .details-link,
+  .crumbs a {
+    position: relative;
+  }
+  .line-remove::after,
+  .opt-guide::after,
+  .summary-back::after,
+  .section-link::after,
+  .details-link::after,
+  .crumbs a::after {
+    content: "";
+    position: absolute;
+    inset: -12px -6px;
+  }
+  .ft-cols nav {
+    gap: 0;
+  }
+  .ft-cols a {
+    padding-block: 10px;
+  }
+}
+@media (pointer: coarse) and (max-width: 420px) {
+  .ch-index a {
+    width: 30px;
+  }
+  .ch-name {
+    max-width: 10ch;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion: opening, page changes, scrolling                           */
+/* One language from start to finish: a panel of space lifts away,    */
+/* its bottom edge lit by the disk's horizon (index.html intro, then  */
+/* PageCurtain on every page change); the four-point star of the      */
+/* badge pulses while something loads; content rises into place as    */
+/* it scrolls in (lib/reveal.ts).                                     */
+/* ------------------------------------------------------------------ */
+
+.star-mark {
+  display: block;
+  width: 26px;
+  height: 26px;
+  background: var(--star);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+}
+@keyframes crew-star {
+  50% {
+    transform: scale(0.72) rotate(45deg);
+    opacity: 0.55;
+  }
+}
+@keyframes crew-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-curtain);
+  display: grid;
+  place-items: center;
+  background: var(--space);
+  pointer-events: none;
+  visibility: hidden;
+}
+.curtain[data-state="cover"] {
+  visibility: visible;
+}
+/* The horizon: the lit edge that sweeps up the screen as the panel lifts. */
+.curtain::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--disk);
+  box-shadow: 0 0 28px 6px rgba(254, 198, 82, 0.4);
+}
+.curtain .star-mark {
+  opacity: 0;
+}
+.curtain[data-loading] .star-mark {
+  animation:
+    crew-fade-in 200ms ease-out forwards,
+    crew-star 1.2s ease-in-out infinite;
+}
+
+/* Scroll reveals: hidden only by script, only below the fold. */
+[data-reveal="pending"] {
+  opacity: 0;
+  translate: 0 16px;
+}
+[data-reveal="shown"] {
+  transition:
+    opacity 480ms ease-out var(--reveal-delay, 0ms),
+    translate 560ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--reveal-delay, 0ms);
+}
+
+/* Scroll-linked, where the browser supports it: tied to the scrollbar, so it
+   never runs on its own and never takes the scroll away from the reader. */
+.read-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Each chapter's photo settles onto its artwork as it comes into view. */
+    .chapter-photo {
+      animation: crew-drift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    /* Long reads: a thin line under the header fills as you read. */
+    .read-progress {
+      display: block;
+      position: fixed;
+      inset: var(--header) 0 auto;
+      z-index: var(--z-header);
+      height: 2px;
+      background: var(--disk);
+      transform-origin: 0 50%;
+      animation: crew-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes crew-drift {
+  from {
+    translate: 0 36px;
+  }
+}
+@keyframes crew-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain {
+    display: none;
+  }
+  /* Still appears only after a beat, but without moving. */
+  .page-loading .star-mark {
+    animation: crew-fade-in 1ms linear 300ms forwards;
   }
 }

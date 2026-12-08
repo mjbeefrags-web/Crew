@@ -1,11 +1,12 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import type { ProductSort } from "../../domain/service";
 import { trackEvent } from "../../lib/insights";
 import { useSeo } from "../../lib/useSeo";
 import { editorialFor, hasBakedLabel, photoFor, productTitle } from "../data/editorial";
-import { colourInStock, isSoldOut, unitPrice, useAllProducts, useProductList } from "../lib/catalog";
+import { colourInStock, isSoldOut, sortSizes, unitPrice, useAllProducts, useProductList } from "../lib/catalog";
+import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
 import { leadColour, ProductCard } from "../ui/ProductCard";
 
@@ -17,7 +18,6 @@ const SORTS: readonly { value: ProductSort; label: string }[] = [
   { value: "name", label: "Name" },
 ];
 
-const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL"];
 
 const isSort = (value: string | null): value is ProductSort =>
   SORTS.some((item) => item.value === value);
@@ -30,6 +30,12 @@ function FeaturePlate({ product }: { product: Product }) {
   const title = productTitle(product.name);
   const href = `/shop/${product.slug}`;
   const titleId = useId();
+  const morph = useMorphLink();
+  const go = {
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => morph(event, href),
+    onPointerEnter: () => void preloadProductPage(),
+    onFocus: () => void preloadProductPage(),
+  };
   return (
     <article
       className="feature"
@@ -37,7 +43,7 @@ function FeaturePlate({ product }: { product: Product }) {
       style={editorial ? ({ "--tint": editorial.tint } as React.CSSProperties) : undefined}
     >
       {/* The title link is the one tab stop; the photo repeats it for pointers. */}
-      <Link className="feature-photo" to={href} tabIndex={-1} aria-hidden="true">
+      <Link className="feature-photo" to={href} tabIndex={-1} aria-hidden="true" data-morph-source="" {...go}>
         <img
           className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
           src={photo}
@@ -53,7 +59,7 @@ function FeaturePlate({ product }: { product: Product }) {
       <div className="feature-copy">
         {editorial && <p className="feature-world">{editorial.world}</p>}
         <h2 id={titleId} className="feature-title">
-          <Link to={href}>{title}</Link>
+          <Link to={href} {...go}>{title}</Link>
         </h2>
         {editorial?.line && (
           <p className="feature-line">
@@ -82,7 +88,7 @@ function FeaturePlate({ product }: { product: Product }) {
             </ul>
           )}
         </div>
-        <Link className="btn btn--light feature-cta" to={href}>
+        <Link className="btn btn--light feature-cta" to={href} {...go}>
           See {title}
         </Link>
         {editorial && (
@@ -120,20 +126,19 @@ export function ShopPage() {
     path: "/shop",
   });
 
-  // Functional update: quick successive changes each build on the latest URL,
-  // so no filter is lost between renders.
+  // Quick successive changes (a size, then a sort) must each build on the
+  // last one. React Router's functional setSearchParams still starts from the
+  // params of the last render, so the newest params are kept here instead.
+  const latest = useRef(params);
+  latest.current = params;
   const update = (changes: Record<string, string>) => {
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value) next.set(key, value);
-          else next.delete(key);
-        }
-        return next;
-      },
-      { replace: true },
-    );
+    const next = new URLSearchParams(latest.current);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    latest.current = next;
+    setParams(next, { replace: true });
   };
   const clearAll = () => {
     setDraft("");
@@ -168,7 +173,7 @@ export function ShopPage() {
     const seen = new Set<string>();
     for (const product of everything.data ?? [])
       for (const value of product.sizes) seen.add(value);
-    return [...seen].sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b));
+    return sortSizes([...seen]);
   }, [everything.data]);
 
   useEffect(() => {
@@ -195,7 +200,12 @@ export function ShopPage() {
     <div className="shop">
       <header className="shop-intro">
         <h1>Shop</h1>
-        <p>Psychedelic Minds, Drop 02. Every piece is built around one full-colour back print.</p>
+        <div className="shop-intro-text">
+          <p>Psychedelic Minds, Drop 02. Every piece is built around one full-colour back print.</p>
+          <Link className="link section-link" to="/looks">
+            See all five side by side
+          </Link>
+        </div>
       </header>
 
       <div className="shop-bar">

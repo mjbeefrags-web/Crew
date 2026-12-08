@@ -1,8 +1,9 @@
+import { lineKey } from "../lib/lineKey";
 import { Link } from "react-router-dom";
 import type { CartLine } from "../../domain/commerce";
 import type { Product } from "../../domain/product";
 import { useCommerceStore } from "../../state/commerceStore";
-import { photoFor, productTitle } from "../data/editorial";
+import { hasBakedLabel, photoFor, productTitle } from "../data/editorial";
 import { stockFor, unitPrice, useAllProducts } from "../lib/catalog";
 import { deliveryMinor, type DeliveryMethod } from "../lib/delivery";
 import { formatMinor, formatPrice, toMinor } from "../lib/money";
@@ -48,6 +49,19 @@ export function useCartView() {
   };
 }
 
+function LineImage({ src }: { src: string | undefined }) {
+  return (
+    <img
+      className={src && hasBakedLabel(src) ? "photo--crop-label" : undefined}
+      src={src}
+      alt=""
+      width={160}
+      height={160}
+      loading="lazy"
+    />
+  );
+}
+
 /** Line list shared by the drawer, the cart page and checkout. */
 export function CartLines({
   editable,
@@ -64,7 +78,7 @@ export function CartLines({
     <ul className="lines">
       {lines.map((line, index) => {
         const product = products.find((item) => item.id === line.productId);
-        const key = `${line.productId}-${line.color}-${line.size}`;
+        const key = lineKey(line.productId, line.color, line.size);
         if (!product)
           return (
             <li className="line line--missing" key={key}>
@@ -76,7 +90,7 @@ export function CartLines({
               {editable && !loading && (
                 <button
                   type="button"
-                  className="link"
+                  className="link line-remove"
                   onClick={() => remove(index)}
                 >
                   Remove
@@ -88,7 +102,7 @@ export function CartLines({
         const stock = stockFor(product, line.color, line.size);
         const atLimit = stock !== undefined && line.quantity >= stock;
         return (
-          <li className="line" key={key}>
+          <li className="line" key={key} data-line={key}>
             <Link
               className="line-media"
               to={`/shop/${product.slug}`}
@@ -96,13 +110,7 @@ export function CartLines({
               tabIndex={-1}
               aria-hidden="true"
             >
-              <img
-                src={photoFor(product.slug, line.color, product.imageUrl)}
-                alt=""
-                width={160}
-                height={160}
-                loading="lazy"
-              />
+              <LineImage src={photoFor(product.slug, line.color, product.imageUrl)} />
             </Link>
             <div className="line-body">
               <Link
@@ -138,7 +146,7 @@ export function CartLines({
                   </div>
                   <button
                     type="button"
-                    className="link"
+                    className="link line-remove"
                     onClick={() => remove(index)}
                   >
                     Remove

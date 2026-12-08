@@ -35,6 +35,7 @@ try {
   const routes = new Set([
     "/",
     "/shop",
+    "/looks",
     "/about",
     "/contact",
     "/delivery",
