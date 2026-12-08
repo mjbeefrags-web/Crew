@@ -3,14 +3,16 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
-from app.api.deps import current_user, optional_user
+from app.api.deps import current_user, get_redis, optional_user
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
+from app.core.ratelimit import limit_form
 from app.core.security import digest_token
 from app.db.session import get_session
 from app.integrations.email import ConsoleEmailProvider
@@ -582,8 +584,13 @@ async def get_order(
 
 @router.post("/newsletter", status_code=202)
 async def newsletter(
-    payload: NewsletterIn, session: AsyncSession = Depends(get_session)
+    payload: NewsletterIn,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    redis: Redis | None = Depends(get_redis),
 ) -> dict[str, bool]:
+    await limit_form(request, redis, settings, "newsletter")
     from app.models import NewsletterSubscription
 
     existing = await session.scalar(
@@ -598,8 +605,13 @@ async def newsletter(
 
 @router.post("/contact", status_code=202)
 async def contact(
-    payload: ContactIn, session: AsyncSession = Depends(get_session)
+    payload: ContactIn,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    redis: Redis | None = Depends(get_redis),
 ) -> dict[str, bool]:
+    await limit_form(request, redis, settings, "contact")
     session.add(
         ContactMessage(
             name=payload.name,

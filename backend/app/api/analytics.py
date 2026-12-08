@@ -9,6 +9,8 @@ from sqlalchemy import distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_redis, require_permission
+from app.core.config import get_settings
+from app.core.ratelimit import client_ip, over_limit
 from app.core.rbac import Permission
 from app.db.session import get_session
 from app.models import AnalyticsEvent, Order, OrderItem, Product, ProductVariant
@@ -31,6 +33,8 @@ ALLOWED_TYPES = {
 # views and a heartbeat each minute. Anything far above that is a script, and
 # writing every one of those rows is what turns this table into a bottleneck.
 MAX_EVENTS_PER_SESSION_MINUTE = 120
+# A whole household or office shares one address; still far above real use.
+MAX_EVENTS_PER_ADDRESS_MINUTE = 600
 
 public = APIRouter(prefix="/api/v1/analytics", tags=["analytics"])
 admin = APIRouter(
@@ -63,11 +67,18 @@ async def ingest_event(
         raise HTTPException(status_code=400, detail="Unknown analytics event type.")
     if redis is not None:
         try:
-            key = f"analytics:rate:{payload.session_id}"
-            count = await redis.incr(key)
-            if count == 1:
-                await redis.expire(key, 60)
-            if count > MAX_EVENTS_PER_SESSION_MINUTE:
+            # Per session, and per address: the session id comes from the
+            # client, so a fresh one per request must not mean no limit.
+            per_session = await over_limit(
+                redis, f"analytics:rate:{payload.session_id}", MAX_EVENTS_PER_SESSION_MINUTE, 60
+            )
+            per_address = await over_limit(
+                redis,
+                f"analytics:ip:{client_ip(request, get_settings())}",
+                MAX_EVENTS_PER_ADDRESS_MINUTE,
+                60,
+            )
+            if per_session or per_address:
                 # Accepted but not stored: the browser sends fire-and-forget
                 # beacons, so an error here would only create retry noise.
                 return {"accepted": True}

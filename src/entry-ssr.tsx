@@ -34,6 +34,10 @@ export function render(route: string): Promise<string> {
       },
     });
     const { pipe, abort } = renderToPipeableStream(tree, {
+      // Never outline a finished Suspense boundary: outlined content needs
+      // React's inline reveal scripts ($RC, $RB...), which the storefront's
+      // Content-Security-Policy (public/_headers) does not allow.
+      progressiveChunkSize: Number.POSITIVE_INFINITY,
       onAllReady() {
         pipe(sink);
       },

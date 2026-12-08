@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     # behind our own Nginx or a known edge proxy. Never enable for a directly
     # exposed API, where clients could spoof the header.
     trust_proxy_headers: bool = False
+    # How many proxies append to X-Forwarded-For in front of the API (an edge
+    # and a load balancer would be 2). The client address is read that many
+    # entries from the right, so a forged value on the left is ignored.
+    trusted_proxy_hops: int = Field(default=1, ge=1, le=5)
     bootstrap_admin_email: str = ""
     bootstrap_admin_password: SecretStr | None = None
     payment_mode: Literal["mock"] = "mock"

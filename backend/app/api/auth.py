@@ -23,6 +23,7 @@ from app.api.deps import current_user, get_redis
 from app.core.audit import record_audit, request_id_from
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
+from app.core.ratelimit import client_ip, over_limit
 from app.core.security import (
     create_access_token,
     digest_token,
@@ -91,17 +92,6 @@ def set_refresh_cookie(response: Response, token: str, settings: Settings) -> No
     )
 
 
-def client_ip(request: Request, settings: Settings) -> str:
-    if settings.trust_proxy_headers:
-        forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            return forwarded.split(",")[0].strip() or "unknown"
-        real_ip = request.headers.get("x-real-ip")
-        if real_ip:
-            return real_ip.strip() or "unknown"
-    return request.client.host if request.client else "unknown"
-
-
 def throttle_key(request: Request, settings: Settings, email: str) -> str:
     return f"auth:attempt:{client_ip(request, settings)}:{email}"
 
@@ -146,24 +136,24 @@ async def reset_throttle(
 
 
 async def throttle(request: Request, redis: Redis | None, settings: Settings, email: str) -> None:
+    """At most 10 tries per address and account, and 50 per address across
+    accounts (so one address can't walk a list of emails), per 5 minutes."""
     if redis is None:
         if settings.redis_required:
             raise api_error(
                 503, "rate_limit_unavailable", "Authentication is temporarily unavailable."
             )
         return
-    key = throttle_key(request, settings, email)
     try:
-        attempts = await redis.incr(key)
-        if attempts == 1:
-            await redis.expire(key, 300)
+        per_account = await over_limit(redis, throttle_key(request, settings, email), 10, 300)
+        per_address = await over_limit(redis, f"auth:ip:{client_ip(request, settings)}", 50, 300)
     except Exception as exc:
         if settings.redis_required:
             raise api_error(
                 503, "rate_limit_unavailable", "Authentication is temporarily unavailable."
             ) from exc
         return
-    if attempts > 10:
+    if per_account or per_address:
         raise api_error(429, "too_many_attempts", "Too many sign-in attempts. Try again later.")
 
 

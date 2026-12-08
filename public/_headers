@@ -1,17 +1,37 @@
-# HTML must never be served from a stale edge/browser copy: it names hashed
-# bundles that disappear on the next deploy, which breaks lazy route chunks.
+# Headers for every response from the storefront Worker.
+#
+# Rules merge: everything under /* applies to every path, and a more specific
+# rule adds to it. "! Name" detaches a header an earlier rule set, so long-lived
+# files can drop the HTML's no-store instead of sending both.
+#
+# Content-Security-Policy: only this origin and the API. The two inline
+# scripts in index.html (the intro skip) are allowed by hash; if you edit
+# either script, update its hash here (src/test/headers.test.ts fails until
+# you do). Styles allow inline because prerendered markup carries style
+# attributes.
 /*
   Cache-Control: no-store
   X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Or2ytlv9DOIY1+KrhYjI+T2ktrxuHH3JPdGpfaLjDDs=' 'sha256-EXv19P8NeWwJ+LVNJCsBm2QmvYS6UVhJpCduSVPIDTo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self' https://crewww-api-production.up.railway.app; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 
+# HTML must never be served from a stale edge/browser copy: it names hashed
+# bundles that disappear on the next deploy, which breaks lazy route chunks.
 /index.html
   Cache-Control: no-store
 
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 /fonts/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 /images/*
+  ! Cache-Control
   Cache-Control: public, max-age=86400
