@@ -3,9 +3,9 @@ import { axe } from "jest-axe";
 import { MemoryRouter } from "react-router-dom";
 import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { ProductCard } from "../components/ProductCard";
-import { DesignSystemPage } from "../pages/DesignSystemPage";
-import { NotFoundPage } from "../pages/NotFoundPage";
+import { ProductCard } from "../crew/ui/ProductCard";
+import { QuickBuy } from "../crew/ui/QuickBuy";
+import { NotFoundPage } from "../crew/pages/Content";
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { useCommerceStore } from "../state/commerceStore";
 import type { Product } from "../domain/product";
@@ -68,30 +68,44 @@ describe("accessibility gates", () => {
     expect(results.violations).toEqual([]);
   });
 
-  it("design system forms have no detectable axe violations", async () => {
+  it("the buy controls (colour, size, add) have no detectable axe violations", async () => {
     const { container } = render(
-      <MemoryRouter>
-        <DesignSystemPage />
-      </MemoryRouter>,
+      <QuickBuy
+        product={product}
+        colour="Black"
+        onColour={() => {}}
+        photo={() => null}
+      />,
     );
     const results = await axe(container);
     expect(results.violations).toEqual([]);
   });
 });
 
-describe("product quick add", () => {
-  it("adds a product to the cart with one press of the + button", () => {
+describe("quick buy", () => {
+  it("asks for a size, then adds the chosen variant to the cart", () => {
     useCommerceStore.getState().resetForTests();
     render(
-      <MemoryRouter>
-        <ProductCard product={product} />
-      </MemoryRouter>,
+      <QuickBuy
+        product={product}
+        colour="Black"
+        onColour={() => {}}
+        photo={() => null}
+      />,
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Add Accessible Hoodie to cart" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    expect(screen.getByRole("alert").textContent).toBe("Choose a size first.");
+
+    fireEvent.click(screen.getByRole("radio", { name: "M" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
     expect(useCommerceStore.getState().cartLines).toEqual([
-      { productId: "a11y-hoodie", size: "M", color: "Black", quantity: 1 },
+      {
+        productId: "a11y-hoodie",
+        size: "M",
+        color: "Black",
+        quantity: 1,
+        sku: "a11y-hoodie-black-m",
+      },
     ]);
   });
 });

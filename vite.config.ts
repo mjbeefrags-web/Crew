@@ -29,21 +29,6 @@ export default defineConfig(async ({ mode }) => {
 
   return {
     plugins,
-    build: {
-      // Isolate the heavy Three.js runtime so the storefront entry only loads
-      // it when a 3D route needs it (and the base bundle drops sharply).
-      rollupOptions: {
-        output: {
-          manualChunks(id: string) {
-            // Scope the chunk to the Three.js package itself. A bare
-            // `includes('three')` also catches unrelated application paths.
-            if (id.includes('/node_modules/three/')) return 'three';
-          },
-        },
-      },
-      // Three.js is deliberately loaded as an on-demand chunk; allow its size.
-      chunkSizeWarningLimit: 700,
-    },
     test: {
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
       environment: 'jsdom',
