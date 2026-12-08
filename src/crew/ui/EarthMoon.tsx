@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { MushroomCrew, SolarSystem } from "./SpaceCrew";
 
 /**
  * Earth with the Moon going round it, for the contact page: the place a
@@ -104,13 +105,6 @@ function CartoonEarth() {
             </g>
           ))}
         </g>
-        <path
-          d="M40 22C70 6 130 6 160 22C140 30 60 30 40 22Z"
-          fill="#fff"
-          stroke={INK}
-          strokeWidth="3.5"
-          strokeLinejoin="round"
-        />
         <g className="toon-clouds">
           {[0, 200].map((dx) => (
             <g key={dx} transform={`translate(${dx} 0)`}>
@@ -280,10 +274,12 @@ export function EarthMoon({ className = "" }: { className?: string }) {
           />
         ))}
       </svg>
+      <SolarSystem />
       <div className="orbit-stage">
         <div className="orbit-system">
           <div className="orbit-earth">
             <CartoonEarth />
+            <MushroomCrew />
           </div>
           <div className="orbit-path">
             <div className="orbit-arm">
