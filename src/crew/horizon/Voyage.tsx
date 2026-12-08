@@ -134,7 +134,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // integration steps; dynamic resolution then tunes it to the device.
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
     const STEP_SCALE = coarse ? 1.5 : 1;
-    const MAX_RATIO = Math.min(window.devicePixelRatio || 1, coarse ? 1 : 1.25);
+    const MAX_RATIO = Math.min(window.devicePixelRatio || 1, coarse ? 1 : 1.5);
     // Start sharp on desktop; never fall below MIN_SCALE (below that the
     // photon ring breaks into visible dots).
     const MIN_SCALE = coarse ? 0.5 : 0.65;

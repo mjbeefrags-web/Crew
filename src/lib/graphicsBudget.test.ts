@@ -46,7 +46,7 @@ describe("graphics budget", () => {
 
   it("gives the interactive viewer a higher, still bounded budget", () => {
     const viewer = getSceneBudget("viewer");
-    expect(viewer.fps).toBe(30);
+    expect(viewer.fps).toBe(45);
     expect(viewer.maxPixelRatio).toBe(1);
     expect(viewer.animate).toBe(true);
   });

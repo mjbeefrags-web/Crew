@@ -68,8 +68,9 @@ const SCENE_BUDGETS: Record<SceneKind, Record<GraphicsQuality, SceneBudget>> = {
     still: { fps: 0, maxPixelRatio: 1, animate: false },
   },
   viewer: {
-    full: { fps: 45, maxPixelRatio: 1.75, animate: true },
-    balanced: { fps: 30, maxPixelRatio: 1, animate: true },
+    full: { fps: 60, maxPixelRatio: 1.75, animate: true },
+    // The home black hole's resting spin: smooth enough to read as turning.
+    balanced: { fps: 45, maxPixelRatio: 1, animate: true },
     still: { fps: 0, maxPixelRatio: 1, animate: false },
   },
 };
