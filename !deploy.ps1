@@ -1,5 +1,5 @@
 param(
-  [string]$Message = "deploy: ship latest cha=-0999999999999
+  [string]$Message = "deploy: ship latest changes"
 )
 
 # !deploy — commit, push and watch the cloud deployment.

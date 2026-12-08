@@ -7,7 +7,7 @@ push to main
    └─ CI            typecheck · Prettier · ESLint · Vitest · vite build
                     · ruff · pytest · Alembic on PostgreSQL 17 + Redis
         └─ Deploy   (only when CI passed)
-              ├─ API        Alembic upgrade + seed → railway up → wait /api/ready
+              ├─ API        railway up → (on Railway) Alembic upgrade + catalogue sync → wait /api/ready
               ├─ storefront vite build → wrangler deploy
               └─ verify     storefront responds + live communication tests
 ```
@@ -84,8 +84,12 @@ pipeline.
 
 ## What the pipeline deliberately does not do
 
-- No production database reset or seed wipe: `python -m app.seed` is idempotent
-  and only inserts what is missing.
+- No production database reset or wipe. Before each new API version goes live,
+  Railway runs `python -m app.predeploy` (set in `backend/railway.json`):
+  `alembic upgrade head`, then `app.seed`, which adds missing products and
+  variants and syncs existing ones (names, copy, images, currency, prices) with
+  `backend/app/seed.py`. Orders and customers are never touched. **Change a
+  price in `seed.py`, push, and it is live.**
 - No secrets in the repository; every credential comes from GitHub secrets or
   the Railway environment.
 - No deploy from a pull request or from any branch other than `main`.
@@ -97,7 +101,8 @@ pipeline.
 | Symptom | Cause / fix |
 | --- | --- |
 | `Deploy` run says deployment secrets are missing | Add `RAILWAY_TOKEN` and/or `CLOUDFLARE_API_TOKEN`; the summary lists exactly which. |
-| `railway run ...` fails with "No service found" | `RAILWAY_PROJECT_ID` / `RAILWAY_SERVICE_ID` point at the wrong project, or the token is a personal token instead of a project token. |
+| `railway up` fails with "No service found" | `RAILWAY_PROJECT_ID` / `RAILWAY_SERVICE_ID` point at the wrong project, or the token is a personal token instead of a project token. |
+| Railway deploy fails in "pre-deploy" | A migration or the catalogue sync failed; the previous version keeps serving. Read the deploy logs in Railway. |
 | `railway up` deploys but `/api/ready` returns 503 | A Railway variable is missing (usually `DATABASE_URL`, `REDIS_URL` or `JWT_SECRET`); check the Railway logs. |
 | `wrangler deploy` fails with authentication | Token missing the Workers Scripts permission, or `CLOUDFLARE_API_TOKEN` belongs to a different account than `account_id` in `wrangler.jsonc`. |
 | Site loads but calls the wrong API | `VITE_API_BASE_URL` is baked in at build time — set the variable and re-run Deploy. |

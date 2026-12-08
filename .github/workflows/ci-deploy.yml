@@ -1,7 +1,8 @@
 name: Deploy
 
-# Push to `main` -> CI runs the gates -> this workflow ships the API (Railway)
-# and the storefront (Cloudflare Workers) and then checks the live site.
+# Push to `main` -> CI runs the gates -> this workflow ships the API (Railway;
+# migrations + catalogue sync run there as the pre-deploy step) and the
+# storefront (Cloudflare Workers) and then checks the live site.
 #
 # Nothing is deployed until the two secrets exist:
 #   RAILWAY_TOKEN         project token for the crewww-api service
@@ -114,12 +115,10 @@ jobs:
 
       - run: npm i -g @railway/cli
 
-      - name: Migrate and seed the production database
-        working-directory: backend
-        run: |
-          railway run --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production -- python -m alembic upgrade head
-          railway run --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production -- python -m app.seed
-
+      # Migrations and the catalogue sync run on Railway, inside the new
+      # image, as its pre-deploy step (backend/railway.json ->
+      # app/predeploy.py): the database is only reachable on Railway's
+      # private network. If they fail, the old version keeps serving.
       - name: Deploy API
         working-directory: backend
         run: railway up --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production --ci
