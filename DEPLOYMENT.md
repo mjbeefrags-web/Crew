@@ -85,7 +85,7 @@ pipeline.
 ## What the pipeline deliberately does not do
 
 - No production database reset or wipe. Before each new API version goes live,
-  Railway runs `python -m app.predeploy` (set in `backend/railway.json`):
+  Railway runs `python -m app.predeploy` (the service's _Pre-deploy command_ in Railway → crewww-api → Settings → Deploy; `backend/railway.json` mirrors it):
   `alembic upgrade head`, then `app.seed`, which adds missing products and
   variants and syncs existing ones (names, copy, images, currency, prices) with
   `backend/app/seed.py`. Orders and customers are never touched. **Change a
