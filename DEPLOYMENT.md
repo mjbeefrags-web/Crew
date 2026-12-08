@@ -57,6 +57,10 @@ CI only runs migrations and ships the image. The API's own variables live in
 Railway (DATABASE_URL, REDIS_URL, JWT_SECRET, FRONTEND_ORIGINS, OAuth keys and
 so on) and are unchanged by a deploy — see the table in `README.md`.
 
+Status: `CLOUDFLARE_API_TOKEN` (custom token: Account → Workers Scripts: Edit,
+Account Settings: Read) and `RAILWAY_API_TOKEN` are set, so every push to `main`
+that passes CI deploys the storefront, the API and the database.
+
 ## Day to day
 
 ```powershell
