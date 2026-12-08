@@ -28,138 +28,7 @@ html[data-xp-living="on"] {
   --xp-living: 1;
 }
 
-/* Film grain ------------------------------------------------------- */
-.xp-grain {
-  position: fixed;
-  inset: -50%;
-  z-index: 79;
-  pointer-events: none;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  animation: xp-grain-shift 1.1s steps(3) infinite;
-  will-change: transform;
-}
-html[data-xp-living="on"] .xp-grain {
-  opacity: calc(0.05 + var(--xp-surge) * 0.07);
-}
-@keyframes xp-grain-shift {
-  0% {
-    background-position: 0 0;
-  }
-  33% {
-    background-position: -42px 28px;
-  }
-  66% {
-    background-position: 36px -26px;
-  }
-  100% {
-    background-position: -14px 12px;
-  }
-}
-
-/* Bloom ------------------------------------------------------------ */
-.xp-bloom {
-  position: fixed;
-  inset: -18%;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0.22;
-  mix-blend-mode: screen;
-  filter: blur(64px) saturate(1.35);
-  background:
-    radial-gradient(
-      42% 34% at 18% 26%,
-      color-mix(in srgb, var(--xp-accent) 46%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      38% 30% at 84% 18%,
-      color-mix(in srgb, var(--gaze-amber) 42%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      46% 38% at 70% 88%,
-      color-mix(in srgb, var(--gaze-red) 34%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      40% 32% at 24% 84%,
-      color-mix(in srgb, var(--gaze-cyan) 30%, transparent),
-      transparent 70%
-    );
-  transform: scale(1.02);
-}
-html[data-xp-living="on"] .xp-bloom {
-  opacity: calc(0.2 + var(--xp-breath) * 0.13);
-  transform: scale(calc(1.02 + var(--xp-breath) * 0.06))
-    rotate(calc(var(--xp-drift) * 1deg));
-  transition: opacity 0.6s ease;
-}
-
-/* Chromatic edges -------------------------------------------------- */
-.xp-warp {
-  position: fixed;
-  inset: -2%;
-  z-index: 78;
-  pointer-events: none;
-  opacity: 0.05;
-  mix-blend-mode: screen;
-  filter: blur(26px) saturate(1.5);
-  background:
-    radial-gradient(
-      120% 88% at 4% -4%,
-      color-mix(in srgb, var(--gaze-red) 60%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
-      120% 88% at 96% 104%,
-      color-mix(in srgb, var(--gaze-cyan) 56%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
-      90% 70% at 50% 120%,
-      color-mix(in srgb, var(--gaze-amber) 34%, transparent),
-      transparent 62%
-    );
-}
-html[data-xp-living="on"] .xp-warp {
-  opacity: calc(0.04 + var(--xp-surge) * 0.16);
-  transform: translate3d(
-      calc(var(--xp-surge) * 7px),
-      calc(var(--xp-surge) * -7px),
-      0
-    )
-    scale(1.03);
-}
-
 /* Scrolling the page drives the overlays, not the document --------- */
-@supports (animation-timeline: scroll()) {
-  html[data-xp-living="on"] .xp-warp {
-    animation: xp-warp-drift linear both;
-    animation-timeline: scroll(root block);
-  }
-  html[data-xp-living="on"] .xp-bloom {
-    animation: xp-bloom-drift linear both;
-    animation-timeline: scroll(root block);
-  }
-  @keyframes xp-warp-drift {
-    from {
-      filter: blur(26px) hue-rotate(0deg) saturate(1.5);
-    }
-    to {
-      filter: blur(34px) hue-rotate(18deg) saturate(1.7);
-    }
-  }
-  @keyframes xp-bloom-drift {
-    from {
-      filter: blur(64px) saturate(1.35) brightness(1);
-    }
-    to {
-      filter: blur(78px) saturate(1.5) brightness(1.08);
-    }
-  }
-}
 
 /* Sections breathe as they enter the fold -------------------------- */
 @supports (animation-timeline: view()) {
@@ -196,67 +65,17 @@ html[data-xp-living="on"] .xp-warp {
     filter: brightness(1.08) saturate(1.12);
   }
 }
-html[data-xp-living="on"] .xp-ambient-eye,
 html[data-xp-living="on"] .nav-eye,
 html[data-xp-living="on"] .art-bag-planet {
   animation: xp-breathe 11s ease-in-out infinite;
 }
-html[data-xp-living="on"] .xp-ambient i:nth-child(2) {
-  animation-delay: -3.5s;
-}
-html[data-xp-living="on"] .xp-ambient i:nth-child(3) {
-  animation-delay: -7s;
-}
 
 /* Hover: a small, deliberate wobble instead of a flat scale -------- */
-@keyframes xp-wobble {
-  0% {
-    rotate: 0deg;
-  }
-  35% {
-    rotate: -0.4deg;
-  }
-  70% {
-    rotate: 0.35deg;
-  }
-  100% {
-    rotate: 0deg;
-  }
-}
-html[data-xp-living="on"] :is(.store-product-card, .phone-shop-card):hover {
-  animation: xp-wobble 0.9s ease-in-out;
-}
 
 /* Reduced motion and opt-outs --------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .xp-grain,
-  .xp-bloom,
-  .xp-warp {
-    display: none;
-  }
-  html[data-xp-living="on"] .xp-ambient-eye,
   html[data-xp-living="on"] .nav-eye,
-  html[data-xp-living="on"] .art-bag-planet,
-  html[data-xp-living="on"] :is(.store-product-card, .phone-shop-card):hover {
+  html[data-xp-living="on"] .art-bag-planet {
     animation: none;
   }
-}
-
-html:not([data-xp-living="on"]) .xp-grain,
-html:not([data-xp-living="on"]) .xp-warp {
-  display: none;
-}
-html:not([data-xp-living="on"]) .xp-bloom {
-  opacity: 0.12;
-}
-
-/* Quieter variant for low-tier hardware: same motion, cheaper filters. */
-html[data-xp-living-weight="low"] .xp-bloom {
-  filter: blur(38px) saturate(1.2);
-}
-html[data-xp-living-weight="low"] .xp-warp {
-  filter: blur(18px) saturate(1.3);
-}
-html[data-xp-living-weight="low"] .xp-grain {
-  animation-duration: 2.2s;
 }

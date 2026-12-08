@@ -17,32 +17,12 @@
 
 /* Repeated cards are safe to defer: they are not animated. Sections are not
    deferred, because content-visibility restarts animations on re-entry. */
-.store-product-card,
-.admin-table-panel,
-.v2-card {
+.admin-table-panel {
   content-visibility: auto;
   contain-intrinsic-size: auto 320px;
 }
 
-/* ---- Balanced (the default): keep the art, drop per-frame compositing ---- */
-html[data-graphics="balanced"]
-  :is(.xp-bloom, .xp-warp, .atmo-glow, .hero-flicker) {
-  filter: none !important;
-  mix-blend-mode: normal !important;
-}
-
-/* Film grain needs a fresh paint every frame; it is texture, not identity. */
-html[data-graphics="balanced"] .xp-grain {
-  display: none !important;
-}
-
 /* Scroll-driven blur re-blurs the viewport on every scroll frame. */
-@supports (animation-timeline: scroll()) {
-  html:not([data-graphics="full"]) :is(.xp-scroll-blur, .xp-depth-blur) {
-    animation: none !important;
-    filter: none !important;
-  }
-}
 
 /* ---- Explicit "Still" choice: stop every loop, keep the composition ---- */
 html[data-graphics="still"] *,
@@ -63,25 +43,13 @@ html[data-graphics="still"] *::after {
     scroll-behavior: auto !important;
   }
 
-  .xp-ambient,
-  .ambient-layer,
-  .xp-cursor,
-  .xp-cursor-glow,
-  .xp-label,
-  .hero-flicker,
-  .hero-eye {
+  .ambient-layer {
     display: none !important;
   }
 }
 
 /* ---- Small screens: touch has no cursor, and some layers are duplicates -- */
 @media (max-width: 640px) {
-  .xp-cursor,
-  .xp-cursor-glow,
-  .xp-label {
-    display: none !important;
-  }
-
   /* The old nav background stays: it is one blurred rail and one aura.
      The header utility links live in the drawer on phones. */
   .header-utility-links {
@@ -89,25 +57,5 @@ html[data-graphics="still"] *::after {
   }
 }
 
-/* ---- Capability probe: protect the compositor, never the composition ---- */
-html[data-tier="low"] .xp-grain,
-html[data-tier="low"] .v2-aurora,
-html[data-tier="low"] .v2-atmo-nebula {
-  filter: none !important;
-  mix-blend-mode: normal !important;
-}
-
-/* Large blurred panels are the ones that hurt; the nav keeps its small blur
-   so the wordmark stays legible over the art. */
-html[data-tier="low"] :is(.v2-bag-panel, .v2-wait, .v2-route-transition) {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
 /* Mobile keeps the solar systems and the room light. Hide only surfaces that
    are a second copy of something already on screen. */
-@media (max-width: 640px) {
-  .journey-artwall {
-    display: none !important;
-  }
-}

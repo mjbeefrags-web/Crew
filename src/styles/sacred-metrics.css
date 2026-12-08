@@ -57,31 +57,21 @@
 /* `html` prefix: the component rules live further down index.css, and a
    same-specificity rule there would win the cascade. */
 html .primary-store-button,
-html .text-link,
-html .store-product-card,
 html .product-save-button,
 html .header-actions a,
 html .header-actions button,
 html .site-footer a,
-html .pdp-dock-cta,
-html .pdp-dock-sizes button,
 html .trip-popover a,
 html .mega-menu a,
 html .mobile-navigation a,
-html .store-quick-add-plus,
-html .store-wishlist,
 html .product-size-options button,
 html .product-color-options button,
 html .product-quantity button,
-html .pdp-3d-toggle,
-html .product-details-accordion button,
-html .mobile-buy-bar button,
-html .xp-hud-rail i {
+html .product-details-accordion button {
   transition-timing-function: var(--sg-ease);
   transition-duration: var(--sg-dur-fast);
 }
 
-html .store-product-media img,
 html .product-main-image img,
 html .product-thumbnails button,
 html .art-bag,
@@ -106,46 +96,21 @@ html .menu-toggle {
   transition-duration: var(--sg-dur-base);
 }
 
-.pdp-dock {
-  width: min(calc(var(--fib-9) * 7.2), calc(100vw - var(--fib-6)));
-  padding: var(--fib-3) var(--fib-4);
-  gap: var(--fib-4);
-}
-
-/* The concentric layers of the sigil are 1/φ apart, not evenly spaced. */
-.sacred-sigil--curtain {
-  width: min(calc(100vmin / var(--phi)), 560px);
-}
-.sacred-sigil--iris {
-  width: min(calc(100vmin / var(--phi-square)), 360px);
-}
-
 /* Motion -----------------------------------------------------------
    Long ambient cycles come from the same series: 1597 ms breath, 2584 ms
    orbit, 987 ms doorway.
    ------------------------------------------------------------------ */
-@supports (animation-timing-function: linear(0, 1)) {
-  .xp-warp,
-  .xp-bloom {
-    animation-timing-function: var(--sg-ease);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   /* Never infer motion policy from these tokens: the media query wins. */
   html .primary-store-button,
-  html .text-link,
-  html .store-product-card,
   html .product-save-button,
   html .header-actions a,
   html .header-actions button,
   html .site-footer a,
-  html .pdp-dock-cta,
-  html .pdp-dock-sizes button,
   html .trip-popover a,
   html .mega-menu a,
   html .mobile-navigation a,
-  html .store-product-media img,
   html .product-main-image img,
   html .product-thumbnails button,
   html .art-bag,
