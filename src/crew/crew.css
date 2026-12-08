@@ -5926,6 +5926,38 @@ blockquote {
   }
 }
 
+/* Phones: the flying card is compact, so the black hole and the sky stay
+   in view around it. Desktop and tablet keep their size. */
+@media (max-width: 719px) {
+  .voyage[data-live] .voyage-plate {
+    width: min(300px, calc((100vw - 2 * var(--gutter)) * 0.82));
+    grid-template-columns: 92px minmax(0, 1fr);
+    border-radius: 18px;
+  }
+  .voyage[data-live] .voyage-plate-copy {
+    gap: 6px;
+    padding: 11px 11px 11px 10px;
+  }
+  .voyage[data-live] .voyage-plate-title {
+    font-size: 1.1rem;
+  }
+  .voyage[data-live] .voyage-plate-text {
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+  .voyage[data-live] .voyage-plate-price {
+    padding-top: 7px;
+    font-size: 1.05rem;
+  }
+  .voyage[data-live] .voyage-plate-no {
+    font-size: 1.8rem;
+    left: 8px;
+  }
+  .voyage[data-live] .voyage-plate .quick-size > span {
+    height: 28px;
+  }
+}
+
 /* Through the horizon: the page opens out of the dark. */
 .voyage-exit {
   display: none;
