@@ -135,7 +135,10 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
     const STEP_SCALE = coarse ? 1.5 : 1;
     const MAX_RATIO = Math.min(window.devicePixelRatio || 1, coarse ? 1 : 1.25);
-    let scale = coarse ? 0.7 : 0.85;
+    // Start sharp on desktop; never fall below MIN_SCALE (below that the
+    // photon ring breaks into visible dots).
+    const MIN_SCALE = coarse ? 0.5 : 0.65;
+    let scale = coarse ? 0.7 : 1;
     let gl: VoyageGl | null = createVoyageGl(canvas);
     host.dataset.mode = gl ? "webgl" : "lite";
     host.dataset.live = "";
@@ -236,6 +239,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let drewLast = false;
     let frameMs = 16.7;
     let calm = 0;
+    let slow = 0;
+    let lastChange = 0;
     let dirty = true;
     let raf = 0;
     let onscreen = false;
@@ -286,19 +291,34 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           : Number.POSITIVE_INFINITY;
       if (now - lastDraw < interval - 1) {
         drewLast = false;
+        // Resting: frames aren't back to back, so nothing measures the GPU.
+        // Win back sharpness a step at a time; if it is too much, the next
+        // flight measures that and steps down again.
+        if (scale < 1 && now - lastChange > 3000) {
+          scale = Math.min(1, scale * 1.15);
+          lastChange = now;
+          layout();
+          dirty = true;
+        }
         return;
       }
-      // Dynamic resolution from back-to-back frame times.
+      // Dynamic resolution from back-to-back frame times. One long frame
+      // (an image decoding, the page settling) says nothing about the GPU:
+      // samples are capped, and only a sustained slowdown lowers quality.
       if (drewLast) {
-        frameMs = frameMs * 0.9 + dt * 1000 * 0.1;
-        if (frameMs > 24 && scale > 0.45) {
-          scale = Math.max(0.45, scale * 0.85);
+        frameMs = frameMs * 0.9 + Math.min(dt * 1000, 40) * 0.1;
+        slow = frameMs > 24 ? slow + 1 : 0;
+        if (slow > 20 && scale > MIN_SCALE) {
+          scale = Math.max(MIN_SCALE, scale * 0.85);
           frameMs = 16.7;
+          slow = 0;
           calm = 0;
+          lastChange = now;
           layout();
-        } else if (frameMs < 17.5 && scale < 1 && ++calm > 150) {
+        } else if (frameMs < 17.5 && scale < 1 && ++calm > 90) {
           scale = Math.min(1, scale * 1.08);
           calm = 0;
+          lastChange = now;
           layout();
         }
       }
