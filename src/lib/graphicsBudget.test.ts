@@ -10,6 +10,14 @@ import {
   subscribeGraphics,
 } from "./graphicsBudget";
 
+// These tests describe a capable device. Pin the tier so the result does not
+// depend on the machine running them (CI runners have few cores and would
+// cap "full" to "balanced").
+vi.mock("./deviceTier", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./deviceTier")>()),
+  getDeviceTier: () => "high" as const,
+}));
+
 const hydrate = () => {
   resetGraphicsBudgetForTests();
   initGraphicsBudget();
