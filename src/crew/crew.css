@@ -5589,3 +5589,251 @@ blockquote {
 .curtain[data-iris]::after {
   display: none;
 }
+
+/* ------------------------------------------------------------------ */
+/* About: scroll story. Scroll-driven, transform/opacity only (the     */
+/* quote fill aside), so it runs off the main thread. Without scroll   */
+/* timelines, or with reduced motion, everything simply sits in place. */
+/* ------------------------------------------------------------------ */
+
+.about {
+  overflow-x: clip; /* the tilted plate and the fan never widen the page */
+}
+/* Ordering sits inside the page's margins as a card, at every width. */
+.about > .about-order {
+  width: calc(100% - var(--gutter) * 2);
+}
+
+/* Close: the five prints, fanned beside the last words. */
+.about > .about-close {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(24px, 5vw, 80px);
+}
+.about-close > :not(.about-fan) {
+  grid-column: 1;
+}
+.about-fan {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: relative;
+  justify-self: center;
+  width: clamp(120px, 13vw, 170px);
+  aspect-ratio: 120 / 162;
+}
+.about-fan img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgba(242, 237, 228, 0.14),
+    0 18px 40px -14px rgba(0, 0, 0, 0.8);
+  transform-origin: 50% 120%;
+  /* The settled fan; the scroll animation opens into it. */
+  transform: translateX(calc(var(--k) * 34%)) rotate(calc(var(--k) * 9deg));
+}
+@media (max-width: 719px) {
+  .about > .about-close {
+    grid-template-columns: 1fr;
+  }
+  .about-fan {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin: 0 0 8px 34%;
+    width: 96px;
+  }
+}
+
+/* Reading progress, a hairline under the header. */
+.about::before {
+  content: "";
+  position: fixed;
+  top: var(--header);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: 2px;
+  background: linear-gradient(to right, #7a45d8, var(--disk));
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .about::before {
+      animation: about-progress linear both;
+      animation-timeline: scroll(root);
+    }
+
+    /* Hero exit: the lines part at different speeds, the mark sinks. */
+    .about-open {
+      view-timeline: --about-open;
+    }
+    .about-title-line {
+      animation:
+        about-rise 720ms var(--ease-out) backwards,
+        about-part linear both;
+      animation-timeline: auto, --about-open;
+      animation-range: normal, exit 0% exit 100%;
+    }
+    .about-title-line:nth-child(1) { --part: -6vw; }
+    .about-title-line:nth-child(2) { --part: 4vw; }
+    .about-title-line:nth-child(3) { --part: -2vw; }
+    .about-mark {
+      animation:
+        about-fade 1400ms ease-out backwards,
+        about-sink linear both;
+      animation-timeline: auto, --about-open;
+      animation-range: normal, exit 0% exit 100%;
+    }
+
+    /* The print straightens and settles as it arrives. */
+    .about-plate img {
+      animation: about-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    .about-print-copy > * {
+      animation: about-arrive linear both;
+      animation-timeline: view();
+    }
+    .about-print-copy > :nth-child(1) { animation-range: entry 10% cover 30%; }
+    .about-print-copy > :nth-child(2) { animation-range: entry 25% cover 38%; }
+    .about-print-copy > :nth-child(3) { animation-range: entry 40% cover 46%; }
+
+    /* The pull quote fills with the print's colour as it is read. */
+    .about-quote p {
+      /* Reach under the hanging opening quote so it fills too. */
+      margin-left: -0.5em;
+      padding-left: 0.5em;
+      background: linear-gradient(to right, var(--star) 50%, rgba(242, 237, 228, 0.28) 50%) 100% 0 / 200% 100% no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: about-fill linear both;
+      animation-timeline: view();
+      animation-range: cover 25% cover 55%;
+    }
+
+    /* The collection: rows slide in, thumbnails untwist, a line grows. */
+    .index {
+      position: relative;
+      view-timeline: --about-index;
+    }
+    .index::before {
+      content: "";
+      position: absolute;
+      left: -18px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      border-radius: 2px;
+      background: linear-gradient(to bottom, #7a45d8, var(--disk));
+      transform-origin: 50% 0;
+      animation: about-grow linear both;
+      animation-timeline: --about-index;
+      animation-range: entry 40% exit 10%;
+    }
+    .index > li {
+      animation: about-slide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+    .index-row img {
+      animation: about-untwist linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+
+    .about > .about-order {
+      animation: about-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    /* Close: the heading grows into place and the fan opens. */
+    .about-close h2 {
+      animation: about-grow-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    .about-fan img {
+      animation: about-fan linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 50%;
+    }
+  }
+}
+@media (max-width: 899px) {
+  .index::before {
+    left: -10px;
+  }
+}
+
+@keyframes about-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes about-part {
+  to {
+    transform: translateX(var(--part, 0));
+    opacity: 0.15;
+  }
+}
+@keyframes about-sink {
+  to {
+    transform: scale(0.82) translateY(6%);
+    opacity: 0;
+  }
+}
+@keyframes about-settle {
+  from {
+    transform: rotate(-5deg) scale(0.9) translateY(40px);
+    opacity: 0.4;
+  }
+}
+@keyframes about-arrive {
+  from {
+    transform: translateY(36px);
+    opacity: 0;
+  }
+}
+@keyframes about-fill {
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes about-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes about-slide {
+  from {
+    transform: translateX(10%);
+    opacity: 0;
+  }
+}
+@keyframes about-untwist {
+  from {
+    transform: rotate(10deg) scale(0.8);
+  }
+}
+@keyframes about-grow-in {
+  from {
+    transform: scale(0.9) translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes about-fan {
+  from {
+    transform: translateX(0) rotate(0deg);
+  }
+}

@@ -122,6 +122,21 @@ export function AboutPage() {
       </section>
 
       <section className="about-close" aria-labelledby="about-close-title">
+        {/* The five prints, fanned: they spread as the section arrives. */}
+        <div className="about-fan" aria-hidden="true">
+          {editorials.map((piece, index) => (
+            <img
+              key={piece.slug}
+              src={psychedelicThumb(piece.artwork)}
+              alt=""
+              width={120}
+              height={162}
+              loading="lazy"
+              decoding="async"
+              style={{ "--k": index - (editorials.length - 1) / 2 } as React.CSSProperties}
+            />
+          ))}
+        </div>
         <h2 id="about-close-title">Pick the world you’d wear.</h2>
         <div className="row">
           <Link className="btn btn--light about-cta" to="/shop">
