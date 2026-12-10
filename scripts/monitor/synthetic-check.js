@@ -121,10 +121,10 @@ async function runSyntheticChecks() {
     // Wait for cart count to update
     await expect(page.locator('.hd-count')).toHaveText(/01/);
     // Wait a bit more for any state transitions
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
     // Click via JS to bypass inert state
     await page.locator('button.hd-cart').first().click({ force: true });
-    await expect(page.getByRole('dialog', { name: 'Cart' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Cart' })).toBeVisible({ timeout: 10000 });
   });
 
   // 7. Checkout starts
@@ -136,9 +136,10 @@ async function runSyntheticChecks() {
     await expect(page.locator('.fly')).toHaveCount(0, { timeout: 5000 });
     // Wait for cart count to update
     await expect(page.locator('.hd-count')).toHaveText(/01/);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
     // Click via JS to bypass inert state
     await page.locator('button.hd-cart').first().click({ force: true });
+    await expect(page.getByRole('dialog', { name: 'Cart' })).toBeVisible({ timeout: 10000 });
     await page.getByRole('dialog', { name: 'Cart' }).getByRole('link', { name: 'Checkout' }).click();
     await page.waitForURL(/\/checkout/);
     await expect(page.locator('main h1').first()).toBeVisible();

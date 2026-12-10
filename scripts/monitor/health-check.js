@@ -4,8 +4,6 @@
  * Checks uptime, response time, and basic HTTP health
  */
 
-import { fetch } from 'undici';
-
 const TARGET_URL = process.env.TARGET_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/';
 const ALERT_THRESHOLD_MS = Number(process.env.ALERT_THRESHOLD_MS || 5000);
 const DISCORD_WEBHOOK = process.env.DISCORD_WEBHOOK;
