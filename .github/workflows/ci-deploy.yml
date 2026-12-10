@@ -155,6 +155,7 @@ jobs:
       VITE_DATA_MODE: api
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://crewww-api-production.up.railway.app' }}
       VITE_INITIAL_ROUTE: /
+      VITE_FEATURE_VOYAGE: "1"
     steps:
       - uses: actions/checkout@v5
         with:
