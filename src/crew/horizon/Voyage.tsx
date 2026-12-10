@@ -336,9 +336,13 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       connection?: { saveData?: boolean };
     };
     const hardware = !isSoftwareRenderer();
+    // Only Chromium reports memory, and only there is the core count real:
+    // Safari on iOS always says 2 cores, whatever the iPhone. Elsewhere the
+    // runtime check (too slow even at the lowest resolution) decides.
     const small =
       coarse &&
-      ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency || 8) <= 4);
+      nav.deviceMemory !== undefined &&
+      (nav.deviceMemory <= 3 || (nav.hardwareConcurrency || 8) <= 4);
     const live = hardware && !small && nav.connection?.saveData !== true;
     let gl: VoyageGl | null = null;
     // Set when the device proved too slow even at the lowest resolution:
@@ -346,6 +350,14 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let downgraded = false;
     let lowest = 0;
     host.dataset.mode = "lite";
+    // Why the stills are showing, for diagnosis on a real device.
+    host.dataset.stills = !hardware
+      ? "software"
+      : small
+        ? "small"
+        : live
+          ? "warming"
+          : "save-data";
     host.dataset.live = "";
     setStills(true);
 
@@ -793,6 +805,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           // Still slow at the lowest resolution, three times running: this
           // device is better served by the stills.
           downgraded = true;
+          host.dataset.stills = "slow";
           disposeVoyageGl(gl);
           gl = null;
           host.dataset.mode = "lite";
@@ -885,8 +898,12 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           disposeVoyageGl(ready);
           return;
         }
-        if (!ready) return;
+        if (!ready) {
+          host.dataset.stills = "no-webgl";
+          return;
+        }
         gl = ready;
+        delete host.dataset.stills;
         if (words) setSkyWords(gl, words);
         // Shown first, so layout can size the canvas (it measures it); the
         // canvas fades in over the stills (crew.css).
