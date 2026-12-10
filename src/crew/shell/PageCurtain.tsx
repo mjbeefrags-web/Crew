@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { runPull, type PullRun } from "../lib/pull";
 import { copyCanvas } from "../lib/still";
-import { pullFrames } from "../lib/orbit";
+import { pullFrames } from "../lib/pullIn";
 import { OrbitLoader } from "../ui/OrbitLoader";
 import { markPageEnter, settlePageEnter } from "../lib/reveal";
 
@@ -15,7 +15,7 @@ import { markPageEnter, settlePageEnter } from "../lib/reveal";
  *   lit photon ring with hot arcs racing round it; specks of light spiral
  *   in, winding faster as they fall (lib/pull.ts); the screen stays whole
  *   while each piece on it trembles in the hole's tide, then falls in,
- *   nearest first, stretched toward it and swirling (lib/orbit.ts).
+ *   nearest first, stretched toward it and swirling (lib/pullIn.ts).
  * - Arriving (~0.4 s): the dark opens from the centre as an iris whose
  *   edge is the photon ring, the light is thrown back out, and the new
  *   page's pieces ripple out from the centre and settle, their tremor
@@ -122,7 +122,7 @@ function piecesOf(root: HTMLElement) {
 
 /**
  * Pull a page's pieces into the hole, or throw them back out of it, each
- * on its own (lib/orbit.ts pullFrames): the screen stays whole and still,
+ * on its own (lib/pullIn.ts pullFrames): the screen stays whole and still,
  * what is on it trembles in the hole's tide, then is drawn in, nearest
  * first, stretched toward it. Coming out, they ripple out from the centre.
  */
