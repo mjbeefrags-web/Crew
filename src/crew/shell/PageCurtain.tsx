@@ -2,13 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { runPull, type PullRun } from "../lib/pull";
 import { copyCanvas } from "../lib/still";
-import {
-  FALL,
-  flight,
-  flightTransform,
-  RISE,
-  type Waypoint,
-} from "../lib/orbit";
+import { pullFrames } from "../lib/orbit";
 import { OrbitLoader } from "../ui/OrbitLoader";
 import { markPageEnter, settlePageEnter } from "../lib/reveal";
 
@@ -17,17 +11,15 @@ import { markPageEnter, settlePageEnter } from "../lib/reveal";
  * thrown out of it. A blink, with detail in it (under the header, so the
  * navigation never leaves):
  *
- * - Leaving (~0.7 s): a hole opens at the point you clicked. Its edge is a
+ * - Leaving (~0.5 s): a hole opens at the point you clicked. Its edge is a
  *   lit photon ring with hot arcs racing round it; specks of light spiral
- *   in, winding faster as they fall (lib/pull.ts); and the page itself is
- *   screen stays whole while its pieces are flown round the hole in 3D,
- *   each at its own depth (parallax), corner to corner, Kepler-paced: right,
- *   top left, bottom right, left, through the horizon and spat out to the
- *   top, one last swing, then in for good (lib/orbit.ts).
- * - Arriving (~0.5 s): the dark opens from the centre as an iris whose
+ *   in, winding faster as they fall (lib/pull.ts); the screen stays whole
+ *   while each piece on it trembles in the hole's tide, then falls in,
+ *   nearest first, stretched toward it and swirling (lib/orbit.ts).
+ * - Arriving (~0.4 s): the dark opens from the centre as an iris whose
  *   edge is the photon ring, the light is thrown back out, and the new
- *   page is spat out of the hole to the top left, swung across, and comes
- *   to rest, while its content rises into place.
+ *   page's pieces ripple out from the centre and settle, their tremor
+ *   dying away, while its content rises into place.
  * - Browsers that cannot animate the mask (no @property) keep the earlier
  *   motion: the panel lifts away, its bottom edge lit like the disk.
  *
@@ -46,10 +38,10 @@ import { markPageEnter, settlePageEnter } from "../lib/reveal";
 
 const LIFT_MS = 420;
 /** Long enough to follow the whole slide round the hole, frame by frame. */
-const SWELL_MS = 680;
+const SWELL_MS = 480;
 /** The hole disc's radius in CSS px before scaling (crew.css). */
 const HOLE_RADIUS = 60;
-const IRIS_MS = 520;
+const IRIS_MS = 400;
 let pull: PullRun | null = null;
 const mainElement = () => document.getElementById("main");
 /**
@@ -103,13 +95,14 @@ function releaseMain() {
 }
 
 /** The pieces of a page that fly on their own: headings, copy, photos,
- *  cards, buttons, the ones on screen, outermost first, at most 40. */
+ *  cards, buttons, links, icons, fields: the ones on screen, outermost
+ *  first, at most 60. */
 const PIECES =
-  "h1, h2, h3, p, img, picture, figure, canvas, video, button, li, article, [class*='card'], [class*='plate']";
+  "h1, h2, h3, h4, p, img, picture, figure, canvas, video, svg, button, a, label, input, select, li, article, [class*='card'], [class*='plate']";
 function piecesOf(root: HTMLElement) {
   const picked: HTMLElement[] = [];
   for (const element of root.querySelectorAll<HTMLElement>(PIECES)) {
-    if (picked.length >= 40) break;
+    if (picked.length >= 60) break;
     if (picked.some((outer) => outer.contains(element))) continue;
     const box = element.getBoundingClientRect();
     if (
@@ -128,50 +121,34 @@ function piecesOf(root: HTMLElement) {
 }
 
 /**
- * Fly a page's pieces along a flight, each at its own depth: the screen
- * stays whole and still, and what is on it is carried round the hole, near
- * things (small type, buttons) swinging wide, far things (big photos, the
- * backdrop) less, a beat behind: parallax, so you can feel where you are.
- * Every piece's vanishing point is the hole, so all of them fall into it.
+ * Pull a page's pieces into the hole, or throw them back out of it, each
+ * on its own (lib/orbit.ts pullFrames): the screen stays whole and still,
+ * what is on it trembles in the hole's tide, then is drawn in, nearest
+ * first, stretched toward it. Coming out, they ripple out from the centre.
  */
-function flyPieces(
+function pullPieces(
   root: HTMLElement,
   hole: { x: number; y: number },
-  points: readonly Waypoint[],
-  atRest: { start: boolean; end: boolean },
+  direction: "in" | "out",
   duration: number,
   id?: string,
 ) {
-  const size = { width: innerWidth, height: innerHeight };
-  const path = flight(points, size, atRest, 72);
-  const screen = innerWidth * innerHeight;
+  const far = Math.hypot(innerWidth, innerHeight);
   for (const [index, piece] of piecesOf(root).entries()) {
     const box = piece.getBoundingClientRect();
-    // Bigger is farther: a full-screen photo barely swings, a line of type
-    // swings wide. A little jitter so neighbours don't move as one.
-    const share = Math.min(1, (box.width * box.height) / screen);
-    const depth = 1.25 - 0.7 * Math.sqrt(share) + ((index * 37) % 11) / 55;
-    piece.style.transformOrigin = `${Math.round(hole.x - box.left)}px ${Math.round(hole.y - box.top)}px`;
-    const frames: Keyframe[] = path.map((frame) => ({
-      offset: frame.offset,
-      transform: flightTransform({
-        ...frame,
-        x: frame.x * depth,
-        y: frame.y * depth,
-        z: frame.z * (frame.z < 0 ? 1 : depth),
-        ry: frame.ry * depth,
-        rx: frame.rx * depth,
-      }),
-      opacity: frame.opacity,
-    }));
-    if (atRest.end) frames[frames.length - 1]!.transform = "none";
-    piece.animate(frames, {
+    const toHole = {
+      x: hole.x - (box.left + box.width / 2),
+      y: hole.y - (box.top + box.height / 2),
+    };
+    // The nearer the hole, the sooner it goes (or arrives).
+    const delay = Math.round((Math.hypot(toHole.x, toHole.y) / far) * 110);
+    piece.style.transformOrigin = "50% 50%";
+    piece.animate(pullFrames(toHole, direction, index + 1), {
       id,
-      duration,
-      // Far pieces trail the near ones by a few frames.
-      delay: Math.round((1.3 - depth) * 40),
+      duration: Math.max(160, duration - delay),
+      delay,
       easing: "linear",
-      fill: atRest.end ? "backwards" : "both",
+      fill: direction === "in" ? "both" : "backwards",
     });
   }
 }
@@ -268,10 +245,9 @@ function cover(
       if (canvas) pull = runPull(canvas, "in", point, reach, SWELL_MS);
       if (ghost) {
         panel.prepend(ghost);
-        // The screen stays whole; its pieces are flown corner to corner
-        // round the hole, once through the horizon and out, then in for
-        // good (lib/orbit.ts), each at its own depth.
-        flyPieces(ghost, point, FALL, { start: true, end: false }, SWELL_MS);
+        // The screen stays whole; its pieces tremble in the tide, then
+        // fall in, stretched toward the hole.
+        pullPieces(ghost, point, "in", SWELL_MS);
       }
     } else
       swelling = panel.animate(
@@ -308,14 +284,13 @@ function lift(panel: HTMLElement) {
     releaseMain();
     const main = mainElement();
     if (iris && main) {
-      // Spat out of the hole at the centre of the screen, where the light
-      // comes out: the new page's pieces are thrown to the top left, swung
-      // across, and come to rest, each at its own depth.
-      flyPieces(
+      // Thrown out of the hole at the centre of the screen, where the light
+      // comes out: the new page's pieces ripple out from it and settle,
+      // their tremor dying away.
+      pullPieces(
         main,
         { x: innerWidth / 2, y: innerHeight / 2 },
-        RISE,
-        { start: false, end: true },
+        "out",
         IRIS_MS,
         "pull",
       );
