@@ -185,3 +185,36 @@ jobs:
             }'
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+
+  heartbeat:
+    name: Heartbeat (Success)
+    needs: [health-check, performance-check, synthetic-transactions, content-drift]
+    if: success() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send heartbeat
+        if: env.DISCORD_WEBHOOK != ''
+        run: |
+          # Only send heartbeat every 4th run (once per hour) to avoid spam
+          RUN_NUMBER=${{ github.run_number }}
+          if [ $((RUN_NUMBER % 4)) -eq 0 ]; then
+            curl -X POST "${{ secrets.DISCORD_WEBHOOK }}" \
+              -H "Content-Type: application/json" \
+              -d '{
+                "embeds": [{
+                  "title": "💚 CREW Monitoring Heartbeat",
+                  "description": "All checks healthy",
+                  "color": 3066993,
+                  "fields": [
+                    {"name": "Run", "value": "'${{ github.run_id }}'", "inline": true},
+                    {"name": "Time", "value": "'$(date -u +%Y-%m-%dT%H:%M:%SZ)'", "inline": true},
+                    {"name": "URL", "value": "'${{ secrets.CREW_STOREFRONT_URL }}'", "inline": false}
+                  ],
+                  "timestamp": "'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"
+                }]
+              }'
+          else
+            echo "Skipping heartbeat (run $RUN_NUMBER not divisible by 4)"
+          fi
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
