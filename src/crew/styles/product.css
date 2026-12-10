@@ -522,4 +522,11 @@
     font-weight: 700;
     opacity: 0.82;
   }
+
+  /* Says when model photos are AI-generated. */
+  .gallery-note {
+    margin: 8px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--star-dim);
+  }
 }

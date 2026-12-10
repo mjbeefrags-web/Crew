@@ -1,0 +1,317 @@
+[
+  {
+    "label": "award",
+    "profile": "desktop-1440x900",
+    "route": "/",
+    "fcp": 216,
+    "lcp": 216,
+    "cls": 0.0135,
+    "longTasks": 3,
+    "blockingMs": 100,
+    "horizon": "canvas",
+    "canvases": 3,
+    "clickToPaintMs": 99,
+    "kb": 2289,
+    "requests": {
+      "document": 1,
+      "image": 23,
+      "font": 5,
+      "script": 8,
+      "stylesheet": 1
+    }
+  },
+  {
+    "label": "award",
+    "profile": "desktop-1440x900",
+    "route": "/shop",
+    "fcp": 560,
+    "lcp": 560,
+    "cls": 0.0011,
+    "longTasks": 4,
+    "blockingMs": 224,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 49,
+    "kb": 959,
+    "requests": {
+      "document": 1,
+      "image": 8,
+      "stylesheet": 2,
+      "script": 8,
+      "font": 5
+    }
+  },
+  {
+    "label": "award",
+    "profile": "desktop-1440x900",
+    "route": "/shop/mind-03-psychedelic-hoodie",
+    "fcp": 128,
+    "lcp": 380,
+    "cls": 0.0008,
+    "longTasks": 1,
+    "blockingMs": 17,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 24,
+    "kb": 1928,
+    "requests": {
+      "document": 1,
+      "image": 19,
+      "stylesheet": 2,
+      "font": 6,
+      "script": 8
+    }
+  },
+  {
+    "label": "award",
+    "profile": "desktop-1440x900",
+    "route": "/looks",
+    "fcp": 128,
+    "lcp": 128,
+    "cls": 0.004,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 32,
+    "kb": 1182,
+    "requests": {
+      "document": 1,
+      "font": 5,
+      "image": 9,
+      "stylesheet": 2,
+      "script": 6
+    }
+  },
+  {
+    "label": "award",
+    "profile": "desktop-1440x900",
+    "route": "/about",
+    "fcp": 400,
+    "lcp": 400,
+    "cls": 0.0001,
+    "longTasks": 2,
+    "blockingMs": 149,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 165,
+    "kb": 1313,
+    "requests": {
+      "document": 1,
+      "image": 9,
+      "stylesheet": 2,
+      "font": 5,
+      "script": 7
+    }
+  },
+  {
+    "label": "award",
+    "profile": "tablet-768x1024",
+    "route": "/",
+    "fcp": 436,
+    "lcp": 436,
+    "cls": 0,
+    "longTasks": 5,
+    "blockingMs": 181,
+    "horizon": "canvas",
+    "canvases": 3,
+    "clickToPaintMs": 20,
+    "kb": 2446,
+    "requests": {
+      "document": 1,
+      "image": 23,
+      "stylesheet": 1,
+      "script": 8,
+      "font": 5
+    }
+  },
+  {
+    "label": "award",
+    "profile": "tablet-768x1024",
+    "route": "/shop",
+    "fcp": 464,
+    "lcp": 5260,
+    "cls": 0,
+    "longTasks": 5,
+    "blockingMs": 358,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 28,
+    "kb": 1764,
+    "requests": {
+      "document": 1,
+      "image": 12,
+      "stylesheet": 2,
+      "script": 8,
+      "font": 5
+    }
+  },
+  {
+    "label": "award",
+    "profile": "tablet-768x1024",
+    "route": "/shop/mind-03-psychedelic-hoodie",
+    "fcp": 120,
+    "lcp": 252,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 32,
+    "kb": 1546,
+    "requests": {
+      "document": 1,
+      "image": 10,
+      "stylesheet": 2,
+      "font": 6,
+      "script": 8
+    }
+  },
+  {
+    "label": "award",
+    "profile": "tablet-768x1024",
+    "route": "/looks",
+    "fcp": 124,
+    "lcp": 124,
+    "cls": 0,
+    "longTasks": 0,
+    "blockingMs": 0,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 31,
+    "kb": 1182,
+    "requests": {
+      "document": 1,
+      "image": 9,
+      "font": 5,
+      "stylesheet": 2,
+      "script": 6
+    }
+  },
+  {
+    "label": "award",
+    "profile": "tablet-768x1024",
+    "route": "/about",
+    "fcp": 276,
+    "lcp": 276,
+    "cls": 0,
+    "longTasks": 3,
+    "blockingMs": 181,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 110,
+    "kb": 1313,
+    "requests": {
+      "document": 1,
+      "image": 9,
+      "script": 7,
+      "stylesheet": 2,
+      "font": 5
+    }
+  },
+  {
+    "label": "award",
+    "profile": "mobile-375x812-throttled",
+    "route": "/",
+    "fcp": 2716,
+    "lcp": 2716,
+    "cls": 0.0296,
+    "longTasks": 39,
+    "blockingMs": 990,
+    "horizon": "canvas",
+    "canvases": 3,
+    "clickToPaintMs": 390,
+    "kb": 2272,
+    "requests": {
+      "document": 1,
+      "image": 23,
+      "script": 8,
+      "stylesheet": 1,
+      "font": 5
+    }
+  },
+  {
+    "label": "award",
+    "profile": "mobile-375x812-throttled",
+    "route": "/shop",
+    "fcp": 2524,
+    "lcp": 6072,
+    "cls": 0.0014,
+    "longTasks": 7,
+    "blockingMs": 549,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 86,
+    "kb": 1029,
+    "requests": {
+      "document": 1,
+      "image": 5,
+      "script": 8,
+      "stylesheet": 2,
+      "font": 5
+    }
+  },
+  {
+    "label": "award",
+    "profile": "mobile-375x812-throttled",
+    "route": "/shop/mind-03-psychedelic-hoodie",
+    "fcp": 2508,
+    "lcp": 5212,
+    "cls": 0.0027,
+    "longTasks": 6,
+    "blockingMs": 552,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 69,
+    "kb": 1267,
+    "requests": {
+      "document": 1,
+      "image": 8,
+      "script": 8,
+      "stylesheet": 2,
+      "font": 6
+    }
+  },
+  {
+    "label": "award",
+    "profile": "mobile-375x812-throttled",
+    "route": "/looks",
+    "fcp": 2340,
+    "lcp": 4156,
+    "cls": 0.0221,
+    "longTasks": 6,
+    "blockingMs": 471,
+    "horizon": "none",
+    "canvases": 0,
+    "clickToPaintMs": 62,
+    "kb": 1340,
+    "requests": {
+      "document": 1,
+      "image": 9,
+      "stylesheet": 2,
+      "script": 6,
+      "font": 5
+    }
+  },
+  {
+    "label": "award",
+    "profile": "mobile-375x812-throttled",
+    "route": "/about",
+    "fcp": 2604,
+    "lcp": 2604,
+    "cls": 0.0278,
+    "longTasks": 31,
+    "blockingMs": 823,
+    "horizon": "canvas",
+    "canvases": 1,
+    "clickToPaintMs": 223,
+    "kb": 1113,
+    "requests": {
+      "document": 1,
+      "image": 5,
+      "stylesheet": 2,
+      "script": 7,
+      "font": 5
+    }
+  }
+]

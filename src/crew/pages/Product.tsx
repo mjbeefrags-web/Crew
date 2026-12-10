@@ -10,6 +10,8 @@ import {
   editorialFor,
   hasBakedLabel,
   isGalleryExcluded,
+  isModelPhoto,
+  modelSetFor,
   photoAt,
   photoFor,
   photoSrcSet,
@@ -47,10 +49,14 @@ function galleryFor(product: Product, colour: string | undefined): Shot[] {
   const title = productTitle(product.name);
   const shots: Shot[] = [];
   const photo = photoFor(product.slug, colour, product.imageUrl);
+  const model = modelSetFor(product.slug);
+  const worn = model !== undefined && model.colour === colour;
   if (photo)
     shots.push({
       src: photo,
-      alt: `${title} in ${colour ?? product.color}, back`,
+      alt: worn
+        ? `${title} in ${colour}, back, worn by an AI-generated model`
+        : `${title} in ${colour ?? product.color}, back`,
       kind: "photo",
     });
   if (editorial)
@@ -59,13 +65,23 @@ function galleryFor(product: Product, colour: string | undefined): Shot[] {
       alt: `${title} back print artwork`,
       kind: "art",
     });
-  // The front with the CREW chest mark exists in Black only; the four-colour
-  // front collage has baked-in labels, so it is not shown.
-  shots.push({
-    src: STUDIO_FRONT,
-    alt: "CREW hoodie front with chest mark, shown in Black",
-    kind: "photo",
-  });
+  // Worn: the model fronts in this colour. Otherwise the studio front with
+  // the CREW chest mark, which exists in Black only (the four-colour front
+  // collage has baked-in labels, so it is not shown).
+  if (worn)
+    model.fronts.forEach((src, index) =>
+      shots.push({
+        src,
+        alt: `CREW hoodie in ${colour}, ${["front", "three-quarter view", "side view"][index] ?? "view"}, worn by an AI-generated model`,
+        kind: "photo",
+      }),
+    );
+  else
+    shots.push({
+      src: STUDIO_FRONT,
+      alt: "CREW hoodie front with chest mark, shown in Black",
+      kind: "photo",
+    });
   for (const src of product.galleryUrls ?? [])
     if (!isGalleryExcluded(src) && !shots.some((shot) => shot.src === src))
       shots.push({
@@ -197,6 +213,11 @@ function Gallery({
       <p className="gallery-count" aria-hidden="true">
         {Math.min(index + 1, shots.length)} / {shots.length}
       </p>
+      {shots.some((shot) => isModelPhoto(shot.src)) && (
+        <p className="gallery-note">
+          Model photos are AI-generated. The print is the real artwork.
+        </p>
+      )}
     </div>
   );
 }

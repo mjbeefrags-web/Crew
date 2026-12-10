@@ -362,13 +362,14 @@ test.describe("product page", () => {
     const opener = page.getByRole("button", { name: /^View larger:.*artwork/ });
     await opener.click();
     const viewer = page.getByRole("dialog", { name: /^Images of/ });
-    await expect(viewer.locator(".viewer-count")).toHaveText("2 / 3");
+    // Back, artwork, then the three AI-model fronts of the model colour.
+    await expect(viewer.locator(".viewer-count")).toHaveText("2 / 5");
     await viewer.getByRole("button", { name: "Zoom in" }).click();
     await expect(
       viewer.getByRole("button", { name: "Zoom out" }),
     ).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("ArrowRight");
-    await expect(viewer.locator(".viewer-count")).toHaveText("3 / 3");
+    await expect(viewer.locator(".viewer-count")).toHaveText("3 / 5");
     await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(viewer).toHaveCount(0);
@@ -443,8 +444,18 @@ test("buying journey: steps, order summary, and what happens next", async ({
   await expect(steps.locator("[aria-current=step]")).toContainText("Placed");
   await expect(steps.getByRole("link")).toHaveCount(0);
   const next = page.getByRole("region", { name: "What happens next" });
-  await expect(next.getByRole("listitem")).toHaveCount(3);
+  const progress = next.getByRole("list", { name: "Order progress" });
+  await expect(progress.getByRole("listitem")).toHaveCount(4);
+  await expect(progress.locator("[aria-current=step]")).toHaveText(
+    "Waiting for confirmation",
+  );
+  await expect(
+    next.locator(":scope > ol:not(.order-progress) > li"),
+  ).toHaveCount(3);
   await expect(next).toContainText("cash");
+  // The receipt prints the same order.
+  const receipt = page.getByRole("region", { name: "Order placed" });
+  await expect(receipt).toContainText("To pay in cash");
   await page.getByRole("button", { name: "Copy reference" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   const id = page.url().split("/order/")[1];

@@ -8,9 +8,9 @@ Two providers share one interface:
   tested without a mail account. It never logs links anywhere else.
 * ``SmtpEmailProvider`` (EMAIL_MODE=smtp) sends real mail over SMTP with
   STARTTLS, for example through Gmail with an app password. It only sends
-  events that carry a written message; events without one (order
-  confirmation, newsletter, contact) are recorded but not mailed until their
-  copy is written and approved.
+  events that carry a written message: password reset and the order steps
+  (integrations/order_email.py). Events without one (newsletter, contact)
+  are recorded but not mailed until their copy is written and approved.
 """
 
 import asyncio

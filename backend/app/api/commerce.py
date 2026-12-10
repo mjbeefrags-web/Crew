@@ -15,7 +15,8 @@ from app.core.errors import api_error
 from app.core.ratelimit import limit_form
 from app.core.security import digest_token
 from app.db.session import get_session
-from app.integrations.email import ConsoleEmailProvider
+from app.integrations.email import ConsoleEmailProvider, EmailProvider, get_email_provider
+from app.integrations.order_email import send_order_email
 from app.models import (
     Cart,
     CartItem,
@@ -360,6 +361,7 @@ def order_payload(order: Order) -> OrderOut:
             for item in order.items
         ],
         payment_status=payment_status,
+        shipping_address=dict(order.shipping_address or {}),
     )
 
 
@@ -370,6 +372,8 @@ async def checkout(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=12, max_length=100),
     session: AsyncSession = Depends(get_session),
     user: User | None = Depends(optional_user),
+    settings: Settings = Depends(get_settings),
+    mailer: EmailProvider = Depends(get_email_provider),
 ) -> OrderOut:
     owner_id = user.id if user else None
     existing = await session.scalar(
@@ -530,7 +534,7 @@ async def checkout(
             return order_payload(existing)
         raise
     await session.refresh(order, attribute_names=["items", "payments"])
-    await email_provider.send("order_confirmation", order.email)
+    await send_order_email(mailer, order, order.email, settings.post_login_origin)
     return order_payload(order)
 
 

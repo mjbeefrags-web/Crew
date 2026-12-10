@@ -20,6 +20,8 @@ from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.core.rbac import Permission, can_assign_role, is_owner, normalize_role
 from app.db.session import get_session
+from app.integrations.email import EmailProvider, get_email_provider
+from app.integrations.order_email import send_order_email
 from app.models import (
     InventoryAdjustment,
     InventoryReservation,
@@ -331,6 +333,8 @@ async def update_order_status(
     request: Request,
     session: AsyncSession = Depends(get_session),
     actor: User = Depends(require_permission(Permission.ORDERS_UPDATE)),
+    settings: Settings = Depends(get_settings),
+    mailer: EmailProvider = Depends(get_email_provider),
 ) -> OrderOut:
     order = await session.scalar(
         select(Order)
@@ -397,6 +401,8 @@ async def update_order_status(
         metadata={"status_before": before_status, "status_after": payload.status},
     )
     await session.commit()
+    # The customer hears about each step (after the change is saved).
+    await send_order_email(mailer, order, order.email, settings.post_login_origin)
     return order_payload(order)
 
 

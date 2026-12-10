@@ -41,6 +41,7 @@ type ApiOrder = {
   delivery_minor: number;
   total_minor: number;
   payment_status: string;
+  shipping_address?: Record<string, string | null>;
   items: {
     product_name: string;
     sku: string;
@@ -85,7 +86,23 @@ function mapOrder(order: ApiOrder): DemoOrder {
     status: "demo-confirmed",
     serverStatus: order.status,
     phone: order.phone || undefined,
+    address: addressLines(order.shipping_address),
   };
+}
+
+/** The delivery address as printed lines (street, flat, city and region). */
+function addressLines(
+  address?: Record<string, string | null>,
+): string[] | undefined {
+  if (!address) return undefined;
+  const get = (key: string) => (address[key] ?? "").trim();
+  // "Cairo, Cairo" reads as a mistake: the governorate only when it differs.
+  const region = get("region") === get("city") ? "" : get("region");
+  const place = [get("city"), region].filter(Boolean).join(", ");
+  const lines = [get("address_line1"), get("address_line2"), place].filter(
+    Boolean,
+  );
+  return lines.length ? lines : undefined;
 }
 
 export const apiCommerceService = {

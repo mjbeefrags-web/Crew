@@ -144,17 +144,31 @@ export function createFullscreenGlAsync(
   });
 }
 
-/** Free the GPU objects and give the context back. */
+/** Free the GPU objects and give the context back.
+ *
+ *  Later, when the page is idle: giving a context back waits for the GPU
+ *  to finish (half a second on some machines), and a scene is usually
+ *  disposed in the middle of a page change, whose animation would stop. */
 export function disposeFullscreenGl(
   state: FullscreenGl | null,
   extra?: (gl: WebGLRenderingContext) => void,
 ) {
   if (!state) return;
   const { gl } = state;
-  if (!gl.isContextLost()) {
-    extra?.(gl);
-    gl.deleteBuffer(state.buffer);
-    gl.deleteProgram(state.program);
-  }
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  const release = () => {
+    if (!gl.isContextLost()) {
+      extra?.(gl);
+      gl.deleteBuffer(state.buffer);
+      gl.deleteProgram(state.program);
+    }
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+  };
+  if (typeof window === "undefined") release();
+  // After the page change has played (about 0.7 s), then when idle.
+  else
+    window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === "function")
+        window.requestIdleCallback(release, { timeout: 2000 });
+      else release();
+    }, 1500);
 }

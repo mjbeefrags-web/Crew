@@ -1,3 +1,4 @@
+import { EmptyHole } from "../ui/EmptyHole";
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -96,6 +97,7 @@ export function CartDrawer() {
         </h2>
         {lines.length === 0 ? (
           <div className="drawer-empty">
+            <EmptyHole />
             <p>Your cart is empty.</p>
             <Link className="btn btn--light" to="/shop" onClick={closeCart}>
               Shop the collection

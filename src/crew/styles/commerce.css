@@ -149,7 +149,7 @@
     font-size: var(--t-2);
   }
 
-  .order-next ol {
+  .order-next > ol:not(.order-progress) {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px 32px;
@@ -159,13 +159,13 @@
     counter-reset: next;
   }
 
-  .order-next li {
+  .order-next > ol:not(.order-progress) > li {
     counter-increment: next;
     color: var(--star-dim);
     text-wrap: pretty;
   }
 
-  .order-next li::before {
+  .order-next > ol:not(.order-progress) > li::before {
     content: counter(next);
     display: grid;
     place-items: center;
@@ -179,13 +179,13 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .order-next strong {
+  .order-next > ol:not(.order-progress) strong {
     display: block;
     color: var(--star);
   }
 
   @media (max-width: 759px) {
-    .order-next ol {
+    .order-next > ol:not(.order-progress) {
       grid-template-columns: 1fr;
     }
   }
@@ -273,5 +273,365 @@
 
   .order .cart-layout > section .line {
     padding: 18px 0;
+  }
+
+  /* Checkout: saved delivery addresses, then the option to keep a new one. */
+  .saved-addresses {
+    margin-bottom: 18px;
+  }
+
+  .field-grid[hidden] {
+    display: none;
+  }
+
+  .check {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .check input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+
+  .field-wide {
+    grid-column: 1 / -1;
+  }
+
+  /* ---------------------------------------------------------------- */
+
+  /* Order page: the steps, and the receipt out of its machine.        */
+
+  /* ---------------------------------------------------------------- */
+
+  .order-progress {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 4px 0 20px;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-sm);
+  }
+
+  .order-progress li {
+    display: grid;
+    gap: 8px;
+    color: var(--star-dim);
+  }
+
+  /* Each step's bar fills when it is done; the current one is lit. */
+  .order-progress-dot {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--star-line);
+  }
+
+  .order-progress li[data-state="done"] .order-progress-dot {
+    background: var(--star);
+  }
+
+  .order-progress li[data-state="now"] {
+    color: var(--star);
+    font-weight: 700;
+  }
+
+  .order-progress li[data-state="now"] .order-progress-dot {
+    background: var(--disk);
+    box-shadow: 0 0 12px rgb(var(--rgb-disk) / 0.6);
+  }
+
+  .order-progress--cancelled {
+    display: block;
+    color: var(--star);
+  }
+
+  @media (max-width: 559px) {
+    .order-progress {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  /* css-lint: illustration (the receipt machine and its paper, not UI colour) */
+
+  /* The machine: a dark slab with a lit slot the paper comes out of. */
+  .receipt-stage {
+    display: grid;
+    justify-items: center;
+    padding-top: 8px;
+    --feed: calc(1.6s + var(--rows, 3) * 0.12s);
+  }
+
+  .receipt-machine {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: min(100%, 400px);
+    height: 58px;
+    padding: 0 18px 10px;
+    border-radius: 14px 14px 10px 10px;
+    background: linear-gradient(#2a2232, #151019);
+    box-shadow:
+      inset 0 1px 0 rgb(var(--rgb-star) / 0.12),
+      0 18px 30px -12px rgb(0 0 0 / 0.7);
+    animation: receipt-hum 90ms linear 0.2s calc(var(--feed) / 90ms) both;
+  }
+
+  .receipt-brand {
+    font-family: var(--display);
+    font-size: var(--fs-sm);
+    letter-spacing: 0.2em;
+    color: rgb(var(--rgb-star) / 0.35);
+  }
+
+  /* Blinks while printing, then stays lit. */
+  .receipt-led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--disk);
+    box-shadow: 0 0 10px rgb(var(--rgb-disk) / 0.8);
+    animation: receipt-led 0.3s steps(2, jump-none) 0.2s
+      calc(var(--feed) / 0.3s) both;
+  }
+
+  .receipt-slot {
+    position: absolute;
+    inset: auto 16px 8px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--void);
+    box-shadow:
+      0 0 0 1px rgb(var(--rgb-star) / 0.08),
+      0 1px 8px rgb(var(--rgb-disk) / 0.35);
+  }
+
+  /* The paper is cut by the slot: it only exists below it. */
+  .receipt-window {
+    width: min(100% - 32px, 360px);
+    margin-top: -12px;
+    overflow: hidden;
+    padding: 0 6px 24px;
+  }
+
+  .receipt {
+    --edge: 8px;
+    position: relative;
+    padding: 26px 22px calc(18px + var(--edge));
+    background:
+      linear-gradient(rgb(0 0 0 / 0.06), transparent 22px),
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.03),
+        transparent 12%,
+        transparent 88%,
+        rgb(0 0 0 / 0.03)
+      ),
+      var(--paper);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    transform-origin: 50% 0;
+    /* Torn bottom edge. */
+    -webkit-mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--edge)) no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+        bottom / calc(var(--edge) * 2) var(--edge) repeat-x;
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--edge)) no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+        bottom / calc(var(--edge) * 2) var(--edge) repeat-x;
+    filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.35));
+    animation:
+      receipt-feed var(--feed) cubic-bezier(0.45, 0.05, 0.3, 1) 0.2s both,
+      receipt-settle 1.1s cubic-bezier(0.3, 1.4, 0.5, 1)
+        calc(var(--feed) + 0.2s) both;
+  }
+
+  /* css-lint: end */
+
+  .receipt-head {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding-bottom: 14px;
+    border-bottom: 1.5px dashed rgb(var(--rgb-ink) / 0.3);
+    text-align: center;
+  }
+
+  .receipt-head .star-mark {
+    width: 18px;
+    height: 18px;
+    background: var(--ink);
+  }
+
+  .receipt-head h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: var(--fs-lg);
+  }
+
+  .receipt-head p,
+  .receipt-block p {
+    margin: 0;
+    font-size: var(--fs-sm);
+  }
+
+  .receipt-meta,
+  .receipt-totals {
+    display: grid;
+    gap: 6px;
+    margin: 14px 0;
+  }
+
+  .receipt-meta div,
+  .receipt-totals div,
+  .receipt-lines li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .receipt-meta dt,
+  .receipt-totals dt,
+  .receipt-block h3 {
+    color: rgb(var(--rgb-ink) / 0.6);
+  }
+
+  .receipt-meta dd,
+  .receipt-totals dd {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .receipt-lines {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 14px 0;
+    border-block: 1.5px dashed rgb(var(--rgb-ink) / 0.3);
+    list-style: none;
+  }
+
+  .receipt-item {
+    display: grid;
+  }
+
+  .receipt-item small {
+    font-size: var(--fs-sm);
+    color: rgb(var(--rgb-ink) / 0.6);
+  }
+
+  .receipt-total {
+    padding-top: 8px;
+    border-top: 1.5px solid var(--ink);
+    font-size: var(--fs-lg);
+  }
+
+  .receipt-total dt {
+    color: var(--ink);
+  }
+
+  .receipt-block {
+    margin-top: 12px;
+  }
+
+  .receipt-block h3 {
+    margin: 0 0 2px;
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+
+  .receipt-code {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    height: 38px;
+    margin-top: 18px;
+  }
+
+  .receipt-code span {
+    background: var(--ink);
+  }
+
+  .receipt-thanks {
+    margin: 10px 0 0;
+    text-align: center;
+    font-size: var(--fs-sm);
+  }
+
+  /* Out of the slot in short pulls: each pull eases, then a beat. */
+  @keyframes receipt-feed {
+    0% {
+      transform: translateY(-100%);
+    }
+    18% {
+      transform: translateY(-84%);
+    }
+    22% {
+      transform: translateY(-82%);
+    }
+    40% {
+      transform: translateY(-60%);
+    }
+    44% {
+      transform: translateY(-58%);
+    }
+    62% {
+      transform: translateY(-36%);
+    }
+    66% {
+      transform: translateY(-34%);
+    }
+    84% {
+      transform: translateY(-12%);
+    }
+    88% {
+      transform: translateY(-10%);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+
+  /* Free of the feed, the paper swings once and hangs still. */
+  @keyframes receipt-settle {
+    0% {
+      rotate: 0deg;
+    }
+    30% {
+      rotate: 1.4deg;
+    }
+    65% {
+      rotate: -0.6deg;
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+
+  @keyframes receipt-hum {
+    50% {
+      translate: 0.5px 0;
+    }
+  }
+
+  @keyframes receipt-led {
+    to {
+      opacity: 0.25;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .receipt,
+    .receipt-machine,
+    .receipt-led {
+      animation: none;
+    }
   }
 }

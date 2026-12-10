@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraAt, FLIGHT, type Vec3 } from "./voyageGl";
+import { cameraAt, FLIGHT, HOLDS, type Vec3 } from "./voyageGl";
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -67,13 +67,8 @@ describe("the flight", () => {
   });
 
   it("holds five distinct viewpoints, one per piece", () => {
-    const holds = [
-      [0.038, 0.135],
-      [0.208, 0.304],
-      [0.388, 0.484],
-      [0.568, 0.664],
-      [0.746, 0.836],
-    ];
+    const holds = HOLDS;
+    expect(holds).toHaveLength(5);
     const seen = holds.map(([from, to]) => {
       const a = cameraAt(from!);
       const b = cameraAt(to!);
@@ -97,6 +92,20 @@ describe("the flight", () => {
     expect(height.some((h) => Math.abs(h) < 0.02)).toBe(true); // in the plane
   });
 
+  it("dives through the dark once: down to the horizon's edge, out the far side", () => {
+    const dives = FLIGHT.filter((stop) => stop.move === "through");
+    expect(dives).toHaveLength(1);
+    const dive = dives[0]!;
+    const before = FLIGHT[FLIGHT.indexOf(dive) - 1]!;
+    const middle = cameraAt((before.at + dive.at) / 2);
+    expect(middle.distance).toBeLessThan(2.4);
+    expect(middle.distance).toBeGreaterThan(2);
+    const a = cameraAt(before.at);
+    const b = cameraAt(dive.at);
+    const cos = dot(a.position, b.position) / (a.distance * b.distance);
+    expect(cos).toBeLessThan(-0.9); // out on the opposite side
+  });
+
   it("starts where the hero leaves off and ends inside the photon sphere", () => {
     expect(frames[0]!.distance).toBeCloseTo(FLIGHT[0]!.distance, 6);
     expect(frames[SAMPLES]!.distance).toBeLessThan(3);
@@ -104,6 +113,7 @@ describe("the flight", () => {
 
   it("hops between viewpoints: lifts away mid-move, lands closer each time", () => {
     const landings = FLIGHT.filter((stop) => stop.move === "hop");
+    // (The dive between the second and third pieces is not a hop.)
     for (let i = 1; i < landings.length; i++)
       expect(landings[i]!.distance).toBeLessThan(landings[i - 1]!.distance);
     const before = FLIGHT[FLIGHT.indexOf(landings[1]!) - 1]!;

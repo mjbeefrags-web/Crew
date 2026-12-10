@@ -375,6 +375,9 @@ class OrderOut(BaseModel):
     total_minor: int
     items: list[OrderItemOut]
     payment_status: str
+    # Where it is going (street, city, region, postcode, country), for the
+    # customer's receipt and order page.
+    shipping_address: dict[str, str | None] = {}
 
 
 class AdminOrderStatusIn(BaseModel):

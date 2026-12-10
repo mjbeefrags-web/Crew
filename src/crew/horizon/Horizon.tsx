@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { registerStill } from "../lib/still";
 import { getSceneBudget, startAmbientLoop } from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
 import { createCanvasHole } from "./canvas2d";
@@ -201,6 +202,9 @@ export function Horizon({
       };
       sizeGl();
       void repaint();
+      const unregisterStill = registerStill(canvas, () =>
+        frame(performance.now(), true),
+      );
       // The GPU path spins as smoothly as the budget allows.
       stopLoop = startAmbientLoop((now) => frame(now), {
         element: canvas,
@@ -239,6 +243,7 @@ export function Horizon({
       return () => {
         disposed = true;
         stopLoop?.();
+        unregisterStill();
         observer.disconnect();
         window.clearTimeout(paintTimer);
         window.removeEventListener("pointermove", onMove);

@@ -2,7 +2,7 @@
    in src/crew/styles/<page>.css, in the layer of the section they
    belong to, so they keep their place in the cascade however late the
    page's chunk loads. Admin comes last. */
-@layer tokens, s01-base, s02-buttons-and-links, s03-header, s04-dialogs, s05-cart-drawer-lines, s06-footer, s07-shared-page-furniture, s08-prices-and-swatches, s09-home-the-event, s10-shop, s11-product-page, s12-forms, s13-cart-page-checkout, s14-account-and-auth, s15-about-contact, s16-motion-preferences, s17-alive-pass-counts, s18-the-lineup-looks, s19-motion-opening-page, s20-shop-interaction-motion, s21-contact-earth-and, s22-header-motion-and, s23-about-finish-and, s24-voyage-v2-fall, s25-about-scroll-story, s26-shop-plates-buy, s27-the-logo-s, s28-about-interaction-tricks, s29-contact-the-solar, s30-brand-type-and, s31-shout-every-page, s32-shop-plates-slide, admin;
+@layer tokens, s01-base, s02-buttons-and-links, s03-header, s04-dialogs, s05-cart-drawer-lines, s06-footer, s07-shared-page-furniture, s08-prices-and-swatches, s09-home-the-event, s10-shop, s11-product-page, s12-forms, s13-cart-page-checkout, s14-account-and-auth, s15-about-contact, s16-motion-preferences, s17-alive-pass-counts, s18-the-lineup-looks, s19-motion-opening-page, s20-shop-interaction-motion, s21-contact-earth-and, s22-header-motion-and, s23-about-finish-and, s24-voyage-v2-fall, s25-about-scroll-story, s26-shop-plates-buy, s27-the-logo-s, s28-about-interaction-tricks, s29-contact-the-solar, s30-brand-type-and, s31-shout-every-page, s32-shop-plates-slide, s33-blackhole-motion, admin;
 
 @layer tokens {
   /*
@@ -4821,5 +4821,297 @@
 
   .shop {
     overflow-x: clip;
+  }
+}
+
+@layer s33-blackhole-motion {
+  /* ------------------------------------------------------------------ */
+
+  /* Black-hole motion: the page change's pull (PageCurtain.tsx and      */
+
+  /* lib/pull.ts) and the orbit loader (ui/OrbitLoader.tsx).             */
+
+  /* ------------------------------------------------------------------ */
+
+  /* The detail layer: light falling in and thrown out. */
+  .curtain-pull {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* css-lint: illustration (the photon ring's light, not UI colour) */
+
+  /* The hole opening under a click (.curtain-hole, below), over a copy of
+     the page falling into it, over space. */
+  .curtain[data-pull] {
+    background: var(--space);
+    overflow: hidden;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .curtain-ghost {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* The copy is a still of the page as it was: nothing in it replays. */
+  .curtain-ghost *,
+  .curtain-ghost *::before,
+  .curtain-ghost *::after {
+    animation: none;
+    transition: none;
+  }
+
+  .curtain-hole {
+    display: none;
+  }
+
+  /* 120 px across (HOLE_RADIUS in PageCurtain.tsx): void, the thin lit
+     photon ring, then its glow falling away into the page. */
+  .curtain[data-pull] .curtain-hole {
+    position: absolute;
+    display: block;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: radial-gradient(
+      circle closest-side,
+      var(--void) 0 74%,
+      rgba(255, 244, 222, 0.95) 76%,
+      rgb(var(--rgb-disk) / 0.85) 79%,
+      rgba(224, 96, 30, 0.45) 86%,
+      rgba(120, 40, 140, 0.18) 93%,
+      transparent 100%
+    );
+    will-change: transform;
+  }
+
+  /* css-lint: end */
+
+  /* The loader: a star on the badge's oval, round a small hole. */
+  .orbit-loader {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 36px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px rgb(var(--rgb-star) / 0.35);
+  }
+
+  .orbit-loader > * {
+    grid-area: 1 / 1;
+  }
+
+  .orbit-loader-hole {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--void);
+    box-shadow:
+      0 0 0 1.5px rgb(var(--rgb-disk) / 0.9),
+      0 0 14px 3px rgb(var(--rgb-disk) / 0.35);
+  }
+
+  .orbit-loader .star-mark {
+    width: 14px;
+    height: 14px;
+  }
+
+  .orbit-loader-x {
+    animation: orbit-x 0.9s ease-in-out infinite alternate;
+  }
+
+  .orbit-loader-y {
+    animation: orbit-y 0.9s ease-in-out -0.45s infinite alternate;
+  }
+
+  @keyframes orbit-x {
+    from {
+      translate: -38px 0;
+    }
+    to {
+      translate: 38px 0;
+    }
+  }
+
+  /* Behind the hole on the far side (smaller, dimmer), in front on the near. */
+  @keyframes orbit-y {
+    from {
+      translate: 0 -18px;
+      scale: 0.7;
+      opacity: 0.55;
+    }
+    to {
+      translate: 0 18px;
+      scale: 1.15;
+      opacity: 1;
+    }
+  }
+
+  .curtain .orbit-loader {
+    opacity: 0;
+  }
+
+  .curtain[data-loading] .orbit-loader {
+    animation: crew-fade-in 200ms ease-out forwards;
+  }
+
+  .page-loading .orbit-loader {
+    opacity: 0;
+    animation: crew-fade-in 200ms ease-out 300ms forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-loader-x,
+    .orbit-loader-y {
+      animation: none;
+    }
+    .page-loading .orbit-loader {
+      animation: crew-fade-in 1ms linear 300ms forwards;
+    }
+  }
+
+  /* css-lint: illustration (the empty cart's black hole, not UI colour) */
+
+  /* The empty cart: a black hole with nothing in orbit (ui/EmptyHole). */
+  .empty-hole {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 168px;
+    height: 104px;
+  }
+
+  .empty-hole > * {
+    grid-area: 1 / 1;
+    border-radius: 50%;
+  }
+
+  /* Where the pieces would circle: empty. */
+  .empty-hole-orbit {
+    width: 160px;
+    height: 46px;
+    border: 1px dashed rgb(var(--rgb-ink) / 0.35);
+    rotate: -8deg;
+  }
+
+  /* The disk, edge-on and turning: a ring of light squashed flat. */
+  .empty-hole-disk {
+    width: 112px;
+    height: 22px;
+    background: conic-gradient(
+      from var(--disk-turn),
+      rgba(255, 244, 222, 0.95),
+      rgb(var(--rgb-disk)) 18%,
+      rgba(224, 96, 30, 0.9) 40%,
+      rgba(120, 40, 140, 0.6) 55%,
+      rgba(224, 96, 30, 0.9) 70%,
+      rgb(var(--rgb-disk)) 86%,
+      rgba(255, 244, 222, 0.95)
+    );
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      transparent 52%,
+      black 56%
+    );
+    mask-image: radial-gradient(closest-side, transparent 52%, black 56%);
+    rotate: -8deg;
+    filter: blur(0.4px);
+    animation: empty-disk 2.4s linear infinite;
+  }
+
+  .empty-hole-shadow {
+    width: 42px;
+    height: 42px;
+    background: var(--void);
+    box-shadow:
+      0 0 0 1.5px rgba(255, 244, 222, 0.9),
+      0 0 10px 2px rgb(var(--rgb-disk) / 0.55);
+  }
+
+  /* The far side of the disk, bent up over the top by the hole. */
+  .empty-hole-lens {
+    width: 62px;
+    height: 62px;
+    background: transparent;
+    border: 3px solid transparent;
+    border-top-color: rgb(var(--rgb-disk) / 0.85);
+    border-left-color: rgba(224, 96, 30, 0.35);
+    border-right-color: rgba(224, 96, 30, 0.35);
+    -webkit-mask-image: linear-gradient(black 50%, transparent 60%);
+    mask-image: linear-gradient(black 50%, transparent 60%);
+    rotate: -8deg;
+  }
+
+  /* One speck drifting in, spiralling under, gone; again. */
+  .empty-hole-speck {
+    width: 4px;
+    height: 4px;
+    background: rgba(255, 244, 222, 1);
+    box-shadow: 0 0 6px 1px rgb(var(--rgb-disk) / 0.8);
+    offset-path: path(
+      "M 80 -2 C 60 -30, -30 -20, -36 4 C -40 20, 10 22, 18 6 C 22 -2, 6 -6, 0 0"
+    );
+    animation: empty-speck 3.6s cubic-bezier(0.55, 0, 0.9, 0.6) infinite;
+  }
+
+  /* css-lint: end */
+
+  /* The disk's light flows round; the disk itself stays put. */
+  @property --disk-turn {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  @keyframes empty-disk {
+    to {
+      --disk-turn: 1turn;
+    }
+  }
+
+  @keyframes empty-speck {
+    0% {
+      offset-distance: 0%;
+      opacity: 0;
+      scale: 1;
+    }
+    12% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+      scale: 0.7;
+    }
+    100% {
+      offset-distance: 100%;
+      opacity: 0;
+      scale: 0.2;
+    }
+  }
+
+  .drawer-empty .empty-hole {
+    margin: 8px 0 4px -12px;
+  }
+
+  .state .empty-hole {
+    margin: 0 auto 8px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .empty-hole-disk,
+    .empty-hole-speck {
+      animation: none;
+    }
+    .empty-hole-speck {
+      display: none;
+    }
   }
 }

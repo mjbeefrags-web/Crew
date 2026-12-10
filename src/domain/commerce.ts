@@ -26,6 +26,8 @@ export type DemoOrder = {
   serverStatus?: string;
   /** The number the courier calls (API orders). */
   phone?: string;
+  /** Where it is going, as printed lines (API orders). */
+  address?: readonly string[];
 };
 
 export type ContactSubmission = {

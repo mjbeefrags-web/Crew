@@ -47,29 +47,74 @@ const studioPhotos = (id: string) => ({
   "Petrol Blue": `${STUDIO}/${id}-petrol-blue.webp`,
 });
 
+const MODELS = "/images/drops/models";
+
+/**
+ * Model shots: one colourway per print, worn (AI-generated models; labelled
+ * on the product page). The back carries the real print file, set into the
+ * photo in place of the generator's misspelled copy (.claude/model-reprint.py),
+ * so the print shown is the print sold. 880x1100, with 480 and 800 widths.
+ */
+export type ModelSet = {
+  colour: string;
+  back: string;
+  /** Front, three-quarter and side, CREW chest mark. */
+  fronts: readonly string[];
+};
+
+const modelSet = (id: string, colour: string): ModelSet => {
+  const file = colour.toLowerCase().replace(/ /g, "-");
+  const at = (view: string) => `${MODELS}/${id}-${file}-${view}.webp`;
+  return {
+    colour,
+    back: at("back"),
+    fronts: [at("front"), at("three-quarter"), at("side")],
+  };
+};
+
+const MODEL_SETS: Record<string, ModelSet> = {
+  "mind-01": modelSet("mind-01", "Deep Red"),
+  "mind-02": modelSet("mind-02", "Petrol Blue"),
+  "mind-03": modelSet("mind-03", "White"),
+  "mind-04": modelSet("mind-04", "Chocolate Brown"),
+  "mind-05": modelSet("mind-05", "Black"),
+};
+
 const PHOTOS: Record<string, Record<string, string>> = Object.fromEntries(
-  ["mind-01", "mind-02", "mind-03", "mind-04", "mind-05"].map((id) => [
-    id,
-    studioPhotos(id),
-  ]),
+  ["mind-01", "mind-02", "mind-03", "mind-04", "mind-05"].map((id) => {
+    const model = MODEL_SETS[id];
+    const photos: Record<string, string> = studioPhotos(id);
+    if (model) photos[model.colour] = model.back;
+    return [id, photos];
+  }),
 );
 
 /** The front with the CREW chest mark (supplied in Black only), same studio. */
 export const STUDIO_FRONT = `${STUDIO}/front-black.webp`;
 
 const isStudio = (src: string) => src.startsWith(`${STUDIO}/`);
+const isModel = (src: string) => src.startsWith(`${MODELS}/`);
 
-/** A studio photo at one of its widths (480, 800 or the 1200 original). */
+/** A studio or model photo at one of its widths (480, 800, or the original:
+ *  1200 for the studio set, 880 for the model set). */
 export function photoAt(src: string, width: 480 | 800 | 1200): string {
-  if (!isStudio(src) || width === 1200) return src;
+  if ((!isStudio(src) && !isModel(src)) || width === 1200) return src;
   return src.replace(/\.webp$/, `-${width}.webp`);
 }
 
-/** srcset for a studio photo; undefined for any other image. */
+/** srcset for a studio or model photo; undefined for any other image. */
 export function photoSrcSet(src: string): string | undefined {
-  if (!isStudio(src)) return undefined;
-  return `${photoAt(src, 480)} 480w, ${photoAt(src, 800)} 800w, ${src} 1200w`;
+  if (!isStudio(src) && !isModel(src)) return undefined;
+  const full = isModel(src) ? 880 : 1200;
+  return `${photoAt(src, 480)} 480w, ${photoAt(src, 800)} 800w, ${src} ${full}w`;
 }
+
+/** The model shots for a piece, if it has them. */
+export const modelSetFor = (slug?: string | null): ModelSet | undefined =>
+  MODEL_SETS[(slug ?? "").replace(/-psychedelic-hoodie$/, "")];
+
+/** Model photos are AI-generated; pages say so wherever one is shown. */
+export const isModelPhoto = isModel;
 
 /** Title-cases words the source data sets in capitals. */
 export function displayCase(value: string): string {

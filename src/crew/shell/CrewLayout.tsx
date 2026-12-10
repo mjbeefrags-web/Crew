@@ -14,6 +14,7 @@ import { CartDrawer } from "./CartDrawer";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { PageCurtain } from "./PageCurtain";
+import { OrbitLoader } from "../ui/OrbitLoader";
 import "../crew.css";
 
 function Toast() {
@@ -90,7 +91,7 @@ const READING = ["/about", "/delivery", "/returns", "/privacy", "/terms"];
 export function PageFallback() {
   return (
     <div className="page-loading" role="status">
-      <span className="star-mark" aria-hidden="true" />
+      <OrbitLoader />
       <span className="visually-hidden">Loading</span>
     </div>
   );

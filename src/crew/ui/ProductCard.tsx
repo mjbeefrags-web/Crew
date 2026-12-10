@@ -3,6 +3,7 @@ import type { Product } from "../../domain/product";
 import {
   editorialFor,
   hasBakedLabel,
+  modelSetFor,
   photoFor,
   photoSrcSet,
   productTitle,
@@ -12,19 +13,22 @@ import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "./Price";
 
 /**
- * Black has the sharpest photography of every piece (about 800 px against
- * about 400 px for the other colourways), so pages open on it when it is in
- * stock. Otherwise the first colour with stock, so a card never opens on an
- * unavailable photo.
+ * Pages open on the colourway the piece was shot on a model in, when it is
+ * in stock; then Black (the sharpest studio photography, about 800 px
+ * against about 400 px for the other colourways); then the first colour
+ * with stock, so a card never opens on an unavailable photo.
  */
 const BEST_PHOTOGRAPHED = "Black";
 
 export function leadColour(product: Product): string | undefined {
-  if (
-    product.colors.some((colour) => colour.name === BEST_PHOTOGRAPHED) &&
-    colourInStock(product, BEST_PHOTOGRAPHED)
-  )
-    return BEST_PHOTOGRAPHED;
+  const preferred = [modelSetFor(product.slug)?.colour, BEST_PHOTOGRAPHED];
+  for (const name of preferred)
+    if (
+      name &&
+      product.colors.some((colour) => colour.name === name) &&
+      colourInStock(product, name)
+    )
+      return name;
   return (
     product.colors.find((colour) => colourInStock(product, colour.name))
       ?.name ??

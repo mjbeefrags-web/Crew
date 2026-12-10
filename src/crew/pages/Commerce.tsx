@@ -1,3 +1,6 @@
+import { OrderProgress } from "../ui/OrderProgress";
+import { Receipt } from "../ui/Receipt";
+import { EmptyHole } from "../ui/EmptyHole";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -42,6 +45,7 @@ export function CartPage() {
       {lines.length === 0 ? (
         <div className="cart-empty">
           <div className="state">
+            <EmptyHole />
             <h2>Your cart is empty</h2>
             <p>Pick a print below, or see every piece in the shop.</p>
             <Link className="btn btn--light" to="/shop">
@@ -172,7 +176,17 @@ export function CheckoutPage() {
     enabled: API_MODE && Boolean(user),
     staleTime: 60_000,
   });
-  const savedPhone = profile.data?.phone ?? "";
+  // Saved delivery addresses: pick one, or type a new one (and keep it).
+  const addresses = profile.data?.addresses ?? [];
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosenId =
+    picked ??
+    profile.data?.default_shipping_address_id ??
+    addresses[0]?.id ??
+    "new";
+  const chosen = addresses.find((address) => address.id === chosenId);
+  const [keepAddress, setKeepAddress] = useState(true);
+  const savedPhone = chosen?.phone || profile.data?.phone || "";
   const [method, setMethod] = useState<DeliveryMethod>("standard");
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState("");
@@ -253,6 +267,23 @@ export function CheckoutPage() {
       } catch {
         /* route state still carries the order */
       }
+      // Signed in with a new address: keep it for next time (never blocks).
+      if (API_MODE && user && !chosen && keepAddress)
+        void apiAuthService
+          .createAddress({
+            label: addresses.length === 0 ? "Home" : "Address",
+            full_name: `${value("firstName")} ${value("lastName")}`.trim(),
+            phone: value("phone"),
+            line1: value("address"),
+            line2: value("address2"),
+            city: value("city"),
+            region: value("region"),
+            postal_code: value("postcode"),
+            country_code: "EG",
+            is_default_shipping: addresses.length === 0,
+            is_default_billing: false,
+          })
+          .catch(() => undefined);
       clearCart();
       navigate(`/order/${order.id}`, { state: { order } });
     } catch (cause) {
@@ -270,6 +301,7 @@ export function CheckoutPage() {
     return (
       <div className="page">
         <div className="state state--page">
+          <EmptyHole />
           <h1>Nothing to check out</h1>
           <p>Your cart is empty.</p>
           <Link className="btn btn--light" to="/shop">
@@ -363,10 +395,48 @@ export function CheckoutPage() {
           </fieldset>
           <fieldset className="block">
             <legend>Delivery address</legend>
-            <div className="field-grid">
+            {addresses.length > 0 && (
+              <div className="saved-addresses">
+                {addresses.map((address) => (
+                  <label className="choice" key={address.id}>
+                    <input
+                      type="radio"
+                      name="savedAddress"
+                      checked={chosenId === address.id}
+                      onChange={() => setPicked(address.id)}
+                    />
+                    <span className="choice-body">
+                      <strong>{address.label || "Saved address"}</strong>
+                      <span>
+                        {[address.line1, address.line2, address.city]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+                <label className="choice">
+                  <input
+                    type="radio"
+                    name="savedAddress"
+                    checked={chosenId === "new"}
+                    onChange={() => setPicked("new")}
+                  />
+                  <span className="choice-body">
+                    <strong>A new address</strong>
+                  </span>
+                </label>
+              </div>
+            )}
+            <div
+              className="field-grid"
+              key={chosen?.id ?? "new"}
+              hidden={chosen !== undefined}
+            >
               <Field
                 name="address"
                 label="Street address"
+                defaultValue={chosen?.line1}
                 autoComplete="address-line1"
                 error={errors.address}
                 required
@@ -374,12 +444,14 @@ export function CheckoutPage() {
               <Field
                 name="address2"
                 label="Apartment, floor, building"
+                defaultValue={chosen?.line2}
                 autoComplete="address-line2"
                 optional
               />
               <Field
                 name="city"
                 label="City"
+                defaultValue={chosen?.city}
                 autoComplete="address-level2"
                 error={errors.city}
                 required
@@ -387,12 +459,14 @@ export function CheckoutPage() {
               <Field
                 name="region"
                 label="Governorate"
+                defaultValue={chosen?.region}
                 autoComplete="address-level1"
                 optional
               />
               <Field
                 name="postcode"
                 label="Postcode"
+                defaultValue={chosen?.postal_code}
                 autoComplete="postal-code"
                 optional
               />
@@ -400,6 +474,16 @@ export function CheckoutPage() {
                 <span className="field-label">Country</span>
                 <p className="field-static">Egypt</p>
               </div>
+              {API_MODE && user && (
+                <label className="check field-wide">
+                  <input
+                    type="checkbox"
+                    checked={keepAddress}
+                    onChange={(event) => setKeepAddress(event.target.checked)}
+                  />
+                  <span>Save this address to my account</span>
+                </label>
+              )}
             </div>
           </fieldset>
           <fieldset className="block">
@@ -612,6 +696,7 @@ export function OrderPage() {
       </header>
       <section className="order-next" aria-labelledby="order-next-title">
         <h2 id="order-next-title">What happens next</h2>
+        <OrderProgress status={order.serverStatus} />
         <ol>
           <li>
             <strong>Keep your reference.</strong> Quote it if you contact us
@@ -632,34 +717,7 @@ export function OrderPage() {
         </ol>
       </section>
       <div className="cart-layout">
-        <section aria-labelledby="order-items">
-          <h2 id="order-items" className="visually-hidden">
-            Items
-          </h2>
-          <ul className="lines">
-            {order.lines.map((line, index) => (
-              <li
-                className="line line--plain"
-                key={`${line.sku ?? line.productId}-${index}`}
-              >
-                <div className="line-body">
-                  <span className="line-name">{lineName(line)}</span>
-                  <span className="line-meta">
-                    {line.color}, size {line.size}, quantity {line.quantity}
-                  </span>
-                </div>
-                {line.unitPrice !== undefined && (
-                  <span className="line-price">
-                    {formatPrice(
-                      line.unitPrice * line.quantity,
-                      order.currency,
-                    )}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Receipt order={order} lineName={lineName} />
         <section className="summary paper-panel">
           <h2>Payment on delivery</h2>
           <dl className="totals">

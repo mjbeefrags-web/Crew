@@ -1,3 +1,4 @@
+import { OrderProgress, orderStatusLabel } from "../ui/OrderProgress";
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
@@ -591,16 +592,7 @@ export function OAuthCallbackPage() {
 
 type Section = "overview" | "profile" | "addresses" | "orders" | "order";
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: "Received",
-  confirmed: "Confirmed",
-  processing: "Being prepared",
-  shipped: "On its way",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-const statusLabel = (status?: string) =>
-  status ? (STATUS_LABELS[status] ?? status.replace(/[_-]/g, " ")) : "Placed";
+const statusLabel = orderStatusLabel;
 const dateLabel = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -695,6 +687,7 @@ function OrderSummary({ order: data }: { order: DemoOrder }) {
         {dateLabel(data.createdAt)}. {statusLabel(data.serverStatus)}. Cash on
         delivery.
       </p>
+      <OrderProgress status={data.serverStatus} />
       <ul className="lines">
         {data.lines.map((line, index) => (
           <li

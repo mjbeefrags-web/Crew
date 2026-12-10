@@ -502,8 +502,9 @@ export function disposeVoyageGl(state: VoyageGl | null) {
  *  (degrees, signed: past 0 the camera has gone over the north pole, past
  *  ±180 under the south pole), azimuth (degrees), vertical field of view
  *  (degrees), how far to turn aside from the hole, and how the camera gets
- *  here from the key before: a hop, a slow hold, or the fall. */
-type Move = "hop" | "hold" | "fall";
+ *  here from the key before: a hop, a slow hold, a dive through the dark
+ *  to the far side, or the fall. */
+type Move = "hop" | "hold" | "through" | "fall";
 type Stop = {
   at: number;
   distance: number;
@@ -524,36 +525,42 @@ const key = (
   move: Move = "hold",
 ): Stop => ({ at, distance, inclination, azimuth, fov, look, move });
 
-// Five viewpoints, one per piece (Voyage.tsx CAPTIONS), each on its own
-// side of the hole: you arrive as the piece rises out of the shadow, hold
-// there (drifting a little) while it is out, then travel on round. After the
-// fifth, the fall through the horizon. Screen right at the start is +y.
+// Five viewpoints, one per piece (Voyage.tsx CAPTIONS), corner to
+// corner: each hop slides half way round the hole to the opposite side, and
+// the azimuth keeps turning the same way, so the whole flight is one long
+// orbit. Between the second and third pieces the camera doesn't go round:
+// it dives straight down to the edge of the horizon, where the dark fills
+// almost the whole sky, swings to the far side down there, and climbs out
+// the opposite way, still looking back at it. After the fifth, the fall
+// through the horizon. Screen right at the start is +y.
 export const FLIGHT: readonly Stop[] = [
   key(0.0, 70, 82, 0, 30), // as the hero sees it
-  // 1 · From the top: the disk a full ring, its far side lensed into a halo.
-  key(0.038, 46, 14, 0, 38, 0, "hop"),
-  key(0.135, 44, 16, -14, 38),
-  // 2 · From the left, 20° above the disk.
-  key(0.208, 36, 70, -90, 44, 0, "hop"),
-  key(0.304, 34, 72, -102, 44),
-  // 3 · From the corner below: 40° under the disk.
-  key(0.388, 28, 130, -140, 48, 0, "hop"),
-  key(0.484, 26, 132, -152, 48),
-  // 4 · From the right, edge on: the side turning toward you beamed bright.
-  key(0.568, 20, 95, -270, 54, 4, "hop"),
-  key(0.664, 18, 96, -282, 56, 8),
-  // 5 · From straight underneath, close.
-  key(0.746, 12, 164, -322, 64, 10, "hop"),
-  key(0.836, 10.5, 166, -332, 66, 14),
+  // 1 · From the corner up and to the right.
+  key(0.038, 46, 58, 35, 38, 0, "hop"),
+  key(0.135, 44, 60, 45, 38),
+  // 2 · Slid round to the opposite corner, high over the disk.
+  key(0.208, 36, 15, 225, 44, 0, "hop"),
+  key(0.29, 34, 16, 235, 44),
+  // 3 · Through the dark: in at the horizon's edge, out the far side,
+  //     under the disk, looking back at it.
+  key(0.4, 28, 164, 415, 48, 0, "through"),
+  key(0.484, 26, 163, 425, 48),
+  // 4 · Slid round to the opposite side again, edge on.
+  key(0.568, 20, 92, 605, 54, 4, "hop"),
+  key(0.664, 18, 90, 615, 56, 8),
+  // 5 · On round to the next corner, close, below the disk.
+  key(0.746, 12, 122, 705, 64, 10, "hop"),
+  key(0.836, 10.5, 124, 715, 66, 14),
   // The horizon: swing round to face it, then fall straight in.
-  key(0.88, 4.6, 120, -360, 84, 40, "hop"),
-  key(1.0, 2.1, 94, -390, 70, 0, "fall"),
+  key(0.88, 4.6, 110, 745, 84, 40, "hop"),
+  key(1.0, 2.1, 94, 775, 70, 0, "fall"),
 ];
 
 /** Each piece's hold: from landing at its viewpoint to leaving it. */
 export const HOLDS: readonly (readonly [number, number])[] = FLIGHT.flatMap(
   (stop, i) =>
-    stop.move === "hop" && FLIGHT[i + 1]?.move === "hold"
+    (stop.move === "hop" || stop.move === "through") &&
+    FLIGHT[i + 1]?.move === "hold"
       ? [[stop.at, FLIGHT[i + 1]!.at] as const]
       : [],
 );
@@ -584,6 +591,10 @@ function eased(move: Move, t: number) {
  *  its middle: the jump between viewpoints. */
 const HOP_LIFT = 0.4;
 const HOP_FOV = 10;
+/** How deep a dive goes: just outside the horizon (2 M), where the shadow
+ *  fills nearly the whole sky and the light of everything else is squeezed
+ *  into a bright rim. */
+const DIVE_DEPTH = 2.25;
 
 /** A turn of the view away from the path, from a drag or the idle drift
  *  (degrees): the camera orbits the hole about its own up (yaw) and right
@@ -597,12 +608,33 @@ function pathAt(p: number) {
   const a = FLIGHT[index]!;
   const b = FLIGHT[index + 1]!;
   const t = Math.min(1, Math.max(0, (p - a.at) / (b.at - a.at)));
-  const e = eased(b.move, t);
+  const through = b.move === "through";
+  // A dive turns round the hole mostly down low, in the dark, and spreads
+  // the turn over the whole move so the view never whips.
+  const e = through
+    ? (() => {
+        const x = Math.min(1, Math.max(0, (t - 0.06) / 0.88));
+        return x * x * (3 - 2 * x);
+      })()
+    : eased(b.move, t);
   const arc = b.move === "hop" ? Math.sin(Math.PI * t) : 0;
   // Distance on a log scale: the dive feels even, not sudden at the end.
-  const distance =
-    Math.exp(lerp(Math.log(a.distance), Math.log(b.distance), e)) *
-    (1 + HOP_LIFT * arc);
+  const distance = through
+    ? Math.exp(
+        t < 0.5
+          ? lerp(
+              Math.log(a.distance),
+              Math.log(DIVE_DEPTH),
+              smootherstep(t / 0.5),
+            )
+          : lerp(
+              Math.log(DIVE_DEPTH),
+              Math.log(b.distance),
+              smootherstep((t - 0.5) / 0.5),
+            ),
+      )
+    : Math.exp(lerp(Math.log(a.distance), Math.log(b.distance), e)) *
+      (1 + HOP_LIFT * arc);
   const inclination = lerp(a.inclination, b.inclination, e) * DEG;
   const azimuth = lerp(a.azimuth, b.azimuth, e) * DEG;
   const si = Math.sin(inclination);
