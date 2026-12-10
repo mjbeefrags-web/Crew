@@ -101,48 +101,44 @@ async function runSyntheticChecks() {
     await expect(page.locator('main h1')).toBeVisible();
   });
 
-  // 5. Add to cart
-  await check('Add to cart', async (page) => {
+  // 5. Add to cart - drawer opens automatically
+  await check('Add to cart opens drawer', async (page) => {
     await page.goto(`${TARGET_URL}/shop/mind-01-psychedelic-hoodie`, { waitUntil: 'networkidle' });
     await page.locator('input[name=size]').first().check();
     await page.getByRole('button', { name: 'Add to cart' }).first().click();
-    // Wait for fly animation to complete
-    await expect(page.locator('.fly')).toHaveCount(0, { timeout: 5000 });
-    await expect(page.locator('.hd-count')).toHaveText(/01/);
-  });
-
-  // 6. Cart drawer opens
-  await check('Cart drawer opens', async (page) => {
-    await page.goto(`${TARGET_URL}/shop/mind-01-psychedelic-hoodie`, { waitUntil: 'networkidle' });
-    await page.locator('input[name=size]').first().check();
-    await page.getByRole('button', { name: 'Add to cart' }).first().click();
-    // Wait for fly animation to complete
-    await expect(page.locator('.fly')).toHaveCount(0, { timeout: 5000 });
-    // Wait for cart count to update
-    await expect(page.locator('.hd-count')).toHaveText(/01/);
-    // Wait a bit more for any state transitions
-    await page.waitForTimeout(1000);
-    // Click via JS to bypass inert state
-    await page.locator('button.hd-cart').first().click({ force: true });
+    // Drawer should open automatically (matching existing e2e tests)
     await expect(page.getByRole('dialog', { name: 'Cart' })).toBeVisible({ timeout: 10000 });
+    // Verify cart has the item
+    await expect(page.locator('.hd-count')).toHaveText(/01/);
   });
 
-  // 7. Checkout starts
+  // 6. Checkout starts from open drawer
   await check('Checkout flow starts', async (page) => {
     await page.goto(`${TARGET_URL}/shop/mind-01-psychedelic-hoodie`, { waitUntil: 'networkidle' });
     await page.locator('input[name=size]').first().check();
     await page.getByRole('button', { name: 'Add to cart' }).first().click();
-    // Wait for fly animation to complete
-    await expect(page.locator('.fly')).toHaveCount(0, { timeout: 5000 });
-    // Wait for cart count to update
-    await expect(page.locator('.hd-count')).toHaveText(/01/);
-    await page.waitForTimeout(1000);
-    // Click via JS to bypass inert state
-    await page.locator('button.hd-cart').first().click({ force: true });
+    // Wait for drawer to open
     await expect(page.getByRole('dialog', { name: 'Cart' })).toBeVisible({ timeout: 10000 });
+    // Click checkout
     await page.getByRole('dialog', { name: 'Cart' }).getByRole('link', { name: 'Checkout' }).click();
     await page.waitForURL(/\/checkout/);
     await expect(page.locator('main h1').first()).toBeVisible();
+  });
+
+  // 7. Cart drawer accessible via header button (separate test)
+  await check('Cart drawer via header button', async (page) => {
+    // First add an item
+    await page.goto(`${TARGET_URL}/shop/mind-01-psychedelic-hoodie`, { waitUntil: 'networkidle' });
+    await page.locator('input[name=size]').first().check();
+    await page.getByRole('button', { name: 'Add to cart' }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Cart' })).toBeVisible({ timeout: 10000 });
+    // Close drawer by clicking outside or escape
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Cart' })).toBeHidden({ timeout: 5000 });
+    // Now click header cart button to reopen
+    await page.waitForTimeout(500);
+    await page.locator('button.hd-cart').first().click({ force: true });
+    await expect(page.getByRole('dialog', { name: 'Cart' })).toBeVisible({ timeout: 10000 });
   });
 
   // 8. About page
