@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
-import { isSoftwareRenderer } from "../../lib/deviceTier";
+import { useEffect, useRef, useState } from "react";
 import { getSceneBudget, startAmbientLoop } from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
 import { createCanvasHole } from "./canvas2d";
+import { rayTier } from "./tier";
 import { paintBackdrop, type Backdrop } from "./texture";
 import {
   createGl,
@@ -43,21 +43,28 @@ export function coloursFor(tint?: string): HoleColours {
   };
 }
 
-function canUseWebGl(width: number) {
+function canUseWebGl() {
   if (typeof window === "undefined") return false;
-  return (
-    width >= 900 &&
-    window.matchMedia("(pointer: fine)").matches &&
-    !prefersReducedMotion() &&
-    !isSoftwareRenderer()
-  );
+  return !prefersReducedMotion() && rayTier() === "live";
 }
 
+/** Dynamic resolution: render-buffer scale, relative to `ratio()`. */
+const MIN_SCALE = 0.55;
+/** A draw interval this much over the budget's counts as a slow frame. */
+const SLOW = 1.35;
+/** Slow frames in a row before the resolution steps down. */
+const SLOW_RUN = 12;
+/** Steps down at the floor, still slow, before the 2D hole takes over. */
+const GIVE_UP = 1;
+
 /**
- * The black hole. Desktop with a fine pointer gets the lensing shader; phones,
- * coarse pointers and machines without (hardware) WebGL get the 2D simulation; reduced
- * motion or the "still" graphics budget get one frame. Purely decorative:
- * the surrounding page carries every word and link.
+ * The black hole. Any device with hardware WebGL gets the lensing shader,
+ * phones included (see tier.ts): phones start at screen resolution, every
+ * device steps its resolution down while frames run late, and one that is
+ * still slow at the floor switches to the 2D simulation for good. Software
+ * WebGL, small phones and data saver get the 2D simulation; reduced motion
+ * or the "still" graphics budget get one frame. Purely decorative: the
+ * surrounding page carries every word and link.
  */
 export function Horizon({
   backdrop,
@@ -73,12 +80,14 @@ export function Horizon({
   pointer?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
+  // Set once the shader proved too slow here: the 2D hole takes over (on a
+  // fresh canvas, since one that has held WebGL can't give a 2D context).
+  const [flat, setFlat] = useState(false);
   const backdropKey = backdrop.kind === "mark" ? "mark" : backdrop.src;
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return undefined;
-    const rect = canvas.getBoundingClientRect();
     const colours = coloursFor(tint);
     const wide = () => canvas.clientWidth >= 760;
     const centre = () => (wide() ? placement.wide : placement.narrow);
@@ -108,13 +117,20 @@ export function Horizon({
       );
 
     // ---------- WebGL path ----------
-    let gl: GlState | null = canUseWebGl(rect.width) ? createGl(canvas) : null;
+    let gl: GlState | null = !flat && canUseWebGl() ? createGl(canvas) : null;
     let lost = false;
 
     if (gl) {
       canvas.dataset.mode = "webgl";
+      const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+      // Phones start at one buffer pixel per CSS pixel (their screens are
+      // 2-3x denser; the shader's edges are anti-aliased per pixel).
+      let scale = coarse ? 1 / ratio() : 1;
+      let lateMs = 0;
+      let slow = 0;
+      let floored = 0;
       const sizeGl = () => {
-        const r = ratio();
+        const r = ratio() * scale;
         canvas.width = Math.max(2, Math.round(canvas.clientWidth * r));
         canvas.height = Math.max(2, Math.round(canvas.clientHeight * r));
       };
@@ -134,9 +150,32 @@ export function Horizon({
       };
       const frame = (now: number, force = false) => {
         if (!gl || lost) return;
-        const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+        const gapMs = now - lastNow;
+        const dt = Math.min(0.1, Math.max(0, gapMs / 1000));
         lastNow = now;
         if (animate() || force) time += animate() ? dt : 0;
+        // Late frames: draws further apart than the budget asks for. Gaps
+        // over 150 ms are a pause (offscreen, hidden tab), not the GPU.
+        if (!force && animate() && gapMs > 0 && gapMs < 150) {
+          const target = 1000 / Math.min(60, getSceneBudget(SCENE).fps);
+          lateMs = lateMs * 0.85 + gapMs * 0.15;
+          slow = lateMs > target * SLOW ? slow + 1 : 0;
+          if (slow > SLOW_RUN) {
+            slow = 0;
+            lateMs = target;
+            const floor = MIN_SCALE / ratio();
+            if (scale <= floor + 1e-3) {
+              if (++floored >= GIVE_UP) {
+                setFlat(true);
+                return;
+              }
+            } else {
+              scale = Math.max(floor, scale * 0.75);
+              sizeGl();
+              void repaint();
+            }
+          }
+        }
         // Time-based easing: the same feel at any frame rate.
         const follow = 1 - Math.exp(-dt * 2.4);
         easedX += (pointerX - easedX) * follow;
@@ -270,9 +309,14 @@ export function Horizon({
       window.clearTimeout(paintTimer);
     };
     // The placement object is static per call site.
-  }, [backdropKey, tint, pointer]);
+  }, [backdropKey, tint, pointer, flat]);
 
   return (
-    <canvas ref={ref} className={`horizon ${className}`} aria-hidden="true" />
+    <canvas
+      key={flat ? "flat" : "gl"}
+      ref={ref}
+      className={`horizon ${className}`}
+      aria-hidden="true"
+    />
   );
 }

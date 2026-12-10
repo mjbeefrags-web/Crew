@@ -1,0 +1,34 @@
+import { isSoftwareRenderer } from "../../lib/deviceTier";
+
+/**
+ * Whether this device can run the ray-traced black holes, and if not, why.
+ * Shared by the hero (Horizon.tsx) and the flight (Voyage.tsx), so a phone
+ * gets the same experience in both places.
+ *
+ *  - "live": hardware WebGL; run the ray tracer, with dynamic resolution
+ *    and a runtime fall back if it still can't keep up.
+ *  - "software": WebGL drawn on the CPU (~1 fps for these shaders).
+ *  - "small": a phone that reports little memory or few cores. Only
+ *    Chromium reports memory, and only there is the core count real:
+ *    Safari on iOS always says 2 cores, whatever the iPhone.
+ *  - "save-data": the visitor asked the browser to save data.
+ */
+export type RayTier = "live" | "software" | "small" | "save-data";
+
+export function rayTier(): RayTier {
+  if (typeof window === "undefined") return "software";
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  if (isSoftwareRenderer()) return "software";
+  const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  if (
+    coarse &&
+    nav.deviceMemory !== undefined &&
+    (nav.deviceMemory <= 3 || (nav.hardwareConcurrency || 8) <= 4)
+  )
+    return "small";
+  if (nav.connection?.saveData === true) return "save-data";
+  return "live";
+}

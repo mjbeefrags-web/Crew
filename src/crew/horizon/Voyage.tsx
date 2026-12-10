@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import type { Editorial } from "../data/editorial";
-import { isSoftwareRenderer } from "../../lib/deviceTier";
 import { getSceneBudget } from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
 import { drawStop, mix3, stopLooks } from "./look";
 import { composePoster, deliverPoster, POSTER } from "./poster";
 import { photoFor, productTitle } from "../data/editorial";
 import { drawDust } from "./dust";
+import { rayTier } from "./tier";
 import {
   aim,
   cameraAt,
@@ -331,19 +331,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // page; small phones (little memory or few cores) and data saver get
     // the rendered stills. Everyone else starts on the stills too, while the
     // shader compiles in the background, and changes over when it is ready.
-    const nav = navigator as Navigator & {
-      deviceMemory?: number;
-      connection?: { saveData?: boolean };
-    };
-    const hardware = !isSoftwareRenderer();
-    // Only Chromium reports memory, and only there is the core count real:
-    // Safari on iOS always says 2 cores, whatever the iPhone. Elsewhere the
-    // runtime check (too slow even at the lowest resolution) decides.
-    const small =
-      coarse &&
-      nav.deviceMemory !== undefined &&
-      (nav.deviceMemory <= 3 || (nav.hardwareConcurrency || 8) <= 4);
-    const live = hardware && !small && nav.connection?.saveData !== true;
+    const tier = rayTier();
+    const live = tier === "live";
     let gl: VoyageGl | null = null;
     // Set when the device proved too slow even at the lowest resolution:
     // it stays on the stills, even if the context is later restored.
@@ -351,13 +340,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let lowest = 0;
     host.dataset.mode = "lite";
     // Why the stills are showing, for diagnosis on a real device.
-    host.dataset.stills = !hardware
-      ? "software"
-      : small
-        ? "small"
-        : live
-          ? "warming"
-          : "save-data";
+    host.dataset.stills = live ? "warming" : tier;
     host.dataset.live = "";
     setStills(true);
 
