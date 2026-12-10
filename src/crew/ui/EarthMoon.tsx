@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { useScenePause } from "../lib/useScenePause";
 import { MushroomCrew, SolarSystem } from "./SpaceCrew";
 
 /**
@@ -208,6 +209,7 @@ function CartoonMoon() {
 
 export function EarthMoon({ className = "" }: { className?: string }) {
   const scene = useRef<HTMLDivElement | null>(null);
+  useScenePause(scene);
 
   // Pointer tilt: fine pointers only, never under reduced motion.
   useEffect(() => {

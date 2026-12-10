@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
+import { useScenePause } from "../lib/useScenePause";
 
 /**
  * Cartoon extras for the contact page's Earth (EarthMoon.tsx).
@@ -436,8 +437,10 @@ export function SolarSystem({
   earth?: boolean;
   className?: string;
 }) {
+  const root = useRef<HTMLDivElement | null>(null);
+  useScenePause(root);
   return (
-    <div className={`sol ${className}`.trim()}>
+    <div ref={root} className={`sol ${className}`.trim()}>
       {earth ? (
         <div
           className="sol-orbit sol-orbit--earth"

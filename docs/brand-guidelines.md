@@ -90,6 +90,10 @@ Date: 2026-12-08.
 | Body | | 16 to 18 px | Text 400 | Line-height 1.5, at most about 65 characters per line |
 | Small | | 13 to 14 px | Text 500 or 700 | Meta, legends, counts |
 
+The full scale lives in `:root` in `src/crew/crew.css` (see "Design tokens" below). Display steps are fluid (`clamp()`); text steps are fixed `rem`.
+
+**The typography rule:** the shout face (Retroovy Vibes, `--shout`) for each page's one `h1` only; the display face (Nutmeg Headline 800) for every other name and title; the text face (Nutmeg) for everything you read or press. No other face, no weight change on hover or selection (it shifts the layout), and every size comes from the scale.
+
 **Rules:**
 
 - **Capitals only in the main navigation** (HOME, SHOP, ABOUT US, CONTACT US, LOG IN / ACCOUNT, CART), as the owner wrote them. Everything else is sentence case, including buttons ("Add to cart", "View cart") and markers ("Look 03 / 05").
@@ -193,6 +197,12 @@ The one sanctioned "effect" is the black hole bending the wordmark into an Einst
 - No scroll-jacking, no parallax beyond the chapter photo's 36 px settle, and no autoplaying sound.
 - One motion language: new movement should reuse the lift, the horizon, the star or the reveal rather than invent another.
 
+**Motion budget:**
+
+- Each page gets one featured moment (Home: the black hole and the flight; About and Contact: their scene). Everything else moves only in answer to the shopper.
+- Decorative scenes (solar system, Earth and Moon, marquee) hold still while off screen (`useScenePause` sets `data-paused`).
+- The flight is a choice, never a toll: its rail names the five stops, jumps to any of them, and "Skip the flight" lands past it.
+
 ## 6. Voice
 
 **We are:**
@@ -234,9 +244,36 @@ The one sanctioned "effect" is the black hole bending the wordmark into an Einst
 
 - **The garment back, front and centre.** Each piece is photographed from the back so the print reads, on a plain light wall. Square or 4:5, never cropped through the print.
 - **Artwork plates** are shown whole on paper-coloured plates.
-- **Baked-in labels** on older photos are cropped out (`.photo--crop-label`) until replacement photography arrives.
+- **Interim studio set (December 2026, until the owner's shoot):** every supplied colourway photo is cut from its wall and set on one paper seamless (#F3EEE5 to #E2DACC) with the same light, the same soft floor shadow and the same hanger-to-hem framing, at 4:5 (`public/images/drops/studio/`, made by `.claude/studio.py`). The garment pixels are the supplied photographs, retouched: nothing is AI-generated, and no fit, fabric or colour is changed. Baked-in colour labels are painted out with the wall around them. Each image ships at 480, 800 and 1200 px wide (`photoSrcSet`), and its box shows paper while it loads.
+- **When the shoot lands:** replace the files in `public/images/drops/studio/` under the same names (`mind-0N-<colour>.webp` plus `-480` and `-800`), or point `PHOTOS` in `src/crew/data/editorial.ts` at the new folder. On-body shots go in through the admin's gallery images.
+- **Baked-in labels** on older photos are cropped out (`.photo--crop-label`) wherever an older photo is still used.
 - **On-model images:** none yet. When they come (photographed or AI-generated), the print must match the real garment exactly, and AI-generated people must be labelled.
 - **No stock photography.**
+
+## Design tokens
+
+All in `:root` in `src/crew/crew.css`. `npm run lint:css` (`scripts/check-css.mjs`) enforces the four rules below on every storefront stylesheet; the admin is exempt.
+
+1. **Colour.** Raw colours appear only where a custom property is defined. Brand colours with alpha use the channel tokens: `rgb(var(--rgb-star) / 0.18)`. Channels: `--rgb-black`, `--rgb-white`, `--rgb-star`, `--rgb-space`, `--rgb-ink`, `--rgb-disk`. Artwork palettes (the cartoon planets, mushrooms) sit between `/* css-lint: illustration (artwork palette, not UI colour) */` and `/* css-lint: end */`.
+2. **Type size.** Only `var(--fs-*)`, `var(--t-*)`, or a relative unit.
+
+   | Text token | Size | Use |
+   | --- | --- | --- |
+   | `--fs-micro` | 11 px | Badges, legal fine print |
+   | `--fs-xs` | 12 px | Legends, counts |
+   | `--fs-sm` | 13 px | Meta, secondary buttons |
+   | `--fs-md` | 14 px | UI default |
+   | `--fs-body` | 15 px | Reading |
+   | `--fs-base` | 16 px | Form fields (no iOS zoom) |
+   | `--fs-lg` to `--fs-4xl` | 18, 20, 24, 28, 36 px | Leads, panel and section heads |
+
+   Display: `--t-mega`, `--t-hero`, `--t-display`, `--t-1` to `--t-5` (fluid), and `--t-numeral` (52 px) and `--t-numeral-lg` (72 px) for the big piece numbers.
+3. **Stacking.** `z-index` is `var(--z-*)` or a local value from −2 to 5: `--z-marker` 5, `--z-buy-bar` 30, `--z-curtain` 40, `--z-header` 50, `--z-dialog` 100, `--z-toast` 150, `--z-skip` 200, `--z-flight` 300.
+4. **Breakpoints.** 420, 560, 760, 900 and 1024 px only (`min-width: N` or `max-width: N-1`).
+
+**Cascade:** `crew.css` declares one `@layer` per section, in order, at its top. Page stylesheets (`src/crew/styles/<page>.css`, imported by their page module) reuse those layer names, so a rule wins by its section's place, never by which file loaded first. The admin console is one layer, `admin`, last.
+
+**Performance budgets:** entry JavaScript at most 150 kB gzipped (91 kB in December 2026, with the flight in its own chunk); each page's own CSS at most 30 kB.
 
 ## 8. Checklist before anything ships
 

@@ -1,0 +1,860 @@
+/* Shop page styles: loaded with the page's chunk. Layers are
+   declared (and ordered) in src/crew/crew.css. */
+
+@layer s10-shop {
+  /* Editorial intro: the page title set large, the line beside it. */
+
+  .shop-intro {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 34ch);
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px 48px;
+    padding: clamp(16px, 4vw, 56px) 0 clamp(28px, 4vw, 48px);
+  }
+
+  .shop-intro h1 {
+    font-size: var(--t-hero);
+    line-height: 0.86;
+  }
+
+  .shop-intro p {
+    color: var(--star-dim);
+    font-size: var(--fs-lg);
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 759px) {
+    .shop-intro {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* One quiet bar: search takes the room, filter and sort sit at the end. */
+
+  .shop-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px 20px;
+    padding: 10px 0;
+    border-top: 1px solid var(--star-line);
+    border-bottom: 1px solid var(--star-line);
+  }
+
+  .shop-search {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .shop-search input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 40px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--star);
+    font-size: var(--fs-lg);
+  }
+
+  .shop-search input::placeholder {
+    color: var(--star-dim);
+  }
+
+  .shop-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .shop-search input:focus-visible {
+    outline-offset: 6px;
+  }
+
+  .shop-search-clear {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: none;
+    color: var(--star-dim);
+    font-size: var(--fs-2xl);
+    transform: translateY(-50%);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .shop-search-clear:hover {
+      color: var(--star);
+    }
+  }
+
+  .shop-refine {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font-weight: 700;
+  }
+
+  .shop-refine::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 2px;
+    border-right: 1.6px solid currentColor;
+    border-bottom: 1.6px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.18s ease-out;
+  }
+
+  .shop-refine[aria-expanded="true"]::after {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+
+  .shop-refine-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--star);
+    color: var(--ink);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shop-sort {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--star-dim);
+    font-size: var(--fs-body);
+  }
+
+  .shop-sort select {
+    min-height: 44px;
+    padding: 0 26px 0 4px;
+    border: 0;
+    background: var(--space)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f2ede4' stroke-width='1.6'/%3E%3C/svg%3E")
+      no-repeat right 4px center;
+    color: var(--star);
+    font-weight: 700;
+    appearance: none;
+  }
+
+  .shop-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--star-line);
+    animation: panel-in 0.18s ease-out;
+  }
+
+  .shop-filters[hidden] {
+    display: none;
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  .filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1.5px solid var(--star-line);
+    border-radius: 999px;
+    background: transparent;
+    font-size: var(--fs-md);
+    font-weight: 500;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .chip i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(var(--rgb-star) / 0.5);
+  }
+
+  .chip--size {
+    min-width: 48px;
+    justify-content: center;
+  }
+
+  @media (hover: hover) {
+    .chip:hover {
+      border-color: var(--star-dim);
+    }
+  }
+
+  .chip[aria-pressed="true"] {
+    border-color: var(--star);
+    background: var(--star);
+    color: var(--ink);
+  }
+
+  /* Result count and removable tokens for what is narrowing the list. */
+
+  .shop-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    min-height: 64px;
+    padding: 12px 0 clamp(20px, 3vw, 36px);
+  }
+
+  .shop-total {
+    color: var(--star-dim);
+    font-size: var(--fs-body);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tokens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  /* Featured plate: photo on the left, the print's words and its plate right. */
+
+  .feature {
+    --tint: var(--disk);
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: start;
+    margin-bottom: clamp(56px, 9vw, 128px);
+  }
+
+  .feature-photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--r-plate);
+    background: var(--space-2);
+  }
+
+  .feature-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .feature-copy {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    align-content: start;
+    padding-top: clamp(0px, 6vw, 96px);
+  }
+
+  .feature-world {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--star-dim);
+    font-size: var(--fs-body);
+  }
+
+  .feature-world::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--tint);
+    box-shadow:
+      0 0 0 3px var(--space),
+      0 0 0 4px var(--tint);
+  }
+
+  .feature-title {
+    font-size: var(--t-1);
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  .feature-title a {
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .feature-title a:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 6px;
+    }
+  }
+
+  .feature-line {
+    max-width: 30ch;
+    color: var(--star-dim);
+    font-size: var(--fs-lg);
+    font-style: italic;
+    text-wrap: pretty;
+  }
+
+  .feature-price {
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .feature-cta {
+    justify-self: start;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .feature-art {
+    width: min(240px, 60%);
+    margin-top: clamp(8px, 3vw, 40px);
+    border-radius: var(--r-plate);
+    box-shadow:
+      0 0 0 1px var(--star-line),
+      0 24px 60px -24px rgb(var(--rgb-black) / 0.7);
+    rotate: 2deg;
+  }
+
+  @media (max-width: 759px) {
+    .feature {
+      grid-template-columns: 1fr;
+    }
+    .feature-copy {
+      padding-top: 0;
+    }
+    .feature-art {
+      display: none;
+    }
+  }
+
+  /* The rest of the collection: two columns, the second set lower, so the run
+   reads like turning pages rather than a product table. */
+
+  .plates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(40px, 6vw, 96px) clamp(20px, 4vw, 64px);
+  }
+
+  .plates > li:nth-child(even) {
+    margin-top: clamp(48px, 12vw, 200px);
+  }
+
+  @media (max-width: 559px) {
+    .plates {
+      grid-template-columns: 1fr;
+    }
+    .plates > li:nth-child(even) {
+      margin-top: 0;
+    }
+  }
+
+  .is-busy {
+    opacity: 0.55;
+    transition: opacity 0.15s ease;
+  }
+
+  @media (max-width: 559px) {
+    .shop-bar {
+      flex-wrap: wrap;
+      gap: 0 16px;
+    }
+    .shop-search {
+      flex-basis: 100%;
+      border-bottom: 1px solid var(--star-line);
+    }
+    .shop-sort {
+      margin-left: auto;
+    }
+    .shop-filters {
+      display: grid;
+      gap: 14px;
+    }
+    .shop-filters[hidden] {
+      display: none;
+    }
+    .filter-options {
+      flex-wrap: nowrap;
+      min-width: 0;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      margin-right: calc(var(--gutter) * -1);
+      padding-right: var(--gutter);
+    }
+    .filter-options::-webkit-scrollbar {
+      display: none;
+    }
+    .chip {
+      flex: 0 0 auto;
+    }
+  }
+
+  .ghost-line {
+    display: block;
+    height: 14px;
+    width: 70%;
+    margin-top: 12px;
+    border-radius: 4px;
+    background: var(--space-2);
+  }
+
+  .ghost-line--title {
+    height: 44px;
+    width: 85%;
+  }
+
+  .ghost-line--short {
+    width: 40%;
+    margin-top: 8px;
+  }
+
+  .feature--ghost .feature-photo {
+    animation: ghost 1.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes ghost {
+    to {
+      opacity: 0.6;
+    }
+  }
+}
+
+@layer s18-the-lineup-looks {
+  .shop-intro-text {
+    display: grid;
+    gap: 10px;
+  }
+}
+
+@layer s19-motion-opening-page {
+  /* Big photographs drift a little against the scroll, tied to the scrollbar
+   so the page never moves on its own. Scaled up slightly so edges never show. */
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .feature-photo img {
+        scale: 1.06;
+        animation: crew-depth linear both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 100%;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .feature-photo:hover img {
+          scale: 1.09;
+        }
+      }
+    }
+  }
+
+  @keyframes crew-depth {
+    from {
+      translate: 0 -3%;
+    }
+    to {
+      translate: 0 3%;
+    }
+  }
+}
+
+@layer s20-shop-interaction-motion {
+  .shop-intro h1 {
+    text-wrap: balance;
+  }
+
+  /* Results: a changed set rises in, card by card (capped, so a long list
+   never makes the last card wait). Below-the-fold cards keep the scroll
+   reveal instead: the selector stops matching once it marks them. */
+
+  .results-enter > .feature,
+  .results-enter > li:not([data-reveal="pending"]),
+  .results-enter > .plates > li:not([data-reveal="pending"]) {
+    animation: shop-rise 420ms var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+
+  @keyframes shop-rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  /* Waiting on the server: the old set dims both ways, never snaps. */
+
+  .results {
+    transition: opacity 180ms ease;
+  }
+
+  .results.is-busy {
+    opacity: 0.55;
+  }
+
+  /* Filter panel: drops in, and now also lifts out (shorter, less travel). */
+
+  .shop-filters {
+    animation: shop-panel-in 220ms var(--ease-out);
+  }
+
+  .shop-filters.is-closing {
+    animation: shop-panel-out 150ms ease-out forwards;
+  }
+
+  @keyframes shop-panel-in {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  @keyframes shop-panel-out {
+    to {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  .shop-refine::after {
+    transition:
+      transform 220ms var(--ease-in-out),
+      margin-top 220ms var(--ease-in-out);
+  }
+
+  .shop-search-clear:active {
+    transform: translateY(-50%) scale(0.9);
+  }
+
+  /* Things that appear because of what you did grow in from nearly full size. */
+
+  .shop-search-clear {
+    animation: shop-pop 180ms var(--ease-out);
+  }
+
+  .shop-refine-count {
+    animation: shop-pop 240ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .chip[aria-pressed="true"] i {
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+
+  /* Loading: the skeleton lines breathe with the photo. */
+
+  .feature--ghost .ghost-line {
+    animation: ghost 1.4s ease-in-out infinite alternate;
+  }
+
+  .feature--ghost .ghost-line--title {
+    animation-delay: 120ms;
+  }
+
+  .feature--ghost .ghost-line--short {
+    animation-delay: 240ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shop-search-clear:active {
+      transform: translateY(-50%);
+    }
+  }
+
+  /* Every hoodie gets a feature plate in the default view. Odd ones mirror:
+   photo on the right, words on the left, so the run reads like spreads. */
+
+  .results > .feature + .feature {
+    margin-top: 0;
+  }
+
+  @media (min-width: 760px) {
+    .feature--flip {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+    .feature--flip .feature-photo {
+      order: 2;
+    }
+    .feature--flip .feature-art {
+      rotate: -2deg;
+    }
+  }
+
+  /* Feature plate finish. */
+
+  /* Split and stagger: as a plate scrolls in, its words arrive in reading
+   order (label, name, line, price, button, print) rather than as one slab. */
+
+  .feature[data-reveal="shown"] .feature-copy > * {
+    animation: shop-rise 520ms var(--ease-out) backwards;
+  }
+
+  .feature[data-reveal="shown"] .feature-copy > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .feature[data-reveal="shown"] .feature-copy > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .feature[data-reveal="shown"] .feature-copy > :nth-child(4) {
+    animation-delay: 210ms;
+  }
+
+  .feature[data-reveal="shown"] .feature-copy > :nth-child(5) {
+    animation-delay: 280ms;
+  }
+
+  .feature[data-reveal="shown"] .feature-copy > :nth-child(6) {
+    animation-delay: 350ms;
+  }
+
+  /* The print card keeps its tilt while it rises. */
+
+  .feature[data-reveal="shown"] .feature-art {
+    animation-name: shop-rise-art;
+  }
+
+  @keyframes shop-rise-art {
+    from {
+      opacity: 0;
+      translate: 0 18px;
+    }
+  }
+
+  /* Optical alignment: the opening quote hangs outside the text edge, so the
+   words line up with the name above them, not the punctuation. */
+
+  .feature-line {
+    text-indent: -0.42em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* The print card straightens and lifts toward you. */
+    .feature-art {
+      transition:
+        rotate 320ms var(--ease-out),
+        translate 320ms var(--ease-out),
+        box-shadow 320ms ease;
+    }
+    .feature-art:hover {
+      rotate: 0deg;
+      translate: 0 -4px;
+      box-shadow:
+        0 0 0 1px var(--star-line),
+        0 32px 70px -24px rgb(var(--rgb-black) / 0.8);
+    }
+  }
+
+  .feature-copy .swatches {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .feature[data-reveal="shown"] .feature-copy > *,
+    .feature[data-reveal="shown"] .feature-art {
+      animation: none;
+    }
+    .feature-art {
+      transition: none;
+    }
+  }
+}
+
+@layer s26-shop-plates-buy {
+  /* ------------------------------------------------------------------ */
+
+  /* Shop plates: buy where you look. Index numeral, the world's glow,   */
+
+  /* description, colour that changes the photo, size, Add to cart, View */
+
+  /* (the same QuickBuy control as the home page's black-hole plates).   */
+
+  /* ------------------------------------------------------------------ */
+
+  .feature-photo {
+    box-shadow:
+      0 0 0 1px rgb(var(--rgb-star) / 0.08),
+      0 40px 100px -40px color-mix(in srgb, var(--tint) 55%, transparent);
+  }
+
+  .feature-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .feature-frame {
+    animation: feature-swap 420ms var(--ease-out, ease-out);
+  }
+
+  @keyframes feature-swap {
+    from {
+      opacity: 0.25;
+    }
+  }
+
+  .feature-copy {
+    isolation: isolate;
+  }
+
+  .feature-no {
+    position: absolute;
+    top: clamp(-8px, 3vw, 48px);
+    right: 0;
+    z-index: -1;
+    font-family: var(--font-display, inherit);
+    font-size: var(--t-mega);
+    line-height: 0.8;
+    color: transparent;
+    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--tint) 55%, transparent);
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .feature-text {
+    max-width: 44ch;
+    color: var(--star-dim);
+    font-size: var(--fs-base);
+    line-height: 1.55;
+    text-wrap: pretty;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .feature-copy .quick {
+    gap: 14px;
+  }
+
+  .feature-copy .quick-swatch > span:first-of-type {
+    width: 26px;
+    height: 26px;
+  }
+
+  .feature-copy .quick-swatch input:checked + span {
+    box-shadow:
+      0 0 0 3px var(--space),
+      0 0 0 5px var(--star);
+  }
+
+  .feature-copy .quick-swatch input:focus-visible + span {
+    box-shadow:
+      0 0 0 3px var(--space),
+      0 0 0 5px var(--disk);
+  }
+
+  .feature-copy .quick-size > span {
+    min-width: 48px;
+    height: 44px;
+    font-size: var(--fs-body);
+  }
+
+  .feature-copy .quick-actions .btn {
+    min-height: 48px;
+    padding-inline: 22px;
+  }
+
+  .feature-copy .quick-error {
+    font-size: var(--fs-md);
+  }
+
+  @media (max-width: 759px) {
+    .feature-no {
+      top: -6px;
+      font-size: var(--t-numeral-lg);
+    }
+    .feature-copy .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .feature-frame {
+      animation: none;
+    }
+  }
+}
+
+@layer s32-shop-plates-slide {
+  @keyframes shop-slide-photo {
+    from {
+      opacity: 0;
+      translate: var(--from) 40px;
+      scale: 0.94;
+      clip-path: inset(8% 8% 8% 8% round 24px);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      clip-path: inset(0 0 0 0 round 0);
+    }
+  }
+
+  @keyframes shop-slide-line {
+    from {
+      opacity: 0;
+      translate: var(--from) 0;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes shop-slide-art {
+    from {
+      opacity: 0;
+      translate: 0 120px;
+      scale: 0.85;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+
+  @keyframes shop-slide-number {
+    from {
+      opacity: 0;
+      translate: var(--from) 0;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}

@@ -29,6 +29,9 @@ export default defineConfig(async ({ mode }) => {
 
   return {
     plugins,
+    // The prerender reads the manifest to link each page's own stylesheet
+    // into its static HTML (scripts/prerender.mjs), then deletes it.
+    build: { manifest: true },
     test: {
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
       environment: 'jsdom',

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useScenePause } from "../lib/useScenePause";
 
 /**
  * Small interaction tricks for the About page. Each is decorative: the words
@@ -128,9 +129,11 @@ export function Marquee({ items }: { items: readonly string[] }) {
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
+  const root = useRef<HTMLDivElement>(null);
+  useScenePause(root);
   const run = items.join("  ✦  ") + "  ✦  ";
   return (
-    <div className="marquee" aria-hidden="true">
+    <div ref={root} className="marquee" aria-hidden="true">
       <div ref={track} className="marquee-track">
         <span>{run}</span>
         <span>{run}</span>

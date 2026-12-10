@@ -23,6 +23,7 @@ import { isPlausiblePhone } from "../lib/phone";
 import { RestOfTheDrop } from "../shell/CartDrawer";
 import { CartLines, Totals, useCartView } from "../shell/CartLines";
 import { Steps } from "../ui/Steps";
+import "../styles/commerce.css";
 
 export function CartPage() {
   const { lines, summary } = useCartView();

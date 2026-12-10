@@ -1,19 +1,27 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import { useSeo } from "../../lib/useSeo";
 import { editorials, type Editorial } from "../data/editorial";
 import { Horizon } from "../horizon/Horizon";
-import { Voyage } from "../horizon/Voyage";
 import { FEATURES } from "../../config/features";
 import { unitPrice, useAllProducts } from "../lib/catalog";
 import { Price } from "../ui/Price";
-import { QuickBuy } from "../ui/QuickBuy";
 import { leadColour } from "../ui/ProductCard";
 import { photoFor } from "../data/editorial";
 import { psychedelicThumb } from "../../data/psychedelic";
 
 type Piece = { editorial: Editorial; product?: Product };
+
+/**
+ * The flight (ray-traced shader, plates, rail) is its own chunk: shoppers who
+ * land on the shop or a product page never download it, and on Home it loads
+ * alongside the first paint instead of inside the entry. The prerender waits
+ * for it, so the static page still carries its captions.
+ */
+const Voyage = lazy(() =>
+  import("../horizon/Voyage").then((module) => ({ default: module.Voyage })),
+);
 
 /** Editorial order, joined to live catalogue data by slug. */
 function usePieces(): { pieces: Piece[]; error: boolean } {
@@ -39,9 +47,9 @@ function PiecePrice({ product }: { product?: Product }) {
 }
 
 /**
- * The five, under the hero: each artwork on a card you can buy from (the
- * hoodies themselves come out of the black hole further down). Pointing at a
- * card, or focusing into it, pops its artwork up out of the card.
+ * The five, under the hero: each artwork on a card that opens the piece.
+ * Buying happens on the plates that come out of the black hole and in the
+ * shop, so the first screen carries one action (Shop the collection).
  */
 function Orbit({ pieces }: { pieces: Piece[] }) {
   return (
@@ -55,10 +63,8 @@ function Orbit({ pieces }: { pieces: Piece[] }) {
 
 function OrbitCard({ piece, index }: { piece: Piece; index: number }) {
   const { editorial, product } = piece;
-  const card = useRef<HTMLLIElement>(null);
   return (
     <li
-      ref={card}
       className="orbit-card"
       style={{ "--tint": editorial.tint } as React.CSSProperties}
     >
@@ -78,17 +84,6 @@ function OrbitCard({ piece, index }: { piece: Piece; index: number }) {
         <span className="orbit-name">{editorial.title}</span>
         <PiecePrice product={product} />
       </Link>
-      {product && (
-        <QuickBuy
-          product={product}
-          colour={leadColour(product)}
-          onColour={() => {}}
-          swatches={false}
-          photo={() =>
-            card.current?.querySelector<HTMLImageElement>(".orbit-art")
-          }
-        />
-      )}
     </li>
   );
 }
@@ -262,7 +257,11 @@ export function HomePage() {
       </section>
 
       {/* v2: the scroll flight around the black hole. Off with VITE_FEATURE_VOYAGE=false. */}
-      {FEATURES.voyage && <Voyage pieces={pieces} />}
+      {FEATURES.voyage && (
+        <Suspense fallback={<div id="voyage" className="voyage" />}>
+          <Voyage pieces={pieces} />
+        </Suspense>
+      )}
 
       {error && (
         <p className="notice notice--error" role="alert">

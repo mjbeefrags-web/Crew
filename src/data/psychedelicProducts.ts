@@ -55,7 +55,7 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
       imageUrl: variant.image,
       isNew: true,
       collection: "CREWWW / PSYCHEDELIC MINDS",
-      description: `${piece.line} Full-colour DTG artwork from the supplied concept plate, shown with ${piece.photoApproved ? "approved product photography" : "a concept garment study"}.`,
+      description: `${piece.line} Full-colour DTG back print.`,
       available: true,
       bestSeller: false,
       colors: dropColorways,

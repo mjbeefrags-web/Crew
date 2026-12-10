@@ -8,6 +8,7 @@ import {
   editorialFor,
   hasBakedLabel,
   photoFor,
+  photoSrcSet,
   productTitle,
 } from "../data/editorial";
 import {
@@ -21,6 +22,7 @@ import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
 import { leadColour, ProductCard } from "../ui/ProductCard";
 import { QuickBuy } from "../ui/QuickBuy";
+import "../styles/shop.css";
 
 const SORTS: readonly { value: ProductSort; label: string }[] = [
   { value: "featured", label: "Featured" },
@@ -105,6 +107,8 @@ function FeaturePlate({
           <img
             className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
             src={photo}
+            srcSet={photoSrcSet(photo)}
+            sizes="(max-width: 759px) 100vw, 50vw"
             alt=""
             width={800}
             height={1000}
@@ -158,24 +162,8 @@ function FeaturePlate({
             state={colour ? { colour } : undefined}
             {...go}
           >
-            View
-            <span className="visually-hidden"> {title}</span>
-            <svg
-              className="feature-cta-arrow"
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-            >
-              <path
-                d="M3 8h9M8.5 4l4 4-4 4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            View piece
+            <span className="visually-hidden">: {title}</span>
           </Link>
         </QuickBuy>
         {editorial && (

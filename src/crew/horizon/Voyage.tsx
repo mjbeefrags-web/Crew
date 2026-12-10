@@ -41,6 +41,10 @@ import { VoyagePlate } from "./VoyagePlate";
  * shadow, swells and drifts out to the right, holds while the caption
  * reads, then is pulled back in, spinning, as the next stop begins.
  * "View" falls into the hole on the way to the piece's page.
+ *
+ * A rail names the five stops: the one you are at is lit, any of them can
+ * be jumped to, and "Skip the flight" lands past the section, so the flight
+ * is a choice, never a toll on the way to the rest of the page.
  */
 
 export type VoyagePiece = { editorial: Editorial; product?: Product };
@@ -121,6 +125,9 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
   const exitRef = useRef<HTMLDivElement | null>(null);
   const captionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const pieceRefs = useRef<(HTMLElement | null)[]>([]);
+  const railRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  /** Scroll to a point of the flight (0..1); set while the flight is live. */
+  const flyTo = useRef<((progress: number) => void) | null>(null);
 
   useEffect(() => {
     const host = section.current;
@@ -185,6 +192,13 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     };
     measure();
     let shown = target;
+    flyTo.current = (progress: number) => {
+      layout();
+      window.scrollTo({
+        top: top + travel * clamp01(progress),
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    };
 
     const paint = (progress: number) => {
       const [holeX, holeY] = cameraAt(progress).hole;
@@ -231,6 +245,18 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         element.style.opacity = clamp01(out * 1.6).toFixed(3);
         element.style.visibility = out > 0.002 ? "visible" : "hidden";
         element.style.pointerEvents = out > 0.9 ? "auto" : "none";
+      });
+
+      // The rail lights the stop you are at (current position).
+      let at = -1;
+      CAPTIONS.forEach((caption, index) => {
+        if (progress >= caption.from - 0.01 && progress <= caption.to + 0.01)
+          at = index;
+      });
+      railRefs.current.forEach((link, index) => {
+        if (!link) return;
+        if (index === at) link.setAttribute("aria-current", "step");
+        else link.removeAttribute("aria-current");
       });
     };
 
@@ -397,6 +423,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       canvas.removeEventListener("webglcontextrestored", onRestored);
       disposeVoyageGl(gl);
       gl = null;
+      flyTo.current = null;
       delete host.dataset.live;
     };
   }, []);
@@ -446,6 +473,57 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
             </div>
           ))}
         </div>
+        {pieces.length > 0 && (
+          <nav className="voyage-rail" aria-label="Stops on the flight">
+            <ol>
+              {pieces.slice(0, CAPTIONS.length - 1).map((piece, index) => {
+                const caption = CAPTIONS[index];
+                // Midway through a stop: its piece is fully out of the hole.
+                const middle =
+                  caption.from + (caption.to - caption.from) * 0.55;
+                return (
+                  <li key={piece.editorial.slug}>
+                    <a
+                      ref={(element) => {
+                        railRefs.current[index] = element;
+                      }}
+                      href={`/shop/${piece.editorial.slug}`}
+                      onClick={(event) => {
+                        if (!flyTo.current) return;
+                        event.preventDefault();
+                        flyTo.current(middle);
+                      }}
+                      style={
+                        {
+                          "--tint": piece.editorial.tint,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <span className="voyage-rail-dot" aria-hidden="true" />
+                      <span className="voyage-rail-name">
+                        {piece.editorial.title}
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+            <button
+              type="button"
+              className="voyage-skip"
+              onClick={() => {
+                const host = section.current;
+                if (!host) return;
+                window.scrollTo({
+                  top: host.getBoundingClientRect().bottom + window.scrollY,
+                  behavior: prefersReducedMotion() ? "auto" : "smooth",
+                });
+              }}
+            >
+              Skip the flight
+            </button>
+          </nav>
+        )}
         <div ref={exitRef} className="voyage-exit" aria-hidden="true" />
       </div>
     </section>

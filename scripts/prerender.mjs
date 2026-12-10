@@ -9,7 +9,7 @@
 process.env.BUILD_TARGET = "docker"; // skip the Cloudflare dev plugin in SSR
 process.env.VITEST = "1"; // avoid the build-time route-override behaviour
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createServer } from "vite";
 
@@ -18,6 +18,34 @@ const template = await readFile(path.join(outDir, "index.html"), "utf8");
 const marker = '<div id="root"></div>';
 if (!template.includes(marker)) {
   throw new Error("dist/index.html has no empty #root; run vite build first");
+}
+
+// Each page's own stylesheet (src/crew/styles/<page>.css) ships with its lazy
+// chunk. Static HTML must link it up front or the page paints unstyled until
+// the chunk loads. The manifest maps source modules to their built CSS.
+const manifestPath = path.join(outDir, ".vite", "manifest.json");
+const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const PAGE_MODULE = [
+  [/^\/shop\/./, "src/crew/pages/Product.tsx"],
+  [/^\/shop$/, "src/crew/pages/Shop.tsx"],
+  [/^\/looks/, "src/crew/pages/Looks.tsx"],
+  [/^\/(about|contact|delivery|returns|privacy|terms)$/, "src/crew/pages/Content.tsx"],
+];
+function cssFor(key, seen = new Set()) {
+  const chunk = manifest[key];
+  if (!chunk || seen.has(key)) return [];
+  seen.add(key);
+  // Static imports only: dynamic ones (World, admin) load their CSS later.
+  return [...(chunk.css ?? []), ...(chunk.imports ?? []).flatMap((k) => cssFor(k, seen))];
+}
+const entryCss = new Set(Object.values(manifest).filter((c) => c.isEntry).flatMap((c) => c.css ?? []));
+function pageStyles(route) {
+  const module = PAGE_MODULE.find(([pattern]) => pattern.test(route))?.[1];
+  if (!module) return "";
+  return [...new Set(cssFor(module))]
+    .filter((file) => !entryCss.has(file))
+    .map((file) => `<link rel="stylesheet" href="/${file}" />`)
+    .join("");
 }
 
 // Where the site is served. Link previews need absolute URLs.
@@ -127,7 +155,7 @@ try {
         ? `<link rel="preload" as="image" href="${art}" fetchpriority="high" />`
         : "";
     const document = withSeo(template, route, rendered.seo)
-      .replace("</head>", `${preloadLink}</head>`)
+      .replace("</head>", `${pageStyles(route)}${preloadLink}</head>`)
       .replace(
         marker,
         `<div id="root" data-prerendered="true" data-route="${route}">${html}</div>`,
@@ -158,6 +186,8 @@ try {
       `${robots.trimEnd()}\nSitemap: ${SITE}/sitemap.xml\n`,
       "utf8",
     );
+  // The manifest was only for this script; do not deploy it.
+  await rm(path.join(outDir, ".vite"), { recursive: true, force: true });
   console.log(
     `Prerendered ${written} public routes into dist/, with a sitemap.`,
   );

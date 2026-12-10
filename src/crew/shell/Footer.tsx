@@ -1,74 +1,5 @@
-import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { API_MODE } from "../../config/runtime";
-import { apiCommerceService } from "../../services/apiCommerceService";
-
-function Newsletter() {
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
-    "idle",
-  );
-  const [error, setError] = useState("");
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const email = String(new FormData(form).get("email") ?? "").trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setState("error");
-      setError("Enter a valid email address.");
-      return;
-    }
-    if (!API_MODE) {
-      setState("error");
-      setError("Sign-up needs the store connection, which is offline here.");
-      return;
-    }
-    setState("sending");
-    try {
-      await apiCommerceService.submitNewsletter(email);
-      setState("done");
-      form.reset();
-    } catch (cause) {
-      setState("error");
-      setError(
-        cause instanceof Error ? cause.message : "Sign-up failed. Try again.",
-      );
-    }
-  };
-  if (state === "done")
-    return (
-      <p className="ft-done" role="status">
-        You’re on the list for the next drop.
-      </p>
-    );
-  return (
-    <form
-      className="ft-form"
-      onSubmit={(event) => void submit(event)}
-      noValidate
-    >
-      <label htmlFor="ft-email">Hear about the next drop first</label>
-      <div className="ft-row">
-        <input
-          id="ft-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="Email address"
-          aria-invalid={state === "error"}
-          aria-describedby={state === "error" ? "ft-error" : undefined}
-        />
-        <button className="btn btn--light" disabled={state === "sending"}>
-          {state === "sending" ? "Joining…" : "Join"}
-        </button>
-      </div>
-      {state === "error" && (
-        <p id="ft-error" className="field-error" role="alert">
-          {error}
-        </p>
-      )}
-    </form>
-  );
-}
+import { DropSignup } from "../ui/DropSignup";
 
 export function Footer() {
   return (
@@ -78,7 +9,7 @@ export function Footer() {
           <span className="ft-mark logo-mark" role="img" aria-label="CREW" />
           <span className="logo-glint" aria-hidden="true" />
         </span>
-        <Newsletter />
+        <DropSignup />
       </div>
       <div className="ft-cols">
         <nav aria-label="Shop">

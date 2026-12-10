@@ -21,8 +21,8 @@ export type Editorial = {
   photos: Readonly<Record<string, string>>;
 };
 
-const NEW = "/images/drops/crew-new-options/hoodies";
 const OLD = "/images/drops/psychedelic-minds";
+const STUDIO = "/images/drops/studio";
 
 /** Distinct world tints, sampled from each print (see the M2 direction). */
 const TINTS: Record<string, string> = {
@@ -33,29 +33,43 @@ const TINTS: Record<string, string> = {
   "mind-05": "#b9a3ff",
 };
 
-const newPhotos = (key: string) => ({
-  Black: `${NEW}/${key}-black.webp`,
-  White: `${NEW}/${key}-white.webp`,
-  "Deep Red": `${NEW}/${key}-deep-red.webp`,
-  "Chocolate Brown": `${NEW}/${key}-chocolate-brown.webp`,
-  "Petrol Blue": `${NEW}/${key}-petrol-blue.webp`,
+/**
+ * Interim studio set (until the owner's shoot): every supplied colourway
+ * photo cut from its wall and set on one paper seamless with the same light
+ * and the same hanger-to-hem framing (.claude/studio.py). Not AI: the garment
+ * pixels are the supplied photographs. 1200x1500, with 480 and 800 widths.
+ */
+const studioPhotos = (id: string) => ({
+  Black: `${STUDIO}/${id}-black.webp`,
+  White: `${STUDIO}/${id}-white.webp`,
+  "Deep Red": `${STUDIO}/${id}-deep-red.webp`,
+  "Chocolate Brown": `${STUDIO}/${id}-chocolate-brown.webp`,
+  "Petrol Blue": `${STUDIO}/${id}-petrol-blue.webp`,
 });
 
-const oldPhotos = (key: string) => ({
-  Black: `${OLD}/hoodie-product-photos/${key}-hoodie.webp`,
-  White: `${OLD}/alternate-colorway-views/${key}-view-a.webp`,
-  "Deep Red": `${OLD}/alternate-colorway-views/${key}-view-b.webp`,
-  "Chocolate Brown": `${OLD}/alternate-colorway-views/${key}-view-c.webp`,
-  "Petrol Blue": `${OLD}/alternate-colorway-views/${key}-view-d.webp`,
-});
+const PHOTOS: Record<string, Record<string, string>> = Object.fromEntries(
+  ["mind-01", "mind-02", "mind-03", "mind-04", "mind-05"].map((id) => [
+    id,
+    studioPhotos(id),
+  ]),
+);
 
-const PHOTOS: Record<string, Record<string, string>> = {
-  "mind-01": newPhotos("time-doesnt-exist-here"),
-  "mind-02": oldPhotos("02-life-in-scroll"),
-  "mind-03": newPhotos("unfinished-evolution"),
-  "mind-04": oldPhotos("04-lost-in-the-frequency"),
-  "mind-05": newPhotos("too-many-tabs"),
-};
+/** The front with the CREW chest mark (supplied in Black only), same studio. */
+export const STUDIO_FRONT = `${STUDIO}/front-black.webp`;
+
+const isStudio = (src: string) => src.startsWith(`${STUDIO}/`);
+
+/** A studio photo at one of its widths (480, 800 or the 1200 original). */
+export function photoAt(src: string, width: 480 | 800 | 1200): string {
+  if (!isStudio(src) || width === 1200) return src;
+  return src.replace(/\.webp$/, `-${width}.webp`);
+}
+
+/** srcset for a studio photo; undefined for any other image. */
+export function photoSrcSet(src: string): string | undefined {
+  if (!isStudio(src)) return undefined;
+  return `${photoAt(src, 480)} 480w, ${photoAt(src, 800)} 800w, ${src} 1200w`;
+}
 
 /** Title-cases words the source data sets in capitals. */
 export function displayCase(value: string): string {
@@ -118,4 +132,6 @@ export const hasBakedLabel = (src: string): boolean =>
  */
 export const isGalleryExcluded = (src: string): boolean =>
   src.endsWith("/front-right.webp") ||
+  // Shown as its studio version (STUDIO_FRONT).
+  src.endsWith("/front-and-chest-mark/front-left.webp") ||
   src.startsWith(`${OLD}/alternate-colorway-views/`);

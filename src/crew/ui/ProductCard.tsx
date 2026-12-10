@@ -4,6 +4,7 @@ import {
   editorialFor,
   hasBakedLabel,
   photoFor,
+  photoSrcSet,
   productTitle,
 } from "../data/editorial";
 import { colourInStock, isSoldOut, unitPrice } from "../lib/catalog";
@@ -68,6 +69,8 @@ export function ProductCard({
           <img
             className={`card-photo${hasBakedLabel(photo) ? " photo--crop-label" : ""}`}
             src={photo}
+            srcSet={photoSrcSet(photo)}
+            sizes="(max-width: 559px) 50vw, (max-width: 899px) 33vw, 25vw"
             alt={`${title}${colour ? ` in ${colour}` : ""}, back view`}
             width={800}
             height={1000}

@@ -22,7 +22,8 @@
     "format:write": "prettier --write src",
     "lint:eslint": "node --require ./scripts/eslint-ts6.cjs ./node_modules/eslint/bin/eslint.js src",
     "lint:format": "prettier --check src",
-    "pull-and-run": "git pull --ff-only origin main && npm ci && docker compose -f compose.yaml up -d --build --wait"
+    "pull-and-run": "git pull --ff-only origin main && npm ci && docker compose -f compose.yaml up -d --build --wait",
+    "lint:css": "node scripts/check-css.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.14.8",

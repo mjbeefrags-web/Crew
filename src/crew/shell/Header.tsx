@@ -271,9 +271,6 @@ export function Header({ overlay }: { overlay: boolean }) {
               style={{ "--i": index } as React.CSSProperties}
             >
               {item.label}
-              <span className="sheet-arrow" aria-hidden="true">
-                →
-              </span>
             </NavLink>
           ))}
           <Link

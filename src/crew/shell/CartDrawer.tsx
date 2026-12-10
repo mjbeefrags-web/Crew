@@ -1,6 +1,11 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
-import { hasBakedLabel, photoFor, productTitle } from "../data/editorial";
+import {
+  hasBakedLabel,
+  photoAt,
+  photoFor,
+  productTitle,
+} from "../data/editorial";
 import { isSoldOut, unitPrice } from "../lib/catalog";
 import { useCrewUi } from "../state/ui";
 import { Price } from "../ui/Price";
@@ -57,7 +62,7 @@ export function RestOfTheDrop({
                         ? "photo--crop-label"
                         : undefined
                     }
-                    src={photo}
+                    src={photo && photoAt(photo, 480)}
                     alt=""
                     width={160}
                     height={200}

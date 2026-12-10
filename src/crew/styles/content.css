@@ -1,0 +1,1951 @@
+/* Content page styles: loaded with the page's chunk. Layers are
+   declared (and ordered) in src/crew/crew.css. */
+
+@layer s02-buttons-and-links {
+  .btn--line-dark {
+    border-color: var(--ink-line);
+    background: transparent;
+    color: var(--ink);
+  }
+}
+
+@layer s07-shared-page-furniture {
+  .prose-page .page-head,
+  .prose-page .prose,
+  .prose-page .paper-panel {
+    max-width: 760px;
+  }
+
+  .prose {
+    display: grid;
+    gap: 18px;
+    font-size: var(--fs-lg);
+    max-width: 64ch;
+  }
+
+  .prose h2 {
+    margin-top: 20px;
+    font-size: var(--fs-3xl);
+  }
+
+  .prose ul:not(.about-pieces) {
+    display: grid;
+    gap: 8px;
+    padding-left: 1.2em;
+    list-style: disc;
+  }
+}
+
+@layer s10-shop {
+  /* ------------------------------------------------------------------ */
+
+  /* Shop                                                                */
+
+  /* ------------------------------------------------------------------ */
+
+  .shop-head {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .shop-head p {
+    color: var(--star-dim);
+  }
+}
+
+@layer s12-forms {
+  .field-grid .span-2 {
+    grid-column: span 2;
+  }
+
+  @media (max-width: 559px) {
+    .field-grid .span-2 {
+      grid-column: auto;
+    }
+  }
+}
+
+@layer s15-about-contact {
+  .about-open {
+    position: relative;
+    display: grid;
+    align-items: end;
+    min-height: min(78svh, 760px);
+    padding-top: calc(var(--header) + 24px);
+    padding-bottom: clamp(32px, 6vw, 72px);
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .about > .about-open {
+    max-width: none;
+    padding-left: max(
+      var(--gutter),
+      calc((100% - var(--wide)) / 2 + var(--gutter))
+    );
+    padding-right: max(
+      var(--gutter),
+      calc((100% - var(--wide)) / 2 + var(--gutter))
+    );
+  }
+
+  .about-mark {
+    z-index: -1;
+  }
+
+  /* The mark's field melts into the page instead of ending on an edge. */
+
+  .about-open::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    height: 40%;
+    background: linear-gradient(to bottom, transparent, var(--space));
+    pointer-events: none;
+  }
+
+  .about-title {
+    max-width: 11ch;
+    font-size: var(--t-hero);
+    line-height: 0.9;
+    text-wrap: balance;
+    text-shadow: 0 2px 30px rgb(var(--rgb-space) / 0.6);
+  }
+
+  .about-print {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 1fr) minmax(0, 6fr);
+    align-items: end;
+  }
+
+  .about-plate {
+    grid-column: 1;
+    display: grid;
+    gap: 12px;
+  }
+
+  .about-plate img {
+    width: 100%;
+    border-radius: var(--r-plate);
+    box-shadow: 0 0 0 1px var(--star-line);
+  }
+
+  .about-plate figcaption,
+  .about-index-head p {
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+  }
+
+  .about-print-copy {
+    grid-column: 3;
+    display: grid;
+    gap: 20px;
+    max-width: 36ch;
+    padding-bottom: clamp(0px, 8vw, 120px);
+  }
+
+  .about-print-copy h2,
+  .about-index-head h2,
+  .about-owner h2,
+  .about-order h2 {
+    font-size: var(--t-2);
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .about-print-copy p {
+    font-size: var(--t-5);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .about-owner {
+    display: grid;
+    gap: 16px;
+  }
+
+  .about-owner > * {
+    max-width: 60ch;
+  }
+
+  .about-index-head {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 40ch);
+    justify-content: space-between;
+    align-items: end;
+    gap: 12px 48px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--star-line);
+  }
+
+  .index-row {
+    display: grid;
+    grid-template-columns: 3ch 72px minmax(0, 1.2fr) minmax(0, 1fr) minmax(
+        0,
+        1.4fr
+      );
+    align-items: center;
+    gap: 24px;
+    padding: 16px 0;
+    text-decoration: none;
+  }
+
+  .index-no {
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .index-row img {
+    width: 72px;
+    aspect-ratio: 664 / 900;
+    object-fit: cover;
+    border-radius: 2px;
+    transition: transform 0.24s ease-out;
+  }
+
+  .index-name {
+    font-family: var(--display);
+    font-size: var(--t-4);
+    line-height: 1;
+  }
+
+  .index-world {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--star-dim);
+  }
+
+  .index-world::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tint);
+  }
+
+  .index-line {
+    color: var(--star-dim);
+    font-style: italic;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .index-row:hover img {
+      transform: scale(1.06) rotate(-2deg);
+    }
+    .index-row:hover .index-name {
+      color: var(--tint);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .about-print {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+    .about-plate,
+    .about-print-copy {
+      grid-column: 1;
+    }
+    .about-plate {
+      width: min(100%, 420px);
+    }
+    .about-print-copy {
+      padding-bottom: 0;
+    }
+    .about-index-head {
+      grid-template-columns: 1fr;
+    }
+    .index-row {
+      grid-template-columns: 56px minmax(0, 1fr);
+      grid-template-areas:
+        "img name"
+        "img world"
+        "img line";
+      gap: 4px 18px;
+    }
+    .index-no {
+      display: none;
+    }
+    .index-row img {
+      grid-area: img;
+      width: 56px;
+    }
+    .index-name {
+      grid-area: name;
+    }
+    .index-world {
+      grid-area: world;
+      font-size: var(--fs-md);
+    }
+    .index-line {
+      grid-area: line;
+      font-size: var(--fs-md);
+    }
+  }
+
+  .about > .about-order {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 16px 48px;
+    max-width: calc(var(--wide) - var(--gutter) * 2);
+    padding: clamp(28px, 5vw, 64px);
+    border-radius: var(--r-plate);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .about-order p {
+    max-width: 48ch;
+    font-size: var(--fs-lg);
+  }
+
+  .about-order-links {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+  }
+
+  .about-order .link {
+    color: var(--ink);
+  }
+
+  @media (max-width: 759px) {
+    .about > .about-order {
+      grid-template-columns: 1fr;
+      margin: 0 var(--gutter);
+      width: auto;
+    }
+    .about-order-links {
+      grid-column: 1;
+    }
+  }
+
+  .about-close {
+    display: grid;
+    justify-items: start;
+    gap: 28px;
+  }
+
+  .about-close h2 {
+    max-width: 14ch;
+    font-size: var(--t-1);
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  .contact-intro {
+    display: grid;
+    gap: 20px;
+  }
+
+  .contact-intro h1 {
+    font-size: var(--t-1);
+    line-height: 0.95;
+  }
+
+  .contact-facts {
+    display: grid;
+    margin-top: 16px;
+    border-top: 1px solid var(--star-line);
+  }
+
+  .contact-facts > div {
+    display: grid;
+    grid-template-columns: minmax(0, 11ch) minmax(0, 1fr);
+    gap: 4px 24px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--star-line);
+  }
+
+  .contact-facts dt {
+    color: var(--star-dim);
+    font-size: var(--fs-body);
+  }
+
+  .contact-facts dd {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .contact-panel {
+    display: grid;
+    gap: 22px;
+    padding: clamp(22px, 4vw, 44px);
+    border-radius: var(--r-plate);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .contact-panel :focus-visible {
+    outline-color: var(--ink);
+    box-shadow: 0 0 0 7px var(--disk);
+  }
+
+  .contact-done {
+    justify-items: start;
+    align-content: start;
+  }
+
+  .contact-done h2 {
+    font-size: var(--t-2);
+  }
+
+  .contact-done h2:focus-visible {
+    box-shadow: none;
+    outline: none;
+  }
+
+  .topics legend {
+    margin-bottom: 12px;
+    font-weight: 700;
+    font-size: var(--fs-body);
+  }
+
+  .topic-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .topic {
+    position: relative;
+  }
+
+  .topic input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer; /* Above the chip: its press scale makes a stacking layer of its own. */
+    z-index: 1;
+  }
+
+  .topic span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    font-size: var(--fs-body);
+    font-weight: 500;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  @media (hover: hover) {
+    .topic:hover span {
+      border-color: var(--ink-dim);
+    }
+  }
+
+  .topic input:checked + span {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .topic input:focus-visible + span {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 7px var(--disk);
+  }
+
+  .field-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .field-count {
+    color: var(--ink-dim);
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .contact-send {
+    justify-self: start;
+    min-width: 200px;
+  }
+
+  @media (max-width: 559px) {
+    .contact-facts > div {
+      grid-template-columns: 1fr;
+    }
+    .contact-send {
+      justify-self: stretch;
+    }
+  }
+}
+
+@layer s21-contact-earth-and {
+  .contact-hero {
+    position: relative;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: clamp(24px, 4vw, 64px);
+    min-height: clamp(340px, 42vw, 560px);
+    isolation: isolate;
+  }
+
+  .contact-hero-text {
+    display: grid;
+    gap: 20px;
+    align-content: center;
+  }
+
+  .contact-hero h1 {
+    font-size: var(--t-hero);
+    line-height: 0.88;
+    text-wrap: balance;
+  }
+
+  .contact-hero .lede {
+    max-width: 34ch;
+    color: var(--star-dim);
+    text-wrap: pretty;
+  }
+
+  .contact-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* css-lint: illustration (artwork palette, not UI colour) */
+
+  /* A live signal light: the channel is open. */
+
+  .contact-kicker-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #7fd4ff;
+    box-shadow: 0 0 0 0 rgba(127, 212, 255, 0.6);
+    animation: contact-ping 2.4s ease-out infinite;
+  }
+
+  @keyframes contact-ping {
+    70%,
+    100% {
+      box-shadow: 0 0 0 10px rgba(127, 212, 255, 0);
+    }
+  }
+
+  /* The sky: deep space, a cold blue bloom around the planet and a warm
+   trace of the sun from the top left, matching the light on both bodies. */
+
+  .orbit-scene {
+    --earth: clamp(150px, 22vw, 300px);
+    --tilt: 74deg;
+    --tx: 0;
+    --ty: 0;
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    min-height: calc(var(--earth) * 1.9);
+    overflow: hidden;
+    border-radius: var(--r-panel);
+    background:
+      radial-gradient(
+        circle at 50% 52%,
+        rgba(64, 140, 255, 0.22),
+        transparent 42%
+      ),
+      radial-gradient(
+        ellipse at 8% 4%,
+        rgb(var(--rgb-disk) / 0.14),
+        transparent 46%
+      ),
+      radial-gradient(
+        ellipse at 92% 100%,
+        rgba(150, 80, 220, 0.16),
+        transparent 50%
+      ),
+      linear-gradient(180deg, #07060d, #0b0812 60%, #0e0a18);
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--rgb-star) / 0.06),
+      inset 0 -60px 80px -40px rgb(var(--rgb-black) / 0.6);
+  }
+
+  .orbit-stars {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--star);
+  }
+
+  .orbit-twinkle {
+    animation: orbit-twinkle 3.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes orbit-twinkle {
+    to {
+      opacity: 0.15;
+    }
+  }
+
+  .orbit-stage {
+    perspective: 1400px;
+    animation: orbit-arrive 1100ms var(--ease-out) 120ms backwards;
+  }
+
+  @keyframes orbit-arrive {
+    from {
+      opacity: 0;
+      scale: 0.9;
+    }
+  }
+
+  .orbit-system {
+    position: relative;
+    width: var(--earth);
+    height: var(--earth);
+    transform-style: preserve-3d;
+    transform: rotateX(calc(var(--ty) * -7deg)) rotateY(calc(var(--tx) * 9deg));
+    transition: transform 900ms var(--ease-out);
+  }
+
+  .orbit-earth {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    transform: translateZ(0);
+    /* A cartoon halo: a flat ring of atmosphere, then a soft glow. */
+    box-shadow:
+      0 0 0 calc(var(--earth) * 0.035) rgba(120, 200, 255, 0.28),
+      0 0 60px 10px rgba(80, 160, 255, 0.3);
+    animation: toon-bob 6s ease-in-out infinite;
+  }
+
+  @keyframes toon-bob {
+    50% {
+      translate: 0 calc(var(--earth) * -0.025);
+    }
+  }
+
+  .toon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* The land and the clouds slide across the disc at different speeds. */
+
+  .toon-land {
+    animation: toon-spin 36s linear infinite;
+  }
+
+  .toon-clouds {
+    animation: toon-spin 22s linear infinite;
+  }
+
+  @keyframes toon-spin {
+    to {
+      transform: translateX(-200px);
+    }
+  }
+
+  /* css-lint: end */
+
+  /* Squash and stretch on hover: the planet is a toy. */
+
+  @media (hover: hover) and (pointer: fine) {
+    .toon-earth {
+      transition: scale 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .orbit-scene:hover .toon-earth {
+      scale: 1.06 0.96;
+    }
+  }
+
+  /* The orbit: a plane tilted away from us, the Moon at its rim. The arm turns
+   the Moon around; the face turns back by the same amount and untilts, so it
+   always faces us while it really goes behind the Earth. */
+
+  .orbit-path {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt)) rotateZ(-18deg);
+  }
+
+  .orbit-path::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--earth) * -0.42);
+    border-radius: 50%;
+    border: 2px dashed rgb(var(--rgb-star) / 0.22);
+  }
+
+  .orbit-arm {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    animation: orbit-arm 32s linear infinite;
+  }
+
+  .orbit-moon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(var(--earth) * 0.27);
+    height: calc(var(--earth) * 0.27);
+    margin: calc(var(--earth) * -0.135);
+    transform-style: preserve-3d;
+    transform: translateX(calc(var(--earth) * 0.92));
+  }
+
+  .orbit-moon-face {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    transform: rotateZ(18deg) rotateX(calc(var(--tilt) * -1));
+    animation: orbit-face 32s linear infinite;
+  }
+
+  @keyframes orbit-arm {
+    from {
+      transform: rotateZ(0deg);
+    }
+    to {
+      transform: rotateZ(360deg);
+    }
+  }
+
+  @keyframes orbit-face {
+    from {
+      transform: rotateZ(0deg) rotateZ(18deg) rotateX(calc(var(--tilt) * -1));
+    }
+    to {
+      transform: rotateZ(-360deg) rotateZ(18deg) rotateX(calc(var(--tilt) * -1));
+    }
+  }
+
+  /* Page arrival: words first, in reading order, then the sky settles in.
+   Plays once per visit to the page; exits are the curtain's job. */
+
+  .contact-hero-text > *,
+  .contact-facts > div,
+  .contact > .contact-panel {
+    animation: contact-rise 560ms var(--ease-out) backwards;
+  }
+
+  .contact-hero-text > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .contact-hero-text > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .contact-facts > div:nth-child(1) {
+    animation-delay: 200ms;
+  }
+
+  .contact-facts > div:nth-child(2) {
+    animation-delay: 250ms;
+  }
+
+  .contact-facts > div:nth-child(3) {
+    animation-delay: 300ms;
+  }
+
+  .contact-facts > div:nth-child(4) {
+    animation-delay: 350ms;
+  }
+
+  .contact-facts > div:nth-child(5) {
+    animation-delay: 400ms;
+  }
+
+  .contact > .contact-panel {
+    animation-delay: 240ms;
+  }
+
+  /* The form: fields answer focus softly, topics give under a press, the
+   order reference slides in when an order topic is picked. */
+
+  .contact-panel input,
+  .contact-panel textarea {
+    transition:
+      border-color 150ms ease,
+      box-shadow 200ms ease,
+      background-color 150ms ease;
+  }
+
+  .topic span {
+    transition-property: border-color, background-color, color, transform;
+    transition-duration: 150ms, 150ms, 150ms, 120ms;
+    transition-timing-function: ease, ease, ease, ease-out;
+  }
+
+  .topic:active span {
+    transform: scale(0.96);
+  }
+
+  .field-grid > .span-2 {
+    animation: contact-rise 260ms var(--ease-out);
+  }
+
+  /* Sending: the button breathes instead of freezing. */
+
+  .contact-send:disabled {
+    animation: contact-sending 1.1s ease-in-out infinite alternate;
+  }
+
+  @keyframes contact-sending {
+    to {
+      opacity: 0.4;
+    }
+  }
+
+  /* Sent: the panel rises, then the ring and the tick draw themselves. */
+
+  .contact-done {
+    animation: contact-rise 420ms var(--ease-out);
+  }
+
+  .contact-done-mark {
+    color: var(--ink);
+  }
+
+  .contact-done-mark circle,
+  .contact-done-mark path {
+    stroke-dasharray: 1.02;
+    stroke-dashoffset: 0;
+    animation: contact-draw 520ms var(--ease-out) backwards;
+  }
+
+  .contact-done-mark path {
+    animation-delay: 300ms;
+  }
+
+  @keyframes contact-draw {
+    from {
+      stroke-dashoffset: 1.02;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .contact-hero {
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+    .orbit-scene {
+      --earth: clamp(120px, 34vw, 220px);
+      order: -1;
+      min-height: calc(var(--earth) * 2.1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* The Moon rests up and to the right of the Earth, in front of it. */
+    .orbit-arm {
+      animation: none;
+      transform: rotateZ(-40deg);
+    }
+    .orbit-moon-face {
+      animation: none;
+      transform: rotateZ(40deg) rotateZ(18deg) rotateX(calc(var(--tilt) * -1));
+    }
+    .contact-done-mark circle,
+    .contact-done-mark path {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+    .orbit-system,
+    .toon-earth,
+    .contact-panel input,
+    .contact-panel textarea,
+    .topic span {
+      transition: none;
+    }
+    .topic:active span {
+      transform: none;
+    }
+  }
+}
+
+@layer s23-about-finish-and {
+  /* Opening: the title's three lines rise one after another. */
+
+  .about-title-line {
+    display: inline-block;
+    animation: about-rise 720ms var(--ease-out) backwards;
+  }
+
+  .about-title-line:nth-child(2) {
+    animation-delay: 90ms;
+  }
+
+  .about-title-line:nth-child(3) {
+    animation-delay: 180ms;
+  }
+
+  @keyframes about-rise {
+    from {
+      opacity: 0;
+      translate: 0 0.35em;
+    }
+  }
+
+  .about-mark {
+    animation: about-fade 1400ms ease-out backwards;
+  }
+
+  @keyframes about-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The print as an object: lit in its own colour, a hairline edge, layered
+   shadows, a slight tilt that straightens under the pointer. */
+
+  .about-plate {
+    position: relative;
+  }
+
+  .about-plate::before {
+    content: "";
+    position: absolute;
+    inset: 8% -6% 14%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--tint, var(--disk)) 38%, transparent),
+      transparent
+    );
+    filter: blur(40px);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .about-plate img {
+    rotate: -1.5deg;
+    box-shadow:
+      0 0 0 1px rgb(var(--rgb-star) / 0.12),
+      0 2px 4px rgb(var(--rgb-black) / 0.3),
+      0 24px 48px -16px rgb(var(--rgb-black) / 0.65),
+      0 60px 120px -40px rgb(var(--rgb-black) / 0.7);
+    transition:
+      rotate 420ms var(--ease-out),
+      scale 420ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .about-plate:hover img {
+      rotate: 0deg;
+      scale: 1.015;
+    }
+  }
+
+  /* Where supported, the plate drifts against the scroll as it passes. */
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .about-plate {
+        animation: about-drift linear both;
+        animation-timeline: view();
+        animation-range: entry 0% exit 100%;
+      }
+    }
+  }
+
+  @keyframes about-drift {
+    from {
+      translate: 0 40px;
+    }
+    to {
+      translate: 0 -40px;
+    }
+  }
+
+  /* The print's own line, set as a pull quote under the copy. */
+
+  .about-quote {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0 0;
+    padding-left: 20px;
+    border-left: 2px solid var(--tint, var(--disk));
+  }
+
+  .about-quote p {
+    font-family: var(--display);
+    font-size: var(--t-3);
+    line-height: 1.1;
+    text-indent: -0.42em;
+    text-wrap: balance;
+  }
+
+  .about-quote footer {
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+  }
+
+  /* The collection list: each row washes in its world's colour on hover, an
+   accent slides in from the left, the arrow leans the way the link goes. */
+
+  .index-row {
+    position: relative;
+    grid-template-columns:
+      3ch 72px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr)
+      24px;
+    isolation: isolate;
+  }
+
+  .index-row::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--gutter) * -0.5);
+    z-index: -1;
+    border-radius: var(--r-panel);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--tint) 16%, transparent),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+
+  .index-row::after {
+    content: "";
+    position: absolute;
+    top: 20%;
+    bottom: 20%;
+    left: calc(var(--gutter) * -0.5);
+    width: 3px;
+    border-radius: 2px;
+    background: var(--tint);
+    transform: scaleY(0);
+    transition: transform 260ms var(--ease-out);
+  }
+
+  .index-no {
+    transition: color 150ms ease;
+  }
+
+  .index-row img {
+    box-shadow: 0 0 0 1px rgb(var(--rgb-star) / 0.1);
+  }
+
+  .index-name {
+    transition:
+      color 150ms ease,
+      translate 260ms var(--ease-out);
+  }
+
+  .index-row:focus-visible::before {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .index-row:hover::before {
+      opacity: 1;
+    }
+    .index-row:hover::after {
+      transform: scaleY(1);
+    }
+    .index-row:hover .index-no {
+      color: var(--tint);
+    }
+    .index-row:hover .index-name {
+      translate: 4px 0;
+    }
+  }
+
+  .index-row:active {
+    scale: 0.995;
+    transition: scale 120ms ease-out;
+  }
+
+  @media (max-width: 899px) {
+    .index-row {
+      grid-template-columns: 56px minmax(0, 1fr) 20px;
+      grid-template-areas:
+        "img name go"
+        "img world go"
+        "img line go";
+    }
+    .index-row::before,
+    .index-row::after {
+      inset-inline: -8px;
+    }
+    .index-row::after {
+      display: none;
+    }
+  }
+
+  /* Ordering band: links answer the pointer. */
+
+  .about-order .link {
+    transition:
+      text-decoration-color 150ms ease,
+      color 150ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about-title-line,
+    .about-mark,
+    .about-plate {
+      animation: none;
+    }
+    .about-plate img,
+    .index-row::before,
+    .index-row::after,
+    .index-no,
+    .index-name,
+    .index-row:active,
+    .about-order .link {
+      transition: none;
+    }
+    .index-row:active {
+      scale: none;
+    }
+    .about-plate:hover img {
+      scale: none;
+    }
+    .index-row:hover .index-name {
+      translate: none;
+    }
+  }
+}
+
+@layer s25-about-scroll-story {
+  /* Ordering sits inside the page's margins as a card, at every width. */
+
+  .about > .about-order {
+    width: calc(100% - var(--gutter) * 2);
+  }
+
+  /* Close: the five prints, fanned beside the last words. */
+
+  .about > .about-close {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: clamp(24px, 5vw, 80px);
+  }
+
+  .about-close > :not(.about-fan) {
+    grid-column: 1;
+  }
+
+  .about-fan {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: relative;
+    justify-self: center;
+    width: clamp(120px, 13vw, 170px);
+    aspect-ratio: 120 / 162;
+  }
+
+  .about-fan img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow:
+      0 0 0 1px rgb(var(--rgb-star) / 0.14),
+      0 18px 40px -14px rgb(var(--rgb-black) / 0.8);
+    transform-origin: 50% 120%;
+    /* The settled fan; the scroll animation opens into it. */
+    transform: translateX(calc(var(--k) * 34%)) rotate(calc(var(--k) * 9deg));
+  }
+
+  @media (max-width: 759px) {
+    .about > .about-close {
+      grid-template-columns: 1fr;
+    }
+    .about-fan {
+      grid-column: 1;
+      grid-row: auto;
+      justify-self: start;
+      margin: 0 0 8px 34%;
+      width: 96px;
+    }
+  }
+
+  @keyframes about-part {
+    to {
+      transform: translateX(var(--part, 0));
+      opacity: 0.15;
+    }
+  }
+
+  @keyframes about-sink {
+    to {
+      transform: scale(0.82) translateY(6%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes about-settle {
+    from {
+      transform: rotate(-5deg) scale(0.9) translateY(40px);
+      opacity: 0.4;
+    }
+  }
+
+  @keyframes about-arrive {
+    from {
+      transform: translateY(36px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes about-fill {
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  @keyframes about-untwist {
+    from {
+      transform: rotate(10deg) scale(0.8);
+    }
+  }
+
+  @keyframes about-grow-in {
+    from {
+      transform: scale(0.9) translateY(24px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes about-fan {
+    from {
+      transform: translateX(0) rotate(0deg);
+    }
+  }
+}
+
+@layer s28-about-interaction-tricks {
+  /* ------------------------------------------------------------------ */
+
+  /* About: interaction tricks (src/crew/ui/tricks.tsx)                  */
+
+  /* ------------------------------------------------------------------ */
+
+  /* Jelly letters: each one hops when the pointer touches it, and lands
+   with a little overshoot. */
+
+  .wobble-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .wobble-letter {
+    display: inline-block;
+    transition:
+      translate 520ms cubic-bezier(0.34, 1.8, 0.64, 1),
+      rotate 520ms cubic-bezier(0.34, 1.8, 0.64, 1),
+      color 300ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wobble-letter:hover {
+      translate: 0 -0.14em;
+      rotate: -8deg;
+      color: var(--disk);
+      transition-duration: 120ms;
+    }
+  }
+
+  /* The print tilts toward the pointer; a glare follows it across. */
+
+  .tilt {
+    transform: perspective(900px) rotateX(var(--rx, 0deg))
+      rotateY(var(--ry, 0deg));
+    transition: transform 600ms var(--ease-out, ease-out);
+  }
+
+  .tilt[data-tilt] {
+    transition-duration: 140ms;
+  }
+
+  .tilt::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    aspect-ratio: 664 / 900;
+    border-radius: var(--r-plate);
+    rotate: -1.5deg;
+    background: radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 0%),
+      rgb(var(--rgb-white) / 0.38),
+      transparent 46%
+    );
+    mix-blend-mode: overlay;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease;
+  }
+
+  .tilt[data-tilt]::after {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tilt[data-tilt] img {
+      rotate: 0deg;
+    }
+  }
+
+  /* A band of words sliding by; scrolling pushes it along (tricks.tsx). */
+
+  .marquee {
+    overflow: hidden;
+    padding-block: 18px;
+    border-block: 1px solid var(--star-line);
+    rotate: -2deg;
+    background: var(--disk);
+    color: var(--ink);
+    box-shadow: 0 20px 50px -24px rgb(var(--rgb-disk) / 0.5);
+    margin-inline: calc(var(--gutter) * -1);
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 28s linear infinite;
+  }
+
+  .marquee-track span {
+    flex: none;
+    padding-right: 0.5em;
+    font-family: var(--display);
+    font-size: var(--t-2);
+    line-height: 1;
+    white-space: pre;
+    text-transform: uppercase;
+  }
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* The index: the hovered piece's artwork trails the pointer. */
+
+  .about-index {
+    position: relative;
+  }
+
+  .cursor-preview {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    width: 190px;
+    margin: -140px 0 0 24px;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6;
+    transition:
+      opacity 200ms ease,
+      scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .cursor-preview[data-on] {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .cursor-preview img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    box-shadow:
+      0 0 0 2px rgb(var(--rgb-white) / 0.9),
+      0 30px 60px -20px rgb(var(--rgb-black) / 0.8);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track {
+      animation: none;
+    }
+    .wobble-letter,
+    .tilt,
+    .tilt::after,
+    .cursor-preview {
+      transition: none;
+    }
+  }
+}
+
+@layer s29-contact-the-solar {
+  /* css-lint: illustration (artwork palette, not UI colour) */
+
+  /* ------------------------------------------------------------------ */
+
+  /* Contact: the solar system and the mushroom crew (SpaceCrew.tsx)    */
+
+  /* Orbits are tilted, flattened circles: the orbit box is turned and  */
+
+  /* squashed, its arm spins, and each planet undoes the spin, the      */
+
+  /* squash and the tilt (in that order) so it stays round and upright. */
+
+  /* Without animation (reduced motion, "still") everything rests at    */
+
+  /* the angles and poses given by the base styles.                     */
+
+  /* ------------------------------------------------------------------ */
+
+  .orbit-scene {
+    container-type: inline-size;
+  }
+
+  .sol {
+    position: absolute;
+    left: 12%;
+    top: 14%;
+    width: 0;
+    height: 0;
+    --sq: 0.4;
+    --tilt-sol: -14deg;
+  }
+
+  .sol-orbit {
+    position: absolute;
+    left: calc(var(--r) * -1cqw);
+    top: calc(var(--r) * -1cqw);
+    width: calc(var(--r) * 2cqw);
+    height: calc(var(--r) * 2cqw);
+    border-radius: 50%;
+    border: 1px dashed rgb(var(--rgb-star) / 0.14);
+    transform: rotate(var(--tilt-sol)) scaleY(var(--sq));
+  }
+
+  .sol-orbit--earth {
+    border: 1.5px dashed rgba(120, 200, 255, 0.35);
+  }
+
+  .sol-arm {
+    position: absolute;
+    inset: 0;
+    rotate: var(--a);
+    animation: sol-spin var(--t) linear var(--d) infinite;
+  }
+
+  @keyframes sol-spin {
+    from {
+      rotate: 0deg;
+    }
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  .sol-planet {
+    --size: 2cqw;
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    border-radius: 50%;
+    border: max(1.5px, 0.22cqw) solid #140d22;
+    box-shadow: inset calc(var(--size) * -0.22) calc(var(--size) * -0.18) 0
+      rgb(var(--rgb-space) / 0.35);
+    rotate: calc(var(--a) * -1);
+    scale: 1 calc(1 / var(--sq));
+    transform: rotate(calc(var(--tilt-sol) * -1));
+    animation: sol-counter var(--t) linear var(--d) infinite;
+  }
+
+  @keyframes sol-counter {
+    from {
+      rotate: 0deg;
+    }
+    to {
+      rotate: -360deg;
+    }
+  }
+
+  .sol-planet--earth {
+    --size: 2.4cqw;
+    background:
+      radial-gradient(ellipse 34% 26% at 38% 40%, #6fd36a 60%, transparent 64%),
+      radial-gradient(ellipse 22% 18% at 66% 66%, #5cc45a 60%, transparent 64%),
+      radial-gradient(circle at 35% 35%, #8fd0ff, #2f7fe0);
+  }
+
+  .sol-belt {
+    border: none;
+  }
+
+  .sol-belt-dust {
+    --a: 0deg;
+    border-radius: 50%;
+    border: max(2px, 0.4cqw) dotted rgba(214, 196, 170, 0.45);
+  }
+
+  .sol-sun {
+    position: absolute;
+    width: 15cqw;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    filter: drop-shadow(0 0 2.5cqw rgba(255, 190, 60, 0.55));
+  }
+
+  .sol-sun svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .sol-rays {
+    transform-origin: 50px 50px;
+    animation: sol-spin 40s linear infinite;
+  }
+
+  .sol-sun::before {
+    content: "";
+    position: absolute;
+    inset: -60%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(255, 200, 80, 0.32),
+      rgba(255, 140, 40, 0.1) 45%,
+      transparent 70%
+    );
+    animation: sol-pulse 5s ease-in-out infinite alternate;
+    z-index: -1;
+  }
+
+  @keyframes sol-pulse {
+    to {
+      scale: 1.12;
+      opacity: 0.75;
+    }
+  }
+
+  /* A comet crosses now and then. */
+
+  .sol-comet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 14cqw;
+    height: max(2px, 0.4cqw);
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(200, 235, 255, 0.9));
+    opacity: 0;
+    rotate: 18deg;
+    animation: sol-comet 14s cubic-bezier(0.4, 0, 0.6, 1) 4s infinite;
+  }
+
+  .sol-comet::after {
+    content: "";
+    position: absolute;
+    right: -0.4cqw;
+    top: 50%;
+    width: 1.1cqw;
+    aspect-ratio: 1;
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: #f2fbff;
+    box-shadow: 0 0 1cqw 0.3cqw rgba(170, 225, 255, 0.8);
+  }
+
+  @keyframes sol-comet {
+    0% {
+      opacity: 0;
+      translate: 40cqw -10cqw;
+    }
+    4% {
+      opacity: 1;
+    }
+    14% {
+      opacity: 0;
+      translate: 95cqw 12cqw;
+    }
+    100% {
+      opacity: 0;
+      translate: 95cqw 12cqw;
+    }
+  }
+
+  /* The crew: an SVG standing on top of the Earth. Its y = 121 (the top of
+   the hill's foot) lands on the planet's outline. */
+
+  .toon-crew {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--earth) * -0.444);
+    width: calc(var(--earth) * 0.92);
+    translate: -50% 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* Caps in the prints' palette: orange (Life in Scroll) with lime, and
+   lavender (Too Many Tabs) with pink and cyan. */
+
+  .mm--acid .mm-cap {
+    fill: #ff8a3d;
+  }
+
+  .mm--acid .mm-gills {
+    stroke: #c25418;
+  }
+
+  .mm--dream .mm-cap {
+    fill: #b9a3ff;
+  }
+
+  .mm--dream .mm-gills {
+    stroke: #7b5fd6;
+  }
+
+  /* Room above the Earth for the crew. */
+
+  .contact .orbit-stage {
+    translate: 0 calc(var(--earth) * 0.12);
+  }
+
+  /* The second mushroom runs the same loop half a turn behind. */
+
+  .mm-b {
+    --shift: -8s;
+  }
+
+  .mm-arm,
+  .mm-limb {
+    transform-origin: 101px 104px;
+  }
+
+  .mm-arm {
+    rotate: -41deg;
+    animation: mm-arm 16s ease-in-out var(--shift, 0s) infinite;
+  }
+
+  .mm-limb {
+    animation: mm-limb 16s ease-in-out var(--shift, 0s) infinite;
+  }
+
+  .mm-hand {
+    animation: mm-hand 16s ease-in-out var(--shift, 0s) infinite;
+  }
+
+  /* Poses: pass (reach to the middle), rest, puff (hand at the mouth). */
+
+  @keyframes mm-arm {
+    0%,
+    2%,
+    48%,
+    52%,
+    98%,
+    100% {
+      rotate: -11.9deg;
+    }
+    6%,
+    9%,
+    21%,
+    26%,
+    39%,
+    44%,
+    56%,
+    94% {
+      rotate: -41deg;
+    }
+    12%,
+    17%,
+    29%,
+    35% {
+      rotate: -121deg;
+    }
+  }
+
+  @keyframes mm-limb {
+    0%,
+    2%,
+    48%,
+    52%,
+    98%,
+    100% {
+      scale: 1.386 1;
+    }
+    6%,
+    9%,
+    21%,
+    26%,
+    39%,
+    44%,
+    56%,
+    94% {
+      scale: 1 1;
+    }
+    12%,
+    17%,
+    29%,
+    35% {
+      scale: 0.836 1;
+    }
+  }
+
+  @keyframes mm-hand {
+    0%,
+    2%,
+    48%,
+    52%,
+    98%,
+    100% {
+      translate: 5.4px 0;
+    }
+    6%,
+    9%,
+    21%,
+    26%,
+    39%,
+    44%,
+    56%,
+    94% {
+      translate: 0 0;
+    }
+    12%,
+    17%,
+    29%,
+    35% {
+      translate: -2.3px 0;
+    }
+  }
+
+  /* Whoever holds it shows it; it changes hands at the halfway point. */
+
+  .mm-blunt {
+    animation: mm-hold 16s step-end var(--shift, 0s) infinite;
+  }
+
+  .mm-b .mm-blunt {
+    opacity: 0;
+  }
+
+  @keyframes mm-hold {
+    0% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* The ember flares on each pull. */
+
+  .mm-glow {
+    opacity: 0.25;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mm-ember 16s ease-in-out var(--shift, 0s) infinite;
+  }
+
+  @keyframes mm-ember {
+    0%,
+    11%,
+    19%,
+    28%,
+    37%,
+    100% {
+      opacity: 0.2;
+      scale: 1;
+    }
+    13%,
+    17%,
+    31%,
+    35% {
+      opacity: 0.75;
+      scale: 1.35;
+    }
+  }
+
+  /* Smoke: blown out after each pull, drifting up and spreading. */
+
+  .mm-smoke {
+    fill: rgba(236, 232, 255, 0.9);
+    stroke: #140d22;
+    stroke-width: 1.1;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mm-smoke 16s ease-out
+      calc(var(--smoke-delay, 0s) + var(--shift, 0s)) infinite;
+  }
+
+  @keyframes mm-smoke {
+    0%,
+    17.5% {
+      opacity: 0;
+      translate: 0 0;
+      scale: 0.4;
+    }
+    19.5% {
+      opacity: 0.9;
+      translate: 5px -2px;
+      scale: 0.8;
+    }
+    31% {
+      opacity: 0;
+      translate: 22px -46px;
+      scale: 2.6;
+    }
+    31.1%,
+    35.5% {
+      opacity: 0;
+      translate: 0 0;
+      scale: 0.4;
+    }
+    37.5% {
+      opacity: 0.9;
+      translate: 5px -2px;
+      scale: 0.8;
+    }
+    49% {
+      opacity: 0;
+      translate: 22px -46px;
+      scale: 2.6;
+    }
+    100% {
+      opacity: 0;
+      translate: 22px -46px;
+      scale: 2.6;
+    }
+  }
+
+  .mm-cloud {
+    animation: mm-cloud 9s ease-in-out infinite alternate;
+  }
+
+  .mm-cloud--b {
+    animation-duration: 12s;
+    animation-direction: alternate-reverse;
+  }
+
+  @keyframes mm-cloud {
+    to {
+      translate: 10px 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sol-arm,
+    .sol-planet,
+    .sol-rays,
+    .sol-sun::before,
+    .mm-arm,
+    .mm-limb,
+    .mm-hand,
+    .mm-blunt,
+    .mm-glow,
+    .mm-smoke,
+    .mm-cloud {
+      animation: none;
+    }
+    .sol-comet {
+      display: none;
+    }
+  }
+
+  /* css-lint: end */
+}
+
+@layer s31-shout-every-page {
+  /* The bubble face runs wider than the headline face: each About line is
+   its own row, so a trailing space can't wrap onto a line of its own. */
+
+  .about-title {
+    max-width: none;
+  }
+
+  .about-title-line {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
+@layer s32-shop-plates-slide {
+  /* About: the planets circle the black hole in the opener. The box sits on
+   the hole's centre (the Horizon placement: 78% / 50% of the section when
+   it is 760 px or wider, 72% / 30% below that) and sets the size of the
+   system; orbits start outside the hole. */
+
+  .about-sol {
+    position: absolute;
+    z-index: -1;
+    left: 72%;
+    top: 30%;
+    width: min(80vw, 330px);
+    height: 0;
+    translate: -50% 0;
+    container-type: inline-size;
+    pointer-events: none;
+  }
+
+  @media (min-width: 760px) {
+    .about-sol {
+      left: 78%;
+      top: 50%;
+      width: min(78vmin, 760px);
+    }
+  }
+
+  .sol--about {
+    left: 50%;
+    top: 0;
+    --sq: 0.3;
+    --tilt-sol: -8deg;
+  }
+
+  .sol--about .sol-orbit {
+    --rr: calc(var(--r) * 0.82 + 12);
+    left: calc(var(--rr) * -1cqw);
+    top: calc(var(--rr) * -1cqw);
+    width: calc(var(--rr) * 2cqw);
+    height: calc(var(--rr) * 2cqw);
+    border-color: rgb(var(--rgb-star) / 0.1);
+  }
+
+  /* css-lint: illustration (artwork palette, not UI colour) */
+
+  .sol--about .sol-orbit--earth {
+    border-color: rgba(120, 200, 255, 0.22);
+  }
+
+  /* css-lint: end */
+}

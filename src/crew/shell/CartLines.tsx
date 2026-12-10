@@ -3,7 +3,12 @@ import { Link } from "react-router-dom";
 import type { CartLine } from "../../domain/commerce";
 import type { Product } from "../../domain/product";
 import { useCommerceStore } from "../../state/commerceStore";
-import { hasBakedLabel, photoFor, productTitle } from "../data/editorial";
+import {
+  hasBakedLabel,
+  photoAt,
+  photoFor,
+  productTitle,
+} from "../data/editorial";
 import { stockFor, unitPrice, useAllProducts } from "../lib/catalog";
 import { deliveryMinor, type DeliveryMethod } from "../lib/delivery";
 import { formatMinor, formatPrice, toMinor } from "../lib/money";
@@ -53,7 +58,7 @@ function LineImage({ src }: { src: string | undefined }) {
   return (
     <img
       className={src && hasBakedLabel(src) ? "photo--crop-label" : undefined}
-      src={src}
+      src={src && photoAt(src, 480)}
       alt=""
       width={160}
       height={160}

@@ -4,6 +4,7 @@ import type { Product } from "../../domain/product";
 import {
   hasBakedLabel,
   photoFor,
+  photoSrcSet,
   productTitle,
   type Editorial,
 } from "../data/editorial";
@@ -79,6 +80,8 @@ export const VoyagePlate = forwardRef<
         <img
           className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
           src={photo}
+          srcSet={photoSrcSet(photo)}
+          sizes="(max-width: 759px) 45vw, 260px"
           alt=""
           width={800}
           height={1000}
@@ -125,11 +128,10 @@ export const VoyagePlate = forwardRef<
                 to={href}
                 onClick={enter}
               >
-                <span className="voyage-plate-view-label">View</span>
-                <span className="visually-hidden"> {title}</span>
-                <span className="voyage-plate-arrow" aria-hidden="true">
-                  →
+                <span className="voyage-plate-view-label">
+                  View<span className="voyage-plate-view-more"> piece</span>
                 </span>
+                <span className="visually-hidden">: {title}</span>
               </Link>
             </QuickBuy>
           </>

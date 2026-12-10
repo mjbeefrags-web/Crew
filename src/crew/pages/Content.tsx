@@ -20,6 +20,7 @@ import { EarthMoon } from "../ui/EarthMoon";
 import { SolarSystem } from "../ui/SpaceCrew";
 import { Marquee, TiltPlate, useCursorPreview, Wobble } from "../ui/tricks";
 import { ProductCard } from "../ui/ProductCard";
+import "../styles/content.css";
 
 /* ------------------------------------------------------------------ */
 /* About                                                               */
@@ -164,9 +165,6 @@ export function AboutPage() {
                 <span className="index-name">{piece.title}</span>
                 <span className="index-world">{piece.world}</span>
                 <span className="index-line">“{piece.line}”</span>
-                <span className="index-go" aria-hidden="true">
-                  →
-                </span>
               </Link>
             </li>
           ))}
@@ -213,9 +211,6 @@ export function AboutPage() {
         <div className="row">
           <Link className="btn btn--light about-cta" to="/shop">
             Shop the collection
-            <span className="about-cta-arrow" aria-hidden="true">
-              →
-            </span>
           </Link>
           <Link className="btn btn--line" to="/contact">
             Contact us

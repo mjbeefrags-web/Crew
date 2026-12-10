@@ -18,6 +18,7 @@ import type { DemoOrder } from "../../domain/commerce";
 import { useUiStore } from "../../state/uiStore";
 import { useLineName } from "./Commerce";
 import { formatPrice } from "../lib/money";
+import "../styles/account.css";
 
 /* ------------------------------------------------------------------ */
 /* Session                                                             */

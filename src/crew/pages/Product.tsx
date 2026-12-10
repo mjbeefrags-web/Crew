@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { API_MODE } from "../../config/runtime";
 import type { Product } from "../../domain/product";
-import { psychedelicFrontViews } from "../../data/psychedelic";
 import { trackEvent } from "../../lib/insights";
 import { useSeo } from "../../lib/useSeo";
 import { useAuthStore } from "../../state/authStore";
@@ -11,8 +10,11 @@ import {
   editorialFor,
   hasBakedLabel,
   isGalleryExcluded,
+  photoAt,
   photoFor,
+  photoSrcSet,
   productTitle,
+  STUDIO_FRONT,
 } from "../data/editorial";
 import {
   colourInStock,
@@ -33,6 +35,8 @@ import { formatMinor } from "../lib/money";
 import { Dialog } from "../ui/Dialog";
 import { Price } from "../ui/Price";
 import { leadColour, ProductCard } from "../ui/ProductCard";
+import { DropSignup } from "../ui/DropSignup";
+import "../styles/product.css";
 
 const World = lazy(() => import("./World").then((m) => ({ default: m.World })));
 
@@ -55,17 +59,13 @@ function galleryFor(product: Product, colour: string | undefined): Shot[] {
       alt: `${title} back print artwork`,
       kind: "art",
     });
-  // The front with the CREW chest mark exists in Black only. front-right.webp
-  // is a four-colour collage with baked-in labels, so it is not shown.
-  const front = psychedelicFrontViews.find((src) =>
-    src.endsWith("front-left.webp"),
-  );
-  if (front)
-    shots.push({
-      src: front,
-      alt: "CREW hoodie front with chest mark, shown in Black",
-      kind: "photo",
-    });
+  // The front with the CREW chest mark exists in Black only; the four-colour
+  // front collage has baked-in labels, so it is not shown.
+  shots.push({
+    src: STUDIO_FRONT,
+    alt: "CREW hoodie front with chest mark, shown in Black",
+    kind: "photo",
+  });
   for (const src of product.galleryUrls ?? [])
     if (!isGalleryExcluded(src) && !shots.some((shot) => shot.src === src))
       shots.push({
@@ -127,6 +127,8 @@ function FadeImage({
             key={layer.src}
             className={cropClass(layer.src)}
             src={layer.src}
+            srcSet={photoSrcSet(layer.src)}
+            sizes="(max-width: 899px) 100vw, 55vw"
             alt={current ? alt : ""}
             aria-hidden={current ? undefined : true}
             data-ready={layer.ready ? "" : undefined}
@@ -307,7 +309,7 @@ function Viewer({
                   >
                     <img
                       className={cropClass(item.src)}
-                      src={item.src}
+                      src={photoAt(item.src, 480)}
                       alt=""
                       width={64}
                       height={80}
@@ -597,6 +599,14 @@ function Buy({ product }: { product: Product }) {
               })}
             </div>
           </fieldset>
+
+          {sizes.some((value) => stockFor(product, colour, value) === 0) && (
+            <DropSignup
+              quiet
+              className="buy-gone"
+              label="A size gone? Hear about the next drop first."
+            />
+          )}
 
           {stock !== undefined && stock > 0 && stock <= 3 && (
             <p className="buy-stock">

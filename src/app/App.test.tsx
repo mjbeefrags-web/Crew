@@ -600,19 +600,19 @@ describe("alive pass", () => {
     expect(add).toHaveTextContent(/Add to cart.*1,000/);
   });
 
-  it("the hero shows the five artworks as cards you can buy from", async () => {
+  it("the hero shows the five artworks as cards that open each piece, with one action", async () => {
     renderApp("/");
     const row = await screen.findByRole("list", { name: "The five pieces" });
-    await waitFor(() =>
-      expect(
-        within(row).getAllByRole("button", { name: "Add to cart" }),
-      ).toHaveLength(5),
+    const links = within(row).getAllByRole("link");
+    expect(links).toHaveLength(5);
+    expect(links[0]).toHaveAttribute(
+      "href",
+      "/shop/mind-01-psychedelic-hoodie",
     );
-    const card = within(row).getAllByRole("listitem")[0];
-    fireEvent.click(within(card).getByRole("button", { name: "Add to cart" }));
-    expect(within(card).getByRole("alert")).toHaveTextContent(
-      "Choose a size first.",
-    );
+    // Buying happens on the plates and in the shop, not on the first screen.
+    expect(
+      within(row).queryAllByRole("button", { name: "Add to cart" }),
+    ).toHaveLength(0);
   });
 
   it("with the voyage on, the five come out of the black hole as plates you can buy from", async () => {

@@ -1,0 +1,525 @@
+/* Product page styles: loaded with the page's chunk. Layers are
+   declared (and ordered) in src/crew/crew.css. */
+
+@layer s07-shared-page-furniture {
+  .crumbs {
+    margin-bottom: 20px;
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+  }
+
+  .crumbs a {
+    color: var(--star);
+  }
+}
+
+@layer s10-shop {
+  .grid--four {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  }
+
+  @media (max-width: 559px) {
+    .grid--four {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 12px;
+    }
+    /* Half-width cards: the price goes under the name, so a long word in the
+     name never runs into it. */
+    .grid--four .card-text {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@layer s11-product-page {
+  /* ------------------------------------------------------------------ */
+
+  /* Product page                                                        */
+
+  /* ------------------------------------------------------------------ */
+
+  .pdp {
+    padding-top: 24px;
+  }
+
+  /* Keep the footer below the fold until the product arrives (no CLS). */
+
+  .pdp--loading {
+    min-height: calc(100svh - var(--header));
+  }
+
+  .buy {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(28px, 4vw, 64px);
+    align-items: start;
+  }
+
+  /* The column runs the full height of the gallery so the buy panel can stay
+   pinned while the images scroll past. */
+
+  .buy-col {
+    align-self: stretch;
+  }
+
+  .buy-sticky {
+    position: sticky;
+    top: calc(var(--header) + 20px);
+    display: grid;
+    gap: 18px;
+  }
+
+  .buy-title {
+    font-size: var(--t-1);
+  }
+
+  .buy-price {
+    font-size: var(--fs-2xl);
+  }
+
+  .buy-line {
+    font-size: var(--fs-lg);
+    line-height: 1.45;
+    color: var(--star-dim);
+    max-width: 40ch;
+  }
+
+  /* Gallery: on desktop a printed spread (the photo across the top, then the
+   print and the front side by side) beside the sticky buy column. Every
+   frame is 4:5 like the Shop cards, so the card photo morphs straight in. */
+
+  .gallery {
+    position: relative;
+  }
+
+  .gallery-track {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .shot {
+    overflow: hidden;
+    border-radius: var(--r-plate);
+    background: var(--space-2);
+  }
+
+  .shot:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .shot img,
+  .shot-open {
+    display: block;
+    width: 100%;
+  }
+
+  .shot-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: zoom-in;
+  }
+
+  .shot-open:focus-visible {
+    outline: 3px solid var(--disk);
+    outline-offset: -3px;
+  }
+
+  .fade {
+    display: grid;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+  }
+
+  .fade img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .fade img[data-ready] {
+    opacity: 1;
+  }
+
+  .shot--art .fade img {
+    object-position: top;
+  }
+
+  .shot--art img:not(.fade img) {
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .shot-open .fade img[data-ready] {
+      transition:
+        opacity 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        scale 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .shot-open:hover .fade img[data-ready] {
+      scale: 1.025;
+    }
+  }
+
+  .gallery-count {
+    display: none;
+  }
+
+  .viewer-stage {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 12px;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .viewer-zoom {
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+    touch-action: manipulation;
+  }
+
+  .viewer-zoom[data-zoom] {
+    cursor: zoom-out;
+    touch-action: none;
+  }
+
+  .viewer-frame {
+    display: block;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--r-plate);
+  }
+
+  .viewer-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    transition: scale 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .viewer-zoom[data-zoom] .viewer-frame img {
+    scale: 2.2;
+  }
+
+  .viewer-stage figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+    text-wrap: pretty;
+  }
+
+  .viewer-count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .viewer-nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .viewer-step {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--star-line);
+    border-radius: 999px;
+    background: none;
+    color: var(--star);
+    font-size: var(--fs-2xl);
+    line-height: 1;
+  }
+
+  .viewer-step:active,
+  .viewer-thumbs button:active {
+    scale: 0.97;
+  }
+
+  .viewer-thumbs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .viewer-thumbs button {
+    display: block;
+    width: 44px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--r-plate);
+    background: var(--space-2);
+    opacity: 0.5;
+    transition: opacity 160ms ease-out;
+  }
+
+  .viewer-thumbs button[aria-current] {
+    opacity: 1;
+    box-shadow:
+      0 0 0 2px var(--space),
+      0 0 0 4px var(--star);
+  }
+
+  .viewer-thumbs img {
+    width: 44px;
+    height: 55px;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .viewer-step:hover {
+      border-color: var(--star);
+    }
+    .viewer-thumbs button:hover {
+      opacity: 1;
+    }
+  }
+
+  /* Mobile buy bar (shown below 900 px while the main button is off screen) */
+
+  .buy-bar {
+    display: none;
+  }
+
+  .opt {
+    display: grid;
+    gap: 12px;
+  }
+
+  .opt legend {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 12px;
+    font-weight: 700;
+  }
+
+  .opt legend > span {
+    font-weight: 400;
+    color: var(--star-dim);
+  }
+
+  .opt-guide {
+    margin-left: auto;
+    font-size: var(--fs-md);
+  }
+
+  /* Offered beside sold-out sizes: the next-drop list, quieter than the buy. */
+  .buy-gone {
+    width: 100%;
+    font-size: var(--fs-sm);
+  }
+  .buy-gone label {
+    font-weight: 600;
+    color: var(--star-dim);
+  }
+
+  .buy-stock {
+    font-weight: 700;
+  }
+
+  .buy-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+
+  .buy-note {
+    color: var(--star-dim);
+    font-size: var(--fs-body);
+  }
+
+  .world-open {
+    display: grid;
+    gap: 2px;
+    justify-items: start;
+    width: 100%;
+    padding: 20px 22px;
+    border: 1.5px solid
+      color-mix(in srgb, var(--tint, var(--star)) 55%, transparent);
+    border-radius: var(--r-panel);
+    background:
+      radial-gradient(
+        circle at 92% 50%,
+        color-mix(in srgb, var(--tint, var(--disk)) 40%, transparent),
+        transparent 46%
+      ),
+      var(--space-2);
+    text-align: left;
+  }
+
+  .world-open span {
+    font-family: var(--display);
+    font-size: var(--fs-2xl);
+    letter-spacing: -0.03em;
+  }
+
+  .world-open small {
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .world-open:hover {
+      border-color: var(--tint, var(--star));
+    }
+  }
+
+  .related {
+    margin-top: clamp(72px, 10vw, 128px);
+    padding-top: 48px;
+    border-top: 1px solid var(--star-line);
+  }
+
+  .related h2 {
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 899px) {
+    .pdp {
+      padding-top: 12px;
+    }
+    .buy {
+      grid-template-columns: 1fr;
+    }
+    .pdp-gallery-col {
+      margin-inline: calc(var(--gutter) * -1);
+    }
+    .gallery-track {
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .gallery-track::-webkit-scrollbar {
+      display: none;
+    }
+    .shot {
+      flex: 0 0 100%;
+      border-radius: 0;
+      scroll-snap-align: start;
+    }
+    .gallery-count {
+      display: block;
+      position: absolute;
+      right: calc(var(--gutter) + 4px);
+      bottom: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgb(var(--rgb-space) / 0.72);
+      font-size: var(--fs-sm);
+      font-variant-numeric: tabular-nums;
+    }
+    .buy-sticky {
+      position: static;
+    }
+    .pdp {
+      padding-bottom: 88px;
+    }
+    .buy-bar {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: var(--z-buy-bar);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--star-line);
+      background: var(--space);
+      box-shadow: 0 -12px 32px rgb(var(--rgb-space) / 0.5);
+      translate: 0 110%;
+      visibility: hidden;
+      transition:
+        translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 0s 220ms;
+    }
+    .buy-bar[data-show] {
+      translate: 0 0;
+      visibility: visible;
+      transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .buy-bar-text {
+      display: grid;
+      flex: 1;
+      min-width: 0;
+    }
+    .buy-bar-title {
+      overflow: hidden;
+      font-weight: 700;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .buy-bar-meta {
+      display: flex;
+      gap: 8px;
+      color: var(--star-dim);
+      font-size: var(--fs-md);
+      font-variant-numeric: tabular-nums;
+    }
+    .buy-bar .btn {
+      flex: none;
+    }
+  }
+
+  .world-canvas {
+    z-index: -1;
+  }
+
+  .world-copy {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+    max-width: 520px;
+    padding: var(--gutter);
+    padding-bottom: clamp(32px, 6vh, 64px);
+    text-shadow: 0 1px 18px rgb(var(--rgb-space) / 0.9);
+  }
+
+  .world-copy h2 {
+    font-size: var(--t-display);
+  }
+
+  .world-copy p:not(.world-name) {
+    font-size: var(--fs-lg);
+  }
+}
+
+@layer s17-alive-pass-counts {
+  /* "Add to cart ......... 1,000 EGP": one place to look. */
+
+  .btn--priced {
+    justify-content: space-between;
+    padding-inline: 24px;
+  }
+
+  .btn-price {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    opacity: 0.82;
+  }
+}

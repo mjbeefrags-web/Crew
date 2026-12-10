@@ -1,0 +1,163 @@
+/* Account page styles: loaded with the page's chunk. Layers are
+   declared (and ordered) in src/crew/crew.css. */
+
+@layer s02-buttons-and-links {
+  .stack {
+    display: grid;
+    gap: 20px;
+    align-content: start;
+  }
+}
+
+@layer s07-shared-page-furniture {
+  .state--inline {
+    justify-items: start;
+    padding: 8px 0;
+    text-align: left;
+    margin: 0;
+  }
+
+  .tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    vertical-align: middle;
+  }
+}
+
+@layer s12-forms {
+  .form-note {
+    padding: 12px 14px;
+    border-radius: var(--r-field);
+    background: var(--paper-2);
+  }
+}
+
+@layer s14-account-and-auth {
+  .auth-panel {
+    display: grid;
+    gap: 20px;
+    width: min(480px, 100%);
+  }
+
+  .auth-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+
+  .social {
+    display: grid;
+    gap: 10px;
+  }
+
+  .social-or {
+    text-align: center;
+    color: var(--ink-dim);
+  }
+
+  .account-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: clamp(20px, 4vw, 48px);
+    align-items: start;
+  }
+
+  .account-nav {
+    display: grid;
+    gap: 2px;
+    position: sticky;
+    top: calc(var(--header) + 20px);
+  }
+
+  .account-nav a,
+  .account-nav button {
+    display: block;
+    padding: 10px 14px;
+    border-radius: var(--r-field);
+    color: var(--star-dim);
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .account-nav a:hover,
+    .account-nav button:hover {
+      color: var(--star);
+    }
+  }
+
+  .account-nav a.active {
+    background: var(--space-2);
+    color: var(--star);
+  }
+
+  .account-nav button {
+    margin-top: 12px;
+    text-decoration: underline;
+  }
+
+  .orders-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) 1fr 1fr auto;
+    gap: 16px;
+    align-items: center;
+    padding: 16px 4px;
+    border-bottom: 1px solid var(--ink-line);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .orders-row:hover {
+      background: var(--paper-2);
+    }
+  }
+
+  .orders-id {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+
+  .order-detail {
+    display: grid;
+    gap: 18px;
+  }
+
+  .address:has(.address-form) {
+    grid-column: 1 / -1;
+  }
+
+  .address-label {
+    font-weight: 700;
+  }
+
+  @media (max-width: 759px) {
+    .account-layout {
+      grid-template-columns: 1fr;
+    }
+    .account-nav {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .account-nav button {
+      margin-top: 0;
+    }
+    .orders-row {
+      grid-template-columns: 1fr auto;
+    }
+    .orders-row > span:nth-child(2) {
+      display: none;
+    }
+  }
+}

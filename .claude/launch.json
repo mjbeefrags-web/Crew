@@ -32,6 +32,18 @@
         "VITE_API_BASE_URL": "http://127.0.0.1:8000"
       },
       "port": 4174
+    },
+    {
+      "name": "storefront-preview",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--port",
+        "4180",
+        "--strictPort"
+      ],
+      "port": 4180
     }
   ]
 }

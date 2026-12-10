@@ -6,12 +6,14 @@ import {
   editorials,
   hasBakedLabel,
   photoFor,
+  photoSrcSet,
   type Editorial,
 } from "../data/editorial";
 import { colourInStock, unitPrice, useAllProducts } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
+import "../styles/looks.css";
 
 type Look = { editorial: Editorial; product?: Product };
 
@@ -172,6 +174,8 @@ export function LooksPage() {
                         hasBakedLabel(photo) ? "photo--crop-label" : undefined
                       }
                       src={photo}
+                      srcSet={photoSrcSet(photo)}
+                      sizes="(max-width: 759px) 70vw, 30vw"
                       alt=""
                       width={800}
                       height={1000}

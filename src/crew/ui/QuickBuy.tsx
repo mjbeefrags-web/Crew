@@ -116,9 +116,11 @@ export function QuickBuy({
         </p>
       )}
       <div className="quick-actions">
+        {/* Disk yellow is the one light: the button lights up once a size
+            makes it a real action. Until then it is a quiet line button. */}
         <button
           type="button"
-          className="btn btn--light quick-add"
+          className={`btn ${size ? "btn--light" : "btn--line"} quick-add`}
           onClick={addToCart}
         >
           Add to cart
