@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { cameraAt, FLIGHT, type Vec3 } from "./voyageGl";
+
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const SAMPLES = 4000;
+const frames = Array.from({ length: SAMPLES + 1 }, (_, i) =>
+  cameraAt(i / SAMPLES),
+);
+
+describe("the flight", () => {
+  it("keeps a square, unit camera frame everywhere, over the poles too", () => {
+    for (const f of frames) {
+      expect(dot(f.forward, f.forward)).toBeCloseTo(1, 6);
+      expect(dot(f.up, f.up)).toBeCloseTo(1, 6);
+      expect(dot(f.right, f.right)).toBeCloseTo(1, 6);
+      expect(Math.abs(dot(f.forward, f.up))).toBeLessThan(1e-6);
+      expect(Math.abs(dot(f.forward, f.right))).toBeLessThan(1e-6);
+    }
+  });
+
+  it("never jumps: the view turns smoothly from one moment to the next", () => {
+    for (let i = 1; i < frames.length; i++) {
+      const a = frames[i - 1]!;
+      const b = frames[i]!;
+      expect(dot(a.forward, b.forward)).toBeGreaterThan(Math.cos(0.02));
+      expect(dot(a.up, b.up)).toBeGreaterThan(Math.cos(0.02));
+    }
+  });
+
+  it("never rolls by itself: the POV moves, the picture doesn't spin", () => {
+    let total = 0;
+    for (let i = 1; i < frames.length; i++) {
+      const a = frames[i - 1]!;
+      const b = frames[i]!;
+      // Turn of the up direction about the line to the hole, this step
+      // (measured square to that line, so turning the head aside to look
+      // past the shadow doesn't count).
+      const toHole: Vec3 = [-a.position[0], -a.position[1], -a.position[2]];
+      const side = cross(toHole, a.up);
+      const n = Math.hypot(...side);
+      const roll = Math.atan2(dot(b.up, side) / n, dot(b.up, a.up));
+      expect(Math.abs(roll)).toBeLessThan(0.002);
+      total += roll;
+    }
+    // Not even slowly, over the whole flight (well under a degree).
+    expect(Math.abs(total)).toBeLessThan(0.3);
+  });
+
+  it("orbits the hole when steered: it stays centred, the camera moves", () => {
+    const base = cameraAt(0.3);
+    const turned = cameraAt(0.3, { yaw: 40, pitch: 20 });
+    expect(turned.distance).toBeCloseTo(base.distance, 6);
+    expect(dot(turned.position, turned.position)).toBeCloseTo(
+      dot(base.position, base.position),
+      6,
+    );
+    expect(
+      dot(turned.position, base.position) / dot(base.position, base.position),
+    ).toBeLessThan(0.9);
+    expect(turned.hole[0]).toBeCloseTo(base.hole[0], 6);
+    expect(turned.hole[1]).toBeCloseTo(base.hole[1], 6);
+  });
+
+  it("holds five distinct viewpoints, one per piece", () => {
+    const holds = [
+      [0.038, 0.135],
+      [0.208, 0.304],
+      [0.388, 0.484],
+      [0.568, 0.664],
+      [0.746, 0.836],
+    ];
+    const seen = holds.map(([from, to]) => {
+      const a = cameraAt(from!);
+      const b = cameraAt(to!);
+      const unit = (v: Vec3, d: number): Vec3 => [v[0] / d, v[1] / d, v[2] / d];
+      // Held: under 20° of travel while the piece is out.
+      expect(
+        dot(unit(a.position, a.distance), unit(b.position, b.distance)),
+      ).toBeGreaterThan(Math.cos((20 * Math.PI) / 180));
+      return unit(a.position, a.distance);
+    });
+    // Each from its own side: at least 45° from every other.
+    for (let i = 0; i < seen.length; i++)
+      for (let j = i + 1; j < seen.length; j++)
+        expect(dot(seen[i]!, seen[j]!)).toBeLessThan(Math.cos(Math.PI / 4));
+  });
+
+  it("sees the hole from above, below and edge on", () => {
+    const height = frames.map((f) => f.position[2] / f.distance);
+    expect(Math.max(...height)).toBeGreaterThan(0.95); // over the north pole
+    expect(Math.min(...height)).toBeLessThan(-0.95); // under the south pole
+    expect(height.some((h) => Math.abs(h) < 0.02)).toBe(true); // in the plane
+  });
+
+  it("starts where the hero leaves off and ends inside the photon sphere", () => {
+    expect(frames[0]!.distance).toBeCloseTo(FLIGHT[0]!.distance, 6);
+    expect(frames[SAMPLES]!.distance).toBeLessThan(3);
+  });
+
+  it("hops between viewpoints: lifts away mid-move, lands closer each time", () => {
+    const landings = FLIGHT.filter((stop) => stop.move === "hop");
+    for (let i = 1; i < landings.length; i++)
+      expect(landings[i]!.distance).toBeLessThan(landings[i - 1]!.distance);
+    const before = FLIGHT[FLIGHT.indexOf(landings[1]!) - 1]!;
+    const middle = cameraAt((before.at + landings[1]!.at) / 2);
+    expect(middle.distance).toBeGreaterThan(before.distance);
+  });
+});

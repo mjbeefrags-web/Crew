@@ -3288,11 +3288,56 @@
 
   .voyage[data-mode="webgl"] .voyage-canvas {
     display: block;
+    animation: voyage-live-in 500ms var(--ease-out, ease-out);
+  }
+
+  /* The live view takes over from the stills it starts on (Voyage.tsx). */
+  @keyframes voyage-live-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Dust in space (dust.ts): over the ray-traced view, under everything else. */
+  .voyage-dust {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    display: none;
+    pointer-events: none;
+  }
+
+  .voyage[data-mode="webgl"] .voyage-dust {
+    display: block;
+  }
+
+  /* Drag to look around (Voyage.tsx). Touch turns sideways only, so a
+     vertical swipe still scrolls the flight. */
+  .voyage[data-mode="webgl"] .voyage-stage {
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .voyage[data-dragging] .voyage-stage {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .voyage[data-mode="webgl"] .voyage-plate {
+    cursor: default;
+  }
+
+  .voyage:not([data-mode="webgl"]) .voyage-hint-drag {
+    display: none;
   }
 
   /* css-lint: illustration (artwork palette, not UI colour) */
 
-  /* Light version (phones, no WebGL): the hole grows as you fall. */
+  /* Stills (no live view yet, lighter devices, reduced motion): the flight's
+     own renders, one per stop, crossfading as you scroll and drifting
+     closer; at the horizon the shadow swallows the screen. */
 
   .voyage-lite {
     position: absolute;
@@ -3300,47 +3345,68 @@
     z-index: -2;
     display: none;
     place-items: center;
-    background:
-      radial-gradient(
-        circle at 50% 50%,
-        rgba(80, 30, 110, 0.5),
-        transparent 60%
-      ),
-      #05030a;
+    overflow: hidden;
+    background: var(--void);
   }
 
-  .voyage[data-mode="lite"] .voyage-lite {
+  .voyage[data-mode="lite"] .voyage-lite,
+  .voyage[data-mode="still"] .voyage-lite {
     display: grid;
   }
 
-  .voyage-lite > span {
+  .voyage-lite > * {
     grid-area: 1 / 1;
-    border-radius: 50%;
   }
 
-  .voyage-lite-disk {
-    width: 70vmin;
-    height: 18vmin;
-    background: radial-gradient(
-      closest-side,
-      #fff4dc 0%,
-      var(--disk) 30%,
-      #e0601e 60%,
-      transparent 100%
-    );
-    filter: blur(6px);
-    rotate: calc(-8deg + var(--fall, 0) * 40deg);
-    scale: calc(0.6 + var(--fall, 0) * 2.6);
+  .voyage-lite-still {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .voyage-lite-still:first-child {
+    opacity: 1;
+  }
+
+  .voyage-lite-still img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform-origin: 50% 50%;
+    scale: calc(1 + var(--fall, 0) * 0.18 + var(--dive, 0) * 0.6);
   }
 
   .voyage-lite-shadow {
-    width: 22vmin;
-    height: 22vmin;
+    width: 30vmin;
+    height: 30vmin;
+    border-radius: 50%;
     background: var(--void);
-    box-shadow:
-      0 0 0 2px rgba(255, 236, 190, 0.8),
-      0 0 40px 8px rgb(var(--rgb-disk) / 0.35);
-    scale: calc(0.6 + var(--fall, 0) * var(--fall, 0) * 9);
+    opacity: var(--dive, 0);
+    scale: calc(var(--dive, 0) * var(--dive, 0) * 9);
+  }
+
+  @media (max-width: 759px) {
+    .voyage-lite-still img {
+      transform-origin: 50% 56%;
+    }
+
+    .voyage-lite-shadow {
+      translate: 0 6svh;
+    }
+  }
+
+  /* Reduced motion: one still frame behind the plain captions, dimmed so
+     they read. */
+  .voyage[data-mode="still"] .voyage-lite {
+    inset: 0 0 auto;
+    height: 100svh;
+  }
+
+  .voyage[data-mode="still"] .voyage-lite::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(var(--rgb-black) / 0.5) 60%, var(--void));
   }
 
   .voyage-head {
@@ -3405,6 +3471,14 @@
     align-self: end;
     grid-template-areas: "caption";
     padding-bottom: clamp(40px, 9vh, 96px);
+    /* The stack is as tall as its tallest caption (the horizon's): clicks
+       pass through it to the plates; only the caption showing takes them
+       (hidden ones are visibility: hidden). */
+    pointer-events: none;
+  }
+
+  .voyage[data-live] .voyage-caption {
+    pointer-events: auto;
   }
 
   .voyage[data-live] .voyage-caption {
@@ -3504,25 +3578,6 @@
     padding: 20px 20px 18px 16px;
   }
 
-  .voyage-plate-world {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--fs-micro);
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-  }
-
-  .voyage-plate-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--tint);
-    box-shadow: 0 0 0 1px var(--ink-line);
-  }
-
   .voyage-plate-title {
     font-size: var(--t-4);
     line-height: 1;
@@ -3533,17 +3588,6 @@
   .voyage-plate-title a {
     color: inherit;
     text-decoration: none;
-  }
-
-  .voyage-plate-text {
-    font-size: var(--fs-sm);
-    line-height: 1.5;
-    color: var(--ink-dim);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-wrap: pretty;
   }
 
   .voyage-plate-price {
@@ -3803,9 +3847,6 @@
     .voyage[data-live] .voyage-plate {
       width: calc(100vw - 2 * var(--gutter));
     }
-    .voyage-plate-text {
-      -webkit-line-clamp: 2;
-    }
   }
 
   /* Phones: the flying card is compact, so the black hole and the sky stay
@@ -3823,10 +3864,6 @@
     }
     .voyage[data-live] .voyage-plate-title {
       font-size: var(--fs-lg);
-    }
-    .voyage[data-live] .voyage-plate-text {
-      font-size: var(--fs-xs);
-      line-height: 1.4;
     }
     .voyage[data-live] .voyage-plate-price {
       padding-top: 7px;
@@ -3986,6 +4023,12 @@
       background-color 200ms ease,
       scale 200ms var(--ease-out, ease-out);
   }
+  /* Seen (its piece has fully come out of the hole): filled in the print's
+     own colour. The current stop's yellow still wins. */
+  .voyage-rail a[data-seen] .voyage-rail-dot {
+    background: var(--tint);
+    box-shadow: inset 0 0 0 1.5px var(--tint);
+  }
   .voyage-rail a[aria-current] {
     color: var(--star);
   }
@@ -3999,6 +4042,23 @@
     opacity: 1;
     translate: 0 0;
   }
+  .voyage-seen {
+    margin-top: 14px;
+    color: var(--star-dim);
+    font-size: var(--fs-sm);
+  }
+
+  .voyage-save {
+    justify-self: start;
+    margin-top: 16px;
+  }
+
+  .voyage-seen a {
+    color: var(--star);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .voyage-skip {
     min-height: 36px;
     padding: 0 14px;
@@ -4013,6 +4073,70 @@
   .voyage-skip:active {
     scale: 0.97;
   }
+  .voyage[data-live] .voyage-rail {
+    grid-template-columns: auto auto;
+  }
+  .voyage-rail ol {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  /* Sound: off until asked for; pressed shows it on. */
+  .voyage-sound {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--star-line);
+    border-radius: 999px;
+    background: rgb(var(--rgb-space) / 0.6);
+    color: var(--star-dim);
+    font: inherit;
+    font-size: var(--fs-sm);
+    cursor: pointer;
+  }
+  .voyage-sound[aria-pressed="true"] {
+    color: var(--star);
+    border-color: var(--star);
+  }
+  .voyage-sound:active {
+    scale: 0.97;
+  }
+
+  /* The horizon's way through: one link per world, each in its print's colour. */
+  .voyage-fall {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .voyage-fall a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--star-line);
+    border-radius: 999px;
+    background: rgb(var(--rgb-space) / 0.55);
+    color: var(--star);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color 160ms ease;
+  }
+  .voyage-fall-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--tint);
+    box-shadow: 0 0 10px var(--tint);
+  }
+  .voyage-fall a:active {
+    scale: 0.97;
+  }
   @media (hover: hover) and (pointer: fine) {
     .voyage-rail a:hover {
       color: var(--star);
@@ -4021,7 +4145,9 @@
       opacity: 1;
       translate: 0 0;
     }
-    .voyage-skip:hover {
+    .voyage-skip:hover,
+    .voyage-sound:hover,
+    .voyage-fall a:hover {
       border-color: var(--star);
     }
   }
@@ -4031,9 +4157,31 @@
       left: var(--gutter);
       right: var(--gutter);
       bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr auto auto;
       align-items: center;
       justify-items: start;
+      gap: 8px;
+    }
+    .voyage-rail ol {
+      grid-column: auto;
+      justify-self: start;
+    }
+    .voyage-sound {
+      width: 44px;
+      min-height: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .voyage-sound-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .voyage-fall a {
+      min-height: 44px;
     }
     .voyage-rail ol {
       display: flex;
@@ -4053,7 +4201,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .voyage-rail-name,
-    .voyage-rail-dot {
+    .voyage-rail-dot,
+    .voyage-fall a {
       transition: none;
     }
   }
@@ -4505,8 +4654,7 @@
   /* Slogan: small labels over titles, set like "HAS NO FIXED FORM". */
 
   .contact-kicker,
-  .buy-world,
-  .voyage-plate-world {
+  .buy-world {
     font-family: var(--slogan);
     font-weight: 700;
     font-style: italic;

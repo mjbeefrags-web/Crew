@@ -3,6 +3,12 @@ import { prefersReducedMotion } from "../../lib/motion";
 /** Where the hole is on screen right now (CSS px); the voyage keeps it current. */
 export const holeOnScreen = { x: 0, y: 0 };
 
+/** The colour last chosen on each piece's plate during the flight (by slug),
+ *  so falling through the horizon lands on the piece in that colour. */
+export const voyageChoice = new Map<string, string>();
+/** The piece whose colour was chosen most recently (its slug, or ""). */
+export const voyageLastChoice = { slug: "" };
+
 /**
  * Fall into the black hole on the way to another page.
  *

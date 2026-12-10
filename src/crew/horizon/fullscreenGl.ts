@@ -15,17 +15,66 @@ export type FullscreenGl = {
   uniforms: Record<string, WebGLUniformLocation | null>;
 };
 
-function compile(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) throw new Error("shader");
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader);
-    gl.deleteShader(shader);
-    throw new Error(log ?? "shader compile failed");
+function contextFor(
+  canvas: HTMLCanvasElement,
+  powerPreference: WebGLPowerPreference,
+) {
+  return canvas.getContext("webgl", {
+    antialias: false,
+    alpha: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
+    powerPreference,
+  });
+}
+
+/** Start compiling and linking; nothing here waits for the driver. */
+function startProgram(gl: WebGLRenderingContext, fragment: string) {
+  const program = gl.createProgram();
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  if (!program || !vs || !fs) return null;
+  gl.shaderSource(vs, VERTEX);
+  gl.shaderSource(fs, fragment);
+  gl.compileShader(vs);
+  gl.compileShader(fs);
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  return { program, vs, fs };
+}
+
+/** Check the link (this waits if the driver isn't done) and set up drawing. */
+function finishProgram(
+  gl: WebGLRenderingContext,
+  started: { program: WebGLProgram; vs: WebGLShader; fs: WebGLShader },
+  uniformNames: readonly string[],
+): FullscreenGl | null {
+  const { program, vs, fs } = started;
+  const linked = gl.getProgramParameter(program, gl.LINK_STATUS) as boolean;
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!linked) {
+    gl.deleteProgram(program);
+    return null;
   }
-  return shader;
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  if (!buffer) return null;
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 3, -1, -1, 3]),
+    gl.STATIC_DRAW,
+  );
+  const position = gl.getAttribLocation(program, "aPos");
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  const uniforms: FullscreenGl["uniforms"] = {};
+  for (const name of uniformNames)
+    uniforms[name] = gl.getUniformLocation(program, name);
+  return { gl, program, buffer, uniforms };
 }
 
 /** A context with `fragment` linked and ready to draw, or null if WebGL fails. */
@@ -35,45 +84,64 @@ export function createFullscreenGl(
   uniformNames: readonly string[],
   powerPreference: WebGLPowerPreference,
 ): FullscreenGl | null {
-  const gl = canvas.getContext("webgl", {
-    antialias: false,
-    alpha: false,
-    depth: false,
-    stencil: false,
-    preserveDrawingBuffer: false,
-    powerPreference,
-  });
+  const gl = contextFor(canvas, powerPreference);
   if (!gl) return null;
   try {
-    const program = gl.createProgram();
-    if (!program) return null;
-    const vs = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    gl.useProgram(program);
-    const buffer = gl.createBuffer();
-    if (!buffer) return null;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW,
-    );
-    const position = gl.getAttribLocation(program, "aPos");
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    const uniforms: FullscreenGl["uniforms"] = {};
-    for (const name of uniformNames)
-      uniforms[name] = gl.getUniformLocation(program, name);
-    return { gl, program, buffer, uniforms };
+    const started = startProgram(gl, fragment);
+    return started ? finishProgram(gl, started, uniformNames) : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The same, without freezing the page while the driver compiles: with
+ * KHR_parallel_shader_compile the compile runs off the main thread and this
+ * polls until it is done; without it, the one blocking check waits for an
+ * idle moment. For heavy shaders started before they are needed.
+ */
+export function createFullscreenGlAsync(
+  canvas: HTMLCanvasElement,
+  fragment: string,
+  uniformNames: readonly string[],
+  powerPreference: WebGLPowerPreference,
+): Promise<FullscreenGl | null> {
+  const gl = contextFor(canvas, powerPreference);
+  if (!gl) return Promise.resolve(null);
+  let started: ReturnType<typeof startProgram>;
+  try {
+    started = startProgram(gl, fragment);
+  } catch {
+    return Promise.resolve(null);
+  }
+  if (!started) return Promise.resolve(null);
+  const ready = started;
+  const parallel = gl.getExtension("KHR_parallel_shader_compile") as {
+    COMPLETION_STATUS_KHR: number;
+  } | null;
+  return new Promise((resolve) => {
+    const finish = () => {
+      try {
+        resolve(
+          gl.isContextLost() ? null : finishProgram(gl, ready, uniformNames),
+        );
+      } catch {
+        resolve(null);
+      }
+    };
+    const poll = () => {
+      if (gl.isContextLost()) return resolve(null);
+      if (
+        gl.getProgramParameter(ready.program, parallel!.COMPLETION_STATUS_KHR)
+      )
+        finish();
+      else window.setTimeout(poll, 16);
+    };
+    if (parallel) poll();
+    else if (typeof window.requestIdleCallback === "function")
+      window.requestIdleCallback(finish, { timeout: 1500 });
+    else setTimeout(finish, 200);
+  });
 }
 
 /** Free the GPU objects and give the context back. */

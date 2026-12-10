@@ -10,12 +10,28 @@ const SIZES = [
   { name: "tablet", width: 768, height: 1024 },
   { name: "mobile", width: 375, height: 812 },
 ];
-const PAGES = ["/", "/shop", "/shop/mind-03-psychedelic-hoodie", "/looks/mind-03-psychedelic-hoodie", "/about", "/contact", "/delivery", "/login", "/cart"];
+const PAGES = [
+  "/",
+  "/shop",
+  "/shop/mind-03-psychedelic-hoodie",
+  "/looks/mind-03-psychedelic-hoodie",
+  "/about",
+  "/contact",
+  "/delivery",
+  "/login",
+  "/cart",
+];
 
 test.describe("legacy addresses redirect to canonical pages", () => {
   const cases: [string, RegExp][] = [
-    ["/products/mind-01-psychedelic-hoodie", /\/shop\/mind-01-psychedelic-hoodie$/],
-    ["/v2/products/mind-04-psychedelic-hoodie", /\/shop\/mind-04-psychedelic-hoodie$/],
+    [
+      "/products/mind-01-psychedelic-hoodie",
+      /\/shop\/mind-01-psychedelic-hoodie$/,
+    ],
+    [
+      "/v2/products/mind-04-psychedelic-hoodie",
+      /\/shop\/mind-04-psychedelic-hoodie$/,
+    ],
     ["/v2/shop?q=tabs", /\/shop\?q=tabs$/],
     ["/new-arrivals", /\/shop\?sort=newest$/],
     ["/drops/psychedelic-minds", /\/shop$/],
@@ -36,22 +52,37 @@ test.describe("legacy addresses redirect to canonical pages", () => {
 
   test("unknown paths get a 404 page", async ({ page }) => {
     await page.goto("/nowhere-at-all");
-    await expect(page.getByRole("heading", { name: /fell into the black hole/ })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /fell into the black hole/ }),
+    ).toBeVisible();
   });
 });
 
-test("navigation: four pages left, account and cart right, no store finder", async ({ page }) => {
+test("navigation: four pages left, account and cart right, no store finder", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
   // SHOP carries the piece count ("SHOP 05") once the catalogue loads.
-  await expect(nav.getByRole("link")).toHaveText(["HOME", /^SHOP(\d{2})?$/, "ABOUT US", "CONTACT US"]);
-  await expect(page.getByRole("link", { name: "LOG IN", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Cart, 0 pieces/ })).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveText([
+    "HOME",
+    /^SHOP(\d{2})?$/,
+    "ABOUT US",
+    "CONTACT US",
+  ]);
+  await expect(
+    page.getByRole("link", { name: "LOG IN", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Cart, 0 pieces/ }),
+  ).toBeVisible();
   await expect(page.getByText(/find stores?/i)).toHaveCount(0);
 });
 
-test("mobile menu opens, traps focus and closes with Escape", async ({ page }) => {
+test("mobile menu opens, traps focus and closes with Escape", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   const button = page.getByRole("button", { name: "MENU" });
@@ -83,26 +114,44 @@ test("shop filters live in the URL and survive a reload", async ({ page }) => {
 
   await page.reload();
   // A shared filtered link opens with the panel showing what is applied.
-  await expect(page.getByRole("button", { name: /Filter.*2 active/ })).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("button", { name: "Black", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: /Filter.*2 active/ }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByRole("button", { name: "Black", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("combobox")).toHaveValue("price-desc");
-  await page.getByRole("list", { name: "Active filters" }).getByRole("button", { name: /Size XL/ }).click();
+  await page
+    .getByRole("list", { name: "Active filters" })
+    .getByRole("button", { name: /Size XL/ })
+    .click();
   await expect(page).not.toHaveURL(/size=XL/);
 
   await page.getByRole("searchbox").fill("zzzz");
-  await expect(page.getByRole("heading", { name: /Nothing matches/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Nothing matches/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Show every piece" }).click();
   await expect(page).toHaveURL(/\/shop$/);
 });
 
-test("about and contact are keyboard reachable and honest", async ({ page }) => {
+test("about and contact are keyboard reachable and honest", async ({
+  page,
+}) => {
   await page.goto("/about");
-  await expect(page.getByRole("heading", { level: 1, name: "CREW is psychedelic streetwear." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "CREW is psychedelic streetwear.",
+    }),
+  ).toBeVisible();
   await expect(page.locator(".index-row")).toHaveCount(5);
   await page.goto("/contact");
   await page.getByRole("radio", { name: "Something else" }).focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("radio", { name: "Collaborations" })).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "Collaborations" }),
+  ).toBeChecked();
   await page.keyboard.press("Home");
   await page.getByRole("radio", { name: "An order" }).check();
   await expect(page.getByLabel(/Order reference/)).toBeVisible();
@@ -111,30 +160,55 @@ test("about and contact are keyboard reachable and honest", async ({ page }) => 
 });
 
 test.describe("the black hole", () => {
-  test("renders in WebGL on a desktop with a fine pointer", async ({ page }) => {
+  test("renders in WebGL on a desktop with a fine pointer", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await expect(page.locator("canvas.horizon")).toHaveAttribute("data-mode", /webgl|canvas/);
+    await expect(page.locator("canvas.horizon")).toHaveAttribute(
+      "data-mode",
+      /webgl|canvas/,
+    );
   });
 
   test("never starts WebGL on a phone", async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      isMobile: true,
+      hasTouch: true,
+    });
     const page = await context.newPage();
     await page.goto("/");
-    await expect(page.locator("canvas.horizon")).toHaveAttribute("data-mode", /canvas|still/);
-    await expect(page.locator("canvas.horizon")).not.toHaveAttribute("data-mode", "webgl");
+    await expect(page.locator("canvas.horizon")).toHaveAttribute(
+      "data-mode",
+      /canvas|still/,
+    );
+    await expect(page.locator("canvas.horizon")).not.toHaveAttribute(
+      "data-mode",
+      "webgl",
+    );
     await context.close();
   });
 
-  test("shows a still frame when the visitor prefers reduced motion", async ({ browser }) => {
-    const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+  test("shows a still frame when the visitor prefers reduced motion", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      reducedMotion: "reduce",
+      viewport: { width: 1440, height: 900 },
+    });
     const page = await context.newPage();
     await page.goto("/");
-    await expect(page.locator("canvas.horizon")).toHaveAttribute("data-mode", "still");
+    await expect(page.locator("canvas.horizon")).toHaveAttribute(
+      "data-mode",
+      "still",
+    );
     await context.close();
   });
 
-  test("the product world opens and closes without leaking focus", async ({ page }) => {
+  test("the product world opens and closes without leaking focus", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/shop/mind-01-psychedelic-hoodie");
     const opener = page.getByRole("button", { name: /Enter its world/ });
@@ -147,7 +221,9 @@ test.describe("the black hole", () => {
   });
 });
 
-test("size guide states that measurements are not confirmed", async ({ page }) => {
+test("size guide states that measurements are not confirmed", async ({
+  page,
+}) => {
   await page.goto("/shop/mind-02-psychedelic-hoodie");
   await page.getByRole("button", { name: "Size guide" }).click();
   const guide = page.getByRole("dialog", { name: "Size guide" });
@@ -161,23 +237,34 @@ test("contact form validates before sending", async ({ page }) => {
   await page.goto("/contact");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Enter your name.")).toBeVisible();
-  await expect(page.getByText("Enter an email address like name@example.com.")).toBeVisible();
+  await expect(
+    page.getByText("Enter an email address like name@example.com."),
+  ).toBeVisible();
   await expect(page.getByLabel("Name")).toBeFocused();
 });
 
 for (const size of SIZES)
-  test(`no horizontal overflow at ${size.name} ${size.width}×${size.height}`, async ({ page }) => {
+  test(`no horizontal overflow at ${size.name} ${size.width}×${size.height}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
     for (const path of PAGES) {
       await page.goto(path);
       await expect(page.locator("main h1").first()).toBeVisible();
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(
+        overflow,
+        `${path} overflows by ${overflow}px`,
+      ).toBeLessThanOrEqual(0);
     }
   });
 
 test.describe("product page", () => {
-  test("a shop card morphs into the product page and leaves nothing named behind", async ({ page }) => {
+  test("a shop card morphs into the product page and leaves nothing named behind", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/shop");
     await page.evaluate(() => {
@@ -193,22 +280,34 @@ test.describe("product page", () => {
     });
     await page.locator(".feature-title a").first().click();
     await expect(page).toHaveURL(/\/shop\/mind-/);
-    await expect.poll(() => page.evaluate(() => (window as unknown as { morphs: string[] }).morphs)).toEqual(["started", "finished"]);
-    const named = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("*")].filter((element) => element.style.viewTransitionName).length,
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { morphs: string[] }).morphs),
+      )
+      .toEqual(["started", "finished"]);
+    const named = await page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLElement>("*")].filter(
+          (element) => element.style.viewTransitionName,
+        ).length,
     );
     expect(named).toBe(0);
     await expect(page.locator("main h1")).toBeVisible();
   });
 
-  test("a filtered colour carries over to the product page", async ({ page }) => {
+  test("a filtered colour carries over to the product page", async ({
+    page,
+  }) => {
     await page.goto("/shop?colour=White");
     await page.locator(".grid .card-link").first().click();
     await expect(page.locator(".opt legend").first()).toContainText("White");
   });
 
   test("no morph for people who prefer reduced motion", async ({ browser }) => {
-    const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+    const context = await browser.newContext({
+      reducedMotion: "reduce",
+      viewport: { width: 1440, height: 900 },
+    });
     const page = await context.newPage();
     await page.goto("/shop");
     await page.evaluate(() => {
@@ -221,19 +320,43 @@ test.describe("product page", () => {
     });
     await page.locator(".feature-title a").first().click();
     await expect(page).toHaveURL(/\/shop\/mind-/);
-    expect(await page.evaluate(() => (window as unknown as { morphs: number }).morphs)).toBe(0);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { morphs: number }).morphs,
+      ),
+    ).toBe(0);
     await context.close();
   });
 
-  test("sizes run smallest first and the gallery leaves out labelled frames", async ({ page }) => {
+  test("sizes run smallest first and the gallery leaves out labelled frames", async ({
+    page,
+  }) => {
     await page.goto("/shop/mind-02-psychedelic-hoodie");
     await expect(page.locator(".opt-sizes .size input")).toHaveCount(4);
-    expect(await page.locator(".opt-sizes .size input").evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value))).toEqual(["S", "M", "L", "XL"]);
-    const sources = await page.locator(".shot img").evaluateAll((images) => images.map((image) => image.getAttribute("src") ?? ""));
-    expect(sources.some((src) => src.includes("alternate-colorway-views") || src.endsWith("front-right.webp"))).toBe(false);
+    expect(
+      await page
+        .locator(".opt-sizes .size input")
+        .evaluateAll((inputs) =>
+          inputs.map((input) => (input as HTMLInputElement).value),
+        ),
+    ).toEqual(["S", "M", "L", "XL"]);
+    const sources = await page
+      .locator(".shot img")
+      .evaluateAll((images) =>
+        images.map((image) => image.getAttribute("src") ?? ""),
+      );
+    expect(
+      sources.some(
+        (src) =>
+          src.includes("alternate-colorway-views") ||
+          src.endsWith("front-right.webp"),
+      ),
+    ).toBe(false);
   });
 
-  test("the image viewer opens, zooms, steps with arrows and returns focus", async ({ page }) => {
+  test("the image viewer opens, zooms, steps with arrows and returns focus", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/shop/mind-04-psychedelic-hoodie");
     const opener = page.getByRole("button", { name: /^View larger:.*artwork/ });
@@ -241,7 +364,9 @@ test.describe("product page", () => {
     const viewer = page.getByRole("dialog", { name: /^Images of/ });
     await expect(viewer.locator(".viewer-count")).toHaveText("2 / 3");
     await viewer.getByRole("button", { name: "Zoom in" }).click();
-    await expect(viewer.getByRole("button", { name: "Zoom out" })).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      viewer.getByRole("button", { name: "Zoom out" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("ArrowRight");
     await expect(viewer.locator(".viewer-count")).toHaveText("3 / 3");
     await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
@@ -250,12 +375,20 @@ test.describe("product page", () => {
     await expect(opener).toBeFocused();
   });
 
-  test("on a phone the buy bar appears once the main button scrolls away", async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  test("on a phone the buy bar appears once the main button scrolls away", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      isMobile: true,
+      hasTouch: true,
+    });
     const page = await context.newPage();
     await page.goto("/shop/mind-04-psychedelic-hoodie");
     const bar = page.locator(".buy-bar");
-    await page.getByRole("button", { name: "Add to cart" }).scrollIntoViewIfNeeded();
+    await page
+      .getByRole("button", { name: "Add to cart" })
+      .scrollIntoViewIfNeeded();
     await expect(bar).not.toHaveAttribute("data-show", "");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(bar).toHaveAttribute("data-show", "");
@@ -265,9 +398,15 @@ test.describe("product page", () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await bar.getByRole("button", { name: "Add to cart" }).tap();
     const drawer = page.getByRole("dialog", { name: "Cart" });
-    await expect(drawer.getByRole("region", { name: "The rest of the drop" }).getByRole("link")).toHaveCount(4);
+    await expect(
+      drawer
+        .getByRole("region", { name: "The rest of the drop" })
+        .getByRole("link"),
+    ).toHaveCount(4);
     const overflow = await page.evaluate(() => {
-      const panel = document.querySelector(".dlg--drawer .dlg-panel") as HTMLElement;
+      const panel = document.querySelector(
+        ".dlg--drawer .dlg-panel",
+      ) as HTMLElement;
       return panel.scrollWidth - panel.clientWidth;
     });
     expect(overflow).toBeLessThanOrEqual(0);
@@ -275,15 +414,22 @@ test.describe("product page", () => {
   });
 });
 
-test("buying journey: steps, order summary, and what happens next", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+test("buying journey: steps, order summary, and what happens next", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const page = await context.newPage();
   await page.goto("/shop/mind-05-psychedelic-hoodie");
   await page.locator("input[name=size][value=M]").check();
   await page.locator(".buy-actions .btn--light").click();
   await expect(page.locator(".hd-count")).toHaveAttribute("data-bump", "");
-  await page.getByRole("dialog", { name: "Cart" }).getByRole("link", { name: "Checkout" }).click();
+  await page
+    .getByRole("dialog", { name: "Cart" })
+    .getByRole("link", { name: "Checkout" })
+    .click();
   const steps = page.getByRole("navigation", { name: "Checkout progress" });
   await expect(steps.locator("[aria-current=step]")).toContainText("Details");
   await page.getByLabel("First name").fill("Journey");
@@ -307,12 +453,16 @@ test("buying journey: steps, order summary, and what happens next", async ({ bro
 });
 
 test.describe("alive pass", () => {
-  test("adding a piece flies its photo into the new cart line", async ({ page }) => {
+  test("adding a piece flies its photo into the new cart line", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/shop/mind-02-psychedelic-hoodie");
     await expect(page.locator(".hd-tally")).toHaveText("05");
     await page.locator("input[name=size][value=L]").check();
-    await expect(page.locator(".buy-actions .btn--priced")).toContainText("1,000");
+    await expect(page.locator(".buy-actions .btn--priced")).toContainText(
+      "1,000",
+    );
     await page.getByRole("button", { name: "Add to cart" }).first().click();
     await expect(page.locator(".fly")).toHaveCount(1);
     await expect(page.locator("[data-line$='-L'][data-landed]")).toHaveCount(1);
@@ -320,8 +470,13 @@ test.describe("alive pass", () => {
     await expect(page.locator(".hd-count")).toHaveText("01");
   });
 
-  test("no flight with reduced motion; the drawer still opens", async ({ browser }) => {
-    const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+  test("no flight with reduced motion; the drawer still opens", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      reducedMotion: "reduce",
+      viewport: { width: 1440, height: 900 },
+    });
     const page = await context.newPage();
     await page.goto("/shop/mind-02-psychedelic-hoodie");
     await page.locator("input[name=size][value=M]").check();
@@ -332,25 +487,39 @@ test.describe("alive pass", () => {
   });
 
   test("home chapter marker follows the reader and jumps", async ({ page }) => {
-    test.skip(VOYAGE, "With the voyage on, the chapters section is replaced by the flight.");
+    test.skip(
+      VOYAGE,
+      "With the voyage on, the chapters section is replaced by the flight.",
+    );
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     const marker = page.getByRole("navigation", { name: "Chapters" });
     await marker.getByRole("link", { name: /Chapter 4/ }).click();
     await expect(page).toHaveURL(/#chapter-mind-04-psychedelic-hoodie$/);
-    await expect(marker.locator("[aria-current=location]")).toHaveAttribute("href", "#chapter-mind-04-psychedelic-hoodie");
+    await expect(marker.locator("[aria-current=location]")).toHaveAttribute(
+      "href",
+      "#chapter-mind-04-psychedelic-hoodie",
+    );
     await expect(marker).toContainText("04 / 05");
     await expect(marker).toBeInViewport();
   });
 
-  test("the lineup: pick, step, swipe on a phone, and open a piece in its colour", async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("the lineup: pick, step, swipe on a phone, and open a piece in its colour", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
     const page = await context.newPage();
     await page.goto("/looks");
     await expect(page.locator(".looks-count")).toContainText("Look 01 / 05");
     await page.getByRole("button", { name: "Next look" }).tap();
     await expect(page).toHaveURL(/\/looks\/mind-02-psychedelic-hoodie$/);
-    await page.locator(".looks-row").evaluate((row) => row.scrollBy({ left: row.clientWidth * 0.64 }));
+    await page
+      .locator(".looks-row")
+      .evaluate((row) => row.scrollBy({ left: row.clientWidth * 0.64 }));
     await expect(page).toHaveURL(/\/looks\/mind-03-psychedelic-hoodie$/);
     await expect(page.locator(".looks-count")).toContainText("Look 03 / 05");
     await page.locator(".looks-colours input[value='White']").check();
@@ -364,14 +533,25 @@ test.describe("alive pass", () => {
 });
 
 test.describe("touch polish", () => {
-  test("on a touch phone every standalone control is at least 44 px", async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  test("on a touch phone every standalone control is at least 44 px", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      hasTouch: true,
+      isMobile: true,
+    });
     const page = await context.newPage();
     // Put a piece in the cart so the quantity and Remove controls render.
     await page.goto("/shop/mind-01-psychedelic-hoodie");
     await page.locator(".opt-sizes label").first().click();
     await page.getByRole("button", { name: "Add to cart" }).first().click();
-    for (const path of ["/", "/shop/mind-01-psychedelic-hoodie", "/cart", "/looks"]) {
+    for (const path of [
+      "/",
+      "/shop/mind-01-psychedelic-hoodie",
+      "/cart",
+      "/looks",
+    ]) {
       await page.goto(path);
       await page.locator("main h1").first().waitFor();
       const small = await page.evaluate(() => {
@@ -383,24 +563,39 @@ test.describe("touch polish", () => {
           if (el.tagName === "A" && el.closest("p")) continue; // links inside running text
           if (el.closest(".ch-index")) continue; // chapter dots: 30 px wide by design on phones
           const box = el.getBoundingClientRect();
-          if (!box.width || !box.height || getComputedStyle(el).visibility === "hidden") continue;
+          if (
+            !box.width ||
+            !box.height ||
+            getComputedStyle(el).visibility === "hidden"
+          )
+            continue;
           // A hit area may be grown by an invisible ::after or by the hidden radio inside.
           let width = box.width;
           let height = box.height;
           const after = getComputedStyle(el, "::after");
-          const insets = [after.top, after.right, after.bottom, after.left].map((v) => parseFloat(v) || 0);
+          const insets = [after.top, after.right, after.bottom, after.left].map(
+            (v) => parseFloat(v) || 0,
+          );
           // Only an ::after that reaches outward is a grown hit area (not, say, an underline).
-          if (after.content !== "none" && after.position === "absolute" && insets.every((v) => v <= 0)) {
+          if (
+            after.content !== "none" &&
+            after.position === "absolute" &&
+            insets.every((v) => v <= 0)
+          ) {
             width -= insets[1] + insets[3];
             height -= insets[0] + insets[2];
           }
-          const radio = el.querySelector("input[type=radio]")?.getBoundingClientRect();
+          const radio = el
+            .querySelector("input[type=radio]")
+            ?.getBoundingClientRect();
           if (radio) {
             width = Math.max(width, radio.width);
             height = Math.max(height, radio.height);
           }
           if (width < 43.5 || height < 43.5)
-            out.push(`${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim()}" ${Math.round(width)}x${Math.round(height)}`);
+            out.push(
+              `${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim()}" ${Math.round(width)}x${Math.round(height)}`,
+            );
         }
         return out;
       });
@@ -410,19 +605,29 @@ test.describe("touch polish", () => {
   });
 
   test("hover styles do not stick after a tap", async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      hasTouch: true,
+      isMobile: true,
+    });
     const page = await context.newPage();
     await page.goto("/contact");
     const send = page.getByRole("button", { name: "Send message" });
-    const before = await send.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const before = await send.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    );
     await send.tap();
-    expect(await send.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(before);
+    expect(
+      await send.evaluate((el) => getComputedStyle(el).backgroundColor),
+    ).toBe(before);
     await context.close();
   });
 });
 
 test.describe("motion: opening, page changes, scrolling", () => {
-  test("the intro plays once per visit, never blocks a click, and clears itself", async ({ page }) => {
+  test("the intro plays once per visit, never blocks a click, and clears itself", async ({
+    page,
+  }) => {
     await page.goto("/", { waitUntil: "commit" });
     const intro = page.locator("#crew-intro");
     await expect(intro).toBeAttached();
@@ -437,9 +642,13 @@ test.describe("motion: opening, page changes, scrolling", () => {
     await expect(page.locator("#crew-intro")).toBeHidden();
   });
 
-  test("a page change drops the curtain, shows the loading star on a slow load, then lifts", async ({ page }) => {
+  test("a page change drops the curtain, shows the loading star on a slow load, then lifts", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await page.locator("#crew-intro").waitFor({ state: "detached", timeout: 4000 });
+    await page
+      .locator("#crew-intro")
+      .waitFor({ state: "detached", timeout: 4000 });
     // Hold back the About page's code so the wait is long enough to notice.
     await page.route(/\/src\/crew\/pages\/Content\.tsx/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 900));
@@ -449,29 +658,50 @@ test.describe("motion: opening, page changes, scrolling", () => {
     await page.getByRole("link", { name: "ABOUT US" }).first().click();
     await expect(curtain).toHaveAttribute("data-state", "cover");
     await expect(curtain).toHaveAttribute("data-loading", "");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 5000 });
-    await expect(curtain).toHaveAttribute("data-state", "idle", { timeout: 3000 });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({
+      timeout: 5000,
+    });
+    await expect(curtain).toHaveAttribute("data-state", "idle", {
+      timeout: 3000,
+    });
     // The header never left, and already marks where you are.
-    await expect(page.getByRole("link", { name: "ABOUT US" }).first()).toHaveAttribute("aria-current", "page");
+    await expect(
+      page.getByRole("link", { name: "ABOUT US" }).first(),
+    ).toHaveAttribute("aria-current", "page");
   });
 
-  test("content below the fold rises in as it is reached; nothing on screen is hidden", async ({ page }) => {
+  test("content below the fold rises in as it is reached; nothing on screen is hidden", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await expect(page.locator('[data-reveal="pending"]').first()).toBeAttached();
-    const onScreenHidden = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('[data-reveal="pending"]')].filter(
-        (element) => element.getBoundingClientRect().top < window.innerHeight,
-      ).length,
+    await expect(
+      page.locator('[data-reveal="pending"]').first(),
+    ).toBeAttached();
+    const onScreenHidden = await page.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll<HTMLElement>('[data-reveal="pending"]'),
+        ].filter(
+          (element) => element.getBoundingClientRect().top < window.innerHeight,
+        ).length,
     );
     expect(onScreenHidden).toBe(0);
-    const below = page.locator(VOYAGE ? ".story-inner" : ".chapter-art").first();
-    if (!VOYAGE) await expect(page.locator(".chapter-art").nth(1)).toHaveAttribute("data-reveal", "pending");
+    const below = page
+      .locator(VOYAGE ? ".story-inner" : ".chapter-art")
+      .first();
+    if (!VOYAGE)
+      await expect(page.locator(".chapter-art").nth(1)).toHaveAttribute(
+        "data-reveal",
+        "pending",
+      );
     await below.scrollIntoViewIfNeeded();
     await expect(below).toBeVisible();
     await expect(below).toHaveCSS("opacity", "1");
   });
 
-  test("with reduced motion: no intro, no curtain, nothing hidden", async ({ browser }) => {
+  test("with reduced motion: no intro, no curtain, nothing hidden", async ({
+    browser,
+  }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();
     await page.goto("/");
@@ -480,8 +710,157 @@ test.describe("motion: opening, page changes, scrolling", () => {
     await expect(page).toHaveURL(/\/shop$/);
     await expect(page.locator(".curtain")).toBeHidden();
     await page.goto("/");
-    await expect(page.locator(VOYAGE ? ".voyage" : ".chapter-art").first()).toBeAttached();
+    await expect(
+      page.locator(VOYAGE ? ".voyage" : ".chapter-art").first(),
+    ).toBeAttached();
     expect(await page.locator('[data-reveal="pending"]').count()).toBe(0);
     await context.close();
+  });
+});
+
+test.describe("the black hole flight", () => {
+  test.skip(!VOYAGE, "The flight is off.");
+
+  /** Scroll so the flight sits at `progress` (0..1) and let it glide there. */
+  async function flyTo(
+    page: import("@playwright/test").Page,
+    progress: number,
+  ) {
+    await page.evaluate((p) => {
+      const voyage = document.getElementById("voyage")!;
+      const top = voyage.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: top + (voyage.offsetHeight - innerHeight) * p,
+        behavior: "instant",
+      });
+    }, progress);
+  }
+
+  test("each stop speaks for its piece; the plate is the product only", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const voyage = page.locator("#voyage");
+    await expect(voyage).toHaveAttribute("data-live", "");
+    const titles = voyage.locator(".voyage-caption h3");
+    await expect(titles.first()).toHaveText("The Hourglass");
+    await expect(voyage.locator(".voyage-caption p").first()).toHaveText(
+      "Five minutes in my head, five hours outside.",
+    );
+    await expect(titles.last()).toHaveText("The event horizon");
+    expect(
+      await voyage.locator(".voyage-plate-text, .voyage-plate-world").count(),
+    ).toBe(0);
+  });
+
+  test("through the horizon into the piece, in the colour chosen on its plate", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const voyage = page.locator("#voyage");
+    await expect(voyage).toHaveAttribute("data-live", "");
+    // Stop three: Unfinished Evolution is out of the hole. Choose Petrol Blue.
+    await flyTo(page, 0.44);
+    const plate = voyage.locator(".voyage-plate").nth(2);
+    await expect(plate).toHaveCSS("pointer-events", "auto", { timeout: 8000 });
+    await plate.locator("label", { hasText: "Petrol Blue" }).click();
+    // The horizon: five ways through, one per world.
+    await flyTo(page, 0.92);
+    const horizon = voyage.locator(".voyage-caption--horizon");
+    await expect(horizon).toBeVisible({ timeout: 8000 });
+    await expect(horizon.locator(".voyage-fall").getByRole("link")).toHaveCount(
+      5,
+    );
+    await horizon.getByRole("link", { name: "Unfinished Evolution" }).click();
+    await expect(page).toHaveURL(/\/shop\/mind-03-psychedelic-hoodie$/);
+    await expect(
+      page.locator(".buy").getByRole("radio", { name: "Petrol Blue" }),
+    ).toBeChecked();
+  });
+
+  test("a piece counts as seen once it has fully come out, and stays seen", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const voyage = page.locator("#voyage");
+    await expect(voyage).toHaveAttribute("data-live", "");
+    const first = voyage.locator(".voyage-rail a").first();
+    await expect(first).not.toHaveAttribute("data-seen", "");
+    await flyTo(page, 0.1);
+    await expect(first).toHaveAttribute("data-seen", "", { timeout: 8000 });
+    await expect(first).toContainText("(seen)");
+    await page.reload();
+    await expect(voyage.locator(".voyage-rail a").first()).toHaveAttribute(
+      "data-seen",
+      "",
+    );
+  });
+
+  test("save your horizon makes a poster of the chosen piece", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const voyage = page.locator("#voyage");
+    await expect(voyage).toHaveAttribute("data-live", "");
+    await flyTo(page, 0.92);
+    const save = voyage.getByRole("button", { name: "Save your horizon" });
+    await expect(save).toBeVisible({ timeout: 8000 });
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      save.click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^crew-horizon-.+\.jpg$/);
+  });
+
+  test("reduced motion gets one still frame, not the flight", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto("/");
+    const voyage = page.locator("#voyage");
+    await expect(voyage).toHaveAttribute("data-mode", "still");
+    await expect(voyage).not.toHaveAttribute("data-live", "");
+    await expect(
+      voyage.locator(".voyage-lite-still img").first(),
+    ).toBeVisible();
+    await context.close();
+  });
+
+  test("a small phone flies on the rendered stills", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 393, height: 851 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await context.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, "deviceMemory", {
+        get: () => 2,
+      }),
+    );
+    const page = await context.newPage();
+    await page.goto("/");
+    const voyage = page.locator("#voyage");
+    await expect(voyage).toHaveAttribute("data-live", "");
+    await page.waitForTimeout(2500);
+    await expect(voyage).toHaveAttribute("data-mode", "lite");
+    await expect(
+      voyage.locator(".voyage-lite-still img").first(),
+    ).toHaveJSProperty("complete", true);
+    await context.close();
+  });
+
+  test("sound is off until asked for, and the rail can turn it on and off", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const sound = page
+      .locator("#voyage")
+      .getByRole("button", { name: "Sound" });
+    await expect(sound).toHaveAttribute("aria-pressed", "false");
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "false");
   });
 });

@@ -16,7 +16,8 @@
  *    into an Einstein ring.
  *
  * The disk is a thin Novikov–Thorne disk from the innermost stable circular
- * orbit (r = 6M) outwards: local flux F ∝ r⁻³(1 − √(r_in/r)), Keplerian
+ * orbit (r = 6M) outwards with the relativistic Page–Thorne flux (zero at
+ * 6M, peaking at 9.55M, Newtonian r⁻³(1 − √(r_in/r)) far out), Keplerian
  * angular velocity Ω = √(M/r³) (exact in Schwarzschild coordinate time).
  * The light reaching us is shifted by
  *   g = √(1 − 3M/r) / (1 − Ω λ),   λ = photon L_z / E,
@@ -53,7 +54,7 @@ const float HORIZON = 2.0;          // event horizon, r = 2M
 const float B_CRIT = 5.196152;      // shadow edge, b = 3√3 M
 const float R_IN = 6.0;             // innermost stable circular orbit
 const float R_OUT = 15.0;
-const float R_PEAK = 8.166667;      // flux peak, (49/36) r_in
+const float PT_NORM = 8726.81;      // Page–Thorne flux: makes its peak (9.55M) 1
 const float START = 40.0;           // where rays begin, in front of the hole
 const float SOURCE = 37.3;          // backdrop plane: Einstein ring ≈ 2.35 shadows
 const float TIME_SCALE = 15.0;      // M of coordinate time per second: ISCO laps in ~6 s
@@ -73,6 +74,26 @@ float noise(vec2 p) {
   float d = hash(i + vec2(1.0, 1.0));
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
+float hash3(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float noise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash3(i);
+  float b = hash3(i + vec3(1.0, 0.0, 0.0));
+  float c = hash3(i + vec3(0.0, 1.0, 0.0));
+  float d = hash3(i + vec3(1.0, 1.0, 0.0));
+  float e = hash3(i + vec3(0.0, 0.0, 1.0));
+  float g = hash3(i + vec3(1.0, 0.0, 1.0));
+  float h = hash3(i + vec3(0.0, 1.0, 1.0));
+  float k = hash3(i + vec3(1.0, 1.0, 1.0));
+  return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y),
+             mix(mix(e, g, f.x), mix(h, k, f.x), f.y), f.z);
+}
 float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
@@ -91,11 +112,15 @@ vec3 background(vec2 px) {
   return texture2D(uBg, uv).rgb;
 }
 
-// Novikov–Thorne flux, normalised to 1 at its peak.
+// Page–Thorne (Novikov–Thorne) flux, 1 at its peak (r ≈ 9.55M), zero at
+// the ISCO; the same formula as pageThorneFlux in geodesic.ts.
 float flux(float r) {
-  float f = (1.0 - sqrt(R_IN / r)) / (r * r * r);
-  float peak = (1.0 - sqrt(R_IN / R_PEAK)) / (R_PEAK * R_PEAK * R_PEAK);
-  return max(f / peak, 0.0);
+  if (r <= R_IN) return 0.0;
+  const float S3 = 1.7320508;
+  const float X0 = 2.4494897;
+  float x = sqrt(r);
+  float L = x - X0 - 0.5 * S3 * log(((x - S3) * (X0 + S3)) / ((X0 - S3) * (x + S3)));
+  return max(L / (pow(r, 2.5) * (r - 3.0)) * PT_NORM, 0.0);
 }
 
 // Observed temperature to glowing gas: a smooth run from ember through the
@@ -104,28 +129,38 @@ vec3 ramp(float t) {
   vec3 ember = mix(vec3(0.55, 0.12, 0.3), uWarm, 0.45);
   vec3 c = mix(ember, uWarm, smoothstep(0.1, 0.5, t));
   c = mix(c, uHot, smoothstep(0.45, 0.9, t));
-  c = mix(c, vec3(1.0, 0.98, 0.94), smoothstep(0.9, 1.4, t));
+  // Only the very hottest gas goes white; the rest keeps its colour.
+  c = mix(c, vec3(1.0, 0.98, 0.94), smoothstep(1.05, 1.9, t));
   return c;
 }
 
-// Swirl strokes and soft gas, carried round at the Keplerian rate. Two
-// copies run half a cycle apart and crossfade, so the shear of a disk
-// whose inside outruns its outside never winds them into static.
-float swirlAt(float rh, float phi, float t) {
-  float omega = pow(rh, -1.5);
-  float a = phi - omega * t;
+// The gas, in the frame turning with it (angle a = φ − Ωt, Ω = r^-3/2):
+// large clumps, and thin filaments drawn out along the orbits (noise on a
+// cylinder, periodic in angle, fine across radius) that the shear of a disk
+// whose inside outruns its outside winds into long arcs. Two copies half a
+// cycle apart crossfade, so the winding never turns them to static.
+float gasAt(float rh, float phi, float t) {
+  float a = phi - pow(rh, -1.5) * t;
   vec2 orbit = vec2(cos(a), sin(a));
   float R = rh / B_CRIT;
-  float gas = fbm(orbit * 2.6 + vec2(R * 2.9, R * 1.3));
-  float fine = noise(orbit * 9.0 + R * 7.0);
-  return gas * 1.0 + fine * 0.25;
+  float clumps = fbm(orbit * 2.6 + vec2(R * 2.9, R * 1.3));
+  vec3 c = vec3(orbit * 1.7, log(rh) * 10.0);
+  float strands = 0.0;
+  float w = 0.5;
+  for (int i = 0; i < 3; i++) {
+    strands += w * (1.0 - abs(2.0 * noise3(c) - 1.0));
+    c = c * vec3(2.05, 2.05, 2.3) + vec3(5.2, 1.3, 7.7);
+    w *= 0.5;
+  }
+  float lanes = 0.72 + 0.28 * sin(log(rh) * 26.0 + clumps * 5.0);
+  return (0.22 + 1.15 * clumps) * (0.35 + 1.1 * strands * strands) * lanes;
 }
-float swirl(float rh, float phi, float t) {
+float gas(float rh, float phi, float t) {
   const float PERIOD = 14.0 * TIME_SCALE;
   float t1 = mod(t, PERIOD);
   float t2 = mod(t + PERIOD * 0.5, PERIOD);
   float w = abs(t1 / PERIOD * 2.0 - 1.0);
-  return mix(swirlAt(rh, phi, t1), swirlAt(rh, phi, t2), 1.0 - w);
+  return mix(gasAt(rh, phi, t1), gasAt(rh, phi, t2), 1.0 - w);
 }
 
 void main() {
@@ -184,19 +219,18 @@ void main() {
         float phi = atan(dot(hit, e2), dot(hit, e1));
         float F = flux(rh) * flicker;
         float g2 = g * g;
-        float sw = swirl(rh, phi, t);
-        // Brightness: the physical g⁴·F with the gas's streaks. A display
-        // curve (like a camera's) eases the ~30:1 beaming contrast so the
-        // receding side still glows; which side is brighter never changes.
-        // Stronger streaks than before, so the rotation reads at a glance.
-        float level = pow(F * g2 * g2 * (0.2 + 1.25 * sw), 0.7);
+        float density = gas(rh, phi, t);
+        // Brightness: the physical g⁴·F times the gas. A display curve (like
+        // a camera's) eases the ~30:1 beaming contrast so the receding side
+        // still glows; which side is brighter never changes.
+        float level = pow(F * g2 * g2 * density, 0.7);
         // Colour follows the observed temperature g·T.
-        float temperature = g * pow(F, 0.25) * (0.85 + 0.3 * sw);
-        // Glowing gas, not a slab: where it is dim it thins out, so the
-        // receding side and the outer disk let the sky through.
-        float alpha = body * smoothstep(0.0, 0.35, level);
-        light += through * ramp(temperature) * level * 1.9 * body;
-        through *= 1.0 - 0.8 * alpha;
+        float temperature = g * pow(F, 0.25) * (0.88 + 0.22 * density);
+        // Glowing gas, not a slab: thin where the gas is thin, so the far
+        // side and the sky show through between the strands.
+        float alpha = body * clamp(density * 0.75, 0.0, 0.92);
+        light += through * ramp(temperature) * level * 2.6 * body;
+        through *= 1.0 - alpha;
         if (through < 0.02) break;
       }
     }
@@ -230,7 +264,13 @@ void main() {
   float halo = exp(-max(b - ringR, 0.0) / 2.2) * step(B_CRIT, b) * 0.22;
   // Realistic glow for the gas; the ink ring stays crisp on top of it.
   light += through * uHot * halo;
-  light = 1.0 - exp(-light * 1.4);
+  // Tone map the brightness, not each channel, so bright gas keeps its
+  // colour; only what is still past white rolls toward it.
+  float lum = dot(light, vec3(0.2126, 0.7152, 0.0722));
+  float mapped = 1.0 - exp(-lum * 1.8);
+  light *= mapped / max(lum, 1e-4);
+  float peak = max(max(light.r, light.g), light.b);
+  light = mix(light / max(peak, 1.0), vec3(mapped), smoothstep(1.0, 2.2, peak) * 0.6);
   vec3 colour = base * through + light;
   colour = mix(colour, vec3(1.0, 0.95, 0.86), photon * 0.85 * through);
   gl_FragColor = vec4(min(colour, vec3(1.0)), 1.0);

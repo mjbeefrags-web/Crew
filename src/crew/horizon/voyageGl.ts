@@ -7,12 +7,19 @@
  * finite position instead of a distant observer, so the lensing is right
  * from any viewpoint: above the disk, below it, beside the photon sphere.
  *
+ * - The camera hovers (a static observer) at each point of the flight. A
+ *   ray it sees at angle ψ from the outward radial has impact parameter
+ *   b = r·sinψ/√(1 − 2M/r): the launch keeps the radial part of the view
+ *   direction and stretches the sideways part by 1/√(1 − 2M/r), which
+ *   makes |x × v| = b and the speed at infinity 1 (geodesic.ts derives it
+ *   and geodesic.test.ts checks it: at 3M the shadow fills half the sky).
  * - The disk is a thin Novikov–Thorne disk in the plane z = 0, from the
  *   innermost stable circular orbit (6M), turning about +z at the
- *   Keplerian rate Ω = √(M/r³).
- * - Light from it is shifted by g = √(1 − 3M/r) / (1 − Ωλ) on its way out,
- *   and by 1/√(1 − 2M/r_cam) on the way down to a camera hovering at r_cam:
- *   the closer the camera, the bluer and brighter everything ahead.
+ *   Keplerian rate Ω = √(M/r³), with the Page–Thorne flux profile.
+ * - Light from it is shifted by g = √(1 − 3M/r) / (1 − Ωλ) on its way out
+ *   (λ = L_z/E of the photon), and by 1/√(1 − 2M/r_cam) on the way down to
+ *   the hovering camera: the closer it is, the bluer and brighter ahead.
+ *   Observed intensity goes as g⁴ and colour temperature as g·T(r).
  * - The photon ring is where rays skim the photon sphere (closest approach
  *   near 3M); the sky (stars and a nebula) is looked up in each escaping
  *   ray's final direction, so it stretches and rings as the camera moves.
@@ -20,6 +27,7 @@
 
 import {
   createFullscreenGl,
+  createFullscreenGlAsync,
   disposeFullscreenGl,
   type FullscreenGl,
 } from "./fullscreenGl";
@@ -38,11 +46,27 @@ uniform float uTime;
 uniform float uFade;
 uniform vec3 uHot;
 uniform vec3 uWarm;
+// The words on the sky behind the hole (skyWords.ts): two rows of the
+// texture crossfading, on a thin ring of sky centred on the hole.
+uniform sampler2D uWords;
+uniform float uWordA;
+uniform float uWordB;
+uniform float uWordMix;
+uniform float uWordAlpha;
+uniform vec3 uWordTint;
+uniform float uWordTheta;
+uniform float uWordWidth;
+uniform float uWordRows;
+uniform float uWordMirror;
+// Building toward a stop (0..1) and the flash when a piece breaks out.
+uniform float uTension;
+uniform float uFlash;
 
 const float HORIZON = 2.0;
 const float R_IN = 6.0;
 const float R_OUT = 16.0;
-const float R_PEAK = 8.166667;
+// Page–Thorne flux: its peak radius and the factor that makes the peak 1.
+const float PT_NORM = 8726.81;
 const float TIME_SCALE = 15.0;
 
 float hash(vec2 p) {
@@ -64,6 +88,21 @@ float noise(vec2 p) {
   float c = hash(i + vec2(0.0, 1.0));
   float d = hash(i + vec2(1.0, 1.0));
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float noise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash3(i);
+  float b = hash3(i + vec3(1.0, 0.0, 0.0));
+  float c = hash3(i + vec3(0.0, 1.0, 0.0));
+  float d = hash3(i + vec3(1.0, 1.0, 0.0));
+  float e = hash3(i + vec3(0.0, 0.0, 1.0));
+  float g = hash3(i + vec3(1.0, 0.0, 1.0));
+  float h = hash3(i + vec3(0.0, 1.0, 1.0));
+  float k = hash3(i + vec3(1.0, 1.0, 1.0));
+  return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y),
+             mix(mix(e, g, f.x), mix(h, k, f.x), f.y), f.z);
 }
 float fbm(vec2 p) {
   float v = 0.0;
@@ -98,33 +137,77 @@ vec3 sky(vec3 d) {
   return col;
 }
 
+// Lettering on a ring of sky around the direction straight behind the hole
+// (as the camera sees it). Called with an escaped ray's final direction, so
+// whatever reaches the eye is bent exactly like the stars around it.
+vec3 words(vec3 d) {
+  vec3 behind = normalize(-uCam);
+  float theta = acos(clamp(dot(d, behind), -1.0, 1.0));
+  float v = (theta - uWordTheta) / uWordWidth + 0.5;
+  if (v <= 0.0 || v >= 1.0) return vec3(0.0);
+  vec3 e1 = normalize(uUp - dot(uUp, behind) * behind);
+  vec3 e2 = cross(behind, e1);
+  float phi = atan(dot(d, e2), dot(d, e1));
+  float u = phi / 6.2831853 + 0.5;
+  // The copy that reaches the eye between the shadow and the Einstein ring
+  // is the sky point-reflected through the hole: turned half round, and
+  // inside out. The sky is written inside out so that copy reads upright.
+  if (uWordMirror > 0.5) v = 1.0 - v;
+  float rowH = 1.0 / uWordRows;
+  float a = texture2D(uWords, vec2(u, (uWordA + 1.0 - v) * rowH)).r;
+  float b = texture2D(uWords, vec2(u, (uWordB + 1.0 - v) * rowH)).r;
+  return uWordTint * mix(a, b, uWordMix) * uWordAlpha * 1.7;
+}
+
+// Page–Thorne flux, peak 1 at r ≈ 9.55M, zero at the ISCO; the Newtonian
+// (1 − √(6/r))/r³ far out. Same formula as pageThorneFlux in geodesic.ts.
 float flux(float r) {
-  float f = (1.0 - sqrt(R_IN / r)) / (r * r * r);
-  float peak = (1.0 - sqrt(R_IN / R_PEAK)) / (R_PEAK * R_PEAK * R_PEAK);
-  return max(f / peak, 0.0);
+  if (r <= R_IN) return 0.0;
+  const float S3 = 1.7320508;
+  const float X0 = 2.4494897;
+  float x = sqrt(r);
+  float L = x - X0 - 0.5 * S3 * log(((x - S3) * (X0 + S3)) / ((X0 - S3) * (x + S3)));
+  return max(L / (pow(r, 2.5) * (r - 3.0)) * PT_NORM, 0.0);
 }
 
 vec3 ramp(float t) {
   vec3 ember = mix(vec3(0.55, 0.12, 0.3), uWarm, 0.45);
   vec3 c = mix(ember, uWarm, smoothstep(0.1, 0.5, t));
   c = mix(c, uHot, smoothstep(0.45, 0.9, t));
-  c = mix(c, vec3(1.0, 0.98, 0.94), smoothstep(0.9, 1.4, t));
+  // Only the very hottest gas goes white; the rest keeps the print's colour.
+  c = mix(c, vec3(1.0, 0.98, 0.94), smoothstep(1.05, 1.9, t));
   return c;
 }
 
-float swirlAt(float rh, float phi, float t) {
-  float omega = pow(rh, -1.5);
-  float a = phi - omega * t;
+// The gas, in the frame turning with it (angle a = φ − Ωt, Ω = r^-3/2).
+// Large clumps, plus thin filaments drawn out along the orbits: noise on a
+// cylinder (periodic in angle, stretched along it, fine across radius), so
+// differential rotation shears them into long arcs as it would real gas.
+float gasAt(float rh, float phi, float t) {
+  float a = phi - pow(rh, -1.5) * t;
   vec2 orbit = vec2(cos(a), sin(a));
   float R = rh / 5.196152;
-  return fbm(orbit * 2.6 + vec2(R * 2.9, R * 1.3)) + noise(orbit * 9.0 + R * 7.0) * 0.25;
+  float clumps = fbm(orbit * 2.6 + vec2(R * 2.9, R * 1.3));
+  vec3 c = vec3(orbit * 1.7, log(rh) * 10.0);
+  float strands = 0.0;
+  float w = 0.5;
+  for (int i = 0; i < 3; i++) {
+    strands += w * (1.0 - abs(2.0 * noise3(c) - 1.0));
+    c = c * vec3(2.05, 2.05, 2.3) + vec3(5.2, 1.3, 7.7);
+    w *= 0.5;
+  }
+  // Narrow lanes between rings of gas, wandering with the clumps.
+  float lanes = 0.72 + 0.28 * sin(log(rh) * 26.0 + clumps * 5.0);
+  return (0.22 + 1.15 * clumps) * (0.35 + 1.1 * strands * strands) * lanes;
 }
-float swirl(float rh, float phi, float t) {
+// Shear winds any pattern ever tighter; two copies half a period apart,
+// crossfaded, keep it fresh forever.
+float gas(float rh, float phi, float t) {
   const float PERIOD = 14.0 * TIME_SCALE;
   float t1 = mod(t, PERIOD);
   float t2 = mod(t + PERIOD * 0.5, PERIOD);
   float w = abs(t1 / PERIOD * 2.0 - 1.0);
-  return mix(swirlAt(rh, phi, t1), swirlAt(rh, phi, t2), 1.0 - w);
+  return mix(gasAt(rh, phi, t1), gasAt(rh, phi, t2), 1.0 - w);
 }
 
 void main() {
@@ -132,12 +215,20 @@ void main() {
   vec3 dir = normalize(uFwd + uTanHalf * (ndc.x * uRight + ndc.y * uUp));
 
   vec3 pos = uCam;
-  vec3 vel = dir;
+  float rCam = length(uCam);
+  // The hovering camera's ray: radial part kept, sideways part stretched by
+  // the lapse, so |x × v| is the impact parameter and the speed at
+  // infinity is 1 (see the header, and launch() in geodesic.ts).
+  vec3 radial = uCam / rCam;
+  float lapse = sqrt(max(1.0 - 2.0 / rCam, 0.02));
+  float cosPsi = dot(dir, radial);
+  vec3 vel = cosPsi * radial + (dir - cosPsi * radial) / lapse;
   vec3 hv = cross(pos, vel);
   float h2 = dot(hv, hv);
   // Photon L_z / E about the disk's axis (+z); it travels against the trace.
   float lambda = -hv.z;
-  float rCam = length(uCam);
+  // Blueshift on the way down to the camera. Held under ~4x: past that the
+  // picture is all white (an exposure limit, not physics).
   float gCam = 1.0 / sqrt(max(1.0 - 2.0 / rCam, 0.06));
   float escape = max(rCam + 6.0, 60.0);
 
@@ -152,7 +243,8 @@ void main() {
     rMin = min(rMin, r);
     if (r < HORIZON) { captured = true; break; }
     if (r > escape && dot(pos, vel) > 0.0) break;
-    float dt = clamp(0.05 * uStepScale * (r - 1.6), 0.012, 3.0);
+    // Step in path length: near a close camera rays start faster than 1.
+    float dt = clamp(0.05 * uStepScale * (r - 1.6), 0.012, 3.0) / max(length(vel), 1.0);
     vec3 acc = -3.0 * h2 * pos / (r * r * r * r * r);
     vec3 vHalf = vel + 0.5 * dt * acc;
     vec3 next = pos + dt * vHalf;
@@ -167,13 +259,15 @@ void main() {
         float omega = pow(rh, -1.5);
         float g = sqrt(1.0 - 3.0 / rh) / (1.0 - omega * lambda) * gCam;
         float F = flux(rh);
-        float sw = swirl(rh, atan(hit.y, hit.x), t);
+        float density = gas(rh, atan(hit.y, hit.x), t);
         float g2 = g * g;
-        float level = pow(F * g2 * g2 * (0.2 + 1.25 * sw), 0.7);
-        float temperature = g * pow(F, 0.25) * (0.85 + 0.3 * sw);
-        float alpha = body * smoothstep(0.0, 0.35, level);
-        light += through * ramp(temperature) * level * 1.9 * body;
-        through *= 1.0 - 0.8 * alpha;
+        // Observed intensity ∝ g⁴ × emitted; colour temperature ∝ g·T(r).
+        float level = pow(F * g2 * g2 * density, 0.7);
+        float temperature = g * pow(F, 0.25) * (0.88 + 0.22 * density);
+        // Thin where the gas is thin: the lensed far side shows through.
+        float alpha = body * clamp(density * 0.75, 0.0, 0.92);
+        light += through * ramp(temperature) * level * 2.6 * body;
+        through *= 1.0 - alpha;
         if (through < 0.02) break;
       }
     }
@@ -181,45 +275,146 @@ void main() {
   }
 
   vec3 base = captured ? vec3(0.0) : sky(normalize(vel));
-  // Rays that skimmed the photon sphere (closest approach near 3M) pile up
-  // into the thin photon ring.
-  if (!captured) {
-    float ring = exp(-pow((rMin - 3.0) / 0.18, 2.0));
-    light += through * mix(uHot, vec3(1.0, 0.96, 0.88), 0.5) * ring * 0.9 * gCam;
+  // Only the copy formed by rays that passed inside the Einstein radius
+  // (impact parameter below √(4M·d)): the readable ring hugging the shadow.
+  // The outer copy would land as huge letter fragments at the screen's edge.
+  if (!captured && uWordAlpha > 0.001) {
+    float inner = 1.0 - smoothstep(0.92, 1.04, sqrt(h2) / sqrt(4.0 * rCam));
+    if (inner > 0.0) base += words(normalize(vel)) * inner;
   }
-  light = 1.0 - exp(-light * 1.4);
+  // The photon ring, at the shadow's edge: rays with impact parameter just
+  // above 3√3 M wind round the photon sphere before escaping, piling up the
+  // disk's higher-order images (n ≥ 2, each ~e^-π as wide as the last) into
+  // a line far thinner than a pixel. Drawn one to two pixels wide whatever
+  // the resolution (w is a pixel's worth of impact parameter), with a soft
+  // glow outside it; the same line, faded, anti-aliases the shadow's edge.
+  float b = sqrt(h2);
+  float pixel = uTanHalf / uUnit;
+  float w = max(0.003, 1.4 * pixel * rCam * max(abs(cosPsi), 0.15) / lapse);
+  float edge = abs(b - 5.196152);
+  vec3 ringColour = mix(uHot, vec3(1.0, 0.96, 0.88), 0.55);
+  float ring = captured
+    ? 0.55 * max(0.0, 1.0 - edge / w)
+    : exp(-edge / w * 1.4) + 0.25 * exp(-edge / 0.45);
+  light += through * ringColour * ring * 0.85 * gCam * (1.0 + 1.8 * uFlash);
+  light *= 1.0 + 0.3 * uFlash;
+  // Tone map the brightness, not each channel, so bright gas keeps its
+  // colour; only what is still past white rolls toward it.
+  float lum = dot(light, vec3(0.2126, 0.7152, 0.0722));
+  float mapped = 1.0 - exp(-lum * 1.8);
+  light *= mapped / max(lum, 1e-4);
+  float peak = max(max(light.r, light.g), light.b);
+  light = mix(light / max(peak, 1.0), vec3(mapped), smoothstep(1.0, 2.2, peak) * 0.6);
   vec3 colour = base * through + light;
   // A soft vignette, and the fall to black past the horizon.
-  float vignette = 1.0 - 0.35 * dot(ndc * 0.6, ndc * 0.6);
+  // Tension closes the edges in before a stop; the flash opens them again.
+  float vignette = 1.0 - (0.35 + 0.55 * uTension) * dot(ndc * 0.6, ndc * 0.6);
   colour *= vignette * (1.0 - uFade);
   gl_FragColor = vec4(min(colour, vec3(1.0)), 1.0);
 }
 `;
 
-export type VoyageGl = FullscreenGl;
+export type VoyageGl = FullscreenGl & { words: WebGLTexture | null };
+
+const UNIFORMS = [
+  "uRes",
+  "uUnit",
+  "uCenter",
+  "uStepScale",
+  "uCam",
+  "uRight",
+  "uUp",
+  "uFwd",
+  "uTanHalf",
+  "uTime",
+  "uFade",
+  "uHot",
+  "uWarm",
+  "uWords",
+  "uWordA",
+  "uWordB",
+  "uWordMix",
+  "uWordAlpha",
+  "uWordTint",
+  "uWordTheta",
+  "uWordWidth",
+  "uWordRows",
+  "uWordMirror",
+  "uTension",
+  "uFlash",
+];
 
 export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
-  return createFullscreenGl(
+  const base = createFullscreenGl(
     canvas,
     FRAGMENT,
-    [
-      "uRes",
-      "uUnit",
-      "uCenter",
-      "uStepScale",
-      "uCam",
-      "uRight",
-      "uUp",
-      "uFwd",
-      "uTanHalf",
-      "uTime",
-      "uFade",
-      "uHot",
-      "uWarm",
-    ],
+    UNIFORMS,
     "high-performance",
   );
+  return ready(base);
 }
+
+function ready(base: FullscreenGl | null): VoyageGl | null {
+  if (!base) return null;
+  base.gl.uniform1i(base.uniforms.uWords, 0);
+  return { ...base, words: null };
+}
+
+/** The same, compiled in the background (see createFullscreenGlAsync): the
+ *  flight starts this while the visitor is still at the hero. */
+export async function createVoyageGlAsync(
+  canvas: HTMLCanvasElement,
+): Promise<VoyageGl | null> {
+  return ready(
+    await createFullscreenGlAsync(
+      canvas,
+      FRAGMENT,
+      UNIFORMS,
+      "high-performance",
+    ),
+  );
+}
+
+/** Hand the painted words (skyWords.ts) to the GPU; mipmapped, so the
+ *  lettering stays clean where the lens squeezes it small. */
+export function setSkyWords(state: VoyageGl, source: HTMLCanvasElement) {
+  const { gl } = state;
+  if (gl.isContextLost()) return;
+  const texture = state.words ?? gl.createTexture();
+  if (!texture) return;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.LUMINANCE,
+    gl.LUMINANCE,
+    gl.UNSIGNED_BYTE,
+    source,
+  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  state.words = texture;
+}
+
+/** What the sky says this frame. */
+export type SkyWords = {
+  /** Texture rows to crossfade between, and how far from a to b. */
+  a: number;
+  b: number;
+  mix: number;
+  alpha: number;
+  tint: Vec3;
+  rows: number;
+};
 
 export type Vec3 = readonly [number, number, number];
 
@@ -240,11 +435,15 @@ export function drawVoyage(
       up: Vec3;
       forward: Vec3;
       tanHalf: number;
+      distance: number;
     };
     time: number;
     fade: number;
     hot: Vec3;
     warm: Vec3;
+    words?: SkyWords;
+    tension?: number;
+    flash?: number;
   },
 ) {
   const { gl, uniforms: u } = state;
@@ -263,173 +462,102 @@ export function drawVoyage(
   gl.uniform1f(u.uFade, frame.fade);
   gl.uniform3fv(u.uHot, frame.hot);
   gl.uniform3fv(u.uWarm, frame.warm);
+  const words = state.words ? frame.words : undefined;
+  gl.uniform1f(u.uWordAlpha, words?.alpha ?? 0);
+  if (words) {
+    // A ring of sky placed against the Einstein angle at the camera's
+    // distance (θE ≈ √(4M/d)), so the lensed lettering keeps the same place
+    // on screen from far out to the edge of the shadow.
+    const einstein = Math.sqrt(4 / Math.max(2.5, camera.distance));
+    gl.uniform1f(u.uWordTheta, einstein * SKY_RING.at);
+    gl.uniform1f(u.uWordWidth, einstein * SKY_RING.width);
+    gl.uniform1f(u.uWordMirror, SKY_RING.mirror ? 1 : 0);
+    gl.uniform1f(u.uWordA, words.a);
+    gl.uniform1f(u.uWordB, words.b);
+    gl.uniform1f(u.uWordMix, words.mix);
+    gl.uniform3fv(u.uWordTint, words.tint);
+    gl.uniform1f(u.uWordRows, words.rows);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, state.words);
+  }
+  gl.uniform1f(u.uTension, frame.tension ?? 0);
+  gl.uniform1f(u.uFlash, frame.flash ?? 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
-export const disposeVoyageGl = disposeFullscreenGl;
+/** Where the lettered ring sits behind the hole, in Einstein angles. */
+export const SKY_RING = { at: 1.05, width: 0.5, mirror: true };
+
+export function disposeVoyageGl(state: VoyageGl | null) {
+  disposeFullscreenGl(state, (gl) => {
+    if (state?.words) gl.deleteTexture(state.words);
+  });
+}
 
 /* ------------------------------------------------------------------ */
 /* The flight path                                                     */
 /* ------------------------------------------------------------------ */
 
-/** One stop on the path: distance (M), inclination from the disk's axis and
- *  azimuth (degrees), vertical field of view (degrees), roll (degrees). */
+/** One key on the path: distance (M), inclination from the disk's +z axis
+ *  (degrees, signed: past 0 the camera has gone over the north pole, past
+ *  ±180 under the south pole), azimuth (degrees), vertical field of view
+ *  (degrees), how far to turn aside from the hole, and how the camera gets
+ *  here from the key before: a hop, a slow hold, or the fall. */
+type Move = "hop" | "hold" | "fall";
 type Stop = {
   at: number;
   distance: number;
   inclination: number;
   azimuth: number;
   fov: number;
-  roll: number;
   look: number;
+  move: Move;
 };
 
-// Four laps (each 360° of azimuth), each in its own plane, spiralling in;
-// then straight down through the horizon.
+const key = (
+  at: number,
+  distance: number,
+  inclination: number,
+  azimuth: number,
+  fov: number,
+  look = 0,
+  move: Move = "hold",
+): Stop => ({ at, distance, inclination, azimuth, fov, look, move });
+
+// Five viewpoints, one per piece (Voyage.tsx CAPTIONS), each on its own
+// side of the hole: you arrive as the piece rises out of the shadow, hold
+// there (drifting a little) while it is out, then travel on round. After the
+// fifth, the fall through the horizon. Screen right at the start is +y.
 export const FLIGHT: readonly Stop[] = [
-  {
-    at: 0.0,
-    distance: 70,
-    inclination: 82,
-    azimuth: 0,
-    fov: 30,
-    roll: 0,
-    look: 0,
-  }, // as the hero sees it
-  // Lap 1: rising over the disk.
-  {
-    at: 0.07,
-    distance: 58,
-    inclination: 62,
-    azimuth: 120,
-    fov: 34,
-    roll: -6,
-    look: 0,
-  },
-  {
-    at: 0.14,
-    distance: 48,
-    inclination: 48,
-    azimuth: 240,
-    fov: 38,
-    roll: -4,
-    look: 0,
-  },
-  {
-    at: 0.21,
-    distance: 42,
-    inclination: 58,
-    azimuth: 360,
-    fov: 40,
-    roll: 0,
-    look: 0,
-  },
-  // Lap 2: down through the plane and underneath.
-  {
-    at: 0.28,
-    distance: 36,
-    inclination: 96,
-    azimuth: 480,
-    fov: 44,
-    roll: 8,
-    look: 0,
-  },
-  {
-    at: 0.35,
-    distance: 32,
-    inclination: 128,
-    azimuth: 600,
-    fov: 48,
-    roll: 10,
-    look: 0,
-  },
-  {
-    at: 0.42,
-    distance: 26,
-    inclination: 120,
-    azimuth: 720,
-    fov: 50,
-    roll: 4,
-    look: 0,
-  },
-  // Lap 3: back up, skimming the disk edge on.
-  {
-    at: 0.49,
-    distance: 21,
-    inclination: 100,
-    azimuth: 840,
-    fov: 54,
-    roll: -8,
-    look: 4,
-  },
-  {
-    at: 0.56,
-    distance: 17,
-    inclination: 86,
-    azimuth: 960,
-    fov: 58,
-    roll: -10,
-    look: 10,
-  },
-  {
-    at: 0.63,
-    distance: 14,
-    inclination: 74,
-    azimuth: 1080,
-    fov: 62,
-    roll: -4,
-    look: 18,
-  },
-  // Lap 4: close and steep, turned aside to keep the edge of the dark in view.
-  {
-    at: 0.7,
-    distance: 10,
-    inclination: 64,
-    azimuth: 1200,
-    fov: 70,
-    roll: 5,
-    look: 36,
-  },
-  {
-    at: 0.78,
-    distance: 6.5,
-    inclination: 70,
-    azimuth: 1320,
-    fov: 82,
-    roll: 3,
-    look: 54,
-  },
-  {
-    at: 0.86,
-    distance: 4.2,
-    inclination: 76,
-    azimuth: 1440,
-    fov: 88,
-    roll: 0,
-    look: 60,
-  },
-  // The fall: turn to face it and go straight in.
-  {
-    at: 0.93,
-    distance: 3.0,
-    inclination: 82,
-    azimuth: 1480,
-    fov: 80,
-    roll: 0,
-    look: 12,
-  },
-  {
-    at: 1.0,
-    distance: 2.1,
-    inclination: 86,
-    azimuth: 1500,
-    fov: 70,
-    roll: 0,
-    look: 0,
-  },
+  key(0.0, 70, 82, 0, 30), // as the hero sees it
+  // 1 · From the top: the disk a full ring, its far side lensed into a halo.
+  key(0.038, 46, 14, 0, 38, 0, "hop"),
+  key(0.135, 44, 16, -14, 38),
+  // 2 · From the left, 20° above the disk.
+  key(0.208, 36, 70, -90, 44, 0, "hop"),
+  key(0.304, 34, 72, -102, 44),
+  // 3 · From the corner below: 40° under the disk.
+  key(0.388, 28, 130, -140, 48, 0, "hop"),
+  key(0.484, 26, 132, -152, 48),
+  // 4 · From the right, edge on: the side turning toward you beamed bright.
+  key(0.568, 20, 95, -270, 54, 4, "hop"),
+  key(0.664, 18, 96, -282, 56, 8),
+  // 5 · From straight underneath, close.
+  key(0.746, 12, 164, -322, 64, 10, "hop"),
+  key(0.836, 10.5, 166, -332, 66, 14),
+  // The horizon: swing round to face it, then fall straight in.
+  key(0.88, 4.6, 120, -360, 84, 40, "hop"),
+  key(1.0, 2.1, 94, -390, 70, 0, "fall"),
 ];
 
-const smoother = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
+/** Each piece's hold: from landing at its viewpoint to leaving it. */
+export const HOLDS: readonly (readonly [number, number])[] = FLIGHT.flatMap(
+  (stop, i) =>
+    stop.move === "hop" && FLIGHT[i + 1]?.move === "hold"
+      ? [[stop.at, FLIGHT[i + 1]!.at] as const]
+      : [],
+);
+
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const DEG = Math.PI / 180;
 
@@ -445,64 +573,153 @@ function cross(a: Vec3, b: Vec3): Vec3 {
   ];
 }
 
-/** Where the camera is at a point along the flight (0..1), looking at the hole. */
-export function cameraAt(progress: number) {
-  const p = Math.min(1, Math.max(0, progress));
+const smootherstep = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+/** How far through a move the camera is, for time t through it. */
+function eased(move: Move, t: number) {
+  if (move === "fall") return t * t * (2 - t); // gathers pace, never stops
+  if (move === "hop") return smootherstep(t); // off the mark, swoop, settle
+  return t * t * (3 - 2 * t);
+}
+/** A hop lifts the camera away from the hole and widens the lens, most at
+ *  its middle: the jump between viewpoints. */
+const HOP_LIFT = 0.4;
+const HOP_FOV = 10;
+
+/** A turn of the view away from the path, from a drag or the idle drift
+ *  (degrees): the camera orbits the hole about its own up (yaw) and right
+ *  (pitch) axes, so the hole stays put and the world swings past. */
+export type Steer = { yaw: number; pitch: number };
+
+/** Position on the path (no camera frame yet). */
+function pathAt(p: number) {
   let index = 0;
   while (index < FLIGHT.length - 2 && p > FLIGHT[index + 1]!.at) index += 1;
   const a = FLIGHT[index]!;
   const b = FLIGHT[index + 1]!;
-  const t = smoother((p - a.at) / (b.at - a.at));
-  // Distance eases on a log scale: the dive feels even, not sudden at the end.
-  const distance = Math.exp(
-    lerp(Math.log(a.distance), Math.log(b.distance), t),
-  );
-  const inclination = lerp(a.inclination, b.inclination, t) * DEG;
-  const azimuth = lerp(a.azimuth, b.azimuth, t) * DEG;
-  const fov = lerp(a.fov, b.fov, t) * DEG;
-  const roll = lerp(a.roll, b.roll, t) * DEG;
-  // Close in, the shadow fills half the sky: turn aside to keep the bent
-  // light at the edge of the dark in view.
-  const look = lerp(a.look, b.look, t) * DEG;
-
+  const t = Math.min(1, Math.max(0, (p - a.at) / (b.at - a.at)));
+  const e = eased(b.move, t);
+  const arc = b.move === "hop" ? Math.sin(Math.PI * t) : 0;
+  // Distance on a log scale: the dive feels even, not sudden at the end.
+  const distance =
+    Math.exp(lerp(Math.log(a.distance), Math.log(b.distance), e)) *
+    (1 + HOP_LIFT * arc);
+  const inclination = lerp(a.inclination, b.inclination, e) * DEG;
+  const azimuth = lerp(a.azimuth, b.azimuth, e) * DEG;
+  const si = Math.sin(inclination);
   const position: Vec3 = [
-    distance * Math.sin(inclination) * Math.cos(azimuth),
-    distance * Math.sin(inclination) * Math.sin(azimuth),
+    distance * si * Math.cos(azimuth),
+    distance * si * Math.sin(azimuth),
     distance * Math.cos(inclination),
   ];
-  const toHole = normalise([-position[0], -position[1], -position[2]]);
-  const side = normalise(cross(toHole, [0, 0, 1]));
-  const forward = normalise([
-    toHole[0] * Math.cos(look) + side[0] * Math.sin(look),
-    toHole[1] * Math.cos(look) + side[1] * Math.sin(look),
-    toHole[2] * Math.cos(look) + side[2] * Math.sin(look),
-  ]);
-  const flatRight = normalise(cross(forward, [0, 0, 1]));
-  const flatUp = cross(flatRight, forward);
-  // Bank through the turns.
-  const c = Math.cos(roll);
-  const s = Math.sin(roll);
-  const right: Vec3 = [
-    flatRight[0] * c + flatUp[0] * s,
-    flatRight[1] * c + flatUp[1] * s,
-    flatRight[2] * c + flatUp[2] * s,
-  ];
-  const up: Vec3 = [
-    flatUp[0] * c - flatRight[0] * s,
-    flatUp[1] * c - flatRight[1] * s,
-    flatUp[2] * c - flatRight[2] * s,
-  ];
-  const tanHalf = Math.tan(fov / 2);
+  return {
+    position,
+    distance,
+    fov: (lerp(a.fov, b.fov, e) + HOP_FOV * arc) * DEG,
+    // Close in, the shadow fills half the sky: turn aside to keep the bent
+    // light at the edge of the dark in view.
+    look: lerp(a.look, b.look, e) * DEG,
+  };
+}
+
+/**
+ * The camera's up along the path, carried without turning (parallel
+ * transport): each step keeps as much of the last up as stays square to the
+ * new line of sight. So the view never rolls by itself: moving over a pole,
+ * the hole doesn't spin, the disk and the sky swing past as they would for
+ * someone flying that path. Starts level with the disk, as the hero sees it.
+ */
+const TRANSPORT_STEPS = 4096;
+const UPS: Vec3[] = (() => {
+  const ups: Vec3[] = [];
+  let up: Vec3 = [0, 0, 1];
+  for (let i = 0; i <= TRANSPORT_STEPS; i += 1) {
+    const toHole = normalise(scale3(pathAt(i / TRANSPORT_STEPS).position, -1));
+    up = normalise(sub3(up, scale3(toHole, dot3(up, toHole))));
+    ups.push(up);
+  }
+  return ups;
+})();
+
+function dot3(a: Vec3, b: Vec3) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+function scale3(a: Vec3, k: number): Vec3 {
+  return [a[0] * k, a[1] * k, a[2] * k];
+}
+function sub3(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+function add3(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+}
+/** Rotate v about the unit axis k by angle (Rodrigues). */
+function rotate(v: Vec3, k: Vec3, angle: number): Vec3 {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return add3(
+    add3(scale3(v, c), scale3(cross(k, v), s)),
+    scale3(k, dot3(k, v) * (1 - c)),
+  );
+}
+
+/** Where the camera is at a point along the flight (0..1), looking at the hole. */
+export function cameraAt(progress: number, steer?: Steer) {
+  const p = Math.min(1, Math.max(0, progress));
+  const path = pathAt(p);
+  let position = path.position;
+  const { distance } = path;
+  let toHole = normalise(scale3(position, -1));
+  // The carried up, read between table entries and squared to the view.
+  const at = p * TRANSPORT_STEPS;
+  const i = Math.min(TRANSPORT_STEPS - 1, Math.floor(at));
+  const f = at - i;
+  const carried = add3(scale3(UPS[i]!, 1 - f), scale3(UPS[i + 1]!, f));
+  let flatUp = normalise(sub3(carried, scale3(toHole, dot3(carried, toHole))));
+  let flatRight = normalise(cross(toHole, flatUp));
+  // A drag or the drift: orbit the hole about the camera's own axes.
+  if (steer && (steer.yaw !== 0 || steer.pitch !== 0)) {
+    const yaw = -steer.yaw * DEG;
+    const pitch = steer.pitch * DEG;
+    position = rotate(position, flatUp, yaw);
+    flatRight = rotate(flatRight, flatUp, yaw);
+    position = rotate(position, flatRight, pitch);
+    flatUp = rotate(flatUp, flatRight, pitch);
+    toHole = normalise(scale3(position, -1));
+  }
+  // Turn aside (a yaw of the view in its own frame).
+  const forward = normalise(
+    add3(
+      scale3(toHole, Math.cos(path.look)),
+      scale3(flatRight, Math.sin(path.look)),
+    ),
+  );
+  // No banking: the picture never rolls, only the camera moves.
+  const right = normalise(cross(forward, flatUp));
+  const up = flatUp;
+  const tanHalf = Math.tan(path.fov / 2);
   // Where the hole's centre lands on screen, in units of half the screen's
   // height from its centre (+x right, +y up), held to just past the edges.
-  const depth = Math.max(
-    0.05,
-    toHole[0] * forward[0] + toHole[1] * forward[1] + toHole[2] * forward[2],
-  );
-  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const depth = Math.max(0.05, dot3(toHole, forward));
   const hole: readonly [number, number] = [
-    Math.max(-2.2, Math.min(2.2, dot(toHole, right) / depth / tanHalf)),
-    Math.max(-1.2, Math.min(1.2, dot(toHole, up) / depth / tanHalf)),
+    Math.max(-2.2, Math.min(2.2, dot3(toHole, right) / depth / tanHalf)),
+    Math.max(-1.2, Math.min(1.2, dot3(toHole, up) / depth / tanHalf)),
   ];
   return { position, right, up, forward, tanHalf, distance, hole };
+}
+
+export type Camera = ReturnType<typeof cameraAt>;
+
+/** The same camera looking along another direction (the view trailing its
+ *  path, Voyage.tsx), its up kept as near the camera's own as it can be. */
+export function aim(camera: Camera, forward: Vec3): Camera {
+  const f = normalise(forward);
+  const right = normalise(cross(f, camera.up));
+  const up = cross(right, f);
+  const toHole = normalise(scale3(camera.position, -1));
+  const depth = Math.max(0.05, dot3(toHole, f));
+  const hole: readonly [number, number] = [
+    Math.max(-2.2, Math.min(2.2, dot3(toHole, right) / depth / camera.tanHalf)),
+    Math.max(-1.2, Math.min(1.2, dot3(toHole, up) / depth / camera.tanHalf)),
+  ];
+  return { ...camera, forward: f, right, up, hole };
 }

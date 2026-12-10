@@ -1,5 +1,6 @@
 import { forwardRef, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { preloadProductPage, useMorphLink } from "../lib/morph";
 import type { Product } from "../../domain/product";
 import {
   hasBakedLabel,
@@ -12,18 +13,20 @@ import { unitPrice } from "../lib/catalog";
 import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
 import { QuickBuy } from "../ui/QuickBuy";
-import { holeOnScreen, plunge } from "./plunge";
+import { holeOnScreen, plunge, voyageChoice, voyageLastChoice } from "./plunge";
 
 /**
- * A piece as it comes out of the black hole: the shop's plate in small, with
- * everything needed to buy it right there (colour, size, add to cart) and a
- * way through to its page. Going to the page falls into the hole first.
+ * A piece as it comes out of the black hole: the product only (number,
+ * photo, name, price, colour, size, add to cart, view); its world and line
+ * are the caption beside it. Going to the page turns the plate's photo into
+ * the page's photo (or, where that can't run, falls into the hole).
  */
 export const VoyagePlate = forwardRef<
   HTMLElement,
   { editorial: Editorial; product?: Product }
 >(function VoyagePlate({ editorial, product }, ref) {
   const navigate = useNavigate();
+  const morph = useMorphLink();
   const plateRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const [colour, setColour] = useState<string | undefined>(() =>
@@ -37,8 +40,14 @@ export const VoyagePlate = forwardRef<
     ? photoFor(editorial.slug, activeColour ?? "Black", product.imageUrl)
     : editorial.artwork;
 
-  // Into the hole, then onto the page.
+  // Onto the page: the plate's photo turns into the page's photo (a View
+  // Transition). Where that can't run (no support, reduced motion), the
+  // plate falls into the hole instead, as before.
   const enter = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    morph(event, href, activeColour ? { colour: activeColour } : undefined);
+    if (!event.defaultPrevented) fall(event);
+  };
+  const fall = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -76,6 +85,8 @@ export const VoyagePlate = forwardRef<
         tabIndex={-1}
         aria-hidden="true"
         onClick={enter}
+        onPointerEnter={() => void preloadProductPage()}
+        data-morph-source=""
       >
         <img
           className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
@@ -93,18 +104,11 @@ export const VoyagePlate = forwardRef<
         </span>
       </Link>
       <div className="voyage-plate-copy">
-        <p className="voyage-plate-world">
-          <span className="voyage-plate-dot" aria-hidden="true" />
-          {editorial.world}
-        </p>
         <h3 id={titleId} className="voyage-plate-title">
           <Link to={href} onClick={enter}>
             {title}
           </Link>
         </h3>
-        {product?.description && (
-          <p className="voyage-plate-text">{product.description}</p>
-        )}
         {product ? (
           <>
             <Price
@@ -116,7 +120,11 @@ export const VoyagePlate = forwardRef<
             <QuickBuy
               product={product}
               colour={activeColour}
-              onColour={setColour}
+              onColour={(next) => {
+                setColour(next);
+                voyageChoice.set(editorial.slug, next);
+                voyageLastChoice.slug = editorial.slug;
+              }}
               photo={() =>
                 plateRef.current?.querySelector<HTMLImageElement>(
                   ".voyage-plate-photo img",
@@ -127,6 +135,8 @@ export const VoyagePlate = forwardRef<
                 className="btn btn--line voyage-plate-view"
                 to={href}
                 onClick={enter}
+                onPointerEnter={() => void preloadProductPage()}
+                onFocus={() => void preloadProductPage()}
               >
                 <span className="voyage-plate-view-label">
                   View<span className="voyage-plate-view-more"> piece</span>
