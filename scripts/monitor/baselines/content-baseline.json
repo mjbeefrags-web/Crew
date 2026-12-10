@@ -1,0 +1,171 @@
+{
+  "home": {
+    "url": "https://crewww-storefront.crewww-storefront.workers.dev//",
+    "title": "CREW — psychedelic streetwear",
+    "h1": "Psychedelic Minds",
+    "metaDescription": "CREW makes psychedelic streetwear. Drop 02, Psychedelic Minds: five hoodies, each with a full-colour back print of its own world.",
+    "products": [],
+    "navigation": [],
+    "ctaButtons": [
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Save your horizon",
+        "ariaLabel": null
+      },
+      {
+        "text": "Sound",
+        "ariaLabel": null
+      },
+      {
+        "text": "Skip the flight",
+        "ariaLabel": null
+      }
+    ],
+    "timestamp": "2026-12-10T17:19:01.533Z"
+  },
+  "shop": {
+    "url": "https://crewww-storefront.crewww-storefront.workers.dev//shop",
+    "title": "Shop — CREW",
+    "h1": "Shop",
+    "metaDescription": "Shop CREW: psychedelic streetwear hoodies with full-colour back prints. Search, filter by colour and size, and see live availability.",
+    "products": [
+      {
+        "name": "Too Many Tabs Hoodie",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-05-psychedelic-hoodie"
+      },
+      {
+        "name": "Lost in the Frequency Hoodie",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-04-psychedelic-hoodie"
+      },
+      {
+        "name": "Unfinished Evolution Hoodie",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-03-psychedelic-hoodie"
+      },
+      {
+        "name": "Life in Scroll Hoodie",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-02-psychedelic-hoodie"
+      },
+      {
+        "name": "Time Doesn't Exist Here Hoodie",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-01-psychedelic-hoodie"
+      }
+    ],
+    "navigation": [],
+    "ctaButtons": [
+      {
+        "text": "Filter",
+        "ariaLabel": null
+      },
+      {
+        "text": "White",
+        "ariaLabel": null
+      },
+      {
+        "text": "Deep Red",
+        "ariaLabel": null
+      },
+      {
+        "text": "Black",
+        "ariaLabel": null
+      },
+      {
+        "text": "Chocolate Brown",
+        "ariaLabel": null
+      },
+      {
+        "text": "Petrol Blue",
+        "ariaLabel": null
+      },
+      {
+        "text": "S",
+        "ariaLabel": null
+      },
+      {
+        "text": "M",
+        "ariaLabel": null
+      },
+      {
+        "text": "L",
+        "ariaLabel": null
+      },
+      {
+        "text": "XL",
+        "ariaLabel": null
+      },
+      {
+        "text": "In stock only",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      },
+      {
+        "text": "Add to cart",
+        "ariaLabel": null
+      }
+    ],
+    "timestamp": "2026-12-10T17:19:03.470Z"
+  },
+  "about": {
+    "url": "https://crewww-storefront.crewww-storefront.workers.dev//about",
+    "title": "About us — CREW",
+    "h1": "CREW is CREW is psychedelic psychedelic streetwear.streetwear.",
+    "metaDescription": "CREW is psychedelic streetwear: garments built around one full-colour back print each.",
+    "products": [],
+    "navigation": [],
+    "ctaButtons": [],
+    "timestamp": "2026-12-10T17:19:05.395Z"
+  },
+  "contact": {
+    "url": "https://crewww-storefront.crewww-storefront.workers.dev//contact",
+    "title": "Contact us — CREW",
+    "h1": "Contact us",
+    "metaDescription": "Send CREW a message about an order, sizing, a collaboration or anything else.",
+    "products": [],
+    "navigation": [],
+    "ctaButtons": [
+      {
+        "text": "Send message",
+        "ariaLabel": null
+      }
+    ],
+    "timestamp": "2026-12-10T17:19:07.286Z"
+  }
+}

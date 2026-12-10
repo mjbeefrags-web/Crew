@@ -1,0 +1,187 @@
+name: Health & Performance Monitoring
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'  # Every 15 minutes
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to check'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  health-check:
+    name: Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run health check
+        id: health
+        run: node scripts/monitor/health-check.js
+        env:
+          TARGET_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          ALERT_THRESHOLD_MS: ${{ secrets.HEALTH_ALERT_THRESHOLD_MS || '5000' }}
+
+      - name: Upload health report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-report-${{ github.run_id }}
+          path: reports/health-*.json
+          retention-days: 30
+
+  performance-check:
+    name: Performance Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run performance check (existing script)
+        id: perf
+        run: npm run perf:check
+        env:
+          PERF_BASE_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
+          PERF_STRICT: '1'
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+
+      - name: Upload performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-report-${{ github.run_id }}
+          path: reports/perf-*.json
+          retention-days: 30
+
+  synthetic-transactions:
+    name: Synthetic Transactions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run synthetic checks
+        id: synthetic
+        run: node scripts/monitor/synthetic-check.js
+        env:
+          TARGET_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+
+      - name: Upload synthetic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-report-${{ github.run_id }}
+          path: reports/synthetic-*.json
+          retention-days: 30
+
+  content-drift:
+    name: Content Drift Detection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run content check
+        id: content
+        run: node scripts/monitor/content-check.js
+        env:
+          TARGET_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          BASELINE_FILE: scripts/monitor/baselines/content-baseline.json
+
+      - name: Upload content report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-report-${{ github.run_id }}
+          path: reports/content-*.json
+          retention-days: 30
+
+  notify-failures:
+    name: Notify on Failures
+    needs: [health-check, performance-check, synthetic-transactions, content-drift]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord alert
+        if: env.DISCORD_WEBHOOK != ''
+        run: |
+          curl -X POST "${{ secrets.DISCORD_WEBHOOK }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "embeds": [{
+                "title": "🚨 CREW Monitoring Alert",
+                "description": "One or more monitoring checks failed",
+                "color": 15158332,
+                "fields": [
+                  {"name": "Workflow", "value": "'${{ github.workflow }}'", "inline": true},
+                  {"name": "Run", "value": "'${{ github.run_id }}'", "inline": true},
+                  {"name": "URL", "value": "'${{ secrets.CREW_STOREFRONT_URL }}'", "inline": false}
+                ],
+                "timestamp": "'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"
+              }]
+            }'
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}

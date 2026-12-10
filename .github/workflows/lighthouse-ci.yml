@@ -1,0 +1,105 @@
+name: Lighthouse CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  lighthouse:
+    name: Lighthouse CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Lighthouse CI
+        run: npm install -g @lhci/cli@0.13.x
+
+      - name: Build production site
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Start preview server
+        run: |
+          npx serve -s dist -l 4173 &
+          echo "PREVIEW_PID=$!" >> $GITHUB_ENV
+          sleep 5
+
+      - name: Run Lighthouse CI
+        id: lhci
+        run: lhci autorun --upload.target=temporary-public-storage
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+          LHCI_SERVER_BASE_URL: ${{ secrets.LHCI_SERVER_BASE_URL }}
+        continue-on-error: true
+
+      - name: Upload Lighthouse results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-results-${{ github.run_id }}
+          path: .lighthouseci/
+          retention-days: 30
+
+      - name: Comment PR with results
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            
+            const resultsDir = '.lighthouseci';
+            if (!fs.existsSync(resultsDir)) {
+              console.log('No Lighthouse results found');
+              return;
+            }
+            
+            const files = fs.readdirSync(resultsDir).filter(f => f.endsWith('.json'));
+            if (files.length === 0) return;
+            
+            // Read the latest result
+            const latestFile = files.sort().pop();
+            const result = JSON.parse(fs.readFileSync(path.join(resultsDir, latestFile), 'utf8'));
+            
+            const categories = result.categories || {};
+            const summary = Object.entries(categories).map(([key, cat]) => ({
+              name: key,
+              score: cat.score ? Math.round(cat.score * 100) : 'N/A'
+            }));
+            
+            const body = `## 🏮 Lighthouse CI Results
+            
+| Category | Score |
+|----------|-------|
+${summary.map(s => `| ${s.name} | ${s.score} |`).join('\n')}
+
+[View full report](${result.lhr?.finalUrl || 'N/A'})`;
+            
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body
+            });
+
+      - name: Cleanup preview server
+        if: always()
+        run: kill $PREVIEW_PID || true
