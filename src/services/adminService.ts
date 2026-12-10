@@ -20,6 +20,9 @@ export type NewProduct = {
   colors: Array<{ name: string; value: string }>;
 };
 
+/** An admin's own AI model, kept in their browser only. */
+export type OwnModel = { url: string; key: string; model: string };
+
 /** One adapter shape for demo and API modes; no silent fallback between them. */
 export interface AdminService {
   load(): Promise<AdminData>;
@@ -27,6 +30,7 @@ export interface AdminService {
   advise(
     signals: Record<string, unknown>,
     question?: string,
+    model?: OwnModel,
   ): Promise<AiAdvice>;
   createProduct(input: NewProduct): Promise<void>;
   archiveProduct(id: string): Promise<void>;

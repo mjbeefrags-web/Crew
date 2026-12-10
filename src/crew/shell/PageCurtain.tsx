@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { runPull, type PullRun } from "../lib/pull";
 import { copyCanvas } from "../lib/still";
-import { pullFrames } from "../lib/pullIn";
+import { pullPieces } from "../lib/pullIn";
 import { OrbitLoader } from "../ui/OrbitLoader";
 import { markPageEnter, settlePageEnter } from "../lib/reveal";
 
@@ -97,61 +97,6 @@ function releaseMain() {
 /** The pieces of a page that fly on their own: headings, copy, photos,
  *  cards, buttons, links, icons, fields: the ones on screen, outermost
  *  first, at most 60. */
-const PIECES =
-  "h1, h2, h3, h4, p, img, picture, figure, canvas, video, svg, button, a, label, input, select, li, article, [class*='card'], [class*='plate']";
-function piecesOf(root: HTMLElement) {
-  const picked: HTMLElement[] = [];
-  for (const element of root.querySelectorAll<HTMLElement>(PIECES)) {
-    if (picked.length >= 60) break;
-    if (picked.some((outer) => outer.contains(element))) continue;
-    const box = element.getBoundingClientRect();
-    if (
-      box.width < 8 ||
-      box.height < 8 ||
-      box.bottom < 0 ||
-      box.top > innerHeight ||
-      box.right < 0 ||
-      box.left > innerWidth
-    )
-      continue;
-    if (getComputedStyle(element).display === "inline") continue;
-    picked.push(element);
-  }
-  return picked;
-}
-
-/**
- * Pull a page's pieces into the hole, or throw them back out of it, each
- * on its own (lib/pullIn.ts pullFrames): the screen stays whole and still,
- * what is on it trembles in the hole's tide, then is drawn in, nearest
- * first, stretched toward it. Coming out, they ripple out from the centre.
- */
-function pullPieces(
-  root: HTMLElement,
-  hole: { x: number; y: number },
-  direction: "in" | "out",
-  duration: number,
-  id?: string,
-) {
-  const far = Math.hypot(innerWidth, innerHeight);
-  for (const [index, piece] of piecesOf(root).entries()) {
-    const box = piece.getBoundingClientRect();
-    const toHole = {
-      x: hole.x - (box.left + box.width / 2),
-      y: hole.y - (box.top + box.height / 2),
-    };
-    // The nearer the hole, the sooner it goes (or arrives).
-    const delay = Math.round((Math.hypot(toHole.x, toHole.y) / far) * 110);
-    piece.style.transformOrigin = "50% 50%";
-    piece.animate(pullFrames(toHole, direction, index + 1), {
-      id,
-      duration: Math.max(160, duration - delay),
-      delay,
-      easing: "linear",
-      fill: direction === "in" ? "both" : "backwards",
-    });
-  }
-}
 /** Masks and animatable registered properties: the horizon iris. */
 const irisSupported = () =>
   typeof CSS !== "undefined" &&

@@ -96,6 +96,13 @@ class Settings(BaseSettings):
     facebook_oauth_client_secret: SecretStr | None = None
     instagram_oauth_client_id: str = ""
     instagram_oauth_client_secret: SecretStr | None = None
+    # Discord: one channel webhook for new orders, failures and daily notes.
+    discord_webhook_url: SecretStr | None = None
+    # Bosta courier. Off until an API key is set; the webhook secret must
+    # match the one entered in Bosta's dashboard.
+    bosta_api_key: SecretStr | None = None
+    bosta_api_url: str = "https://app.bosta.co/api/v2"
+    bosta_webhook_secret: SecretStr | None = None
 
     @field_validator("database_url", "database_url_unpooled", mode="before")
     @classmethod

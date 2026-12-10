@@ -1,0 +1,106 @@
+name: Uptime watch
+
+# Every 5 minutes, check the storefront and the API. When either stops
+# answering, post to Discord once; post again when it is back. A daily note
+# at 08:00 Cairo (backend/app/daily_report.py) gives orders, revenue and low
+# stock. GitHub runs schedules on a best-effort basis: expect 5-15 minutes.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   DISCORD_WEBHOOK_URL  the channel's incoming webhook
+#   DATABASE_URL         optional; for the daily numbers (a read-only Neon
+#                        role is enough). Leave unset to skip them.
+# Free while the repository is public (unlimited Actions minutes). If it is
+# ever made private, change the first cron to every 30 minutes.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+env:
+  SITE: https://crewww-storefront.crewww-storefront.workers.dev
+  API: https://crewww-api-production.up.railway.app
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check site and API
+        id: check
+        run: |
+          check() {
+            for attempt in 1 2 3; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$1") || code=000
+              [ "$code" -ge 200 ] && [ "$code" -lt 400 ] && { echo "$code"; return 0; }
+              sleep 10
+            done
+            echo "$code"; return 1
+          }
+          site=$(check "$SITE/") && site_ok=1 || site_ok=0
+          api=$(check "$API/api/health") && api_ok=1 || api_ok=0
+          echo "site=$site site_ok=$site_ok api=$api api_ok=$api_ok"
+          echo "down=$(( site_ok == 0 || api_ok == 0 ? 1 : 0 ))" >> "$GITHUB_OUTPUT"
+          echo "detail=Storefront HTTP $site, API HTTP $api" >> "$GITHUB_OUTPUT"
+
+      # Remember the last state between runs, so each outage is one message.
+      - name: Previous state
+        id: before
+        uses: actions/cache/restore@v4
+        with:
+          path: .uptime-state
+          key: uptime-${{ github.run_id }}
+          restore-keys: uptime-
+
+      - name: Tell Discord when it changes
+        env:
+          HOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DOWN: ${{ steps.check.outputs.down }}
+          DETAIL: ${{ steps.check.outputs.detail }}
+        run: |
+          was=$(cat .uptime-state 2>/dev/null || echo 0)
+          echo "$DOWN" > .uptime-state
+          [ -z "$HOOK" ] && exit 0
+          if [ "$DOWN" = 1 ] && [ "$was" != 1 ]; then
+            msg="CREW is DOWN. $DETAIL. Roll back: Railway > crewww-api > Deployments > last good > Redeploy; Cloudflare > Workers > crewww-storefront > Deployments > Rollback."
+          elif [ "$DOWN" = 0 ] && [ "$was" = 1 ]; then
+            msg="CREW is back up. $DETAIL."
+          else
+            exit 0
+          fi
+          jq -n --arg c "$msg" '{username:"CREW uptime", content:$c, allowed_mentions:{parse:[]}}' \
+            | curl -s -H "Content-Type: application/json" -d @- "$HOOK"
+
+      - name: Save state
+        uses: actions/cache/save@v4
+        with:
+          path: .uptime-state
+          key: uptime-${{ github.run_id }}
+
+  daily:
+    if: github.event.schedule == '0 6 * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Post the daily numbers
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          [ -z "$DATABASE_URL" ] || [ -z "$DISCORD_WEBHOOK_URL" ] && exit 0
+          pip install -q -e .
+          python -m app.daily_report

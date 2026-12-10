@@ -2,12 +2,28 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { adminService } from "../../../app/services";
 import type { AiAdvice } from "../../../domain/admin";
+import type { OwnModel } from "../../../services/adminService";
+
+const MODEL_KEY = "crew-admin-own-model";
+const readModel = (): OwnModel => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MODEL_KEY) ?? "{}");
+    return { url: "", key: "", model: "", ...saved };
+  } catch {
+    return { url: "", key: "", model: "" };
+  }
+};
 
 /** Owner-facing RAG advisor. Advice is never applied automatically. */
 export function AiAdvisor({ signals }: { signals: Record<string, unknown> }) {
   const [question, setQuestion] = useState("");
+  const [own, setOwn] = useState<OwnModel>(readModel);
+  const saveOwn = (next: OwnModel) => {
+    setOwn(next);
+    localStorage.setItem(MODEL_KEY, JSON.stringify(next));
+  };
   const advisor = useMutation<AiAdvice, Error, void>({
-    mutationFn: () => adminService.advise(signals, question),
+    mutationFn: () => adminService.advise(signals, question, own),
   });
 
   return (
@@ -46,6 +62,47 @@ export function AiAdvisor({ signals }: { signals: Record<string, unknown> }) {
           </button>
         </form>
       </div>
+
+      <details className="admin-ai-sources">
+        <summary>
+          YOUR MODEL / {own.url ? own.model || "custom" : "built-in playbook"}
+        </summary>
+        <p>
+          Use your own AI: any OpenAI-compatible chat address (OpenAI, Groq,
+          OpenRouter, or Ollama on your own machine). The key stays in this
+          browser; the server uses it for your question and never saves it.
+          Leave the address empty to use the built-in playbook advisor.
+        </p>
+        <div className="admin-ai-form">
+          <label>
+            <span>ADDRESS</span>
+            <input
+              value={own.url}
+              placeholder="https://api.groq.com/openai/v1/chat/completions"
+              onChange={(event) => saveOwn({ ...own, url: event.target.value })}
+            />
+          </label>
+          <label>
+            <span>MODEL</span>
+            <input
+              value={own.model}
+              placeholder="llama-3.3-70b-versatile"
+              onChange={(event) =>
+                saveOwn({ ...own, model: event.target.value })
+              }
+            />
+          </label>
+          <label>
+            <span>API KEY</span>
+            <input
+              type="password"
+              autoComplete="off"
+              value={own.key}
+              onChange={(event) => saveOwn({ ...own, key: event.target.value })}
+            />
+          </label>
+        </div>
+      </details>
 
       {advisor.isError && (
         <p className="admin-ai-error" role="alert">

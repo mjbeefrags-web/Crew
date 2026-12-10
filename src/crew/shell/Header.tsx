@@ -222,6 +222,7 @@ export function Header({ overlay }: { overlay: boolean }) {
               shine can sweep across it (crew.css: .logo-mark). */}
           <span className="logo-mark" aria-hidden="true" />
           {/* The badge's star catches the light now and then. */}
+          <span className="logo-hole" aria-hidden="true" />
           <span className="logo-glint" aria-hidden="true" />
         </Link>
         <div className="hd-tools">

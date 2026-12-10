@@ -210,6 +210,16 @@ function normalizeMetrics(raw: Record<string, any>): ServerMetrics {
       units: number(point.units),
       moving_average_7d: number(point.moving_average_7d),
     })),
+    months: (raw.months ?? []).map((row: Record<string, any>) => ({
+      key: text(row.month),
+      label: new Date(`${text(row.month)}-01T00:00:00Z`).toLocaleDateString(
+        "en-GB",
+        { month: "short", year: "numeric", timeZone: "UTC" },
+      ),
+      revenueMinor: number(row.revenue_minor),
+      units: 0,
+      count: number(row.orders),
+    })),
     breakdowns: {
       products: (raw.breakdowns?.products ?? []).map(normalizeBreakdown),
       sizes: (raw.breakdowns?.sizes ?? []).map(normalizeBreakdown),
@@ -269,10 +279,16 @@ export const apiAdminService: AdminService = {
     });
     return body.url;
   },
-  async advise(signals, question = ""): Promise<AiAdvice> {
+  async advise(signals, question = "", model): Promise<AiAdvice> {
     return apiRequest<AiAdvice>("/api/v1/admin/ai/advise", {
       method: "POST",
-      body: JSON.stringify({ question, signals }),
+      body: JSON.stringify({
+        question,
+        signals,
+        ...(model?.url
+          ? { api_url: model.url, api_key: model.key, model: model.model }
+          : {}),
+      }),
     });
   },
   async orders(query: AdminOrderQuery = {}): Promise<AdminPage<AdminOrder>> {

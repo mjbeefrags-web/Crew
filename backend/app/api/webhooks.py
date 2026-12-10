@@ -1,0 +1,65 @@
+"""Incoming webhooks from partners. Bosta posts courier updates here."""
+
+import hmac
+import logging
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings, get_settings
+from app.core.errors import api_error
+from app.db.session import get_session
+from app.integrations import bosta, discord
+from app.integrations.email import EmailProvider, get_email_provider
+from app.integrations.order_email import send_order_email
+from app.models import Order
+
+logger = logging.getLogger("crewww.webhooks")
+router = APIRouter(prefix="/webhooks", tags=["webhooks"])
+
+
+class BostaUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    trackingNumber: str
+    state: str | int | None = None
+
+
+@router.post("/bosta", status_code=204)
+async def bosta_update(
+    payload: BostaUpdate,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    mailer: EmailProvider = Depends(get_email_provider),
+) -> None:
+    secret = (
+        settings.bosta_webhook_secret.get_secret_value() if settings.bosta_webhook_secret else ""
+    )
+    given = request.headers.get("authorization", "")
+    if not secret or not hmac.compare_digest(given.encode(), secret.encode()):
+        raise api_error(401, "invalid_webhook", "Unknown sender.")
+    order = await session.scalar(
+        select(Order).where(Order.courier_tracking == payload.trackingNumber)
+    )
+    if order is None:
+        # Not ours, or created by hand in Bosta: acknowledge and move on.
+        return
+    state = str(payload.state if payload.state is not None else "")
+    order.courier_state = state[:64]
+    target = bosta.next_status(order.status, state)
+    if target:
+        order.status = target
+    await session.commit()
+    if target:
+        await send_order_email(mailer, order, order.email, settings.post_login_origin)
+    else:
+        discord.notify(
+            settings,
+            "Courier update",
+            [
+                f"Order `{str(order.id)[:8]}` is now `{state}` at Bosta "
+                f"(status stays {order.status})."
+            ],
+        )

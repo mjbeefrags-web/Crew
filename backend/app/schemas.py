@@ -4,7 +4,15 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 
 PHONE_CHARACTERS = re.compile(r"^\+?[0-9 ()\-]+$")
 
@@ -378,6 +386,9 @@ class OrderOut(BaseModel):
     # Where it is going (street, city, region, postcode, country), for the
     # customer's receipt and order page.
     shipping_address: dict[str, str | None] = {}
+    # Courier tracking number and latest courier state, once shipped.
+    courier_tracking: str = ""
+    courier_state: str = ""
 
 
 class AdminOrderStatusIn(BaseModel):
@@ -403,6 +414,12 @@ class ImageUploadIn(BaseModel):
 class AiAdviseIn(BaseModel):
     question: str = Field(default="", max_length=400)
     signals: dict[str, Any] = Field(default_factory=dict)
+    # An admin's own model, from their profile in the admin site. Used for
+    # this one request and never stored on the server. Any OpenAI-compatible
+    # chat-completions URL (OpenAI, Groq, OpenRouter, a local Ollama).
+    api_url: str = Field(default="", max_length=300)
+    api_key: SecretStr | None = Field(default=None, max_length=300)
+    model: str = Field(default="", max_length=100)
 
     @model_validator(mode="after")
     def bounded_signals(self) -> "AiAdviseIn":

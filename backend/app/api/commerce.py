@@ -15,6 +15,7 @@ from app.core.errors import api_error
 from app.core.ratelimit import limit_form
 from app.core.security import digest_token
 from app.db.session import get_session
+from app.integrations import bosta, discord
 from app.integrations.email import ConsoleEmailProvider, EmailProvider, get_email_provider
 from app.integrations.order_email import send_order_email
 from app.models import (
@@ -345,6 +346,8 @@ def order_payload(order: Order) -> OrderOut:
         status=order.status,
         email=order.email,
         phone=order.phone or "",
+        courier_tracking=order.courier_tracking or "",
+        courier_state=order.courier_state or "",
         currency=order.currency,
         subtotal_minor=order.subtotal_minor,
         delivery_minor=order.delivery_minor,
@@ -535,6 +538,18 @@ async def checkout(
         raise
     await session.refresh(order, attribute_names=["items", "payments"])
     await send_order_email(mailer, order, order.email, settings.post_login_origin)
+    # After the customer has their answer: tell the crew, hand to the courier.
+    discord.notify(
+        settings,
+        "New order",
+        [
+            f"`{str(order.id)[:8]}` · {order.first_name} · "
+            f"{sum(item.quantity for item in order.items)} piece(s)",
+            f"Total {order.total_minor / 100:,.0f} {order.currency}",
+            f"City: {(order.shipping_address or {}).get('city', '')}",
+        ],
+    )
+    bosta.hand_over(settings, order.id)
     return order_payload(order)
 
 

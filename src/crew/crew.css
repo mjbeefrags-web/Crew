@@ -4415,6 +4415,85 @@
     justify-self: start;
   }
 
+  /* A small black hole around the badge's star. The ring is an accretion
+     disk whose colour breathes between the brand gold and a cold violet;
+     the centre uses difference blending, so it is always the opposite of
+     whatever is behind it: dark on the light star, light on dark ground. */
+
+  .logo-hole {
+    --hole: 26px;
+    position: absolute;
+    left: 50.2%;
+    top: 13%;
+    width: var(--hole);
+    height: var(--hole);
+    margin: calc(var(--hole) / -2) 0 0 calc(var(--hole) / -2);
+    border-radius: 50%;
+    pointer-events: none;
+    background: conic-gradient(
+      from 0deg,
+      rgb(var(--rgb-disk) / 0.95),
+      rgb(160 120 255 / 0.85),
+      rgb(255 120 170 / 0.8),
+      rgb(var(--rgb-disk) / 0.95)
+    );
+    -webkit-mask: radial-gradient(
+      closest-side,
+      transparent 52%,
+      #000 58%,
+      #000 70%,
+      transparent 100%
+    );
+    mask: radial-gradient(
+      closest-side,
+      transparent 52%,
+      #000 58%,
+      #000 70%,
+      transparent 100%
+    );
+    filter: blur(0.4px) saturate(1.2);
+    opacity: 0.9;
+  }
+
+  .logo-hole::after {
+    content: "";
+    position: absolute;
+    inset: 32%;
+    border-radius: 50%;
+    background: #fff;
+    mix-blend-mode: difference;
+  }
+
+  .ft .logo-hole {
+    --hole: 62px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .logo-hole {
+      animation:
+        hole-spin 7s linear infinite,
+        hole-breathe 4.2s ease-in-out infinite;
+    }
+  }
+
+  @keyframes hole-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @keyframes hole-breathe {
+    0%,
+    100% {
+      scale: 0.88;
+      filter: blur(0.4px) saturate(1.1) hue-rotate(0deg);
+    }
+    50% {
+      scale: 1.08;
+      filter: blur(0.6px) saturate(1.5) hue-rotate(-40deg);
+    }
+  }
+
   .logo-glint {
     --glint: 30px;
     position: absolute;

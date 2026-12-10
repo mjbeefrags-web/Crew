@@ -160,6 +160,19 @@ async def ai_advise(
     settings: Settings = Depends(get_settings),
     _: User = Depends(require_permission(Permission.ANALYTICS_VIEW)),
 ) -> AiAdviceOut:
+    if payload.api_url:
+        url = payload.api_url.strip()
+        local = url.startswith(("http://localhost", "http://127.0.0.1"))
+        if not url.startswith("https://") and not (local and settings.app_env == "local"):
+            raise api_error(422, "invalid_ai_url", "Use an https:// model address.")
+        settings = settings.model_copy(
+            update={
+                "ai_provider": "openai",
+                "ai_api_url": url,
+                "ai_api_key": payload.api_key,
+                "ai_model": payload.model or settings.ai_model,
+            }
+        )
     result = await asyncio.to_thread(
         advise, settings, {"question": payload.question, "signals": payload.signals}
     )

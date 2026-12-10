@@ -38,9 +38,11 @@ import { Dialog } from "../ui/Dialog";
 import { Price } from "../ui/Price";
 import { leadColour, ProductCard } from "../ui/ProductCard";
 import { DropSignup } from "../ui/DropSignup";
+import { pullPieces } from "../lib/pullIn";
 import "../styles/product.css";
 
-const World = lazy(() => import("./World").then((m) => ({ default: m.World })));
+const loadWorld = () => import("./World");
+const World = lazy(() => loadWorld().then((m) => ({ default: m.World })));
 
 type Shot = { src: string; alt: string; kind: "photo" | "art" };
 
@@ -461,6 +463,30 @@ function Buy({ product }: { product: Product }) {
   const [error, setError] = useState("");
   const [guide, setGuide] = useState(false);
   const [world, setWorld] = useState(false);
+  // Entering a piece's world: the page is drawn into a hole at the button,
+  // then the world opens out of that same point (product.css: .dlg--full).
+  const enterWorld = (button: HTMLElement) => {
+    const box = button.getBoundingClientRect();
+    const hole = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    const root = document.documentElement;
+    root.style.setProperty("--world-x", `${hole.x}px`);
+    root.style.setProperty("--world-y", `${hole.y}px`);
+    const main = document.getElementById("main");
+    if (!main || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setWorld(true);
+      return;
+    }
+    void loadWorld();
+    pullPieces(main, hole, "in", 420, "world");
+    window.setTimeout(() => setWorld(true), 340);
+  };
+  const leaveWorld = () => {
+    setWorld(false);
+    const main = document.getElementById("main");
+    if (!main) return;
+    for (const animation of main.getAnimations({ subtree: true }))
+      if (animation.id === "world") animation.cancel();
+  };
   const sizesRef = useRef<HTMLFieldSetElement | null>(null);
   const actionsRef = useRef<HTMLDivElement | null>(null);
   const barVisible = useOffscreen(actionsRef);
@@ -728,7 +754,9 @@ function Buy({ product }: { product: Product }) {
             <button
               type="button"
               className="world-open"
-              onClick={() => setWorld(true)}
+              onPointerEnter={() => void loadWorld()}
+              onFocus={() => void loadWorld()}
+              onClick={(event) => enterWorld(event.currentTarget)}
             >
               <span>Enter its world</span>
               <small>{editorial.world}</small>
@@ -770,9 +798,9 @@ function Buy({ product }: { product: Product }) {
         <Suspense fallback={null}>
           <World
             editorial={editorial}
-            onClose={() => setWorld(false)}
+            onClose={leaveWorld}
             onChooseSize={() => {
-              setWorld(false);
+              leaveWorld();
               window.setTimeout(
                 () =>
                   sizesRef.current

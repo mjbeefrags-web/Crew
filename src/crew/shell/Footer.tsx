@@ -7,6 +7,7 @@ export function Footer() {
       <div className="ft-top">
         <span className="logo-shine">
           <span className="ft-mark logo-mark" role="img" aria-label="CREW" />
+          <span className="logo-hole" aria-hidden="true" />
           <span className="logo-glint" aria-hidden="true" />
         </span>
         <DropSignup />

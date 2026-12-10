@@ -185,6 +185,8 @@ export type ServerMetrics = {
   formulas: Record<string, string>;
   kpis: Record<string, number>;
   trend: Array<TimePoint & { moving_average_7d: number }>;
+  /** Paid revenue and orders per calendar month (API mode only). */
+  months?: BreakdownRow[];
   breakdowns: {
     products: BreakdownRow[];
     sizes: BreakdownRow[];

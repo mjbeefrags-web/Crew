@@ -1,6 +1,7 @@
 import type { Editorial } from "../data/editorial";
 import { Horizon } from "../horizon/Horizon";
 import { Dialog } from "../ui/Dialog";
+import { WorldSky } from "../ui/WorldSky";
 
 /**
  * A piece's world: its own print, lensed around the CREW black hole and lit
@@ -32,6 +33,7 @@ export function World({
           tint={editorial.tint}
           pointer
         />
+        <WorldSky tint={editorial.tint} />
         <div
           className="world-copy"
           style={{ ["--tint" as string]: editorial.tint }}

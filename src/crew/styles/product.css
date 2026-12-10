@@ -490,6 +490,40 @@
     z-index: -1;
   }
 
+  /* The world opens out of the hole the page fell into (Product.tsx
+     enterWorld sets --world-x/y at the button's centre). */
+  @media (prefers-reduced-motion: no-preference) {
+    .dlg--full:has(.world) .dlg-panel {
+      animation: world-open 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+  }
+
+  @keyframes world-open {
+    from {
+      clip-path: circle(0 at var(--world-x, 50%) var(--world-y, 50%));
+      filter: brightness(2.2) saturate(1.6);
+    }
+    to {
+      clip-path: circle(150vmax at var(--world-x, 50%) var(--world-y, 50%));
+      filter: none;
+    }
+  }
+
+  .world-sky {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+
+  .world-copy {
+    position: relative;
+    z-index: 1;
+  }
+
   .world-copy {
     display: grid;
     gap: 14px;

@@ -186,6 +186,19 @@ export function BusinessMetrics({
 
       <RevenueChart metrics={metrics} currency={currency} />
 
+      {metrics.months && metrics.months.length > 0 && (
+        <div>
+          <h3>Month by month</h3>
+          <BarChart
+            rows={metrics.months}
+            limit={24}
+            format={(row) =>
+              `${money(row.revenueMinor, currency)} · ${row.count} orders`
+            }
+          />
+        </div>
+      )}
+
       <div className="admin-metric-columns">
         <div>
           <h3>Top SKUs by revenue</h3>

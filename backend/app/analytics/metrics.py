@@ -206,6 +206,15 @@ async def compute_metrics(
             sum(item["revenue_minor"] for item in window) / len(window)
         )
 
+    # Monthly totals over the whole window (both periods), for the
+    # month-over-month chart.
+    months: dict[str, dict[str, Any]] = {}
+    for order in paid:
+        key = (_naive(order.created_at) or datetime.min).strftime("%Y-%m")
+        month = months.setdefault(key, {"month": key, "revenue_minor": 0, "orders": 0})
+        month["revenue_minor"] += order.total_minor
+        month["orders"] += 1
+
     rows = _rows(current_orders)
     low_stock = [
         {
@@ -257,6 +266,7 @@ async def compute_metrics(
             "previous_revenue_minor": previous_revenue,
         },
         "trend": trend,
+        "months": [months[key] for key in sorted(months)],
         "breakdowns": {
             "products": _breakdown(rows, "sku", "name"),
             "sizes": _breakdown(rows, "size"),

@@ -312,6 +312,11 @@ class Order(TimestampMixin, Base):
     # Contact number for cash-on-delivery couriers. Empty on orders placed
     # before the column existed.
     phone: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    # The courier's tracking number and latest state (integrations/bosta.py).
+    courier_tracking: Mapped[str] = mapped_column(
+        String(64), default="", server_default="", index=True
+    )
+    courier_state: Mapped[str] = mapped_column(String(64), default="", server_default="")
     shipping_address: Mapped[dict[str, str]] = mapped_column(JSON)
     currency: Mapped[str] = mapped_column(String(3))
     subtotal_minor: Mapped[int] = mapped_column(Integer)
