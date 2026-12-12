@@ -678,15 +678,51 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         flash,
         // Star dash: Transition 1 (zoom 0.0-0.15) + Transition 2 (orbit 0.17-0.86)
         starDashProgress: (() => {
-          // Transition 1: zoom out (0.0 to 0.15)
-          if (shown <= 0.15) return shown / 0.15;
-          // Transition 2: orbital phases (0.17 to 0.86)
-          if (shown >= 0.17 && shown <= 0.86)
-            return (shown - 0.17) / (0.86 - 0.17);
+          // Transition 1: zoom out → dash sweep → zoom in (0.0 to 0.15)
+          if (shown <= 0.15) {
+            const t = shown / 0.15;
+            // Ease out, brief hold at middle, ease in
+            if (t < 0.45) return easeOut(t / 0.45) * 0.5;
+            if (t < 0.55) return 0.5; // hold at max dash
+            return 0.5 + easeIn((t - 0.55) / 0.45) * 0.5;
+          }
+          // Transition 2: orbital rotation with dash pulsing at each hold (0.17 to 0.86)
+          if (shown >= 0.17 && shown <= 0.86) {
+            const orbitalT = (shown - 0.17) / (0.86 - 0.17);
+            // Pulse during each HOLD segment
+            for (const [start, end] of HOLDS) {
+              if (shown >= start && shown <= end) {
+                const holdT = (shown - start) / (end - start);
+                const base = orbitalT * 0.85 + 0.075; // base progress
+                const pulse = Math.sin(holdT * Math.PI) * 0.125; // pulse during hold
+                return base + pulse;
+              }
+            }
+            return orbitalT * 0.85 + 0.075;
+          }
+          // Transition 3 (fall): no dash
           return 0;
         })(),
-        starDashDensity: 1.0,
-        starDashSpeed: 1.0,
+        starDashDensity: (() => {
+          if (shown <= 0.15) {
+            const t = shown / 0.15;
+            // Density peaks at middle of zoom
+            return 0.6 + Math.sin(t * Math.PI) * 0.4;
+          }
+          if (shown >= 0.17 && shown <= 0.86) {
+            // Higher density during holds, lower during hops
+            for (const [start, end] of HOLDS) {
+              if (shown >= start && shown <= end) return 1.2;
+            }
+            return 0.7;
+          }
+          return 0;
+        })(),
+        starDashSpeed: (() => {
+          if (shown <= 0.15) return 0.8; // slower during zoom
+          if (shown >= 0.17 && shown <= 0.86) return 1.2; // faster during orbit
+          return 1.0;
+        })(),
       });
       if (dust && dustCtx)
         drawDust(dustCtx, view, previousView, {
