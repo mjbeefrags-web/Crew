@@ -1,0 +1,88 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Africa/Cairo"
+    labels:
+      - "dependencies"
+      - "frontend"
+    commit-message:
+      prefix: "deps(frontend)"
+    groups:
+      vite:
+        patterns:
+          - "vite*"
+          - "@vitejs/*"
+          - "@cloudflare/vite-plugin"
+      react:
+        patterns:
+          - "react*"
+          - "@types/react*"
+          - "react-dom"
+          - "react-router*"
+      tooling:
+        patterns:
+          - "eslint*"
+          - "prettier"
+          - "typescript*"
+          - "@typescript-eslint/*"
+          - "vitest"
+          - "@playwright/test"
+          - "tailwindcss"
+          - "@tailwindcss/vite"
+      testing:
+        patterns:
+          - "@testing-library/*"
+          - "jest-axe"
+          - "jsdom"
+          - "playwright*"
+
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Africa/Cairo"
+    labels:
+      - "dependencies"
+      - "backend"
+    commit-message:
+      prefix: "deps(backend)"
+    groups:
+      fastapi:
+        patterns:
+          - "fastapi*"
+          - "uvicorn"
+          - "pydantic*"
+      sqlalchemy:
+        patterns:
+          - "sqlalchemy*"
+          - "alembic"
+          - "asyncpg"
+      redis:
+        patterns:
+          - "redis*"
+          - "prometheus*"
+      testing:
+        patterns:
+          - "pytest*"
+          - "ruff"
+          - "httpx"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Africa/Cairo"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "deps(actions)"

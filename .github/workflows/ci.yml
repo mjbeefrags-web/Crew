@@ -36,6 +36,8 @@ jobs:
       - run: npm run lint:eslint
       - run: npm test -- --run
       - run: npm run build
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
       - name: Upload production bundle
         uses: actions/upload-artifact@v4
         with:
@@ -62,6 +64,9 @@ jobs:
       - name: Check API formatting
         working-directory: backend
         run: ruff format --check .
+      - name: Audit dependencies
+        working-directory: backend
+        run: pip install pip-audit && pip-audit -r <(pip freeze) --desc on --fail
       - name: Test API
         working-directory: backend
         run: pytest -q

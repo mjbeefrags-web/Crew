@@ -2,7 +2,7 @@
    in src/crew/styles/<page>.css, in the layer of the section they
    belong to, so they keep their place in the cascade however late the
    page's chunk loads. Admin comes last. */
-@layer tokens, s01-base, s02-buttons-and-links, s03-header, s04-dialogs, s05-cart-drawer-lines, s06-footer, s07-shared-page-furniture, s08-prices-and-swatches, s09-home-the-event, s10-shop, s11-product-page, s12-forms, s13-cart-page-checkout, s14-account-and-auth, s15-about-contact, s16-motion-preferences, s17-alive-pass-counts, s18-the-lineup-looks, s19-motion-opening-page, s20-shop-interaction-motion, s21-contact-earth-and, s22-header-motion-and, s23-about-finish-and, s24-voyage-v2-fall, s25-about-scroll-story, s26-shop-plates-buy, s27-the-logo-s, s28-about-interaction-tricks, s29-contact-the-solar, s30-brand-type-and, s31-shout-every-page, s32-shop-plates-slide, s33-blackhole-motion, admin;
+@layer tokens, s01-base, s02-buttons-and-links, s03-header, s04-dialogs, s05-cart-drawer-lines, s06-footer, s07-shared-page-furniture, s08-prices-and-swatches, s09-home-the-event, s10-shop, s11-product-page, s12-forms, s13-cart-page-checkout, s14-account-and-auth, s15-about-contact, s16-motion-preferences, s17-alive-pass-counts, s18-the-lineup-looks, s19-motion-opening-page, s20-shop-interaction-motion, s21-contact-earth-and, s22-header-motion-and, s23-about-finish-and, s24-voyage-v2-fall, s25-about-scroll-story, s26-shop-plates-buy, s27-the-logo-s, s28-about-interaction-tricks, s29-contact-the-solar, s30-brand-type-and, s31-shout-every-page, s32-shop-plates-slide, s33-blackhole-motion, s34-error-page, admin;
 
 @layer tokens {
   /*
@@ -5035,6 +5035,60 @@
 
   .shop {
     overflow-x: clip;
+  }
+}
+
+@layer s34-error-page {
+  .error-page {
+    display: grid;
+    place-items: center;
+    min-height: 50vh;
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+  }
+
+  .error-page h1 {
+    font-family: var(--font-headline);
+    font-size: var(--t-2);
+    margin-bottom: var(--space-3);
+    color: var(--ink);
+  }
+
+  .error-page p {
+    color: var(--ink-dim);
+    margin-bottom: var(--space-6);
+    max-width: 40ch;
+  }
+
+  .error-actions {
+    display: flex;
+    gap: var(--space-3);
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .error-details {
+    margin-top: var(--space-8);
+    text-align: left;
+    max-width: 60ch;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .error-details summary {
+    cursor: pointer;
+    color: var(--ink-dim);
+    font-size: var(--fs-sm);
+  }
+
+  .error-details pre {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    background: var(--space-2);
+    border-radius: var(--radius-md);
+    overflow: auto;
+    font-size: var(--fs-xs);
+    color: var(--star-dim);
   }
 }
 

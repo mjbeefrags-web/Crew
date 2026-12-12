@@ -532,6 +532,29 @@ class AdminAuditPageOut(PageOut):
     items: list[AdminAuditEntryOut]
 
 
+class AdminContactMessageOut(BaseModel):
+    id: UUID
+    name: str
+    email: str
+    topic: str
+    message: str
+    created_at: datetime
+
+
+class AdminContactPageOut(PageOut):
+    items: list[AdminContactMessageOut]
+
+
+class AdminNewsletterOut(BaseModel):
+    id: UUID
+    email: str
+    created_at: datetime
+
+
+class AdminNewsletterPageOut(PageOut):
+    items: list[AdminNewsletterOut]
+
+
 class OAuthProviderOut(BaseModel):
     name: str
     label: str

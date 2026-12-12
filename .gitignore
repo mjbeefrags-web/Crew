@@ -27,6 +27,9 @@ backend/uploads/
 render-deploy-helper.html
 .railway-deploy-secrets.json
 
+# Monitoring artifacts (health, perf, synthetic, devops heartbeat)
+reports/
+
 # wrangler files
 .wrangler
 .dev.vars*

@@ -16,6 +16,7 @@ import { Header } from "./Header";
 import { PageCurtain } from "./PageCurtain";
 import { OrbitLoader } from "../ui/OrbitLoader";
 import { useBackup } from "../../services/backupCatalog";
+import { ErrorBoundary } from "./ErrorBoundary";
 import "../crew.css";
 
 function Toast() {
@@ -139,9 +140,11 @@ export function CrewLayout() {
       {reading && <div className="read-progress" aria-hidden="true" />}
       <PageCurtain />
       <main id="main" ref={main} tabIndex={-1}>
-        <Suspense fallback={<PageFallback />}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <Footer />
       <CartDrawer />

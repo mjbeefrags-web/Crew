@@ -46,9 +46,6 @@ from app.schemas import (
 
 router = APIRouter(tags=["commerce"])
 COOKIE_NAME = "crewww_cart"
-# Payments are cash on delivery; there is no online payment provider to wire.
-# See app.integrations.payments. Email is a local safe sink.
-email_provider = ConsoleEmailProvider()
 
 
 def product_filter(product_id: str):
@@ -615,9 +612,11 @@ async def newsletter(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
     redis: Redis | None = Depends(get_redis),
+    mailer: EmailProvider = Depends(get_email_provider),
 ) -> dict[str, bool]:
     await limit_form(request, redis, settings, "newsletter")
     from app.models import NewsletterSubscription
+    from app.integrations.email import EmailMessage
 
     existing = await session.scalar(
         select(NewsletterSubscription).where(NewsletterSubscription.email == payload.email.lower())
@@ -625,7 +624,14 @@ async def newsletter(
     if existing is None:
         session.add(NewsletterSubscription(email=payload.email.lower()))
         await session.commit()
-    await email_provider.send("newsletter_subscription", payload.email)
+    await mailer.send(
+        "newsletter_subscription",
+        payload.email,
+        EmailMessage(
+            subject="Welcome to CREW",
+            text="Thanks for signing up. You'll hear about drops first.\n\n— CREW",
+        ),
+    )
     return {"accepted": True}
 
 
@@ -636,8 +642,11 @@ async def contact(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
     redis: Redis | None = Depends(get_redis),
+    mailer: EmailProvider = Depends(get_email_provider),
 ) -> dict[str, bool]:
     await limit_form(request, redis, settings, "contact")
+    from app.integrations.email import EmailMessage
+
     session.add(
         ContactMessage(
             name=payload.name,
@@ -647,5 +656,33 @@ async def contact(
         )
     )
     await session.commit()
-    await email_provider.send("contact_message", payload.email)
+    # Confirm to the customer
+    await mailer.send(
+        "contact_message",
+        payload.email,
+        EmailMessage(
+            subject="We received your message",
+            text=(
+                f"Hi {payload.name},\n\n"
+                f"Thanks for reaching out. We got your message about "
+                f"{payload.topic.lower()} and will get back to you soon.\n\n"
+                f"— CREW"
+            ),
+        ),
+    )
+    # Notify the owner
+    if settings.email_sender:
+        await mailer.send(
+            "contact_message",
+            settings.email_sender,
+            EmailMessage(
+                subject=f"Contact: {payload.topic}",
+                text=(
+                    f"Name: {payload.name}\n"
+                    f"Email: {payload.email}\n"
+                    f"Topic: {payload.topic}\n\n"
+                    f"{payload.message}"
+                ),
+            ),
+        )
     return {"accepted": True}

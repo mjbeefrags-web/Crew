@@ -23,8 +23,10 @@ from app.db.session import get_session
 from app.integrations.email import EmailProvider, get_email_provider
 from app.integrations.order_email import send_order_email
 from app.models import (
+    ContactMessage,
     InventoryAdjustment,
     InventoryReservation,
+    NewsletterSubscription,
     Order,
     Payment,
     Product,
@@ -33,7 +35,11 @@ from app.models import (
 )
 from app.schemas import (
     AdminAuditPageOut,
+    AdminContactMessageOut,
+    AdminContactPageOut,
     AdminCustomerPageOut,
+    AdminNewsletterOut,
+    AdminNewsletterPageOut,
     AdminOrderPageOut,
     AdminOrderStatusIn,
     AdminProductOut,
@@ -572,6 +578,73 @@ async def admin_audit_log(
                 "metadata": r.context,
                 "created_at": r.created_at,
             }
+            for r in rows
+        ],
+    )
+
+
+@router.get("/messages", response_model=AdminContactPageOut)
+async def admin_list_messages(
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.CUSTOMERS_VIEW)),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+) -> AdminContactPageOut:
+    """List contact form messages, newest first."""
+    total = int(await session.scalar(select(func.count()).select_from(ContactMessage)) or 0)
+    rows = (
+        await session.scalars(
+            select(ContactMessage)
+            .order_by(ContactMessage.created_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).all()
+    return AdminContactPageOut(
+        total=total,
+        page=page,
+        page_size=page_size,
+        items=[
+            AdminContactMessageOut(
+                id=r.id,
+                name=r.name,
+                email=r.email,
+                topic=r.topic,
+                message=r.message,
+                created_at=r.created_at,
+            )
+            for r in rows
+        ],
+    )
+
+
+@router.get("/newsletter", response_model=AdminNewsletterPageOut)
+async def admin_list_newsletter(
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission(Permission.CUSTOMERS_VIEW)),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+) -> AdminNewsletterPageOut:
+    """List newsletter subscriptions, newest first."""
+    total = int(await session.scalar(select(func.count()).select_from(NewsletterSubscription)) or 0)
+    rows = (
+        await session.scalars(
+            select(NewsletterSubscription)
+            .order_by(NewsletterSubscription.created_at.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).all()
+    return AdminNewsletterPageOut(
+        total=total,
+        page=page,
+        page_size=page_size,
+        items=[
+            AdminNewsletterOut(
+                id=r.id,
+                email=r.email,
+                created_at=r.created_at,
+            )
             for r in rows
         ],
     )

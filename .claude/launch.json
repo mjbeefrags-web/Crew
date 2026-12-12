@@ -44,6 +44,43 @@
         "--strictPort"
       ],
       "port": 4180
+    },
+    {
+      "name": "api-local",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
+      "cwd": "backend",
+      "port": 8000,
+      "env": {
+        "REDIS_URL": "",
+        "DATABASE_URL": "sqlite+aiosqlite:///./crewww-dev.db",
+        "APP_ENV": "local",
+        "REDIS_REQUIRED": "false",
+        "FRONTEND_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8787,http://127.0.0.1:8787,http://127.0.0.1:4174"
+      }
+    },
+    {
+      "name": "storefront-worker",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--port",
+        "8787",
+        "--ip",
+        "127.0.0.1",
+        "--var",
+        "API_ORIGIN:http://127.0.0.1:8000"
+      ],
+      "port": 8787
     }
   ]
 }

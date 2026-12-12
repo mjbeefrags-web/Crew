@@ -1,0 +1,83 @@
+name: Database backup
+
+# Weekly database backup to Cloudflare R2 (free 10 GB). Runs every Sunday at
+# 03:00 Cairo (01:00 UTC). A monthly test restore job is a separate workflow
+# you can trigger manually when you want to verify the backups are restorable.
+#
+# Requires:
+#   R2_ACCOUNT_ID          Cloudflare account ID
+#   R2_ACCESS_KEY_ID       R2 API token with Object Read/Write
+#   R2_SECRET_ACCESS_KEY   R2 API token secret
+#   R2_BUCKET              Bucket name (e.g. crewww-backups)
+#   DATABASE_URL           Neon direct URL (DATABASE_URL_UNPOOLED) or pooled URL
+#   PGPASSWORD             If DATABASE_URL doesn't include the password
+#
+# All secrets go in Settings > Secrets and variables > Actions.
+
+on:
+  schedule:
+    - cron: "0 1 * * 0"  # 03:00 Cairo (01:00 UTC) every Sunday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+env:
+  R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  PGPASSWORD: ${{ secrets.PGPASSWORD }}
+
+jobs:
+  backup:
+    name: Backup to R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pg_dump and rclone
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y postgresql-client rclone
+      - name: Configure rclone for R2
+        run: |
+          mkdir -p ~/.config/rclone
+          cat > ~/.config/rclone/rclone.conf <<EOF
+          [r2]
+          type = s3
+          provider = Cloudflare
+          env_auth = false
+          access_key_id = ${R2_ACCESS_KEY_ID}
+          secret_access_key = ${R2_SECRET_ACCESS_KEY}
+          endpoint = https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com
+          acl = private
+          EOF
+      - name: Dump database
+        run: |
+          TS=$(date -u +%Y%m%d-%H%M%S)
+          FILE="crewww-backup-${TS}.sql.gz"
+          pg_dump "${DATABASE_URL}" --no-owner --no-privileges --clean --if-exists | gzip -c > "${FILE}"
+          echo "FILE=${FILE}" >> $GITHUB_ENV
+          echo "SIZE=$(stat -c%s "${FILE}")" >> $GITHUB_ENV
+      - name: Upload to R2
+        run: |
+          rclone copy "${FILE}" "r2:${R2_BUCKET}/weekly/" --progress
+          echo "Uploaded ${FILE} ($(numfmt --to=iec ${SIZE}))"
+      - name: Prune old backups (keep 12 weeks)
+        run: |
+          rclone delete "r2:${R2_BUCKET}/weekly/" --min-age 12w --progress
+      - name: Notify on failure
+        if: failure()
+        env:
+          HOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          [ -z "$HOOK" ] && exit 0
+          jq -n --arg sha "${GITHUB_SHA::7}" \
+            '{username:"CREW DevOps", content:("Backup failed at commit " + $sha), allowed_mentions:{parse:[]}}' \
+            | curl -s -H "Content-Type: application/json" -d @- "$HOOK"

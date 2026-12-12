@@ -25,12 +25,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses:           actions/checkout@v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses:           actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -58,12 +58,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses:           actions/checkout@v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses:           actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -94,12 +94,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses:           actions/checkout@v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses:           actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -129,12 +129,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses:           actions/checkout@v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses:           actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -164,6 +164,11 @@ jobs:
     needs: [health-check, performance-check, synthetic-transactions, content-drift]
     if: failure()
     runs-on: ubuntu-latest
+    # The step below guards on `env.DISCORD_WEBHOOK`. A step-level `if` cannot
+    # see its own step env, so the variable has to be declared at job level or
+    # the alert never fires.
+    env:
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
     steps:
       - name: Send Discord alert
         if: env.DISCORD_WEBHOOK != ''
@@ -191,6 +196,8 @@ jobs:
     needs: [health-check, performance-check, synthetic-transactions, content-drift]
     if: success() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    env:
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
     steps:
       - name: Send heartbeat
         if: env.DISCORD_WEBHOOK != ''

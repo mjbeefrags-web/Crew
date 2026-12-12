@@ -1,0 +1,131 @@
+name: DevOps heartbeat
+
+# One daily digest for the whole system, posted to the DevOps channel:
+#   production (storefront, API liveness, API readiness = database + Redis),
+#   certificates, whether CI and the last deploy on main succeeded, whether
+#   the commit running in production is actually main HEAD, whether the
+#   scheduled monitors are still firing, and whether the repo has drifted
+#   from its own .env examples and documented commands.
+#
+# It runs at 08:30 Cairo, after the 08:00 business numbers in uptime.yml.
+# On FAIL it also opens (or refreshes) a single GitHub issue so a degraded
+# day cannot get lost in chat scroll.
+#
+# Secrets / variables (all optional, sane defaults for production):
+#   DISCORD_DEVOPS_WEBHOOK_URL (falls back to DISCORD_WEBHOOK_URL/DISCORD_WEBHOOK)
+#   vars.STOREFRONT_URL, vars.API_URL
+# The GITHUB_TOKEN is built in; it only needs read access to Actions runs.
+
+on:
+  schedule:
+    - cron: "30 6 * * *" # 08:30 Cairo
+  workflow_dispatch:
+    inputs:
+      audit:
+        description: "Also run the production dependency audit (npm audit)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: devops-heartbeat
+  cancel-in-progress: false
+
+env:
+  TARGET_ENV: production
+  STOREFRONT_URL: ${{ vars.STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev' }}
+  API_URL: ${{ vars.API_URL || 'https://crewww-api-production.up.railway.app' }}
+  HOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
+
+jobs:
+  heartbeat:
+    name: Daily system digest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      # The script exits 1 on a failed check, but the report is written before
+      # it exits, so the run continues to publishing either way.
+      - name: Run heartbeat
+        id: beat
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/devops/heartbeat.mjs ${{ inputs.audit && '--audit' || '' }}
+
+      - name: Publish the digest in the run summary
+        if: always()
+        run: |
+          latest=$(ls -1t reports/devops/heartbeat-*.md 2>/dev/null | head -1)
+          if [ -n "$latest" ]; then
+            cat "$latest" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The heartbeat produced no report — the script itself failed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Post the digest to Discord
+        if: always() && env.HOOK != ''
+        run: |
+          latest=$(ls -1t reports/devops/heartbeat-*.json 2>/dev/null | head -1)
+          [ -z "$latest" ] && exit 0
+          node scripts/devops/heartbeat.mjs --from "$latest" --discord > /tmp/payload.json || true
+          curl -sS -H "Content-Type: application/json" --data @/tmp/payload.json "$HOOK"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devops-heartbeat-${{ github.run_id }}
+          path: reports/devops/
+          retention-days: 30
+
+      - name: Fail the run when a check failed
+        if: steps.beat.outcome == 'failure'
+        run: |
+          echo "::error::One or more heartbeat checks failed. See the digest above."
+          exit 1
+
+  track-outage:
+    name: Record a degraded day as an issue
+    needs: heartbeat
+    if: failure() || needs.heartbeat.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: devops-heartbeat-${{ github.run_id }}
+          path: reports/devops/
+
+      - name: Open or refresh the tracking issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          latest=$(ls -1t reports/devops/heartbeat-*.md 2>/dev/null | head -1)
+          [ -z "$latest" ] && exit 0
+          title="DevOps heartbeat: checks failing"
+          number=$(gh issue list --repo "$REPO" --state open --label devops --search "$title in:title" --json number --jq '.[0].number // empty')
+          {
+            echo "Detected by the daily heartbeat: $RUN_URL"
+            echo
+            cat "$latest"
+          } > /tmp/body.md
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$REPO" --body-file /tmp/body.md
+          else
+            gh label create devops --repo "$REPO" --color "1d76db" --description "Automated DevOps findings" 2>/dev/null || true
+            gh issue create --repo "$REPO" --title "$title" --label devops --body-file /tmp/body.md
+          fi

@@ -11,6 +11,9 @@ Comprehensive monitoring stack for the CREW psychedelic streetwear storefront.
 | **Synthetic Transactions** | Every 15 min | Critical user flows (browse → cart → checkout) |
 | **Content Drift** | Every 15 min | Product/price/copy changes |
 | **Lighthouse CI** | Every PR | Performance, accessibility, SEO, best practices |
+| **DevOps heartbeat** | Daily 08:30 Cairo | Production + readiness + certs + pipeline + repo drift, one digest |
+
+See `docs/devops-agent.md` for the heartbeat, the alert policy and the open gaps.
 
 ## Quick Start
 
@@ -30,6 +33,7 @@ npm run monitor:perf        # Performance (existing)
 npm run monitor:synthetic   # E2E synthetic transactions
 npm run monitor:content     # Content drift detection
 npm run lighthouse          # Lighthouse CI (requires build first)
+npm run devops:heartbeat    # Daily system digest (add --no-network for repo checks only)
 ```
 
 ## GitHub Actions Workflows
