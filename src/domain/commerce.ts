@@ -28,6 +28,8 @@ export type DemoOrder = {
   phone?: string;
   /** Where it is going, as printed lines (API orders). */
   address?: readonly string[];
+  /** The courier's tracking number, once the order is with Bosta. */
+  courierTracking?: string;
 };
 
 export type ContactSubmission = {

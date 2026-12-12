@@ -20,6 +20,14 @@ import { useUiStore } from "../../state/uiStore";
 import { useLineName } from "./Commerce";
 import { formatPrice } from "../lib/money";
 import "../styles/account.css";
+import {
+  egyptianMobile,
+  formatMobileInput,
+  GOVERNORATE_NAMES,
+  GOVERNORATES,
+  internationalMobile,
+  matchGovernorate,
+} from "../lib/egypt";
 
 /* ------------------------------------------------------------------ */
 /* Session                                                             */
@@ -784,10 +792,18 @@ function ProfilePanel() {
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
+        const typed = String(data.get("phone") ?? "").trim();
+        const mobile = typed ? egyptianMobile(typed) : "";
+        if (mobile === null) {
+          setError(
+            "Enter an Egyptian mobile number: 11 digits starting 010, 011, 012 or 015.",
+          );
+          return;
+        }
         mutation.mutate({
           first_name: String(data.get("first_name") ?? "").trim(),
           last_name: String(data.get("last_name") ?? "").trim(),
-          phone: String(data.get("phone") ?? "").trim(),
+          phone: mobile ? internationalMobile(mobile) : "",
         });
       }}
     >
@@ -813,16 +829,12 @@ function ProfilePanel() {
             required
           />
         </div>
-        <div className="field">
-          <label htmlFor="p-phone">Phone</label>
-          <input
-            id="p-phone"
-            name="phone"
-            type="tel"
-            defaultValue={profile.phone}
-            autoComplete="tel"
-          />
-        </div>
+        <MobileField
+          id="p-phone"
+          name="phone"
+          initial={profile.phone}
+          hint="Used for courier calls about your orders."
+        />
         <div className="field">
           <span className="field-label">Email</span>
           <p className="field-static">{profile.email}</p>
@@ -841,6 +853,49 @@ function ProfilePanel() {
         {mutation.isPending ? "Saving…" : "Save profile"}
       </button>
     </form>
+  );
+}
+
+/** The +20 Egyptian mobile input, formatted as you type. */
+function MobileField({
+  id,
+  name,
+  initial,
+  hint,
+}: {
+  id: string;
+  name: string;
+  initial: string;
+  hint?: string;
+}) {
+  const [value, setValue] = useState(
+    formatMobileInput(egyptianMobile(initial) ?? initial),
+  );
+  return (
+    <div className="field">
+      <label htmlFor={id}>Mobile number</label>
+      <span className="field-prefixed">
+        <span className="field-prefix" aria-hidden="true">
+          +20
+        </span>
+        <input
+          id={id}
+          name={name}
+          type="tel"
+          inputMode="numeric"
+          placeholder="010 1234 5678"
+          value={value}
+          onChange={(event) => setValue(formatMobileInput(event.target.value))}
+          autoComplete="tel-national"
+          aria-describedby={hint ? `${id}-hint` : undefined}
+        />
+      </span>
+      {hint && (
+        <p id={`${id}-hint`} className="field-hint">
+          {hint}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -873,17 +928,42 @@ function AddressForm({
   onSubmit: (values: AddressInput) => void;
   onCancel?: () => void;
 }) {
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useState({
+    ...initial,
+    region: matchGovernorate(initial.region) ?? "",
+  });
+  const [problem, setProblem] = useState("");
   const set =
-    (key: keyof AddressInput) => (event: React.ChangeEvent<HTMLInputElement>) =>
+    (key: keyof AddressInput) =>
+    (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setDraft((current) => ({ ...current, [key]: event.target.value }));
   const id = (name: string) => `ad-${initial.line1 ? "e" : "n"}-${name}`;
+  const cities = GOVERNORATES[draft.region] ?? [];
+  const [otherCity, setOtherCity] = useState(
+    Boolean(initial.city) && !cities.includes(initial.city),
+  );
   return (
     <form
       className="stack address-form"
       onSubmit={(event) => {
         event.preventDefault();
-        if (event.currentTarget.reportValidity()) onSubmit(draft);
+        if (!event.currentTarget.reportValidity()) return;
+        const mobile = draft.phone ? egyptianMobile(draft.phone) : "";
+        if (mobile === null) {
+          setProblem(
+            "Enter an Egyptian mobile number: 11 digits starting 010, 011, 012 or 015.",
+          );
+          return;
+        }
+        if (draft.postal_code && !/^\d{5}$/.test(draft.postal_code)) {
+          setProblem("Egyptian postcodes have 5 digits.");
+          return;
+        }
+        setProblem("");
+        onSubmit({
+          ...draft,
+          phone: mobile ? internationalMobile(mobile) : "",
+        });
       }}
     >
       <div className="field-grid">
@@ -898,14 +978,28 @@ function AddressForm({
           />
         </div>
         <div className="field">
-          <label htmlFor={id("phone")}>Phone</label>
-          <input
-            id={id("phone")}
-            type="tel"
-            value={draft.phone}
-            onChange={set("phone")}
-            autoComplete="tel"
-          />
+          <label htmlFor={id("phone")}>Mobile number</label>
+          <span className="field-prefixed">
+            <span className="field-prefix" aria-hidden="true">
+              +20
+            </span>
+            <input
+              id={id("phone")}
+              type="tel"
+              inputMode="numeric"
+              placeholder="010 1234 5678"
+              value={formatMobileInput(
+                egyptianMobile(draft.phone) ?? draft.phone,
+              )}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  phone: formatMobileInput(event.target.value),
+                }))
+              }
+              autoComplete="tel-national"
+            />
+          </span>
         </div>
         <div className="field">
           <label htmlFor={id("line1")}>Street address</label>
@@ -927,30 +1021,78 @@ function AddressForm({
           />
         </div>
         <div className="field">
-          <label htmlFor={id("city")}>City</label>
-          <input
-            id={id("city")}
-            value={draft.city}
-            onChange={set("city")}
-            autoComplete="address-level2"
-            required
-          />
-        </div>
-        <div className="field">
           <label htmlFor={id("region")}>Governorate</label>
-          <input
+          <select
             id={id("region")}
             value={draft.region}
-            onChange={set("region")}
+            onChange={(event) => {
+              setOtherCity(false);
+              setDraft((current) => ({
+                ...current,
+                region: event.target.value,
+                city: "",
+              }));
+            }}
             autoComplete="address-level1"
-          />
+            required
+          >
+            <option value="" disabled>
+              Choose…
+            </option>
+            {GOVERNORATE_NAMES.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor={id("city")}>City or area</label>
+          <select
+            id={id("city")}
+            value={otherCity ? "__other" : draft.city}
+            disabled={!draft.region}
+            onChange={(event) => {
+              const other = event.target.value === "__other";
+              setOtherCity(other);
+              setDraft((current) => ({
+                ...current,
+                city: other ? "" : event.target.value,
+              }));
+            }}
+            autoComplete="address-level2"
+            required={!otherCity}
+          >
+            <option value="" disabled>
+              {draft.region ? "Choose…" : "Choose the governorate first"}
+            </option>
+            {cities.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+            <option value="__other">Somewhere else…</option>
+          </select>
+          {otherCity && (
+            <input
+              className="field-follow"
+              aria-label="Your city or area"
+              placeholder="Type your city or area"
+              value={draft.city}
+              onChange={set("city")}
+              maxLength={100}
+              required
+            />
+          )}
         </div>
         <div className="field">
           <label htmlFor={id("postcode")}>Postcode</label>
           <input
             id={id("postcode")}
             value={draft.postal_code}
-            onChange={set("postal_code")}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                postal_code: event.target.value.replace(/\D/g, "").slice(0, 5),
+              }))
+            }
+            inputMode="numeric"
             autoComplete="postal-code"
           />
         </div>
@@ -966,9 +1108,9 @@ function AddressForm({
           />
         </div>
       </div>
-      {error && (
+      {(problem || error) && (
         <p className="form-error" role="alert">
-          {error}
+          {problem || error}
         </p>
       )}
       <div className="row">

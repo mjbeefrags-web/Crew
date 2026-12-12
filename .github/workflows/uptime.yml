@@ -6,7 +6,8 @@ name: Uptime watch
 # stock. GitHub runs schedules on a best-effort basis: expect 5-15 minutes.
 #
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
-#   DISCORD_WEBHOOK_URL  the channel's incoming webhook
+#   DISCORD_DEVOPS_WEBHOOK_URL    outages (falls back to DISCORD_WEBHOOK_URL)
+#   DISCORD_BUSINESS_WEBHOOK_URL  the daily numbers (same fallback)
 #   DATABASE_URL         optional; for the daily numbers (a read-only Neon
 #                        role is enough). Leave unset to skip them.
 # Free while the repository is public (unlimited Actions minutes). If it is
@@ -63,7 +64,7 @@ jobs:
 
       - name: Tell Discord when it changes
         env:
-          HOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          HOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
           DOWN: ${{ steps.check.outputs.down }}
           DETAIL: ${{ steps.check.outputs.detail }}
         run: |
@@ -77,7 +78,7 @@ jobs:
           else
             exit 0
           fi
-          jq -n --arg c "$msg" '{username:"CREW uptime", content:$c, allowed_mentions:{parse:[]}}' \
+          jq -n --arg c "$msg" '{username:"CREW DevOps", content:$c, allowed_mentions:{parse:[]}}' \
             | curl -s -H "Content-Type: application/json" -d @- "$HOOK"
 
       - name: Save state
@@ -99,8 +100,8 @@ jobs:
         working-directory: backend
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_BUSINESS_WEBHOOK_URL: ${{ secrets.DISCORD_BUSINESS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
         run: |
-          [ -z "$DATABASE_URL" ] || [ -z "$DISCORD_WEBHOOK_URL" ] && exit 0
+          [ -z "$DATABASE_URL" ] || [ -z "$DISCORD_BUSINESS_WEBHOOK_URL" ] && exit 0
           pip install -q -e .
           python -m app.daily_report

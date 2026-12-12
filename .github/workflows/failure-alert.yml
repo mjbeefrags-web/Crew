@@ -1,0 +1,37 @@
+name: Failure alert
+
+# When CI, Deploy or the uptime watch itself fails on main, tell the DevOps
+# channel which run, what commit and where to look.
+on:
+  workflow_run:
+    workflows: ["CI", "Deploy", "Uptime watch"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+
+jobs:
+  alert:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Tell Discord
+        env:
+          HOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
+          NAME: ${{ github.event.workflow_run.name }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          URL: ${{ github.event.workflow_run.html_url }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+        run: |
+          [ -z "$HOOK" ] && exit 0
+          jq -n --arg name "$NAME" --arg sha "${SHA::7}" --arg url "$URL" --arg title "$TITLE" '{
+            username: "CREW DevOps",
+            allowed_mentions: {parse: []},
+            embeds: [{
+              title: ("Failed: " + $name),
+              description: ("Commit `" + $sha + "`: " + $title + "\n" + $url),
+              color: 15026253
+            }]
+          }' | curl -s -H "Content-Type: application/json" -d @- "$HOOK"

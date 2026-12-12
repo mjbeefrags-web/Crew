@@ -54,3 +54,19 @@ async def test_a_new_forged_address_each_time_does_not_reset_the_limit():
 
 async def test_over_limit_without_redis_never_blocks():
     assert await over_limit(None, "k", 0, 60) is False
+
+
+def edge(key: str, ip: str = "198.51.100.9") -> Request:
+    headers = [(b"x-edge-proxy-key", key.encode()), (b"x-edge-client-ip", ip.encode())]
+    return Request({"type": "http", "headers": headers, "client": ("10.0.0.1", 1234)})
+
+
+def test_the_storefront_worker_passes_the_shoppers_address():
+    with_secret = Settings(edge_proxy_secret="s3cret-edge-key")
+    assert client_ip(edge("s3cret-edge-key"), with_secret) == "198.51.100.9"
+
+
+def test_a_forged_edge_header_is_ignored():
+    with_secret = Settings(edge_proxy_secret="s3cret-edge-key")
+    assert client_ip(edge("guess"), with_secret) == "10.0.0.1"
+    assert client_ip(edge("s3cret-edge-key"), Settings()) == "10.0.0.1"

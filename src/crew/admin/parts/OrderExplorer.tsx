@@ -324,6 +324,33 @@ export function OrderExplorer({ currency }: { currency: string }) {
                       {selected.paymentStatus.replaceAll("_", " ")}
                     </span>
                   </p>
+                  <p>
+                    {selected.phone ? `Phone ${selected.phone} · ` : ""}
+                    {selected.courierTracking
+                      ? `Bosta ${selected.courierTracking}${
+                          selected.courierState
+                            ? ` (${selected.courierState})`
+                            : ""
+                        }`
+                      : "Not with the courier yet"}
+                  </p>
+                  {selected.deliverTo && (
+                    <p>
+                      Deliver to {selected.deliverTo}
+                      {selected.mapLink && (
+                        <>
+                          {" · "}
+                          <a
+                            href={selected.mapLink}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Open the pin in Maps
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  )}
                 </div>
                 <button type="button" onClick={() => setSelectedId(null)}>
                   CLOSE

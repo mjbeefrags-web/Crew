@@ -1,5 +1,7 @@
 """Who is calling, and how often: client IPs and fixed-window rate limits."""
 
+import hmac
+
 from fastapi import Request
 from redis.asyncio import Redis
 
@@ -15,6 +17,12 @@ def client_ip(request: Request, settings: Settings) -> str:
     left of them by the client, who can put whatever it likes there. So the
     caller is the entry `trusted_proxy_hops` from the right, never the first.
     """
+    secret = settings.edge_proxy_secret.get_secret_value() if settings.edge_proxy_secret else ""
+    if secret:
+        key = request.headers.get("x-edge-proxy-key", "")
+        edge_ip = request.headers.get("x-edge-client-ip", "").strip()
+        if edge_ip and hmac.compare_digest(key.encode(), secret.encode()):
+            return edge_ip
     if settings.trust_proxy_headers:
         forwarded = request.headers.get("x-forwarded-for", "")
         hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]

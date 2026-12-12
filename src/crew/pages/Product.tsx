@@ -26,11 +26,7 @@ import {
   useAllProducts,
   useProduct,
 } from "../lib/catalog";
-import {
-  EXPRESS_MINOR,
-  FREE_STANDARD_FROM_MINOR,
-  STANDARD_MINOR,
-} from "../lib/delivery";
+import { FREE_STANDARD_FROM_MINOR, STANDARD_MINOR } from "../lib/delivery";
 import { FACTS } from "../lib/facts";
 import { addPiece } from "../lib/addPiece";
 import { formatMinor } from "../lib/money";
@@ -736,9 +732,7 @@ function Buy({ product }: { product: Product }) {
                 Standard delivery is{" "}
                 {formatMinor(STANDARD_MINOR, product.currency)}, free on orders
                 from {formatMinor(FREE_STANDARD_FROM_MINOR, product.currency)}.
-                Express delivery is{" "}
-                {formatMinor(EXPRESS_MINOR, product.currency)}. You pay in cash
-                on delivery.
+                You pay in cash on delivery.
               </p>
               <p>
                 {FACTS.returns ??
@@ -754,6 +748,12 @@ function Buy({ product }: { product: Product }) {
             <button
               type="button"
               className="world-open"
+              style={
+                {
+                  "--tint": editorial.tint,
+                  "--art": `url("${editorial.artwork}")`,
+                } as React.CSSProperties
+              }
               onPointerEnter={() => void loadWorld()}
               onFocus={() => void loadWorld()}
               onClick={(event) => enterWorld(event.currentTarget)}

@@ -489,11 +489,16 @@ describe("checkout", () => {
     expect(
       await screen.findByText("Enter your first name."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Enter the city.")).toBeInTheDocument();
+    expect(screen.getByText("Choose your governorate.")).toBeInTheDocument();
+    expect(screen.getByText("Choose your city or area.")).toBeInTheDocument();
     expect(
-      screen.getByText("Enter a phone number for the courier."),
+      screen.getByText("Enter a mobile number for the courier."),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Phone")).toHaveAttribute("type", "tel");
+    expect(screen.getByLabelText("Mobile number")).toHaveAttribute(
+      "type",
+      "tel",
+    );
+    expect(screen.queryByText(/express/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText("First name")).toHaveFocus();
     expect(screen.getByTestId("where")).toHaveTextContent("/checkout");
     expect(screen.queryByText(/staging|demo|preview/i)).not.toBeInTheDocument();

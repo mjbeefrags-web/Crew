@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -23,6 +24,12 @@ from app.core.cache import ResponseCache
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.db.session import SessionFactory
+from app.integrations import discord
+
+# A request this slow is worth a DevOps note even when it succeeds.
+SLOW_ALERT_MS = 3000
+# Ids in paths are folded, so /orders/<uuid> alerts once, not per order.
+ID_IN_PATH = re.compile(r"/[0-9a-fA-F-]{8,}(?=/|$)")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("crewww.api")
@@ -97,6 +104,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
     )
 
+    def _devops_alert(request: Request, what: str, request_id: str, colour: int) -> None:
+        # One message per kind of problem per route, at most every 10 minutes.
+        route = ID_IN_PATH.sub("/:id", request.url.path)
+        discord.notify(
+            config,
+            f"API: {what}",
+            [f"`{request.method} {route}`", f"Request id `{request_id}`"],
+            colour,
+            channel="devops",
+            once_per=f"{what.split(':')[0]}:{request.method}:{route}",
+        )
+
     @app.middleware("http")
     async def request_context(request: Request, call_next):
         request_id = request.headers.get("X-Request-ID") or uuid4().hex
@@ -104,13 +123,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         started = time.perf_counter()
         try:
             response = await call_next(request)
-        except Exception:
+        except Exception as exc:
             logger.exception(
                 "request_failed method=%s path=%s request_id=%s",
                 request.method,
                 request.url.path,
                 request_id,
             )
+            _devops_alert(request, f"Crashed: {type(exc).__name__}", request_id, discord.RED)
             raise
         duration_ms = (time.perf_counter() - started) * 1000
         response.headers["X-Request-ID"] = request_id
@@ -118,6 +138,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # requests and every failure stay at WARNING; ordinary successful reads
         # (the overwhelming majority of a storefront) log at DEBUG so a spike
         # does not fill the disk. No query string or header is ever logged.
+        if response.status_code >= 500:
+            _devops_alert(request, f"HTTP {response.status_code}", request_id, discord.RED)
+        elif duration_ms >= SLOW_ALERT_MS:
+            _devops_alert(request, f"Slow: {duration_ms:,.0f} ms", request_id, discord.AMBER)
         if duration_ms >= config.slow_request_ms or response.status_code >= 500:
             log = logger.warning
         elif response.status_code >= 400 or request.method != "GET":

@@ -153,3 +153,155 @@ and outage arrives in Discord, plus the daily numbers.
   - "Enter its world": the page is pulled into the button, the world opens out
     of it, and the sky moves
   - "Close world" brings every piece back
+
+---
+
+# Second pass (11 Dec 2026): the next steps, built
+
+Items taken from `docs/crew-next.md` that needed nothing from the owners.
+
+## Website
+
+- **Cart: pieces orbit in and fall out, with Undo** (`shell/CartLines.tsx`).
+  The piece you just added swings into the cart on a short orbit, including
+  when the drawer opens with it. Removing a piece pulls it into a hole, using
+  the same maths as page changes. A note then says it's out of your cart, with
+  **Undo** for 7 seconds. Undo brings it back, orbiting in again. Everything
+  is still under reduced motion.
+- **Save the receipt as a picture** (`lib/receiptImage.ts`). Drawn from the
+  order itself, not a screenshot: the CREW mark, pieces, totals, address and
+  barcode, sharp on phones. On phones it opens the share sheet (save to
+  Photos, send on WhatsApp); elsewhere it downloads `crew-order-XXXX.png`.
+- **"Enter its world" shows the way in.** The card now shows the piece's own
+  print, swirling slowly round a small breathing hole in the piece's colour,
+  faster on hover.
+- **404:** the live lensed black hole, bending the CREW mark, under the
+  worlds' moving sky, with a way home and to the shop.
+- **Courier on the order page.** Once Bosta has the order, the customer sees
+  the tracking number. While an order is on its way, the page checks for
+  updates every minute and stops once it's delivered or cancelled.
+- **Phone fix:** the "model photos are AI-generated" note no longer touches
+  the screen edge.
+- **Shop first-load stall:** measured again on the production build in
+  Chromium, from Home and About. No long tasks and no dropped frames on
+  arrival, so it no longer reproduces.
+
+## Never fully offline: the backup copy
+
+- Each deploy saves the live catalogue next to the site
+  (`scripts/snapshot-catalog.mjs` writes `/catalog-snapshot.json`).
+- If the API can't be reached (network error or a 5xx), the shop and product
+  pages show the pieces from that copy (`services/backupCatalog.ts`). A notice
+  under the header says when the copy is from and that ordering is paused.
+- A normal "not found" still says not found. The notice goes away by itself
+  once the API answers again. Real data only; it is never used to place an
+  order.
+- Checked in the browser with the API switched off, on desktop and on a phone.
+
+## Automatic rollback
+
+- **API:** Railway now checks `/api/ready` before moving traffic to a new
+  build (`backend/railway.json`). A build that can't reach the database never
+  goes live; the old one keeps serving.
+- **Storefront:** after each deploy the workflow checks `/`, `/shop` and
+  `/about` (six tries each). If any page stays down, it rolls Cloudflare back
+  to the previous version and posts to Discord.
+
+## Backend
+
+- **Bosta repeats:** the same courier update arriving twice changes nothing
+  and sends nothing (no second email).
+- **The watcher:** the daily Discord report now also flags what's unusual,
+  and only that:
+  - yesterday's revenue below 40% of the week's average (check the site was
+    up, then post)
+  - more than double the average (check stock before pickup)
+  - pieces sold out
+  - all stock lasting under 14 days at the current pace
+- **Admin order view:** shows the customer's phone and the Bosta tracking
+  number and state, or "Not with the courier yet".
+
+## Checks
+
+- **Frontend:** typecheck, ESLint, Prettier and the CSS check are clean. 140
+  unit tests passed (3 new, for the backup copy).
+- **Backend:** 146 passed, 6 skipped (2 new: repeated updates, the watcher).
+  Ruff is clean.
+- **Browser tests:** 52 passed, 1 skipped.
+- **Seen in the browser:** cart orbit-in, the fall, Undo; the receipt
+  picture; the world card on a phone; the 404; the backup notice on desktop
+  and phone.
+
+## Still waiting on the owners
+
+- the logo colour pictures
+- the Discord, Bosta and database settings
+- running the owner-accounts script
+- whether customers may cancel while an order is waiting (it changes order
+  rules)
+- the contact inbox
+- the About story
+
+---
+
+# Third pass (11 Dec 2026): cart, checkout, account
+
+## The cart bug: "you can only buy one item"
+
+- **What happened:** the shop (workers.dev) and the API (railway.app) are
+  different sites. Browsers don't send a site's cookies on requests from
+  another site, so the guest-cart cookie never came back. Every "add to cart"
+  made a new one-item cart, and the shop showed that one item. The sign-in
+  cookie had the same problem, so a reload signed people out.
+- **Fix:** the storefront Worker now serves `/api/*` itself and passes it to
+  Railway (`worker/index.js`, `wrangler.jsonc`). The site calls its own
+  address, so both cookies are first-party.
+  - Checked locally through the real Worker: 2 x M plus 1 x L gives one cart
+    of 3 pieces, which survives a reload; signing in survives a reload.
+- **Visitor addresses:** the Worker passes each shopper's real IP to the API
+  with a shared secret (`EDGE_PROXY_SECRET`), so rate limits stay per
+  visitor.
+  - **This must be set before deploying.** See
+    `docs/setup-checkout-and-login.txt`.
+- **Why the tests missed it:** they ran the shop and the API on the same host
+  (127.0.0.1), which browsers treat as one site.
+
+## Checkout
+
+- **Phone:** an Egyptian mobile only: a fixed +20, formatted 010 1234 5678
+  as you type, and checked against 010/011/012/015. It is sent as
+  +20 10 1234 5678.
+- **Dropdowns:** the governorate is chosen from all 27, then the city or area
+  from that governorate's list, with "Somewhere else…" to type one.
+- **Map pin (optional):** "Use my location", or tap the map.
+  - It uses OpenStreetMap: free, with no key and no billing account. Google
+    Maps needs both.
+  - The pin fills in the governorate, area and street. It is saved with the
+    order, shown to the owners as "Open the pin in Maps", posted to Discord,
+    and sent to Bosta as a Google Maps link.
+- **Express delivery removed.** Standard delivery only, on every page.
+- **Validation:**
+  - Names must be letters (any language).
+  - The street must have a name.
+  - The postcode is 5 digits.
+  - The first problem gets the focus.
+  - The API checks the same things again: Egyptian phone, real governorate,
+    pin inside Egypt, names and street.
+
+## Account
+
+- Addresses and profile use the same governorate and city dropdowns and the
+  same +20 mobile field.
+- Google, Facebook and Instagram sign-in were already built. Each button
+  appears once its keys are set (steps in the same notepad). Instagram only
+  works for business and creator accounts, so the notepad recommends Google
+  and Facebook.
+
+## Checks
+
+- **Frontend:** 151 unit tests (new: Egyptian details) and 52 browser tests
+  pass.
+- **API mode:** 6 browser tests pass, updated for the new form and the
+  shop's five-feature layout.
+- **Backend:** 162 tests pass (new: order validation, map pin, the edge IP).
+  Ruff is clean.

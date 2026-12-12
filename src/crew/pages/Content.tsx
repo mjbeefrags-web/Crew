@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { WorldSky } from "../ui/WorldSky";
 import { Link } from "react-router-dom";
 import { commerceService } from "../../app/services";
 import { API_MODE } from "../../config/runtime";
@@ -9,11 +10,7 @@ import { ABOUT_OWNER_CONTENT } from "../data/about";
 import { editorials } from "../data/editorial";
 import { Horizon } from "../horizon/Horizon";
 import { FACTS } from "../lib/facts";
-import {
-  EXPRESS_MINOR,
-  FREE_STANDARD_FROM_MINOR,
-  STANDARD_MINOR,
-} from "../lib/delivery";
+import { FREE_STANDARD_FROM_MINOR, STANDARD_MINOR } from "../lib/delivery";
 import { useAllProducts } from "../lib/catalog";
 import { formatMinor } from "../lib/money";
 import { EarthMoon } from "../ui/EarthMoon";
@@ -557,10 +554,6 @@ function DeliveryBody() {
               {fee(FREE_STANDARD_FROM_MINOR)} or more
             </td>
           </tr>
-          <tr>
-            <th scope="row">Express</th>
-            <td>{fee(EXPRESS_MINOR)}</td>
-          </tr>
         </tbody>
       </table>
       <p>
@@ -730,10 +723,19 @@ export function NotFoundPage() {
     path: "/404",
   });
   return (
-    <div className="page">
-      <div className="state state--page">
+    <div className="page lost">
+      {/* The page that isn't here: the CREW hole, lensing its own mark,
+          under the worlds' moving sky. */}
+      <Horizon
+        className="lost-hole"
+        backdrop={{ kind: "mark" }}
+        placement={{ wide: [0.5, 0.42], narrow: [0.5, 0.36], size: 0.34 }}
+        pointer
+      />
+      <WorldSky />
+      <div className="state state--page lost-copy">
         <h1>This page fell into the black hole</h1>
-        <p>The link may be old or mistyped.</p>
+        <p>The link may be old or mistyped. Nothing comes back out of there.</p>
         <div className="row row--centre">
           <Link className="btn btn--light" to="/">
             Go home

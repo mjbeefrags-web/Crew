@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
 from app.api.deps import current_user, get_redis, optional_user
+from app.core import egypt
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.core.ratelimit import limit_form
@@ -539,6 +540,7 @@ async def checkout(
     await session.refresh(order, attribute_names=["items", "payments"])
     await send_order_email(mailer, order, order.email, settings.post_login_origin)
     # After the customer has their answer: tell the crew, hand to the courier.
+    address = order.shipping_address or {}
     discord.notify(
         settings,
         "New order",
@@ -546,7 +548,12 @@ async def checkout(
             f"`{str(order.id)[:8]}` · {order.first_name} · "
             f"{sum(item.quantity for item in order.items)} piece(s)",
             f"Total {order.total_minor / 100:,.0f} {order.currency}",
-            f"City: {(order.shipping_address or {}).get('city', '')}",
+            f"Where: {address.get('city', '')}, {address.get('region', '')}".rstrip(", "),
+            *(
+                [f"Pin: {egypt.map_link(float(address['latitude']), float(address['longitude']))}"]
+                if address.get("latitude") is not None and address.get("longitude") is not None
+                else []
+            ),
         ],
     )
     bosta.hand_over(settings, order.id)

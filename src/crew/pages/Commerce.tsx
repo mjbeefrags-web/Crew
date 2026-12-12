@@ -16,13 +16,17 @@ import { productTitle } from "../data/editorial";
 import { useAllProducts } from "../lib/catalog";
 import {
   deliveryMinor,
-  EXPRESS_MINOR,
   FREE_STANDARD_FROM_MINOR,
   STANDARD_MINOR,
-  type DeliveryMethod,
 } from "../lib/delivery";
+import {
+  egyptianMobile,
+  formatMobileInput,
+  GOVERNORATES,
+  internationalMobile,
+} from "../lib/egypt";
 import { formatMinor, formatPrice } from "../lib/money";
-import { isPlausiblePhone } from "../lib/phone";
+import { AddressFields } from "../ui/AddressFields";
 import { RestOfTheDrop } from "../shell/CartDrawer";
 import { CartLines, Totals, useCartView } from "../shell/CartLines";
 import { Steps } from "../ui/Steps";
@@ -71,8 +75,7 @@ export function CartPage() {
               {toFree > 0
                 ? `Standard delivery is free from ${formatMinor(FREE_STANDARD_FROM_MINOR, summary.currency)}.`
                 : "Standard delivery is free on this order."}{" "}
-              Express delivery can be chosen at checkout. You pay in cash on
-              delivery.
+              You pay in cash on delivery.
             </p>
             <Link className="btn btn--dark btn--wide" to="/checkout">
               Checkout
@@ -89,30 +92,68 @@ export function CartPage() {
 
 type Errors = Partial<
   Record<
-    "firstName" | "lastName" | "email" | "phone" | "address" | "city",
+    | "firstName"
+    | "lastName"
+    | "email"
+    | "phone"
+    | "address"
+    | "city"
+    | "region"
+    | "postcode",
     string
   >
 >;
-const REQUIRED: Record<keyof Errors, string> = {
+const REQUIRED: Partial<Record<keyof Errors, string>> = {
   firstName: "Enter your first name.",
   lastName: "Enter your last name.",
   email: "Enter your email address.",
-  phone: "Enter a phone number for the courier.",
-  address: "Enter the street address.",
-  city: "Enter the city.",
+  phone: "Enter a mobile number for the courier.",
+  address: "Enter the street and building number.",
+  city: "Choose your city or area.",
+  region: "Choose your governorate.",
 };
+const FIELD_ORDER: (keyof Errors)[] = [
+  "firstName",
+  "lastName",
+  "email",
+  "phone",
+  "region",
+  "city",
+  "address",
+  "postcode",
+];
+const ADDRESS_FIELDS = new Set(["address", "city", "region", "postcode"]);
+// Letters in any language, spaces, hyphens and apostrophes; no digits.
+const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u;
 
-function validate(data: FormData): Errors {
+/** The checkout's rules; the API checks the same things again. */
+function validate(data: FormData, savedAddress: boolean): Errors {
   const errors: Errors = {};
-  for (const key of Object.keys(REQUIRED) as (keyof Errors)[])
-    if (!String(data.get(key) ?? "").trim()) errors[key] = REQUIRED[key];
-  const email = String(data.get("email") ?? "").trim();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  const text = (key: string) => String(data.get(key) ?? "").trim();
+  for (const key of Object.keys(REQUIRED) as (keyof Errors)[]) {
+    if (savedAddress && ADDRESS_FIELDS.has(key)) continue;
+    if (!text(key)) errors[key] = REQUIRED[key];
+  }
+  for (const key of ["firstName", "lastName"] as const)
+    if (text(key) && !NAME.test(text(key)))
+      errors[key] = "Use letters only, as on your ID.";
+  const email = text("email");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
     errors.email = "Enter an email address like name@example.com.";
-  const phone = String(data.get("phone") ?? "").trim();
-  if (phone && !isPlausiblePhone(phone))
+  const phone = text("phone");
+  if (phone && !egyptianMobile(phone))
     errors.phone =
-      "Enter a phone number of 8 to 15 digits, like 0100 123 4567.";
+      "Enter an Egyptian mobile number: 11 digits starting 010, 011, 012 or 015.";
+  if (!savedAddress) {
+    const address = text("address");
+    if (address && (address.length < 5 || !/\p{L}/u.test(address)))
+      errors.address = "Add the street name and building number.";
+    if (text("region") && !(text("region") in GOVERNORATES))
+      errors.region = "Choose your governorate from the list.";
+    const postcode = text("postcode");
+    if (postcode && !/^\d{5}$/.test(postcode))
+      errors.postcode = "Egyptian postcodes have 5 digits.";
+  }
   return errors;
 }
 
@@ -123,6 +164,7 @@ function Field({
   hint,
   optional,
   className,
+  prefix,
   ...input
 }: {
   name: string;
@@ -130,6 +172,8 @@ function Field({
   error?: string;
   hint?: string;
   optional?: boolean;
+  /** Fixed text shown before the input, e.g. the +20 country code. */
+  prefix?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   const id = `f-${name}`;
   const described = [hint ? `${id}-hint` : "", error ? `${id}-error` : ""]
@@ -143,13 +187,28 @@ function Field({
         {label}
         {optional && <span className="field-optional"> (optional)</span>}
       </label>
-      <input
-        id={id}
-        name={name}
-        aria-invalid={Boolean(error)}
-        aria-describedby={described || undefined}
-        {...input}
-      />
+      {prefix ? (
+        <span className="field-prefixed">
+          <span className="field-prefix" aria-hidden="true">
+            {prefix}
+          </span>
+          <input
+            id={id}
+            name={name}
+            aria-invalid={Boolean(error)}
+            aria-describedby={described || undefined}
+            {...input}
+          />
+        </span>
+      ) : (
+        <input
+          id={id}
+          name={name}
+          aria-invalid={Boolean(error)}
+          aria-describedby={described || undefined}
+          {...input}
+        />
+      )}
       {hint && (
         <p id={`${id}-hint`} className="field-hint">
           {hint}
@@ -187,7 +246,11 @@ export function CheckoutPage() {
   const chosen = addresses.find((address) => address.id === chosenId);
   const [keepAddress, setKeepAddress] = useState(true);
   const savedPhone = chosen?.phone || profile.data?.phone || "";
-  const [method, setMethod] = useState<DeliveryMethod>("standard");
+  // One way to deliver: standard (express was retired).
+  const method = "standard" as const;
+  const [phone, setPhone] = useState("");
+  const phoneValue =
+    phone || formatMobileInput(egyptianMobile(savedPhone) ?? "");
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -200,8 +263,12 @@ export function CheckoutPage() {
 
   const onBlur = (event: React.FocusEvent<HTMLFormElement>) => {
     const target = event.target as EventTarget as HTMLInputElement;
-    if (!(target.name in REQUIRED) || !formRef.current) return;
-    const next = validate(new FormData(formRef.current));
+    if (
+      !(target.name in REQUIRED || target.name === "postcode") ||
+      !formRef.current
+    )
+      return;
+    const next = validate(new FormData(formRef.current), chosen !== undefined);
     setErrors((current) => ({
       ...current,
       [target.name]: next[target.name as keyof Errors],
@@ -213,9 +280,10 @@ export function CheckoutPage() {
     setError("");
     const form = event.currentTarget;
     const data = new FormData(form);
-    const found = validate(data);
+    const found = validate(data, chosen !== undefined);
     setErrors(found);
-    const first = Object.keys(found)[0];
+    // Focus the first problem in the order the form shows them.
+    const first = FIELD_ORDER.find((key) => found[key]);
     if (first) {
       setError("Check the highlighted fields.");
       form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
@@ -230,6 +298,10 @@ export function CheckoutPage() {
     setBusy(true);
     const value = (key: string) => String(data.get(key) ?? "").trim();
     const delivery = deliveryMinor(summary.subtotalMinor, method);
+    const mobile = internationalMobile(egyptianMobile(value("phone"))!);
+    const latitude = Number.parseFloat(value("latitude"));
+    const longitude = Number.parseFloat(value("longitude"));
+    const pinned = Number.isFinite(latitude) && Number.isFinite(longitude);
     try {
       const order = API_MODE
         ? await apiCommerceService.checkout(
@@ -238,13 +310,16 @@ export function CheckoutPage() {
               first_name: value("firstName"),
               last_name: value("lastName"),
               email: value("email"),
-              phone: value("phone"),
-              address_line1: value("address"),
-              address_line2: value("address2") || undefined,
-              city: value("city"),
-              region: value("region") || undefined,
-              postal_code: value("postcode") || undefined,
+              phone: mobile,
+              address_line1: chosen?.line1 ?? value("address"),
+              address_line2:
+                (chosen ? chosen.line2 : value("address2")) || undefined,
+              city: chosen?.city ?? value("city"),
+              region: (chosen ? chosen.region : value("region")) || undefined,
+              postal_code:
+                (chosen ? chosen.postal_code : value("postcode")) || undefined,
               country_code: "EG",
+              ...(pinned && !chosen ? { latitude, longitude } : {}),
             },
             method,
             "cash-on-delivery",
@@ -273,7 +348,7 @@ export function CheckoutPage() {
           .createAddress({
             label: addresses.length === 0 ? "Home" : "Address",
             full_name: `${value("firstName")} ${value("lastName")}`.trim(),
-            phone: value("phone"),
+            phone: mobile,
             line1: value("address"),
             line2: value("address2"),
             city: value("city"),
@@ -380,14 +455,18 @@ export function CheckoutPage() {
                 required
               />
               <Field
-                key={savedPhone || "phone"}
                 name="phone"
-                label="Phone"
+                label="Mobile number"
                 type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                defaultValue={savedPhone}
-                hint="The courier calls this number before delivery."
+                inputMode="numeric"
+                autoComplete="tel-national"
+                prefix="+20"
+                placeholder="010 1234 5678"
+                value={phoneValue}
+                onChange={(event) =>
+                  setPhone(formatMobileInput(event.target.value))
+                }
+                hint="An Egyptian mobile. The courier calls it before delivery."
                 error={errors.phone}
                 required
               />
@@ -433,43 +512,16 @@ export function CheckoutPage() {
               key={chosen?.id ?? "new"}
               hidden={chosen !== undefined}
             >
-              <Field
-                name="address"
-                label="Street address"
-                defaultValue={chosen?.line1}
-                autoComplete="address-line1"
-                error={errors.address}
-                required
-              />
-              <Field
-                name="address2"
-                label="Apartment, floor, building"
-                defaultValue={chosen?.line2}
-                autoComplete="address-line2"
-                optional
-              />
-              <Field
-                name="city"
-                label="City"
-                defaultValue={chosen?.city}
-                autoComplete="address-level2"
-                error={errors.city}
-                required
-              />
-              <Field
-                name="region"
-                label="Governorate"
-                defaultValue={chosen?.region}
-                autoComplete="address-level1"
-                optional
-              />
-              <Field
-                name="postcode"
-                label="Postcode"
-                defaultValue={chosen?.postal_code}
-                autoComplete="postal-code"
-                optional
-              />
+              {chosen === undefined && (
+                <AddressFields
+                  errors={{
+                    address: errors.address,
+                    city: errors.city,
+                    region: errors.region,
+                    postcode: errors.postcode,
+                  }}
+                />
+              )}
               <div className="field">
                 <span className="field-label">Country</span>
                 <p className="field-static">Egypt</p>
@@ -487,16 +539,10 @@ export function CheckoutPage() {
             </div>
           </fieldset>
           <fieldset className="block">
-            <legend>Delivery method</legend>
-            <label className="choice">
-              <input
-                type="radio"
-                name="method"
-                checked={method === "standard"}
-                onChange={() => setMethod("standard")}
-              />
+            <legend>Delivery</legend>
+            <div className="choice choice--static">
               <span className="choice-body">
-                <strong>Standard</strong>
+                <strong>Standard delivery</strong>
                 <span>
                   {formatMinor(STANDARD_MINOR, summary.currency)}, free from{" "}
                   {formatMinor(FREE_STANDARD_FROM_MINOR, summary.currency)}
@@ -507,22 +553,7 @@ export function CheckoutPage() {
                   ? "Free"
                   : formatMinor(STANDARD_MINOR, summary.currency)}
               </span>
-            </label>
-            <label className="choice">
-              <input
-                type="radio"
-                name="method"
-                checked={method === "express"}
-                onChange={() => setMethod("express")}
-              />
-              <span className="choice-body">
-                <strong>Express</strong>
-                <span>Priority handling</span>
-              </span>
-              <span className="choice-price">
-                {formatMinor(EXPRESS_MINOR, summary.currency)}
-              </span>
-            </label>
+            </div>
           </fieldset>
           <fieldset className="block">
             <legend>Payment</legend>
@@ -617,6 +648,13 @@ export function OrderPage() {
         : commerceService.getDemoOrder(orderId),
     enabled: !cached && Boolean(orderId),
     retry: false,
+    // While it is on its way, check for courier updates every minute.
+    refetchInterval: (state) =>
+      API_MODE &&
+      state.state.data?.serverStatus &&
+      !["delivered", "cancelled"].includes(state.state.data.serverStatus)
+        ? 60_000
+        : false,
   });
   const order = cached ?? query.data ?? null;
   const heading = useRef<HTMLHeadingElement | null>(null);
@@ -697,6 +735,11 @@ export function OrderPage() {
       <section className="order-next" aria-labelledby="order-next-title">
         <h2 id="order-next-title">What happens next</h2>
         <OrderProgress status={order.serverStatus} />
+        {order.courierTracking && (
+          <p className="order-courier">
+            With Bosta. Tracking number <strong>{order.courierTracking}</strong>
+          </p>
+        )}
         <ol>
           <li>
             <strong>Keep your reference.</strong> Quote it if you contact us

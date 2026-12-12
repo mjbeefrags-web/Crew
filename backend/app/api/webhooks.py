@@ -46,8 +46,12 @@ async def bosta_update(
     if order is None:
         # Not ours, or created by hand in Bosta: acknowledge and move on.
         return
-    state = str(payload.state if payload.state is not None else "")
-    order.courier_state = state[:64]
+    state = str(payload.state if payload.state is not None else "")[:64]
+    if state == order.courier_state:
+        # Bosta retries deliveries it isn't sure arrived: a repeat changes
+        # nothing and sends nothing.
+        return
+    order.courier_state = state
     target = bosta.next_status(order.status, state)
     if target:
         order.status = target

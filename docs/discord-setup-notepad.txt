@@ -1,0 +1,65 @@
+CREW x DISCORD: SETUP NOTEPAD
+==============================
+Copy this file to your desktop and fill it in there.
+NEVER commit the filled-in copy, and never paste these values into a chat.
+They go only into Railway and GitHub (and later the bot server's own settings).
+
+
+PART 1: TODAY (two channel webhooks, works right away, free)
+-------------------------------------------------------------
+In Discord:
+  1. Create a server for your projects, e.g. "Command Center".
+  2. Create two text channels: #business and #devops.
+  3. For each channel: Edit Channel > Integrations > Webhooks > New Webhook
+     > Copy Webhook URL.
+
+BUSINESS_WEBHOOK_URL = https://discord.com/api/webhooks/...........
+DEVOPS_WEBHOOK_URL   = https://discord.com/api/webhooks/...........
+
+Where to paste them:
+  Railway > crewww-api > Variables:
+    DISCORD_BUSINESS_WEBHOOK_URL = <BUSINESS_WEBHOOK_URL>
+    DISCORD_DEVOPS_WEBHOOK_URL   = <DEVOPS_WEBHOOK_URL>
+
+  GitHub > the repo > Settings > Secrets and variables > Actions > New secret:
+    DISCORD_BUSINESS_WEBHOOK_URL = <BUSINESS_WEBHOOK_URL>
+    DISCORD_DEVOPS_WEBHOOK_URL   = <DEVOPS_WEBHOOK_URL>
+    DATABASE_URL                 = <Neon read-only connection string>
+                                   (only for the daily numbers)
+
+What each channel then gets:
+  #business : every new order, courier updates, the 08:00 daily numbers,
+              the watcher's "something unusual" notes
+  #devops   : API crashes / 5xx / requests slower than 3 s (one message per
+              problem per 10 min), failed courier hand-overs, site or API down
+              and back up, automatic storefront rollbacks, failed CI/Deploy runs
+
+
+PART 2: LATER (the real bots, for the separate "Command Center" project)
+-------------------------------------------------------------------------
+Only needed when the bot server project starts. In
+https://discord.com/developers/applications, create TWO applications:
+"CREW Business" and "CREW DevOps". For each one, copy:
+
+BUSINESS_APPLICATION_ID = ..................   (General Information)
+BUSINESS_PUBLIC_KEY     = ..................   (General Information)
+BUSINESS_BOT_TOKEN      = ..................   (Bot > Reset Token)  SECRET
+
+DEVOPS_APPLICATION_ID   = ..................
+DEVOPS_PUBLIC_KEY       = ..................
+DEVOPS_BOT_TOKEN        = ..................                        SECRET
+
+Then invite each bot to the server: OAuth2 > URL Generator > scopes "bot"
+and "applications.commands" > permissions "Send Messages", "Embed Links",
+"Read Message History", "Create Public Threads" > open the link.
+
+Also note (Discord settings > Advanced > Developer Mode on, then right-click):
+GUILD_ID (server id)          = ..................
+BUSINESS_CHANNEL_ID           = ..................
+DEVOPS_CHANNEL_ID             = ..................
+YOUR_USER_ID (and partners')  = ..................  (who may run commands)
+
+Where the bot server will run (pick one when that project starts):
+  [ ] Oracle Cloud Always Free VM (free, 24/7)
+  [ ] Your own PC (free, only while it's on)
+  [ ] Railway / Fly.io (small monthly cost, easiest)

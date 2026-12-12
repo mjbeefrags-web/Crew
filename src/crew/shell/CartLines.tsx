@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { lineKey } from "../lib/lineKey";
+import { pullFrames } from "../lib/pullIn";
 import { Link } from "react-router-dom";
 import type { CartLine } from "../../domain/commerce";
 import type { Product } from "../../domain/product";
@@ -67,6 +69,33 @@ function LineImage({ src }: { src: string | undefined }) {
   );
 }
 
+// Which line was added last, and when: a store subscription, so it is known
+// even when the list that shows it mounts afterwards (the cart drawer).
+let lastAdded: { key: string; at: number } | null = null;
+if (typeof window !== "undefined") {
+  useCommerceStore.subscribe((state, before) => {
+    const old = new Set(
+      before.cartLines.map((line) =>
+        lineKey(line.productId, line.color, line.size),
+      ),
+    );
+    const added = state.cartLines.find(
+      (line) => !old.has(lineKey(line.productId, line.color, line.size)),
+    );
+    if (added)
+      lastAdded = {
+        key: lineKey(added.productId, added.color, added.size),
+        at: performance.now(),
+      };
+  });
+}
+const justAdded = (keys: readonly string[]) =>
+  lastAdded &&
+  performance.now() - lastAdded.at < 1500 &&
+  keys.includes(lastAdded.key)
+    ? lastAdded.key
+    : null;
+
 /** Line list shared by the drawer, the cart page and checkout. */
 export function CartLines({
   editable,
@@ -77,84 +106,67 @@ export function CartLines({
 }) {
   const { lines, products, loading } = useCartView();
   const setQuantity = useCommerceStore((state) => state.setLineQuantity);
-  const remove = useCommerceStore((state) => state.removeCartLine);
+  const removeLine = useCommerceStore((state) => state.removeCartLine);
+  const addLine = useCommerceStore((state) => state.addCartLine);
+  const list = useRef<HTMLUListElement | null>(null);
+
+  // The piece just added (the drawer usually opens with it) orbits in.
+  const keys = lines.map((line) =>
+    lineKey(line.productId, line.color, line.size),
+  );
+  const [arrived] = useState(() => justAdded(keys));
+  const [fresh, setFresh] = useState(arrived);
+  useEffect(() => {
+    const next = justAdded(keys);
+    if (next && next !== fresh) setFresh(next);
+  });
+
+  // A removed piece falls into the hole, and can be brought back for a while.
+  const [undo, setUndo] = useState<{
+    line: (typeof lines)[number];
+    title: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const id = window.setTimeout(() => setUndo(null), 7000);
+    return () => window.clearTimeout(id);
+  }, [undo]);
+  const remove = (index: number, title = "That piece") => {
+    const line = lines[index];
+    if (!line) return;
+    const row = list.current?.querySelector<HTMLElement>(
+      `[data-line="${lineKey(line.productId, line.color, line.size)}"]`,
+    );
+    const done = () => {
+      removeLine(index);
+      setUndo({ line, title });
+    };
+    if (!row || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return done();
+    const box = row.getBoundingClientRect();
+    // Into a hole just past the row's right edge, toward the cart count.
+    const fall = row.animate(
+      pullFrames({ x: box.width * 0.55, y: -box.height * 0.2 }, "in", 7),
+      { duration: 380, easing: "linear", fill: "forwards" },
+    );
+    fall.onfinish = done;
+  };
 
   return (
-    <ul className="lines">
-      {lines.map((line, index) => {
-        const product = products.find((item) => item.id === line.productId);
-        const key = lineKey(line.productId, line.color, line.size);
-        if (!product)
-          return (
-            <li className="line line--missing" key={key}>
-              <p>
-                {loading
-                  ? "Loading this piece…"
-                  : "This piece is no longer available."}
-              </p>
-              {editable && !loading && (
-                <button
-                  type="button"
-                  className="link line-remove"
-                  onClick={() => remove(index)}
-                >
-                  Remove
-                </button>
-              )}
-            </li>
-          );
-        const title = productTitle(product.name);
-        const stock = stockFor(product, line.color, line.size);
-        const atLimit = stock !== undefined && line.quantity >= stock;
-        return (
-          <li className="line" key={key} data-line={key}>
-            <Link
-              className="line-media"
-              to={`/shop/${product.slug}`}
-              onClick={onNavigate}
-              tabIndex={-1}
-              aria-hidden="true"
-            >
-              <LineImage
-                src={photoFor(product.slug, line.color, product.imageUrl)}
-              />
-            </Link>
-            <div className="line-body">
-              <Link
-                className="line-name"
-                to={`/shop/${product.slug}`}
-                onClick={onNavigate}
-              >
-                {title}
-              </Link>
-              <span className="line-meta">
-                {line.color}, size {line.size}
-              </span>
-              {editable ? (
-                <div className="line-actions">
-                  <div
-                    className="qty"
-                    role="group"
-                    aria-label={`Quantity of ${title}`}
-                  >
-                    <button
-                      type="button"
-                      aria-label="Decrease quantity"
-                      disabled={line.quantity <= 1}
-                      onClick={() => setQuantity(index, line.quantity - 1)}
-                    >
-                      −
-                    </button>
-                    <output aria-live="polite">{line.quantity}</output>
-                    <button
-                      type="button"
-                      aria-label="Increase quantity"
-                      disabled={atLimit}
-                      onClick={() => setQuantity(index, line.quantity + 1)}
-                    >
-                      +
-                    </button>
-                  </div>
+    <>
+      <ul className="lines" ref={list}>
+        {lines.map((line, index) => {
+          const product = products.find((item) => item.id === line.productId);
+          const key = lineKey(line.productId, line.color, line.size);
+          if (!product)
+            return (
+              <li className="line line--missing" key={key}>
+                <p>
+                  {loading
+                    ? "Loading this piece…"
+                    : "This piece is no longer available."}
+                </p>
+                {editable && !loading && (
                   <button
                     type="button"
                     className="link line-remove"
@@ -162,26 +174,109 @@ export function CartLines({
                   >
                     Remove
                   </button>
-                </div>
-              ) : (
-                <span className="line-meta">Quantity {line.quantity}</span>
-              )}
-              {atLimit && editable && (
-                <span className="line-note">
-                  That is all we have in this size.
+                )}
+              </li>
+            );
+          const title = productTitle(product.name);
+          const stock = stockFor(product, line.color, line.size);
+          const atLimit = stock !== undefined && line.quantity >= stock;
+          return (
+            <li
+              className="line"
+              key={key}
+              data-line={key}
+              data-arrived={fresh === key ? "" : undefined}
+            >
+              <Link
+                className="line-media"
+                to={`/shop/${product.slug}`}
+                onClick={onNavigate}
+                tabIndex={-1}
+                aria-hidden="true"
+              >
+                <LineImage
+                  src={photoFor(product.slug, line.color, product.imageUrl)}
+                />
+              </Link>
+              <div className="line-body">
+                <Link
+                  className="line-name"
+                  to={`/shop/${product.slug}`}
+                  onClick={onNavigate}
+                >
+                  {title}
+                </Link>
+                <span className="line-meta">
+                  {line.color}, size {line.size}
                 </span>
-              )}
-            </div>
-            <span className="line-price">
-              {formatPrice(
-                unitPrice(product) * line.quantity,
-                product.currency,
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+                {editable ? (
+                  <div className="line-actions">
+                    <div
+                      className="qty"
+                      role="group"
+                      aria-label={`Quantity of ${title}`}
+                    >
+                      <button
+                        type="button"
+                        aria-label="Decrease quantity"
+                        disabled={line.quantity <= 1}
+                        onClick={() => setQuantity(index, line.quantity - 1)}
+                      >
+                        −
+                      </button>
+                      <output aria-live="polite">{line.quantity}</output>
+                      <button
+                        type="button"
+                        aria-label="Increase quantity"
+                        disabled={atLimit}
+                        onClick={() => setQuantity(index, line.quantity + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="link line-remove"
+                      onClick={() => remove(index, title)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <span className="line-meta">Quantity {line.quantity}</span>
+                )}
+                {atLimit && editable && (
+                  <span className="line-note">
+                    That is all we have in this size.
+                  </span>
+                )}
+              </div>
+              <span className="line-price">
+                {formatPrice(
+                  unitPrice(product) * line.quantity,
+                  product.currency,
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {undo && editable && (
+        <p className="line-undo" role="status">
+          <span>{undo.title} is out of your cart.</span>
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              addLine(undo.line);
+              setUndo(null);
+            }}
+          >
+            Undo
+          </button>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -203,10 +298,7 @@ export function Totals({
       {showDelivery && (
         <div>
           <dt>
-            Delivery{" "}
-            <span className="totals-note">
-              {method === "express" ? "Express" : "Standard"}
-            </span>
+            Delivery <span className="totals-note">Standard</span>
           </dt>
           <dd>
             {delivery === 0 ? "Free" : formatMinor(delivery, summary.currency)}

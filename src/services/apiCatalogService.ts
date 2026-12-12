@@ -5,6 +5,7 @@ import type {
 } from "../domain/service";
 import type { Product, ProductCollection } from "../domain/product";
 import { apiRequest } from "./apiClient";
+import { backOnline, fromBackup } from "./backupCatalog";
 
 type ApiPage = {
   items: Product[];
@@ -51,7 +52,13 @@ function paramsFor(query: ProductQuery = {}): URLSearchParams {
 
 export const apiCatalogService: CatalogService = {
   async listFeaturedProducts() {
-    const featured = await apiRequest<Product[]>("/api/v1/products/featured");
+    let featured: Product[];
+    try {
+      featured = await apiRequest<Product[]>("/api/v1/products/featured");
+      backOnline();
+    } catch (error) {
+      return fromBackup(error, (items) => items);
+    }
     if (featured.length) return featured;
     // The shop must never open empty: older deployments may not flag the
     // Psychedelic Minds garments as featured yet. Fall back to the live catalog
@@ -71,19 +78,34 @@ export const apiCatalogService: CatalogService = {
   },
   async getProduct(slug) {
     try {
-      return await apiRequest<Product>(
+      const product = await apiRequest<Product>(
         `/api/v1/products/${encodeURIComponent(slug)}`,
       );
+      backOnline();
+      return product;
     } catch (error) {
       if (error instanceof Error && "status" in error && error.status === 404)
         return null;
-      throw error;
+      return fromBackup(
+        error,
+        (items) => items.find((product) => product.slug === slug) ?? null,
+      );
     }
   },
   async listProducts(query = {}) {
-    const page = await apiRequest<ApiPage>(
-      `/api/v1/products?${paramsFor(query)}`,
-    );
+    let page: ApiPage;
+    try {
+      page = await apiRequest<ApiPage>(`/api/v1/products?${paramsFor(query)}`);
+      backOnline();
+    } catch (error) {
+      // The backup copy is the whole collection, unfiltered.
+      return fromBackup(error, (items) => ({
+        items,
+        total: items.length,
+        page: 1,
+        pageSize: items.length,
+      }));
+    }
     return {
       items: page.items,
       total: page.total,

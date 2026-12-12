@@ -3,7 +3,6 @@ import { editorials, photoFor } from "./data/editorial";
 import { sortSizes } from "./lib/catalog";
 import {
   deliveryMinor,
-  EXPRESS_MINOR,
   FREE_STANDARD_FROM_MINOR,
   STANDARD_MINOR,
 } from "./lib/delivery";
@@ -90,17 +89,11 @@ describe("delivery mirrors the backend fee rules", () => {
     expect(deliveryMinor(FREE_STANDARD_FROM_MINOR, "standard")).toBe(0);
     expect(deliveryMinor(17600, "standard")).toBe(0);
   });
-  it("always charges express", () => {
-    expect(deliveryMinor(8800, "express")).toBe(EXPRESS_MINOR);
-    expect(deliveryMinor(50000, "express")).toBe(EXPRESS_MINOR);
-  });
   it("charges nothing for an empty cart", () => {
-    expect(deliveryMinor(0, "express")).toBe(0);
+    expect(deliveryMinor(0, "standard")).toBe(0);
   });
   it("uses the backend's values", () => {
-    expect([STANDARD_MINOR, EXPRESS_MINOR, FREE_STANDARD_FROM_MINOR]).toEqual([
-      700, 1600, 10000,
-    ]);
+    expect([STANDARD_MINOR, FREE_STANDARD_FROM_MINOR]).toEqual([700, 10000]);
   });
 });
 

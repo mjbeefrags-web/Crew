@@ -372,6 +372,76 @@
     text-align: left;
   }
 
+  /* A glimpse of the world inside the button: its print, swirled round a
+     small breathing hole on the right, so the way in is visible. */
+  .world-open {
+    position: relative;
+    isolation: isolate;
+    min-height: 116px;
+    align-content: center;
+    overflow: hidden;
+  }
+
+  .world-open::before,
+  .world-open::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* css-lint: illustration (the hole and its mask, not UI colour) */
+  .world-open::before {
+    inset: -30% -10% -30% 45%;
+    background: var(--art) center / cover;
+    opacity: 0.55;
+    filter: saturate(1.3) blur(1px);
+    -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 100%);
+    mask: radial-gradient(closest-side, #000 30%, transparent 100%);
+  }
+
+  .world-open::after {
+    top: 50%;
+    right: clamp(36px, 12%, 72px);
+    width: 46px;
+    height: 46px;
+    margin-top: -23px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #000 52%, transparent 54%);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--tint, var(--disk)) 80%, white),
+      0 0 22px 8px color-mix(in srgb, var(--tint, var(--disk)) 55%, transparent);
+  }
+
+  /* css-lint: end */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .world-open::before {
+      animation: world-swirl 24s linear infinite;
+    }
+    .world-open::after {
+      animation: world-breathe 3.6s ease-in-out infinite;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .world-open:hover::before {
+        animation-duration: 6s;
+        opacity: 0.8;
+      }
+    }
+  }
+
+  @keyframes world-swirl {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @keyframes world-breathe {
+    50% {
+      scale: 1.14;
+    }
+  }
+
   .world-open span {
     font-family: var(--display);
     font-size: var(--fs-2xl);
@@ -509,16 +579,6 @@
     }
   }
 
-  .world-sky {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    mix-blend-mode: screen;
-  }
-
   .world-copy {
     position: relative;
     z-index: 1;
@@ -562,5 +622,12 @@
     margin: 8px 0 0;
     font-size: var(--fs-sm);
     color: var(--star-dim);
+  }
+
+  /* Phones: the gallery runs edge to edge; its note keeps the margin. */
+  @media (max-width: 899px) {
+    .gallery-note {
+      padding-inline: var(--gutter);
+    }
   }
 }

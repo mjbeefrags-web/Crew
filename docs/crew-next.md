@@ -200,6 +200,16 @@ What's realistic for free or close to it:
 
 ---
 
+## Done since this was written (11 Dec)
+
+- the backup copy of the shop and the notice
+- automatic rollback (Railway health check, Cloudflare rollback)
+- cart orbit, fall and Undo; receipt saved as a picture
+- the 404 hole; the world card's glimpse
+- courier number on the order page and in admin; ignoring repeated updates
+- the watcher in the daily report
+- the Shop stall, which no longer reproduces
+
 ## Suggested order
 
 1. Switch on Discord, create the three owners, verify and switch on Bosta.

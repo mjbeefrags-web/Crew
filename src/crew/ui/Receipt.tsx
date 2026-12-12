@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { receiptImage, saveReceipt } from "../lib/receiptImage";
 import type { DemoOrder, OrderLine } from "../../domain/commerce";
 import { formatPrice } from "../lib/money";
 import { orderStatusLabel } from "./OrderProgress";
@@ -39,6 +40,21 @@ export function Receipt({
 }) {
   const ref = order.id.slice(0, 8).toUpperCase();
   const rows = order.lines.length + (order.address?.length ?? 0);
+  const [saved, setSaved] = useState<"" | "working" | "saved" | "shared">("");
+  const save = async () => {
+    setSaved("working");
+    try {
+      const image = await receiptImage(
+        order,
+        lineName,
+        orderStatusLabel(order.serverStatus),
+      );
+      const result = await saveReceipt(image, `crew-order-${ref}.png`);
+      setSaved(result === "cancelled" ? "" : result);
+    } catch {
+      setSaved("");
+    }
+  };
   return (
     <section className="receipt-stage" aria-labelledby="receipt-title">
       <div className="receipt-machine" aria-hidden="true">
@@ -129,6 +145,18 @@ export function Receipt({
           <p className="receipt-thanks">Thank you for wearing CREW.</p>
         </article>
       </div>
+      <button
+        type="button"
+        className="receipt-save link"
+        onClick={() => void save()}
+        disabled={saved === "working"}
+      >
+        {saved === "saved"
+          ? "Saved to your downloads"
+          : saved === "shared"
+            ? "Shared"
+            : "Save the receipt as a picture"}
+      </button>
     </section>
   );
 }

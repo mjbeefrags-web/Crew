@@ -5,6 +5,8 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "preDeployCommand": ["python -m app.predeploy"]
+    "preDeployCommand": ["python -m app.predeploy"],
+    "healthcheckPath": "/api/ready",
+    "healthcheckTimeout": 120
   }
 }

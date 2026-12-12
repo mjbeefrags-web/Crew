@@ -99,3 +99,85 @@ async def test_admin_ai_model_must_be_https(client):
         headers=admin,
     )
     assert response.status_code == 422
+
+
+async def test_a_repeated_courier_update_changes_nothing(client):
+    _with(client, bosta_webhook_secret=SecretStr("s3cret"))
+    order_id = await _tracked_order(client, "courier-repeat-0001", "processing")
+    auth = {"Authorization": "s3cret"}
+    body = {"trackingNumber": "TRK000001", "state": 41}
+    for _ in range(2):
+        response = await client.post("/api/v1/webhooks/bosta", json=body, headers=auth)
+        assert response.status_code == 204
+    admin = await _admin_headers(client)
+    order = (await client.get(f"/api/v1/admin/orders/{order_id}", headers=admin)).json()
+    assert order["status"] == "shipped"
+
+
+def test_the_watcher_speaks_only_when_something_is_unusual():
+    from app.daily_report import watch
+
+    def week(values):
+        return {"trend": [{"revenue_minor": v} for v in values]}
+
+    calm = {"kpis": {"days_of_cover": 60}, "low_stock": [{"sku": "A", "stock": 3}]}
+    assert watch(week([100] * 7), calm) == []
+    assert "of the 7-day average" in watch(week([100] * 5 + [10, 0]), calm)[0]
+    assert "double" in watch(week([100] * 5 + [300, 0]), calm)[0]
+    busy = {"kpis": {"days_of_cover": 9}, "low_stock": [{"sku": "B", "stock": 0}]}
+    notes = watch(week([100] * 7), busy)
+    assert any("sold out: B" in note for note in notes)
+    assert any("about 9 days" in note for note in notes)
+
+
+def test_each_bot_has_its_channel_and_falls_back_to_one():
+    both = Settings(
+        _env_file=None,
+        discord_business_webhook_url=SecretStr("https://b"),
+        discord_devops_webhook_url=SecretStr("https://d"),
+    )
+    assert discord._url(both, "business") == "https://b"
+    assert discord._url(both, "devops") == "https://d"
+    one = Settings(_env_file=None, discord_webhook_url=SecretStr("https://one"))
+    assert discord._url(one, "business") == discord._url(one, "devops") == "https://one"
+    assert discord._url(Settings(_env_file=None), "devops") == ""
+
+
+async def test_a_repeating_alert_is_sent_once_per_quiet_period(monkeypatch):
+    sent: list[str] = []
+
+    async def fake_send(settings, title, lines, colour=0, channel="business"):
+        sent.append(title)
+
+    monkeypatch.setattr(discord, "send", fake_send)
+    discord._last_sent.clear()
+    settings = Settings(_env_file=None)
+    for _ in range(3):
+        discord.notify(settings, "API: HTTP 500", ["x"], channel="devops", once_per="500:/x")
+    discord.notify(settings, "other", ["y"], channel="devops", once_per="other")
+    import asyncio
+
+    await asyncio.sleep(0)
+    assert sent == ["API: HTTP 500", "other"]
+
+
+async def test_server_errors_reach_the_devops_channel(client, monkeypatch):
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        discord,
+        "notify",
+        lambda settings, title, lines, colour=0, channel="business", once_per=None: calls.append(
+            (title, channel)
+        ),
+    )
+    app = client._transport.app
+
+    @app.get("/api/boom-test")
+    async def boom():
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse({"x": 1}, status_code=503)
+
+    response = await client.get("/api/boom-test")
+    assert response.status_code == 503
+    assert ("API: HTTP 503", "devops") in calls

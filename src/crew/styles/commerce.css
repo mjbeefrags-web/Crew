@@ -149,6 +149,17 @@
     font-size: var(--t-2);
   }
 
+  .order-courier {
+    margin: -4px 0 20px;
+    color: var(--star-dim);
+  }
+
+  .order-courier strong {
+    color: var(--star);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+
   .order-next > ol:not(.order-progress) {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -633,5 +644,65 @@
     .receipt-led {
       animation: none;
     }
+  }
+}
+
+@layer s13b-checkout-address {
+  /* Delivery is a single option now: shown, not chosen. */
+  .choice--static {
+    grid-template-columns: 1fr auto;
+    cursor: default;
+  }
+
+  /* The map pin picker. */
+  .location-pick {
+    display: grid;
+    gap: 10px;
+  }
+
+  .location-pick-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: baseline;
+  }
+
+  .location-pick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .location-map {
+    height: clamp(240px, 42vh, 360px);
+    border-radius: var(--r-field);
+    border: 1.5px solid var(--ink-line);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .location-map--loading {
+    display: grid;
+    place-items: center;
+    color: var(--ink-dim);
+  }
+
+  .map-pin {
+    background: none;
+    border: 0;
+  }
+
+  /* The pin is a little black hole with a gold rim: the brand's own mark. */
+  .map-pin-hole {
+    display: block;
+    width: 26px;
+    height: 26px;
+    margin: 2px auto 0;
+    border-radius: 50%;
+    background: var(--space);
+    box-shadow:
+      0 0 0 3px rgb(var(--rgb-disk)),
+      0 6px 14px rgb(var(--rgb-space) / 0.5);
   }
 }

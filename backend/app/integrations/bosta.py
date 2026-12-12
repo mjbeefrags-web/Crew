@@ -27,6 +27,7 @@ from uuid import UUID
 import httpx
 from sqlalchemy import select
 
+from app.core import egypt
 from app.core.config import Settings
 from app.integrations import discord
 from app.models import Order
@@ -50,7 +51,7 @@ def enabled(settings: Settings) -> bool:
 def _delivery_body(order: Order) -> dict[str, Any]:
     address = order.shipping_address or {}
     pieces = sum(item.quantity for item in order.items)
-    return {
+    body: dict[str, Any] = {
         "type": 10,  # send a package
         "specs": {"packageDetails": {"itemsCount": pieces, "description": "CREW clothing"}},
         "cod": order.total_minor / 100,  # cash on delivery, in pounds
@@ -68,6 +69,13 @@ def _delivery_body(order: Order) -> dict[str, Any]:
             "email": order.email,
         },
     }
+    # The customer's map pin, as a link the courier can open.
+    # VERIFY BEFORE GOING LIVE: the field name for courier notes.
+    if address.get("latitude") is not None and address.get("longitude") is not None:
+        body["notes"] = "Location pin: " + egypt.map_link(
+            float(address["latitude"]), float(address["longitude"])
+        )
+    return body
 
 
 async def create_delivery(settings: Settings, order: Order) -> str:
@@ -108,7 +116,8 @@ async def _hand_over(settings: Settings, order_id: UUID) -> None:
                     f"Order `{order_id}` was not sent to Bosta ({type(exc).__name__}).",
                     "Create the delivery in Bosta by hand.",
                 ],
-                0xE5484D,
+                discord.RED,
+                channel="devops",
             )
 
 

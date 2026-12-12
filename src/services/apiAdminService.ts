@@ -22,6 +22,10 @@ type RawOrderItem = {
 };
 type RawOrder = {
   id?: string;
+  phone?: string;
+  courier_tracking?: string;
+  courier_state?: string;
+  shipping_address?: Record<string, unknown>;
   created_at?: string;
   status?: string;
   email?: string;
@@ -107,6 +111,28 @@ const text = (value: unknown, fallback = "") =>
 const number = (value: unknown, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
+/** Where the order goes, and the customer's map pin if they dropped one. */
+function shipTo(address: Record<string, unknown> | undefined) {
+  if (!address) return {};
+  const lat = number(address.latitude, NaN);
+  const lng = number(address.longitude, NaN);
+  return {
+    deliverTo: [
+      address.address_line1,
+      address.address_line2,
+      address.city,
+      address.region,
+    ]
+      .map((part) => text(part).trim())
+      .filter(Boolean)
+      .join(", "),
+    mapLink:
+      Number.isFinite(lat) && Number.isFinite(lng)
+        ? `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`
+        : undefined,
+  };
+}
+
 function normalizeOrder(raw: RawOrder): AdminOrder {
   return {
     id: text(raw.id),
@@ -118,6 +144,10 @@ function normalizeOrder(raw: RawOrder): AdminOrder {
     subtotalMinor: number(raw.subtotal_minor),
     deliveryMinor: number(raw.delivery_minor),
     totalMinor: number(raw.total_minor),
+    phone: text(raw.phone),
+    courierTracking: text(raw.courier_tracking),
+    courierState: text(raw.courier_state),
+    ...shipTo(raw.shipping_address),
     items: (raw.items ?? []).map((item) => ({
       productName: text(item.product_name, "Product"),
       sku: text(item.sku),

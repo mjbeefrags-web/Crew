@@ -315,3 +315,50 @@ async def test_smtp_failures_surface_as_delivery_errors(monkeypatch):
     )
     with pytest.raises(EmailDeliveryError):
         await provider.send("password_reset", "a@b.co", EmailMessage(subject="s", text="t"))
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("phone", "+44 20 7946 0958"),
+        ("phone", "01301234567"),
+        ("first_name", "B0b"),
+        ("last_name", "123"),
+        ("address_line1", "12 34"),
+        ("region", "Narnia"),
+        ("postal_code", "1234"),
+    ],
+)
+def test_checkout_refuses_details_that_cannot_be_delivered(field, value):
+    with pytest.raises(ValidationError):
+        ShippingIn(**{**SHIPPING, field: value})
+
+
+def test_checkout_tidies_and_names_the_governorate():
+    shipping = ShippingIn(
+        **{
+            **SHIPPING,
+            "first_name": "  Youssef ",
+            "region": "kafr el sheikh",
+            "phone": "010 0123 4567",
+            "latitude": 30.05,
+            "longitude": 31.24,
+        }
+    )
+    assert shipping.first_name == "Youssef"
+    assert shipping.region == "Kafr El Sheikh"
+    assert (shipping.latitude, shipping.longitude) == (30.05, 31.24)
+
+
+@pytest.mark.parametrize("pin", [{"latitude": 30.0}, {"latitude": 48.8, "longitude": 2.35}])
+def test_a_map_pin_must_be_whole_and_in_egypt(pin):
+    with pytest.raises(ValidationError):
+        ShippingIn(**SHIPPING, **pin)
+
+
+async def test_an_order_keeps_its_map_pin(client):
+    pinned = {**SHIPPING, "phone": "01001234567", "latitude": 30.0444, "longitude": 31.2357}
+    response = await checkout(client, "pin-test-000001", pinned)
+    assert response.status_code == 201
+    address = response.json()["shipping_address"]
+    assert (address["latitude"], address["longitude"]) == (30.0444, 31.2357)

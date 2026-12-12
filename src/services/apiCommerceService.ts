@@ -29,6 +29,9 @@ type Shipping = {
   region?: string;
   postal_code?: string;
   country_code: string;
+  /** The checkout map pin, when the customer dropped one. */
+  latitude?: number;
+  longitude?: number;
 };
 type ApiOrder = {
   id: string;
@@ -42,6 +45,7 @@ type ApiOrder = {
   total_minor: number;
   payment_status: string;
   shipping_address?: Record<string, string | null>;
+  courier_tracking?: string;
   items: {
     product_name: string;
     sku: string;
@@ -87,6 +91,7 @@ function mapOrder(order: ApiOrder): DemoOrder {
     serverStatus: order.status,
     phone: order.phone || undefined,
     address: addressLines(order.shipping_address),
+    courierTracking: order.courier_tracking || undefined,
   };
 }
 

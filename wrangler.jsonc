@@ -3,10 +3,18 @@
   "name": "crewww-storefront",
   "account_id": "cf2a340cb65e9e9f0dc50264c2269e06",
   "compatibility_date": "2026-11-23",
+  // Serves the built site and passes /api/* through to the API, so the cart
+  // and sign-in cookies are first-party (see worker/index.js).
+  "main": "worker/index.js",
+  "vars": {
+    "API_ORIGIN": "https://crewww-api-production.up.railway.app"
+  },
   "observability": {
     "enabled": true
   },
   "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     "not_found_handling": "single-page-application",
     // Serve /about from about/index.html directly: no redirect to /about/,
     // and the URL matches the canonical link and the site's own links.

@@ -14,6 +14,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.core import egypt
+
 PHONE_CHARACTERS = re.compile(r"^\+?[0-9 ()\-]+$")
 
 
@@ -341,11 +343,56 @@ class ShippingIn(BaseModel):
     region: str = Field(default="", max_length=100)
     postal_code: str = Field(default="", max_length=30)
     country_code: Literal["EG"] = "EG"
+    # The checkout map pin, when the customer dropped one (both or neither).
+    latitude: float | None = Field(default=None, ge=egypt.LATITUDE[0], le=egypt.LATITUDE[1])
+    longitude: float | None = Field(default=None, ge=egypt.LONGITUDE[0], le=egypt.LONGITUDE[1])
 
     @field_validator("phone")
     @classmethod
     def check_phone(cls, value: str) -> str:
-        return normalize_phone(value)
+        value = normalize_phone(value)
+        if value:
+            egypt.national_phone(value)
+        return value
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def check_name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not egypt.NAME.match(value):
+            raise ValueError("Use letters only.")
+        return value
+
+    @field_validator("address_line1", "address_line2", "city")
+    @classmethod
+    def tidy_text(cls, value: str) -> str:
+        return " ".join(value.split())
+
+    @field_validator("address_line1")
+    @classmethod
+    def check_street(cls, value: str) -> str:
+        if not any(character.isalpha() for character in value):
+            raise ValueError("Add the street name.")
+        return value
+
+    @field_validator("region")
+    @classmethod
+    def check_region(cls, value: str) -> str:
+        return egypt.governorate(value) if value.strip() else ""
+
+    @field_validator("postal_code")
+    @classmethod
+    def check_postcode(cls, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"\d{5}", value):
+            raise ValueError("Egyptian postcodes have 5 digits.")
+        return value
+
+    @model_validator(mode="after")
+    def pin_is_whole(self) -> "ShippingIn":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("A map pin needs both latitude and longitude.")
+        return self
 
 
 class CheckoutIn(BaseModel):
@@ -385,7 +432,7 @@ class OrderOut(BaseModel):
     payment_status: str
     # Where it is going (street, city, region, postcode, country), for the
     # customer's receipt and order page.
-    shipping_address: dict[str, str | None] = {}
+    shipping_address: dict[str, str | float | None] = {}
     # Courier tracking number and latest courier state, once shipped.
     courier_tracking: str = ""
     courier_state: str = ""

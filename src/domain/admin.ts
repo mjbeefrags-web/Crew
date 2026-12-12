@@ -25,6 +25,13 @@ export type AdminOrder = {
   totalMinor: number;
   items: AdminOrderItem[];
   userId?: string;
+  /** Courier contact number and Bosta tracking (empty until handed over). */
+  phone?: string;
+  courierTracking?: string;
+  courierState?: string;
+  /** The delivery address on one line, and the map pin as a Maps link. */
+  deliverTo?: string;
+  mapLink?: string;
 };
 
 export type AdminVariant = {

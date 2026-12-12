@@ -18,9 +18,10 @@ async function fillCheckout(page: Page, values: { first?: string; last?: string;
   if (values.first !== undefined) await page.getByLabel("First name").fill(values.first);
   if (values.last !== undefined) await page.getByLabel("Last name").fill(values.last);
   if (values.email !== undefined) await page.getByLabel("Email").fill(values.email);
-  await page.getByLabel("Phone").fill("0100 123 4567");
-  await page.getByLabel("Street address").fill("12 Test Street");
-  await page.getByLabel("City").fill("Cairo");
+  await page.getByLabel("Mobile number").fill("0100 123 4567");
+  await page.getByLabel("Governorate").selectOption("Cairo");
+  await page.getByLabel("City or area").selectOption("Maadi");
+  await page.getByLabel("Street and building number").fill("12 Test Street");
 }
 
 test("guest journey: home → shop → product → size → cart → checkout → confirmation", async ({ page }) => {
@@ -32,8 +33,8 @@ test("guest journey: home → shop → product → size → cart → checkout �
 
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "SHOP" }).click();
   await expect(page).toHaveURL(/\/shop$/);
-  await expect(page.locator(".feature")).toHaveCount(1);
-  await expect(page.locator(".plates .card")).toHaveCount(4);
+  // The shop shows the five pieces, each as a feature.
+  await expect(page.locator(".feature")).toHaveCount(5);
 
   await page.getByRole("link", { name: /Life in Scroll/ }).first().click();
   await expect(page).toHaveURL(/\/shop\/mind-02-psychedelic-hoodie$/);
@@ -63,26 +64,29 @@ test("guest journey: home → shop → product → size → cart → checkout �
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByText("Enter your first name.")).toBeVisible();
   await expect(page.getByLabel("First name")).toBeFocused();
-  await expect(page.getByText("Enter a phone number for the courier.")).toBeVisible();
-  await page.getByLabel("Phone").fill("123");
-  await page.getByLabel("Street address").focus();
-  await expect(page.getByText(/Enter a phone number of 8 to 15 digits/)).toBeVisible();
+  await expect(page.getByText("Enter a mobile number for the courier.")).toBeVisible();
+  await expect(page.getByText("Choose your governorate.")).toBeVisible();
+  await page.getByLabel("Mobile number").fill("123");
+  await page.getByLabel("Email").focus();
+  await expect(page.getByText(/Enter an Egyptian mobile number/)).toBeVisible();
 
   await fillCheckout(page, { first: "Guest", last: "Tester", email: `guest-${Date.now()}@example.com` });
-  await page.getByText("Express", { exact: true }).click();
-  await expect(page.locator(".summary .totals-grand")).toContainText("1,016"); // 1,000 + 16 express
+  // One way to deliver now: standard, free on this order.
+  await expect(page.getByText("Express", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".summary .totals-grand")).toContainText("1,000");
 
   const checkout = page.waitForRequest((request) => request.url().includes("/checkout") && request.method() === "POST");
   await page.getByRole("button", { name: "Place order" }).click();
   const request = await checkout;
   expect(request.headers()["idempotency-key"]).toBeTruthy();
-  expect(request.postDataJSON().shipping.phone).toBe("0100 123 4567");
+  expect(request.postDataJSON().shipping.phone).toBe("+20 10 0123 4567");
+  expect(request.postDataJSON().shipping.region).toBe("Cairo");
 
   await expect(page).toHaveURL(/\/order\/[^/]+$/);
   await expect(page.getByRole("heading", { name: /Your order is placed/ })).toBeVisible();
   // The confirmation says what happens next, with the phone the courier calls.
-  await expect(page.getByRole("region", { name: "What happens next" })).toContainText("0100 123 4567");
-  await expect(page.locator(".totals-grand")).toContainText("1,016");
+  await expect(page.getByRole("region", { name: "What happens next" })).toContainText("+20 10 0123 4567");
+  await expect(page.locator(".totals-grand")).toContainText("1,000");
   await expect(page.getByText("Life in Scroll", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: /Cart, 0 pieces/ })).toBeVisible();
   await expect(page.getByText(/staging|demo|preview/i)).toHaveCount(0);
@@ -115,7 +119,8 @@ test("account: register, profile, address, orders, log out, log in", async ({ pa
   await page.getByRole("button", { name: "Add an address" }).click();
   await page.getByLabel("Full name").fill("Test Member");
   await page.getByLabel("Street address").fill("5 Example Road");
-  await page.getByLabel("City").fill("Giza");
+  await page.getByLabel("Governorate").selectOption("Giza");
+  await page.getByLabel("City or area").selectOption("Dokki");
   await page.getByLabel("Address name").fill("Home");
   await page.getByRole("button", { name: "Add address" }).click();
   await expect(page.getByText("Address added.")).toBeVisible();
@@ -126,7 +131,9 @@ test("account: register, profile, address, orders, log out, log in", async ({ pa
   await chooseSizeAndAdd(page, "M");
   await page.getByRole("dialog", { name: "Cart" }).getByRole("link", { name: "Checkout" }).click();
   await expect(page.getByLabel("Email")).toHaveValue(email);
-  await fillCheckout(page, {});
+  // The saved address is picked already; only the mobile is still needed.
+  await expect(page.getByRole("radio", { name: /Home/ })).toBeChecked();
+  await page.getByLabel("Mobile number").fill("0100 123 4567");
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page).toHaveURL(/\/order\//);
   const orderId = page.url().split("/order/")[1]!;

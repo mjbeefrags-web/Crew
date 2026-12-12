@@ -153,7 +153,10 @@ jobs:
       url: ${{ vars.LIVE_FRONTEND_URL || vars.FRONTEND_ORIGIN || 'https://crewww-storefront.crewww-storefront.workers.dev' }}
     env:
       VITE_DATA_MODE: api
-      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://crewww-api-production.up.railway.app' }}
+      # Empty on purpose: the site calls /api/* on its own address and the
+      # Worker passes it to Railway (worker/index.js, API_ORIGIN in
+      # wrangler.jsonc). Cross-site, the cart and sign-in cookies were lost.
+      VITE_API_BASE_URL: ""
       VITE_INITIAL_ROUTE: /
       VITE_FEATURE_VOYAGE: "1"
     steps:
@@ -169,6 +172,10 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+      # The shop's backup copy, shown if the API is ever unreachable.
+      - run: node scripts/snapshot-catalog.mjs
+        env:
+          SNAPSHOT_API_URL: ${{ env.LIVE_API_URL }}
 
       - name: Deploy storefront
         uses: cloudflare/wrangler-action@v4
@@ -176,6 +183,37 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           wranglerVersion: "4"
           command: deploy
+
+      # A storefront that doesn't answer after the deploy goes straight back
+      # to the previous version (Cloudflare keeps it), and Discord hears
+      # about it. The API needs no step here: Railway only moves traffic to
+      # a new build once its /api/ready health check passes
+      # (backend/railway.json), so a broken API build never goes live.
+      - name: Check the live storefront, roll back if it is down
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          sleep 15
+          for page in / /shop /about; do
+            ok=0
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$LIVE_FRONTEND_URL$page") || code=000
+              if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then ok=1; break; fi
+              sleep 10
+            done
+            if [ "$ok" = 0 ]; then
+              echo "::error::$page answered $code after the deploy; rolling back."
+              npx --yes wrangler@4 rollback -y -m "Automatic: $page answered $code after deploy"
+              if [ -n "$HOOK" ]; then
+                jq -n --arg c "CREW storefront rolled back automatically: $page answered HTTP $code after the deploy of ${GITHUB_SHA::7}." \
+                  '{username:"CREW DevOps", content:$c, allowed_mentions:{parse:[]}}' \
+                  | curl -s -H "Content-Type: application/json" -d @- "$HOOK"
+              fi
+              exit 1
+            fi
+          done
+          echo "Storefront is serving / /shop /about."
 
   verify-live:
     name: Verify live site and API

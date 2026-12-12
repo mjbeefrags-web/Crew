@@ -32,6 +32,14 @@ export default defineConfig(async ({ mode }) => {
     // The prerender reads the manifest to link each page's own stylesheet
     // into its static HTML (scripts/prerender.mjs), then deletes it.
     build: { manifest: true },
+    // With a Worker script (worker/index.js) the Cloudflare plugin would put
+    // the site in dist/client; the prerender, catalogue snapshot and deploy
+    // checks all expect dist/, so the site stays there and the Worker builds
+    // beside it in dist-worker/.
+    environments: {
+      client: { build: { outDir: 'dist' } },
+      crewww_storefront: { build: { outDir: 'dist-worker' } },
+    },
     test: {
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
       environment: 'jsdom',

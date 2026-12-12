@@ -15,6 +15,7 @@ import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { PageCurtain } from "./PageCurtain";
 import { OrbitLoader } from "../ui/OrbitLoader";
+import { useBackup } from "../../services/backupCatalog";
 import "../crew.css";
 
 function Toast() {
@@ -134,6 +135,7 @@ export function CrewLayout() {
         Skip to content
       </a>
       <Header overlay={home} />
+      <BackupNotice />
       {reading && <div className="read-progress" aria-hidden="true" />}
       <PageCurtain />
       <main id="main" ref={main} tabIndex={-1}>
@@ -145,5 +147,23 @@ export function CrewLayout() {
       <CartDrawer />
       <Toast />
     </div>
+  );
+}
+
+/** Shown only while the shop is running on its backup copy. */
+function BackupNotice() {
+  const since = useBackup((state) => state.since);
+  if (!since) return null;
+  const saved = new Date(since).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return (
+    <p className="backup-notice" role="status">
+      The shop is having trouble right now. You can still look around: these are
+      the pieces as of {saved}. Ordering is paused until we&rsquo;re back.
+    </p>
   );
 }

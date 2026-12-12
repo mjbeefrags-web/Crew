@@ -436,9 +436,10 @@ test("buying journey: steps, order summary, and what happens next", async ({
   await page.getByLabel("First name").fill("Journey");
   await page.getByLabel("Last name").fill("Buyer");
   await page.getByLabel("Email").fill("journey@example.com");
-  await page.getByLabel("Phone").fill("01001234567");
-  await page.getByLabel("Street address").fill("1 Test Street");
-  await page.getByLabel("City").fill("Cairo");
+  await page.getByLabel("Mobile number").fill("01001234567");
+  await page.getByLabel("Governorate").selectOption("Cairo");
+  await page.getByLabel("City or area").selectOption("Maadi");
+  await page.getByLabel("Street and building number").fill("1 Test Street");
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page).toHaveURL(/\/order\//);
   await expect(steps.locator("[aria-current=step]")).toContainText("Placed");

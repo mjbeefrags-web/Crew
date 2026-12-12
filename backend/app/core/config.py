@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     # and a load balancer would be 2). The client address is read that many
     # entries from the right, so a forged value on the left is ignored.
     trusted_proxy_hops: int = Field(default=1, ge=1, le=5)
+    # Shared with the storefront Worker (worker/index.js, EDGE_PROXY_SECRET).
+    # A request carrying it came through the Worker, so its X-Edge-Client-IP
+    # is the shopper's real address; without it that header is ignored.
+    edge_proxy_secret: SecretStr | None = None
     bootstrap_admin_email: str = ""
     bootstrap_admin_password: SecretStr | None = None
     payment_mode: Literal["mock"] = "mock"
@@ -96,8 +100,12 @@ class Settings(BaseSettings):
     facebook_oauth_client_secret: SecretStr | None = None
     instagram_oauth_client_id: str = ""
     instagram_oauth_client_secret: SecretStr | None = None
-    # Discord: one channel webhook for new orders, failures and daily notes.
+    # Discord (integrations/discord.py): business and DevOps channels; the
+    # plain URL is the fallback for both. Each can be a Discord channel
+    # webhook or the monitoring bot server's ingest URL (same message format).
     discord_webhook_url: SecretStr | None = None
+    discord_business_webhook_url: SecretStr | None = None
+    discord_devops_webhook_url: SecretStr | None = None
     # Bosta courier. Off until an API key is set; the webhook secret must
     # match the one entered in Bosta's dashboard.
     bosta_api_key: SecretStr | None = None

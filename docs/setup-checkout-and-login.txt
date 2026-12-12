@@ -1,0 +1,86 @@
+CREW: CART, CHECKOUT AND SIGN-IN SETUP NOTEPAD
+===============================================
+Copy this file somewhere private and fill it in there.
+Never commit the filled-in copy, and never paste these values into a chat.
+
+The shop now reaches the API through its own address
+(https://crewww-storefront.crewww-storefront.workers.dev/api/...), so the
+cart and sign-in cookies work. Steps 1 and 2 MUST be done together with the
+deploy that ships this change, or every shopper's requests will look like
+they come from the same address and login rate limits will be shared.
+
+
+1. EDGE PROXY SECRET (required, 2 minutes)
+------------------------------------------
+Make one long random value (run this in PowerShell and copy the output):
+
+  [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Max 256 }))
+
+EDGE_PROXY_SECRET = ....................................................
+
+Paste the SAME value in two places:
+  a) Cloudflare (the storefront Worker). In the project folder:
+       npx wrangler secret put EDGE_PROXY_SECRET
+     and paste the value when asked.
+  b) Railway > crewww-api > Variables:
+       EDGE_PROXY_SECRET = <the value>
+
+
+2. CHECK THESE RAILWAY VARIABLES (crewww-api)
+---------------------------------------------
+  FRONTEND_ORIGINS must include:
+    https://crewww-storefront.crewww-storefront.workers.dev
+  COOKIE_SECURE = true
+
+
+3. SIGN IN WITH GOOGLE (free)
+-----------------------------
+  1. https://console.cloud.google.com > create a project "CREW".
+  2. APIs & Services > OAuth consent screen > External. App name "CREW",
+     your support email, logo optional. Scopes: email, profile, openid.
+     Publish the app (otherwise only test users can sign in).
+  3. Credentials > Create credentials > OAuth client ID > Web application.
+     Authorized redirect URI (exactly):
+       https://crewww-storefront.crewww-storefront.workers.dev/api/v1/auth/oauth/google/callback
+
+GOOGLE_OAUTH_CLIENT_ID     = ..................................
+GOOGLE_OAUTH_CLIENT_SECRET = ..................................   SECRET
+
+4. SIGN IN WITH FACEBOOK (free)
+-------------------------------
+  1. https://developers.facebook.com > My Apps > Create App >
+     "Authenticate and request data from users with Facebook Login".
+  2. Facebook Login > Settings > Valid OAuth Redirect URIs:
+       https://crewww-storefront.crewww-storefront.workers.dev/api/v1/auth/oauth/facebook/callback
+  3. App settings > Basic: add the Privacy Policy URL
+       https://crewww-storefront.crewww-storefront.workers.dev/privacy
+     then switch the app to Live.
+
+FACEBOOK_OAUTH_CLIENT_ID     = ..................................   (App ID)
+FACEBOOK_OAUTH_CLIENT_SECRET = ..................................   (App secret) SECRET
+
+5. INSTAGRAM (read before doing it)
+-----------------------------------
+Instagram retired its login for personal accounts in December 2024. Its
+current login only works for Instagram *business or creator* accounts, so
+most customers couldn't use it. Recommended: skip it, offer Google and
+Facebook. If you still want it, it's set up inside the same Facebook app
+(Instagram > API setup with Instagram login), redirect URI:
+  https://crewww-storefront.crewww-storefront.workers.dev/api/v1/auth/oauth/instagram/callback
+
+INSTAGRAM_OAUTH_CLIENT_ID     = ..................................
+INSTAGRAM_OAUTH_CLIENT_SECRET = ..................................   SECRET
+
+6. PASTE INTO RAILWAY (crewww-api > Variables)
+----------------------------------------------
+  OAUTH_REDIRECT_BASE  = https://crewww-storefront.crewww-storefront.workers.dev
+  OAUTH_SUCCESS_ORIGIN = https://crewww-storefront.crewww-storefront.workers.dev
+  GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET
+  FACEBOOK_OAUTH_CLIENT_ID / FACEBOOK_OAUTH_CLIENT_SECRET
+  (INSTAGRAM_... only if you chose to)
+
+Each button appears on the log-in page by itself once its two values are set.
+A button is never shown for a provider that isn't configured.
+
+If you later move to your own domain (e.g. crew-eg.com), replace the
+workers.dev address everywhere above, including in Google and Facebook.
