@@ -676,6 +676,17 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         },
         tension,
         flash,
+        // Star dash: Transition 1 (zoom 0.0-0.15) + Transition 2 (orbit 0.17-0.86)
+        starDashProgress: (() => {
+          // Transition 1: zoom out (0.0 to 0.15)
+          if (shown <= 0.15) return shown / 0.15;
+          // Transition 2: orbital phases (0.17 to 0.86)
+          if (shown >= 0.17 && shown <= 0.86)
+            return (shown - 0.17) / (0.86 - 0.17);
+          return 0;
+        })(),
+        starDashDensity: 1.0,
+        starDashSpeed: 1.0,
       });
       if (dust && dustCtx)
         drawDust(dustCtx, view, previousView, {

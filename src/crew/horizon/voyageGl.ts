@@ -31,6 +31,12 @@ import {
   disposeFullscreenGl,
   type FullscreenGl,
 } from "./fullscreenGl";
+import {
+  createStarDash,
+  renderStarDash,
+  disposeStarDash,
+  type StarDash,
+} from "./starDash";
 const FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
@@ -314,7 +320,10 @@ void main() {
 }
 `;
 
-export type VoyageGl = FullscreenGl & { words: WebGLTexture | null };
+export type VoyageGl = FullscreenGl & {
+  words: WebGLTexture | null;
+  starDash: StarDash | null;
+};
 
 const UNIFORMS = [
   "uRes",
@@ -357,7 +366,13 @@ export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
 function ready(base: FullscreenGl | null): VoyageGl | null {
   if (!base) return null;
   base.gl.uniform1i(base.uniforms.uWords, 0);
-  return { ...base, words: null };
+  const canvas = base.gl.canvas as HTMLCanvasElement;
+  const starDash = createStarDash(base.gl, {
+    width: canvas.width,
+    height: canvas.height,
+    diagonal: "tr-bl",
+  });
+  return { ...base, words: null, starDash };
 }
 
 /** The same, compiled in the background (see createFullscreenGlAsync): the
@@ -444,6 +459,10 @@ export function drawVoyage(
     words?: SkyWords;
     tension?: number;
     flash?: number;
+    /** Star dash params (Transition 1: zoom progress, Transition 2: orbital progress) */
+    starDashProgress?: number;
+    starDashDensity?: number;
+    starDashSpeed?: number;
   },
 ) {
   const { gl, uniforms: u } = state;
@@ -483,6 +502,16 @@ export function drawVoyage(
   gl.uniform1f(u.uTension, frame.tension ?? 0);
   gl.uniform1f(u.uFlash, frame.flash ?? 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // Render star dash on top (Transition 1 zoom, Transition 2 orbit)
+  if (state.starDash && (frame.starDashProgress ?? 0) > 0) {
+    renderStarDash(state.starDash, {
+      progress: frame.starDashProgress ?? 0,
+      density: frame.starDashDensity ?? 1,
+      speed: frame.starDashSpeed ?? 1,
+      time: frame.time,
+    });
+  }
 }
 
 /** Where the lettered ring sits behind the hole, in Einstein angles. */
@@ -491,6 +520,7 @@ export const SKY_RING = { at: 1.05, width: 0.5, mirror: true };
 export function disposeVoyageGl(state: VoyageGl | null) {
   disposeFullscreenGl(state, (gl) => {
     if (state?.words) gl.deleteTexture(state.words);
+    if (state?.starDash) disposeStarDash(state.starDash);
   });
 }
 
