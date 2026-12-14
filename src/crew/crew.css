@@ -3618,9 +3618,68 @@
     background: var(--paper);
     color: var(--ink);
     box-shadow:
-      0 0 0 1px rgb(var(--rgb-black) / 0.4),
-      0 0 70px -16px color-mix(in srgb, var(--tint) 35%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent),
+      0 0 70px -12px color-mix(in srgb, var(--tint) 48%, transparent),
       0 50px 90px -40px rgb(var(--rgb-black) / 0.95);
+  }
+
+  /* The disk's light the plate is made of. Wide: it pours in from the hole
+     side (left) and drains back that way; narrow (plate above the hole):
+     from below. Hidden until the flight drives it. Transform/opacity only. */
+
+  .voyage-plate-light {
+    position: absolute;
+    z-index: 5;
+    inset: 0 auto 0 0;
+    width: 160%;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+    background: linear-gradient(
+      90deg,
+      rgb(var(--rgb-white) / 0.98) 0%,
+      color-mix(in srgb, var(--tint) 45%, rgb(var(--rgb-white))) 16%,
+      color-mix(
+          in srgb,
+          var(--tint) 45%,
+          color-mix(in srgb, var(--disk) 70%, rgb(var(--rgb-white)))
+        )
+        40%,
+      color-mix(in srgb, var(--tint) 85%, transparent) 60%,
+      transparent 100%
+    );
+  }
+
+  @media (max-width: 759px) {
+    .voyage-plate-light {
+      inset: auto 0 0 0;
+      width: auto;
+      height: 160%;
+      transform: translate3d(0, 100%, 0);
+      background: linear-gradient(
+        0deg,
+        rgb(var(--rgb-white) / 0.98) 0%,
+        color-mix(in srgb, var(--tint) 45%, rgb(var(--rgb-white))) 16%,
+        color-mix(
+            in srgb,
+            var(--tint) 45%,
+            color-mix(in srgb, var(--disk) 70%, rgb(var(--rgb-white)))
+          )
+          40%,
+        color-mix(in srgb, var(--tint) 85%, transparent) 60%,
+        transparent 100%
+      );
+    }
+  }
+
+  .voyage[data-live] .voyage-plate-light {
+    will-change: transform, opacity;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .voyage-plate-light {
+      display: none;
+    }
   }
 
   /* The sheen: a soft diagonal band drifting across, transform only. */

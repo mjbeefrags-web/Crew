@@ -350,7 +350,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let wide = vw >= 760;
     let centreY = wide ? 0.5 : 0.56;
     let header = 64;
-    let plates: { w: number; h: number }[] = [];
+    let plates: { w: number; h: number; light: HTMLElement | null }[] = [];
     let top = 0;
     let travel = 1;
     const layout = () => {
@@ -365,6 +365,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       plates = pieceRefs.current.map((element) => ({
         w: element?.offsetWidth ?? 0,
         h: element?.offsetHeight ?? 0,
+        light:
+          element?.querySelector<HTMLElement>(".voyage-plate-light") ?? null,
       }));
       top = host.getBoundingClientRect().top + window.scrollY;
       travel = Math.max(1, host.offsetHeight - vh);
@@ -534,8 +536,20 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         // Pulled back in with a turn, as if caught by the disk's spin.
         const spin = leaving ? (1 - out) * -38 : (1 - out) * 22;
         element.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) scale(${grow.toFixed(3)}) rotate(${spin.toFixed(1)}deg)`;
-        element.style.opacity = clamp01(out * 1.6).toFixed(3);
+        element.style.opacity = clamp01(out * 3).toFixed(3);
         element.style.visibility = out > 0.002 ? "visible" : "hidden";
+        // The plate is the disk's light, condensed: it leaves the hole as a
+        // bead of pure light, the card surfaces as the light drains back
+        // toward the hole, and on the way in the light floods over it again.
+        if (size.light) {
+          const t = clamp01((out - 0.42) / 0.55);
+          const glow = 1 - t * t * (3 - 2 * t);
+          const shift = ((glow - 1) * 100).toFixed(1);
+          size.light.style.transform = wide
+            ? `translate3d(${shift}%, 0, 0)`
+            : `translate3d(0, ${(-Number(shift)).toFixed(1)}%, 0)`;
+          size.light.style.opacity = Math.min(1, glow * 1.4).toFixed(3);
+        }
         element.style.pointerEvents = out > 0.9 ? "auto" : "none";
       });
 

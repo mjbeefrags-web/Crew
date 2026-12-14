@@ -149,6 +149,9 @@ export const VoyagePlate = forwardRef<
           <span className="price price--pending" aria-hidden="true" />
         )}
       </div>
+      {/* Disk light the plate condenses out of, and dissolves back into on
+          its way into the hole. Driven by the flight; idle otherwise. */}
+      <span className="voyage-plate-light" aria-hidden="true" />
     </article>
   );
 });
