@@ -17,7 +17,7 @@ from app.core.ratelimit import limit_form
 from app.core.security import digest_token
 from app.db.session import get_session
 from app.integrations import bosta, discord
-from app.integrations.email import ConsoleEmailProvider, EmailProvider, get_email_provider
+from app.integrations.email import EmailProvider, get_email_provider
 from app.integrations.order_email import send_order_email
 from app.models import (
     Cart,
@@ -615,8 +615,8 @@ async def newsletter(
     mailer: EmailProvider = Depends(get_email_provider),
 ) -> dict[str, bool]:
     await limit_form(request, redis, settings, "newsletter")
-    from app.models import NewsletterSubscription
     from app.integrations.email import EmailMessage
+    from app.models import NewsletterSubscription
 
     existing = await session.scalar(
         select(NewsletterSubscription).where(NewsletterSubscription.email == payload.email.lower())
