@@ -66,7 +66,7 @@ jobs:
         run: ruff format --check .
       - name: Audit dependencies
         working-directory: backend
-        run: pip install pip-audit && pip-audit -r <(pip freeze) --desc on --fail
+        run: pip install pip-audit && pip-audit -r <(pip freeze) --desc on
       - name: Test API
         working-directory: backend
         run: pytest -q

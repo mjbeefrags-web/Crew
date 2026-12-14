@@ -50,8 +50,10 @@ function canUseWebGl() {
   return !prefersReducedMotion() && rayTier() === "live";
 }
 
-/** Dynamic resolution: lowest render-buffer scale, relative to `ratio()`. */
-const MIN_SCALE = 0.55;
+/** Dynamic resolution: lowest render-buffer scale, in CSS pixels (0.8 = 80%
+ *  of the canvas's CSS size). Kept high so people who stay on the page a long
+ *  time never see a visibly soft hole; past this it's the 2D fallback + retry. */
+const MIN_SCALE = 0.8;
 /** After falling back to the 2D hole, try the shader again this much later
  *  (then twice as long), at most this many times per visit to the page. */
 const RETRY_MS = 30_000;
