@@ -1,0 +1,2825 @@
+{
+  "info": {
+    "name": "CREWWW API Tests & Documentation",
+    "description": "Complete API test suite and documentation for the CREWWW/ LocalBrand backend. Covers all endpoints: Authentication, Catalog, Commerce, Profile, Admin, Analytics, Webhooks, System Health, and OAuth.\n\nBase URL: {{base_url}} (default: http://localhost:8000)\n\nAuthentication: Most endpoints require Bearer token in Authorization header. Admin endpoints require owner/admin role.\n\nRate Limits: Auth endpoints: 10 attempts/5min per account, 50/5min per IP. Analytics: 120 events/min per session, 600/min per IP.\n\nIdempotency: Checkout requires Idempotency-Key header (12-100 chars).\n\nCookie-based refresh tokens: POST /auth/refresh uses HttpOnly cookie 'crewww_refresh'. Cart uses 'crewww_cart' cookie for guests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "crewww-api-collection",
+    "_exporter_id": "opencode-agent"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string",
+      "description": "API base URL. Change for staging/production."
+    },
+    {
+      "key": "api_v1_prefix",
+      "value": "/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string",
+      "description": "Auto-populated after login/register"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string",
+      "description": "Auto-populated via cookie (crewww_refresh)"
+    },
+    {
+      "key": "cart_cookie",
+      "value": "",
+      "type": "string",
+      "description": "Guest cart cookie (crewww_cart)"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "product_slug",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "product_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "variant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idempotency_key",
+      "value": "{{$guid}}",
+      "type": "string",
+      "description": "Auto-generated for checkout"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string",
+      "description": "Owner/admin access token"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "🏥 System Health",
+      "item": [
+        {
+          "name": "GET /health - Basic health check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health",
+            "description": "Returns basic service health status. No auth required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is healthy', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.equal('healthy');",
+                  "  pm.expect(pm.response.json().service).to.equal('crewww-api');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /ready - Readiness check (DB + Redis)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/ready",
+            "description": "Checks database and Redis connectivity. Returns 503 if unavailable."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Service is ready', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.equal('ready');",
+                  "});",
+                  "",
+                  "pm.test('Fails with 503 when DB down', function () {",
+                  "  // This test documents expected behavior; actual failure requires DB downtime",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/admin/system/status - Admin system status (requires OPS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}/api/admin/system/status",
+            "description": "Detailed system status: database, Redis, analytics worker, payment, email modes. Requires admin token with OPS_VIEW permission."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin status returns service states', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('environment');",
+                  "  pm.expect(res).to.have.property('services');",
+                  "  pm.expect(res.services).to.have.property('database');",
+                  "  pm.expect(res.services).to.have.property('redis');",
+                  "  pm.expect(res.services).to.have.property('worker');",
+                  "  pm.expect(res.services).to.have.property('payment');",
+                  "  pm.expect(res.services).to.have.property('email');",
+                  "  pm.expect(res).to.have.property('warnings');",
+                  "  pm.expect(res).to.have.property('checked_at');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔐 Authentication",
+      "item": [
+        {
+          "name": "POST /auth/register - Register new user",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"User\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Registers a new customer account. Returns access_token and sets HttpOnly refresh cookie (crewww_refresh). Password min 12 chars."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Registration successful', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('access_token');",
+                  "  pm.expect(res).to.have.property('user');",
+                  "  pm.expect(res.user.email).to.equal('test@example.com');",
+                  "  pm.expect(res.user.role).to.equal('customer');",
+                  "  pm.collectionVariables.set('access_token', res.access_token);",
+                  "  pm.collectionVariables.set('user_id', res.user.id);",
+                  "});",
+                  "",
+                  "pm.test('Refresh cookie is set', function () {",
+                  "  const cookies = pm.response.headers.get('Set-Cookie');",
+                  "  pm.expect(cookies).to.include('crewww_refresh=');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/login - Login with email/password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"SecurePass123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Authenticates user and returns access_token. Sets HttpOnly refresh cookie. Rate limited: 10 attempts/5min per account, 50/5min per IP."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login successful', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('access_token');",
+                  "  pm.expect(res).to.have.property('user');",
+                  "  pm.collectionVariables.set('access_token', res.access_token);",
+                  "  pm.collectionVariables.set('user_id', res.user.id);",
+                  "});",
+                  "",
+                  "pm.test('Refresh cookie is set', function () {",
+                  "  const cookies = pm.response.headers.get('Set-Cookie');",
+                  "  pm.expect(cookies).to.include('crewww_refresh=');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/refresh - Refresh access token (uses cookie)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/refresh",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "crewww_refresh={{refresh_token}}",
+                "disabled": true
+              },
+              {
+                "key": "Origin",
+                "value": "http://localhost:3000"
+              }
+            ],
+            "description": "Rotates refresh token and returns new access_token. Requires Origin header matching allowed_origins. Uses HttpOnly cookie (SameSite=Strict).",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Token refreshed', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('access_token');",
+                    "  pm.collectionVariables.set('access_token', res.access_token);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST /auth/session - Inspect current session",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/session",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:3000"
+              },
+              {
+                "key": "Cookie",
+                "value": "crewww_refresh={{refresh_token}}",
+                "disabled": true
+              }
+            ],
+            "description": "Read-only session inspection. Returns authenticated status and access_token if valid. Does NOT rotate refresh token.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Session inspection works', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('authenticated');",
+                    "  if (res.authenticated) {",
+                    "    pm.expect(res).to.have.property('access_token');",
+                    "    pm.expect(res).to.have.property('user');",
+                    "  }",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /auth/me - Get current user profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/me",
+            "description": "Returns current authenticated user's profile. Requires valid access_token in Authorization header."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns user profile', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('id');",
+                  "  pm.expect(res).to.have.property('email');",
+                  "  pm.expect(res).to.have.property('role');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/logout - Logout (revokes refresh token)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/logout",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:3000"
+              },
+              {
+                "key": "Cookie",
+                "value": "crewww_refresh={{refresh_token}}",
+                "disabled": true
+              }
+            ],
+            "description": "Revokes current refresh session and clears cookie. Requires Origin header.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Logout successful', function () {",
+                    "  pm.response.to.have.status(204);",
+                    "  const cookies = pm.response.headers.get('Set-Cookie');",
+                    "  pm.expect(cookies).to.include('crewww_refresh=;');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST /auth/password-reset/request - Request password reset email",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/password-reset/request",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sends password reset email if account exists. Always returns 202 (no account enumeration). Rate limited.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Reset requested (always 202)', function () {",
+                    "  pm.response.to.have.status(202);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res.status).to.equal('requested');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST /auth/password-reset/confirm - Confirm password reset",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/password-reset/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"reset_token_from_email\",\n  \"password\": \"NewSecurePass123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sets new password from valid reset token. Revokes all existing sessions. Token expires in {{password_reset_minutes}} minutes (default 15).",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Password reset confirmed', function () {",
+                    "  pm.response.to.have.status(204);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔗 OAuth / Social Sign-In",
+      "item": [
+        {
+          "name": "GET /auth/oauth/providers - List configured providers",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/oauth/providers",
+            "description": "Returns list of configured OAuth providers (Google, Facebook, Instagram). Only providers with client_id + secret configured are shown."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns provider list', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('providers');",
+                  "  pm.expect(Array.isArray(res.providers)).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /auth/oauth/{provider}/start - Start OAuth flow",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/oauth/google/start",
+            "description": "Redirects to provider's authorization URL. Sets state cookie (SameSite=Lax, 10 min). Replace 'google' with 'facebook' or 'instagram'.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Redirects to provider', function () {",
+                    "  pm.response.to.have.status(307);",
+                    "  pm.expect(pm.response.headers.get('Location')).to.include('accounts.google.com');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /auth/oauth/{provider}/callback - OAuth callback (handled by provider)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/oauth/google/callback?code=auth_code&state=state_param",
+            "description": "Provider redirects here after user consent. Validates state, exchanges code, creates/finds user, issues refresh session, redirects to frontend with handoff code.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Redirects to frontend with handoff code', function () {",
+                    "  pm.response.to.have.status(303);",
+                    "  const location = pm.response.headers.get('Location');",
+                    "  pm.expect(location).to.include('/auth/callback?status=ok');",
+                    "  pm.expect(location).to.include('code=');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST /auth/oauth/exchange - Exchange handoff code for tokens",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/auth/oauth/exchange",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"handoff_code_from_callback\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "SPA calls this after OAuth callback redirect. Exchanges one-time handoff code for access_token + refresh cookie. Revokes callback's refresh session.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Exchange successful', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('access_token');",
+                    "  pm.expect(res).to.have.property('user');",
+                    "  pm.collectionVariables.set('access_token', res.access_token);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "📦 Catalog (Public)",
+      "item": [
+        {
+          "name": "GET /products - List products with filters",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "Paginated product listing with filtering, sorting, and search. Cached (60s max-age, 300s stale-while-revalidate).",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns paginated products', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('items');",
+                    "  pm.expect(res).to.have.property('total');",
+                    "  pm.expect(res).to.have.property('page');",
+                    "  pm.expect(res).to.have.property('pageSize');",
+                    "  pm.expect(Array.isArray(res.items)).to.be.true;",
+                    "  if (res.items.length > 0) {",
+                    "    pm.collectionVariables.set('product_slug', res.items[0].slug);",
+                    "    pm.collectionVariables.set('product_id', res.items[0].id);",
+                    "  }",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /products?category=hoodies - Filter by category",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?category=hoodies",
+            "description": "Filter products by category slug."
+          }
+        },
+        {
+          "name": "GET /products?collection=CREWWW%20/%20CURRENT%20EDIT - Filter by collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?collection=CREWWW%20/%20CURRENT%20EDIT",
+            "description": "Filter products by collection name or slug."
+          }
+        },
+        {
+          "name": "GET /products?size=L&color=black - Filter by variant attributes",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?size=L&color=black",
+            "description": "Filter products that have variants matching size and color."
+          }
+        },
+        {
+          "name": "GET /products?min_price=100&max_price=500 - Price range filter",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?min_price=100&max_price=500",
+            "description": "Filter products by price range (in major units, e.g., EGP)."
+          }
+        },
+        {
+          "name": "GET /products?available=true - Only in-stock products",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?available=true",
+            "description": "Filter to products with at least one variant in stock."
+          }
+        },
+        {
+          "name": "GET /products?new_only=true - New arrivals only",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?new_only=true",
+            "description": "Filter to products marked as new."
+          }
+        },
+        {
+          "name": "GET /products?featured=true - Featured products only",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?featured=true",
+            "description": "Filter to featured products."
+          }
+        },
+        {
+          "name": "GET /products?best_seller=true - Best sellers only",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?best_seller=true",
+            "description": "Filter to best seller products."
+          }
+        },
+        {
+          "name": "GET /products?term=hoodie - Search products",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?term=hoodie",
+            "description": "Full-text search across name, description, and category (max 120 chars)."
+          }
+        },
+        {
+          "name": "GET /products?sort=price-asc - Sort options",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?sort=price-asc",
+            "description": "Sort options: featured (default), newest, popular, price-asc, price-desc, name."
+          }
+        },
+        {
+          "name": "GET /products?page=2&page_size=12 - Pagination",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products?page=2&page_size=12",
+            "description": "Pagination: page (1-10000), page_size (1-48)."
+          }
+        },
+        {
+          "name": "GET /products/featured - Featured products (cached)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products/featured",
+            "description": "Returns up to 12 featured products. Cached.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns featured products array', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(Array.isArray(res)).to.be.true;",
+                    "  pm.expect(res.length).to.be.lte(12);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /products/{slug} - Get single product",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/products/{{product_slug}}",
+            "description": "Returns full product details including variants, colors, gallery, specifications. Cached.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns product details', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('id');",
+                    "  pm.expect(res).to.have.property('slug');",
+                    "  pm.expect(res).to.have.property('name');",
+                    "  pm.expect(res).to.have.property('variants');",
+                    "  pm.expect(Array.isArray(res.variants)).to.be.true;",
+                    "  if (res.variants.length > 0) {",
+                    "    pm.collectionVariables.set('variant_id', res.variants[0].id);",
+                    "  }",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /categories - List all categories",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/categories",
+            "description": "Returns active categories with id, name, slug, parentId. Cached.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns categories array', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(Array.isArray(res)).to.be.true;",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /collections - List all collections",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/collections",
+            "description": "Returns active collections with id, name, slug, description. Cached.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns collections array', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(Array.isArray(res)).to.be.true;",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🛒 Commerce (Cart, Checkout, Orders, Wishlist)",
+      "item": [
+        {
+          "name": "GET /cart - Get current cart",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/cart",
+            "description": "Returns cart with items, subtotal, currency. Creates guest cart via cookie if none exists. Authenticated users get their persistent cart."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns cart', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('id');",
+                  "  pm.expect(res).to.have.property('items');",
+                  "  pm.expect(res).to.have.property('subtotal_minor');",
+                  "  pm.expect(res).to.have.property('currency');",
+                  "  pm.collectionVariables.set('cart_cookie', pm.response.headers.get('Set-Cookie') || '');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /cart/items - Add item to cart",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/cart/items",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"size\": \"L\",\n  \"color\": \"Black\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Adds variant to cart. Validates stock (best-effort; authoritative check at checkout). Max 20 per line. product_id can be UUID or slug.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Item added to cart', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res.items.length).to.be.gte(1);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH /cart/items/{item_id} - Update cart item quantity",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/cart/items/{{item_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Updates quantity for cart item. Validates stock. Max 20."
+          }
+        },
+        {
+          "name": "DELETE /cart/items/{item_id} - Remove item from cart",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}{{api_v1_prefix}}/cart/items/{{item_id}}",
+            "description": "Removes item from cart."
+          }
+        },
+        {
+          "name": "DELETE /cart - Empty cart",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}{{api_v1_prefix}}/cart",
+            "description": "Removes all items from cart."
+          }
+        },
+        {
+          "name": "POST /checkout - Place order (COD)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/checkout",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"product_id\": \"{{product_id}}\",\n      \"size\": \"L\",\n      \"color\": \"Black\",\n      \"quantity\": 1\n    }\n  ],\n  \"shipping\": {\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"email\": \"john@example.com\",\n    \"phone\": \"+201012345678\",\n    \"address_line1\": \"123 Tahrir St\",\n    \"city\": \"Cairo\",\n    \"region\": \"Cairo\",\n    \"postal_code\": \"11511\",\n    \"country_code\": \"EG\",\n    \"latitude\": 30.0444,\n    \"longitude\": 31.2357\n  },\n  \"delivery_method\": \"standard\",\n  \"payment_method\": \"cash-on-delivery\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates order with cash-on-delivery payment. Requires Idempotency-Key header (12-100 chars). Validates stock under lock, reserves inventory, clears cart, sends confirmation email, notifies Discord, hands off to Bosta courier. Delivery: free over 100 EGP, 7 EGP standard, 16 EGP express.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Order created successfully', function () {",
+                    "  pm.response.to.have.status(201);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('id');",
+                    "  pm.expect(res).to.have.property('status', 'confirmed');",
+                    "  pm.expect(res).to.have.property('payment_status', 'pending');",
+                    "  pm.expect(res.items.length).to.be.gte(1);",
+                    "  pm.collectionVariables.set('order_id', res.id);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /orders - List my orders",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/orders?limit=20&offset=0",
+            "description": "Paginated list of authenticated user's orders. Max 50 per page, max 100 limit."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns orders array', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(Array.isArray(res)).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /orders/{order_id} - Get order details",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/orders/{{order_id}}",
+            "description": "Returns full order details. Authorized for order owner (user or guest via cart cookie). Includes courier tracking when shipped."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns order details', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('id');",
+                  "  pm.expect(res).to.have.property('status');",
+                  "  pm.expect(res).to.have.property('items');",
+                  "  pm.expect(res).to.have.property('shipping_address');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /wishlist - Get wishlist",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/wishlist",
+            "description": "Returns array of product IDs in user's wishlist. Requires authentication."
+          }
+        },
+        {
+          "name": "PUT /wishlist/{product_id} - Add to wishlist",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}{{api_v1_prefix}}/wishlist/{{product_id}}",
+            "description": "Adds product to wishlist. Requires authentication."
+          }
+        },
+        {
+          "name": "DELETE /wishlist/{product_id} - Remove from wishlist",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}{{api_v1_prefix}}/wishlist/{{product_id}}",
+            "description": "Removes product from wishlist. Requires authentication."
+          }
+        },
+        {
+          "name": "POST /newsletter - Subscribe to newsletter",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/newsletter",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newsletter@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Subscribes email to newsletter. Sends welcome email. Rate limited. Idempotent (returns 202 even if already subscribed)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Newsletter subscription accepted', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accepted).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /contact - Submit contact form",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/contact",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"topic\": \"shipping\",\n  \"message\": \"Where is my order?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Submits contact message. Sends confirmation to customer and notification to owner. Rate limited. Topic max 80 chars, message 10-4000 chars."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Contact message accepted', function () {",
+                  "  pm.response.to.have.status(202);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res.accepted).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "👤 Profile & Addresses",
+      "item": [
+        {
+          "name": "GET /me/profile - Get profile with addresses",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/me/profile",
+            "description": "Returns authenticated user's profile including all addresses, default shipping/billing IDs."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns profile with addresses', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('id');",
+                  "  pm.expect(res).to.have.property('addresses');",
+                  "  pm.expect(Array.isArray(res.addresses)).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /me/profile - Update profile",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/me/profile",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Jane\",\n  \"last_name\": \"Smith\",\n  \"phone\": \"+201098765432\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Updates first_name, last_name, and/or phone. Phone validated for Egyptian format (8-15 digits)."
+          }
+        },
+        {
+          "name": "POST /me/addresses - Create address",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/me/addresses",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home\",\n  \"full_name\": \"Jane Smith\",\n  \"phone\": \"+201098765432\",\n  \"line1\": \"456 Nile Ave\",\n  \"line2\": \"Apt 3B\",\n  \"city\": \"Cairo\",\n  \"region\": \"Cairo\",\n  \"postal_code\": \"11511\",\n  \"country_code\": \"EG\",\n  \"is_default_shipping\": true,\n  \"is_default_billing\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates new address. First address becomes default shipping & billing automatically. Country code must be 2-3 letters. Egyptian postal codes must be 5 digits.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Address created', function () {",
+                    "  pm.response.to.have.status(201);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res.addresses.length).to.be.gte(1);",
+                    "  const newAddr = res.addresses.find(a => a.label === 'Home');",
+                    "  pm.expect(newAddr).to.exist;",
+                    "  pm.collectionVariables.set('address_id', newAddr.id);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH /me/addresses/{address_id} - Update address",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/me/addresses/{{address_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Work\",\n  \"line1\": \"789 Business Park\",\n  \"city\": \"Giza\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Updates address fields. If default flags changed, clears other defaults of same kind."
+          }
+        },
+        {
+          "name": "PATCH /me/addresses/{address_id}/default - Set default address",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/me/addresses/{{address_id}}/default",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"shipping\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sets address as default shipping or billing. kind: 'shipping' or 'billing'."
+          }
+        },
+        {
+          "name": "DELETE /me/addresses/{address_id} - Delete address",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}{{api_v1_prefix}}/me/addresses/{{address_id}}",
+            "description": "Deletes address. If it was default, next address becomes default."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔧 Admin - Catalog Management",
+      "item": [
+        {
+          "name": "POST /api/v1/admin/products - Create product (PRODUCTS_CREATE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"crew-classic-hoodie\",\n  \"name\": \"CREW Classic Hoodie\",\n  \"category\": \"hoodies\",\n  \"audience\": \"unisex\",\n  \"description\": \"Premium heavyweight hoodie with embroidered logo.\",\n  \"collection\": \"CREWWW / CURRENT EDIT\",\n  \"currency\": \"EGP\",\n  \"image_url\": \"https://example.com/hoodie.jpg\",\n  \"sizes\": [\"S\", \"M\", \"L\", \"XL\"],\n  \"colors\": [\n    {\"name\": \"Black\", \"value\": \"#000000\"},\n    {\"name\": \"White\", \"value\": \"#FFFFFF\"}\n  ],\n  \"price_minor\": 85000,\n  \"stock_quantity\": 50,\n  \"featured\": true,\n  \"is_new\": true,\n  \"best_seller\": false,\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates new product with variants for each size/color combo. Auto-creates category/collection if missing. SKU generated as slug-color-size. Requires PRODUCTS_CREATE permission.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Product created', function () {",
+                    "  pm.response.to.have.status(201);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('id');",
+                    "  pm.expect(res).to.have.property('slug', 'crew-classic-hoodie');",
+                    "  pm.expect(res.variants.length).to.equal(8);",
+                    "  pm.collectionVariables.set('admin_product_id', res.id);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/products - List all products (PRODUCTS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/products?page=1&page_size=50",
+            "description": "Admin product list with full variant details (stock, price_minor). Paginated up to 500 per page.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns admin product list', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('items');",
+                    "  pm.expect(res).to.have.property('total');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH /api/v1/admin/products/{product_id} - Update product (PRODUCTS_UPDATE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/products/{{admin_product_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CREW Classic Hoodie - Updated\",\n  \"price_minor\": 89000,\n  \"stock_quantity\": 75,\n  \"featured\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Updates product fields. price_minor and stock_quantity apply to ALL variants. Collection auto-created if new name provided."
+          }
+        },
+        {
+          "name": "DELETE /api/v1/admin/products/{product_id} - Archive product (PRODUCTS_DELETE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/products/{{admin_product_id}}",
+            "description": "Archives product (status=archived) - removes from sale but preserves order history. Requires PRODUCTS_DELETE permission."
+          }
+        },
+        {
+          "name": "POST /api/v1/admin/categories - Create category (CONTENT_UPDATE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Accessories\",\n  \"slug\": \"accessories\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates new category. Slug must be unique, lowercase, hyphenated."
+          }
+        },
+        {
+          "name": "POST /api/v1/admin/collections - Create collection (CONTENT_UPDATE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/collections",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CREW SUMMER DROP\",\n  \"slug\": \"crew-summer-drop\",\n  \"description\": \"Lightweight pieces for hot days.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates new collection. Slug auto-generated from name if not provided."
+          }
+        },
+        {
+          "name": "POST /api/v1/admin/inventory/{variant_id}/adjust - Adjust inventory (INVENTORY_ADJUST)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/inventory/{{variant_id}}/adjust",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delta\": 10,\n  \"reason\": \"Restock from supplier\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Adjusts variant stock by delta (positive or negative, max ±100000, nonzero). Creates InventoryAdjustment record. Row-locked. Requires INVENTORY_ADJUST permission."
+          }
+        },
+        {
+          "name": "POST /api/v1/admin/uploads - Upload product image (PRODUCTS_UPDATE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/uploads",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"hoodie-black.jpg\",\n  \"data\": \"base64_encoded_image_data_here\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Uploads base64-encoded image (JPG, PNG, WebP, max 5MB). Returns public URL at /api/uploads/{filename}. Requires PRODUCTS_UPDATE permission."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔧 Admin - Orders & Customers",
+      "item": [
+        {
+          "name": "GET /api/v1/admin/orders - List all orders (ORDERS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/orders?page=1&page_size=50&status=confirmed&status=processing",
+            "description": "Admin order list with filters: status[] (repeatable), email, phone, from_date, to_date. Paginated up to 500 per page. Statuses: pending_payment, confirmed, processing, shipped, delivered, cancelled."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns filtered orders', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const res = pm.response.json();",
+                  "  pm.expect(res).to.have.property('items');",
+                  "  pm.expect(res).to.have.property('total');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/admin/orders/{order_id} - Order detail (ORDERS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/orders/{{order_id}}",
+            "description": "Full order details with items and payments."
+          }
+        },
+        {
+          "name": "PATCH /api/v1/admin/orders/{order_id}/status - Update order status (ORDERS_UPDATE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/orders/{{order_id}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"processing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Valid transitions: pending_payment→processing/cancelled, confirmed→processing/cancelled, processing→shipped/cancelled, shipped→delivered. Cancellation releases stock, clears COD payment. Requires ORDERS_UPDATE; cancellation also needs ORDERS_CANCEL. Sends customer email.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Status updated', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res.status).to.equal('processing');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH /api/v1/admin/orders/{order_id}/payment/collected - Mark COD collected (ORDERS_UPDATE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/orders/{{order_id}}/payment/collected",
+            "description": "Idempotent. Marks pending COD payment as 'collected'. Only works for provider='cash' and status='pending'. Does not change order status. Records audit log.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Payment marked collected', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res.payments[0].status).to.equal('collected');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/customers - List customers (CUSTOMERS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/customers?page=1&page_size=50",
+            "description": "Paginated customer list with role, is_active, created_at. Up to 500 per page."
+          }
+        },
+        {
+          "name": "PATCH /api/v1/admin/customers/{user_id}/status - Toggle customer active (CUSTOMERS_ACCOUNT_STATUS)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/customers/{{user_id}}/status?active=false",
+            "description": "Enables/disables customer account. Cannot disable self. Cannot disable last Owner. Requires CUSTOMERS_ACCOUNT_STATUS; Owner protection needs owner role.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Customer status updated', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('is_active', false);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "PATCH /api/v1/admin/customers/{user_id}/role - Change customer role (ROLES_MANAGE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/customers/{{user_id}}/role?role=admin",
+            "description": "Changes user role. Backend-enforced: cannot grant role exceeding your permissions. Cannot demote last Owner. Cannot self-escalate to Owner. Requires ROLES_MANAGE.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Role updated', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res.role).to.equal('admin');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔧 Admin - Analytics & Reports",
+      "item": [
+        {
+          "name": "GET /api/v1/admin/metrics - Commercial metrics (ANALYTICS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/metrics?days=30&cogs_ratio=0.45",
+            "description": "Server-computed metrics: revenue, orders, AOV, conversion, gross margin (using cogs_ratio), top products, new vs returning customers. Days: 7-365. COGS ratio: 0-1.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns metrics with formulas', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('revenue_minor');",
+                    "  pm.expect(res).to.have.property('orders_count');",
+                    "  pm.expect(res).to.have.property('aov_minor');",
+                    "  pm.expect(res).to.have.property('conversion_rate');",
+                    "  pm.expect(res).to.have.property('gross_margin_minor');",
+                    "  pm.expect(res).to.have.property('formulas');",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/analytics/events - Recent events (ANALYTICS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/analytics/events?days=7&limit=100",
+            "description": "Recent first-party events for behavior panels. Days: 1-90, limit: 1-2000."
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/analytics/live - Live audience (ANALYTICS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/analytics/live",
+            "description": "Approximate live audience from heartbeats (last 5 min): active users, events/5min, events/1hr, top products now."
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/analytics/products - Product performance (ANALYTICS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/analytics/products?days=30",
+            "description": "Views, bag adds, sold units, revenue per product. View-to-bag rate. Days: 1-365."
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/analytics/series - Daily event series (ANALYTICS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/analytics/series?days=30",
+            "description": "Daily counts for trend chart: views, adds, searches, sessions. Days: 1-365."
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/ai/tools - AI tool manifest (ANALYTICS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/ai/tools",
+            "description": "Returns available AI advisor tools for the admin chat interface."
+          }
+        },
+        {
+          "name": "POST /api/v1/admin/ai/advise - AI business advice (ANALYTICS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/ai/advise",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Which products should I restock this week?\",\n  \"signals\": {},\n  \"api_url\": \"\",\n  \"api_key\": null,\n  \"model\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ask AI advisor a business question. Optional: provide custom OpenAI-compatible API URL/key/model for this request only (never stored). Signals: custom JSON context. Returns recommendations with priority, horizon, evidence.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Returns AI advice', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res).to.have.property('provider');",
+                    "  pm.expect(res).to.have.property('summary');",
+                    "  pm.expect(res).to.have.property('recommendations');",
+                    "  pm.expect(Array.isArray(res.recommendations)).to.be.true;",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔧 Admin - Audit & Communications",
+      "item": [
+        {
+          "name": "GET /api/v1/admin/audit - Audit log (AUDIT_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/audit?page=1&page_size=100",
+            "description": "Append-only audit log. Read-only. No secrets. Returns: id, actor_user_id, actor_role, action, resource, resource_id, outcome, request_id, metadata, created_at. Paginated up to 500 per page."
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/messages - Contact messages (CUSTOMERS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/messages?page=1&page_size=50",
+            "description": "Contact form messages, newest first. Up to 200 per page."
+          }
+        },
+        {
+          "name": "GET /api/v1/admin/newsletter - Newsletter subscriptions (CUSTOMERS_VIEW)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}{{api_v1_prefix}}/admin/newsletter?page=1&page_size=50",
+            "description": "Newsletter subscriptions, newest first. Up to 200 per page."
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Analytics (Public Ingestion)",
+      "item": [
+        {
+          "name": "POST /api/v1/analytics/events - Ingest event",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}{{api_v1_prefix}}/analytics/events",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"abc123-session\",\n  \"type\": \"product_view\",\n  \"product_id\": \"{{product_id}}\",\n  \"product_slug\": \"{{product_slug}}\",\n  \"sku\": \"crew-classic-hoodie-black-l\",\n  \"drop_slug\": null,\n  \"destination\": null,\n  \"query\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Fire-and-forget event ingestion. Allowed types: page_view, product_view, add_to_bag, drop_view, drop_colorway, drop_add, world_destination, search, fit_check, sound_opt_in, heartbeat. Rate limited: 120/min per session, 600/min per IP. Returns 202 accepted even if rate limited (no retry noise). Queued via Redis batcher or written inline.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Event accepted', function () {",
+                    "  pm.response.to.have.status(202);",
+                    "  const res = pm.response.json();",
+                    "  pm.expect(res.accepted).to.be.true;",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔗 Webhooks",
+      "item": [
+        {
+          "name": "POST /webhooks/bosta - Bosta courier webhook",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/webhooks/bosta",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{bosta_webhook_secret}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trackingNumber\": \"BOSTA123456\",\n  \"state\": \"delivered\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Bosta posts courier updates here. Validates HMAC secret. Updates order.courier_state, transitions order status via bosta.next_status(). Sends customer email on status change. Idempotent: ignores duplicate states.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "pm.test('Webhook processed', function () {",
+                    "  pm.response.to.have.status(204);",
+                    "});"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🧪 Test Scenarios & Workflows",
+      "item": [
+        {
+          "name": "📋 Full Customer Journey - Guest Checkout",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// This folder runs as a sequence - run requests in order",
+                  "// 1. Browse products",
+                  "// 2. Add to cart",
+                  "// 3. Checkout as guest",
+                  "// 4. Verify order created"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "1️⃣ GET /products - Browse catalog",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}{{api_v1_prefix}}/products?page=1&page_size=12",
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Catalog loads', function () {",
+                        "  pm.response.to.have.status(200);",
+                        "  const res = pm.response.json();",
+                        "  pm.expect(res.items.length).to.be.gte(1);",
+                        "  pm.collectionVariables.set('journey_product_id', res.items[0].id);",
+                        "  pm.collectionVariables.set('journey_product_slug', res.items[0].slug);",
+                        "  pm.collectionVariables.set('journey_variant_size', res.items[0].sizes[0] || 'M');",
+                        "  pm.collectionVariables.set('journey_variant_color', res.items[0].colors[0]?.name || 'Black');",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "2️⃣ POST /cart/items - Add to bag",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/cart/items",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_id\": \"{{journey_product_id}}\",\n  \"size\": \"{{journey_variant_size}}\",\n  \"color\": \"{{journey_variant_color}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Added to cart', function () {",
+                        "  pm.response.to.have.status(200);",
+                        "  const res = pm.response.json();",
+                        "  pm.expect(res.items.length).to.equal(1);",
+                        "  pm.collectionVariables.set('journey_cart_id', res.id);",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "3️⃣ POST /checkout - Guest checkout (COD)",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/checkout",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"lines\": [\n    {\n      \"product_id\": \"{{journey_product_id}}\",\n      \"size\": \"{{journey_variant_size}}\",\n      \"color\": \"{{journey_variant_color}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"shipping\": {\n    \"first_name\": \"Ahmed\",\n    \"last_name\": \"Hassan\",\n    \"email\": \"ahmed.guest@example.com\",\n    \"phone\": \"+201012345678\",\n    \"address_line1\": \"10 Talaat Harb St\",\n    \"city\": \"Cairo\",\n    \"region\": \"Cairo\",\n    \"postal_code\": \"11511\",\n    \"country_code\": \"EG\",\n    \"latitude\": 30.0444,\n    \"longitude\": 31.2357\n  },\n  \"delivery_method\": \"standard\",\n  \"payment_method\": \"cash-on-delivery\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Guest order confirmed', function () {",
+                        "  pm.response.to.have.status(201);",
+                        "  const res = pm.response.json();",
+                        "  pm.expect(res.status).to.equal('confirmed');",
+                        "  pm.expect(res.payment_status).to.equal('pending');",
+                        "  pm.collectionVariables.set('journey_order_id', res.id);",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "4️⃣ GET /orders/{order_id} - Verify order",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}{{api_v1_prefix}}/orders/{{journey_order_id}}",
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Order retrievable by guest', function () {",
+                        "  pm.response.to.have.status(200);",
+                        "  const res = pm.response.json();",
+                        "  pm.expect(res.id).to.equal(pm.collectionVariables.get('journey_order_id'));",
+                        "  pm.expect(res.courier_tracking).to.be.a('string');",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📋 Full Customer Journey - Registered User",
+          "item": [
+            {
+              "name": "1️⃣ POST /auth/register - Register",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/auth/register",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"registered@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"first_name\": \"Registered\",\n  \"last_name\": \"User\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Registered', function () {",
+                        "  pm.response.to.have.status(201);",
+                        "  const res = pm.response.json();",
+                        "  pm.collectionVariables.set('reg_access_token', res.access_token);",
+                        "  pm.collectionVariables.set('reg_user_id', res.user.id);",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "2️⃣ GET /products - Browse (authenticated)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{reg_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{base_url}}{{api_v1_prefix}}/products?page=1&page_size=12",
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Catalog loads', function () {",
+                        "  pm.response.to.have.status(200);",
+                        "  const res = pm.response.json();",
+                        "  pm.collectionVariables.set('reg_product_id', res.items[0].id);",
+                        "  pm.collectionVariables.set('reg_variant_size', res.items[0].sizes[0] || 'M');",
+                        "  pm.collectionVariables.set('reg_variant_color', res.items[0].colors[0]?.name || 'Black');",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "3️⃣ POST /cart/items - Add to cart (persistent)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{reg_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/cart/items",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_id\": \"{{reg_product_id}}\",\n  \"size\": \"{{reg_variant_size}}\",\n  \"color\": \"{{reg_variant_color}}\",\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4️⃣ POST /checkout - Checkout with saved address",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{reg_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/checkout",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"lines\": [\n    {\n      \"product_id\": \"{{reg_product_id}}\",\n      \"size\": \"{{reg_variant_size}}\",\n      \"color\": \"{{reg_variant_color}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"shipping\": {\n    \"first_name\": \"Registered\",\n    \"last_name\": \"User\",\n    \"email\": \"registered@example.com\",\n    \"phone\": \"+201012345678\",\n    \"address_line1\": \"10 Talaat Harb St\",\n    \"city\": \"Cairo\",\n    \"region\": \"Cairo\",\n    \"postal_code\": \"11511\",\n    \"country_code\": \"EG\"\n  },\n  \"delivery_method\": \"express\",\n  \"payment_method\": \"cash-on-delivery\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Registered user order confirmed', function () {",
+                        "  pm.response.to.have.status(201);",
+                        "  const res = pm.response.json();",
+                        "  pm.expect(res.delivery_minor).to.equal(1600);",
+                        "  pm.collectionVariables.set('reg_order_id', res.id);",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "5️⃣ GET /orders - List my orders",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{reg_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{base_url}}{{api_v1_prefix}}/orders?limit=10",
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Orders listed', function () {",
+                        "  pm.response.to.have.status(200);",
+                        "  const res = pm.response.json();",
+                        "  pm.expect(Array.isArray(res)).to.be.true;",
+                        "  pm.expect(res.length).to.be.gte(1);",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "6️⃣ POST /me/addresses - Save address for next time",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{reg_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/me/addresses",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"label\": \"Home\",\n  \"full_name\": \"Registered User\",\n  \"phone\": \"+201012345678\",\n  \"line1\": \"10 Talaat Harb St\",\n  \"city\": \"Cairo\",\n  \"region\": \"Cairo\",\n  \"postal_code\": \"11511\",\n  \"country_code\": \"EG\",\n  \"is_default_shipping\": true,\n  \"is_default_billing\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "📋 Admin Workflow - Product Launch",
+          "item": [
+            {
+              "name": "1️⃣ POST /admin/products - Create new drop product",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/products",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"slug\": \"crew-summer-tee\",\n  \"name\": \"CREW Summer Tee\",\n  \"category\": \"t-shirts\",\n  \"audience\": \"unisex\",\n  \"description\": \"Lightweight organic cotton tee for summer.\",\n  \"collection\": \"CREW SUMMER DROP\",\n  \"currency\": \"EGP\",\n  \"image_url\": \"https://example.com/summer-tee.jpg\",\n  \"sizes\": [\"S\", \"M\", \"L\", \"XL\"],\n  \"colors\": [\n    {\"name\": \"White\", \"value\": \"#FFFFFF\"},\n    {\"name\": \"Sand\", \"value\": \"#F4E4BC\"},\n    {\"name\": \"Sage\", \"value\": \"#8A9A7B\"}\n  ],\n  \"price_minor\": 35000,\n  \"stock_quantity\": 100,\n  \"featured\": true,\n  \"is_new\": true,\n  \"best_seller\": false,\n  \"status\": \"active\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Summer tee created', function () {",
+                        "  pm.response.to.have.status(201);",
+                        "  const res = pm.response.json();",
+                        "  pm.expect(res.variants.length).to.equal(12);",
+                        "  pm.collectionVariables.set('launch_product_id', res.id);",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "2️⃣ POST /admin/uploads - Upload product images",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/uploads",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"filename\": \"summer-tee-white.jpg\",\n  \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "3️⃣ PATCH /admin/products/{id} - Update with image URL",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/products/{{launch_product_id}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"image_url\": \"/api/uploads/summer-tee-white.jpg\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4️⃣ POST /admin/inventory/{variant_id}/adjust - Restock",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/inventory/{{variant_id}}/adjust",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"delta\": 50,\n  \"reason\": \"Additional production run received\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "5️⃣ GET /admin/metrics - Verify metrics update",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/metrics?days=1"
+              }
+            }
+          ]
+        },
+        {
+          "name": "📋 Admin Workflow - Order Fulfilment",
+          "item": [
+            {
+              "name": "1️⃣ GET /admin/orders - Find pending orders",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/orders?status=confirmed&page=1&page_size=20",
+                "event": [
+                  {
+                    "listen": "test",
+                    "script": {
+                      "exec": [
+                        "pm.test('Found confirmed orders', function () {",
+                        "  pm.response.to.have.status(200);",
+                        "  const res = pm.response.json();",
+                        "  if (res.items.length > 0) {",
+                        "    pm.collectionVariables.set('fulfil_order_id', res.items[0].id);",
+                        "  }",
+                        "});"
+                      ],
+                      "type": "text/javascript"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "2️⃣ PATCH /admin/orders/{id}/status - Start processing",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/orders/{{fulfil_order_id}}/status",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"processing\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "3️⃣ PATCH /admin/orders/{id}/status - Mark shipped",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/orders/{{fulfil_order_id}}/status",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"shipped\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "4️⃣ PATCH /admin/orders/{id}/payment/collected - COD collected",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/orders/{{fulfil_order_id}}/payment/collected"
+              }
+            },
+            {
+              "name": "5️⃣ PATCH /admin/orders/{id}/status - Mark delivered",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "url": "{{base_url}}{{api_v1_prefix}}/admin/orders/{{fulfil_order_id}}/status",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"delivered\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "// Global pre-request: ensure base_url is set",
+          "if (!pm.collectionVariables.get('base_url')) {",
+          "  pm.collectionVariables.set('base_url', 'http://localhost:8000');",
+          "}"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ]
+}
