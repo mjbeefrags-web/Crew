@@ -85,14 +85,16 @@ jobs:
               score: cat.score ? Math.round(cat.score * 100) : 'N/A'
             }));
             
-            const body = `## 🏮 Lighthouse CI Results
-            
-| Category | Score |
-|----------|-------|
-${summary.map(s => `| ${s.name} | ${s.score} |`).join('\n')}
+            const body = [
+              '## Lighthouse CI results',
+              '',
+              '| Category | Score |',
+              '|----------|-------|',
+              ...summary.map((s) => `| ${s.name} | ${s.score} |`),
+              '',
+              `[View full report](${result.lhr?.finalUrl || 'N/A'})`,
+            ].join('\n');
 
-[View full report](${result.lhr?.finalUrl || 'N/A'})`;
-            
             await github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,

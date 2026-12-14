@@ -27,11 +27,12 @@ The design constraints, in priority order:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from datetime import datetime
 from typing import Any
 
-import orjson
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -94,7 +95,8 @@ class AnalyticsBatcher:
                 self.dropped += 1
                 await self._bump("dropped")
                 return True
-            await self.redis.lpush(QUEUE_KEY, orjson.dumps(event).decode())
+            encoded = json.dumps(jsonable_encoder(event), separators=(",", ":"))
+            await self.redis.lpush(QUEUE_KEY, encoded)
             self.received += 1
             await self._bump("received")
             return True
@@ -162,7 +164,7 @@ class AnalyticsBatcher:
     def _parse(self, item: Any) -> dict[str, Any] | None:
         try:
             decoded = item.decode() if isinstance(item, bytes) else item
-            payload = orjson.loads(decoded)
+            payload = json.loads(decoded)
         except Exception:
             self.dropped += 1
             return None

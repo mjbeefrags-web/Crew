@@ -18,12 +18,12 @@ have asked for (faceted catalog links and free-text searches are unbounded).
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from collections.abc import Awaitable, Callable
 from functools import wraps
 from typing import Any
 
-import orjson
 from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from redis.asyncio import Redis
@@ -139,8 +139,8 @@ class ResponseCache:
             if expires_at > time.time():
                 self.hits += 1
                 try:
-                    return orjson.loads(payload)
-                except orjson.JSONDecodeError:
+                    return json.loads(payload)
+                except json.JSONDecodeError:
                     # A truncated value must behave like a miss, never a 500.
                     self.memory.pop(key, None)
             else:
@@ -158,8 +158,8 @@ class ResponseCache:
             return None
 
         try:
-            value = orjson.loads(payload)
-        except orjson.JSONDecodeError:
+            value = json.loads(payload)
+        except json.JSONDecodeError:
             self.misses += 1
             return None
         self.hits += 1
@@ -273,7 +273,7 @@ def cached(ttl: int = DEFAULT_TTL):
                 finally:
                     if acquired:
                         await cache.release_stampede_lock(key)
-                payload = orjson.dumps(jsonable_encoder(value), option=orjson.OPT_NON_STR_KEYS)
+                payload = json.dumps(jsonable_encoder(value), separators=(",", ":")).encode()
                 await cache.set(key, payload, ttl)
                 return value
 
