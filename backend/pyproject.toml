@@ -20,7 +20,7 @@ dependencies = [
   "pwdlib[argon2]==0.4.2",
   "email-validator==2.4.0",
   "prometheus-fastapi-instrumentator>=7.0",
-  "httpx==0.28.1",
+  "httpx==0.29.0",
 ]
 
 [project.optional-dependencies]
@@ -30,7 +30,7 @@ dev = [
   "aiosqlite==0.22.1",
   "hypothesis==6.152.2",
   "pytest-benchmark>=5.1",
-  "ruff==0.17.6",
+  "ruff==0.17.7",
 ]
 
 [tool.hatch.build.targets.wheel]
