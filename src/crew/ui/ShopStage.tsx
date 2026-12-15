@@ -4,6 +4,7 @@ import { psychedelicThumb } from "../../data/psychedelic";
 import type { Product } from "../../domain/product";
 import {
   editorialFor,
+  editorials,
   hasBakedLabel,
   modelSetFor,
   photoFor,
@@ -31,6 +32,21 @@ const tintOf = (slug: string) => {
 const shortTitle = (product: Product) =>
   productTitle(product.name).replace(/\s+Hoodie$/i, "");
 
+/** A piece in the line-up. `product` is missing until the catalogue answers. */
+type LineUpPiece = {
+  slug: string;
+  name: string;
+  photo: string;
+  product?: Product;
+};
+
+/** What is known before the catalogue answers: the pieces, not their prices. */
+const EXPECTED: readonly LineUpPiece[] = editorials.map((piece) => ({
+  slug: piece.slug,
+  name: piece.title,
+  photo: modelSetFor(piece.slug)?.back ?? piece.artwork,
+}));
+
 /** To a piece's own screen, carrying keyboard focus along. */
 function goToPiece(event: React.MouseEvent, slug: string) {
   const stage = document.getElementById(slug);
@@ -46,41 +62,63 @@ function goToPiece(event: React.MouseEvent, slug: string) {
     ?.focus({ preventScroll: true });
 }
 
-/** Every piece on the first screen. */
+/**
+ * Every piece on the first screen. With no items yet it shows the pieces the
+ * site knows about, so the photos are in the static HTML and start loading
+ * with it; prices wait for the catalogue. Both states are the same list, so
+ * nothing is swapped out when the catalogue arrives.
+ */
 export function LineUp({ items }: { items: readonly Product[] }) {
+  const pieces: readonly LineUpPiece[] =
+    items.length === 0
+      ? EXPECTED
+      : items.map((product) => ({
+          slug: product.slug,
+          name: shortTitle(product),
+          photo: photoFor(product.slug, leadColour(product), product.imageUrl),
+          product,
+        }));
   return (
-    <ul className="lineup" aria-label="The collection">
-      {items.map((product, index) => {
-        const photo = photoFor(
-          product.slug,
-          leadColour(product),
-          product.imageUrl,
-        );
+    <ul
+      className="lineup"
+      aria-label="The collection"
+      aria-busy={items.length === 0 || undefined}
+    >
+      {pieces.map(({ slug, name, photo, product }, index) => {
         return (
-          <li key={product.id} style={tintOf(product.slug)}>
+          <li key={slug} style={tintOf(slug)}>
             <a
               className="lineup-piece"
-              href={`#${product.slug}`}
-              onClick={(event) => goToPiece(event, product.slug)}
+              href={product ? `#${slug}` : `/shop/${slug}`}
+              onClick={(event) => goToPiece(event, slug)}
             >
               <img
                 src={photo}
                 srcSet={photoSrcSet(photo)}
-                sizes="(max-width: 759px) 100vw, 36vw"
+                // Phones: the photo fills 72vw, but 3x screens don't need 3x
+                // pixels here. 40vw picks the 480 file, about 1.7x.
+                sizes="(max-width: 759px) 40vw, 36vw"
                 alt=""
                 width={800}
                 height={1000}
-                fetchPriority={index < 3 ? "high" : "auto"}
+                fetchPriority={index === 0 ? "high" : "auto"}
                 decoding="async"
               />
               <span className="lineup-label">
-                <span className="lineup-name">{shortTitle(product)}</span>
-                <Price
-                  className="lineup-price"
-                  amount={unitPrice(product)}
-                  currency={product.currency}
-                  compareAt={product.salePrice ? product.price : undefined}
-                />
+                <span className="lineup-name">{name}</span>
+                {product ? (
+                  <Price
+                    className="lineup-price"
+                    amount={unitPrice(product)}
+                    currency={product.currency}
+                    compareAt={product.salePrice ? product.price : undefined}
+                  />
+                ) : (
+                  <span
+                    className="price price--pending lineup-price"
+                    aria-hidden="true"
+                  />
+                )}
               </span>
             </a>
           </li>

@@ -192,13 +192,8 @@ export function ShopPage() {
         </p>
       </header>
 
-      {editorialView && <LineUp items={items} />}
-      {browsing && list.isPending && (
-        <ul className="lineup lineup--ghost" aria-hidden="true">
-          {[0, 1, 2, 3, 4].map((index) => (
-            <li key={index} />
-          ))}
-        </ul>
+      {(editorialView || (browsing && list.isPending)) && (
+        <LineUp items={items} />
       )}
 
       <div className="shop-bar">

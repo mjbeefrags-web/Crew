@@ -142,7 +142,8 @@ function FadeImage({
             className={cropClass(layer.src)}
             src={layer.src}
             srcSet={photoSrcSet(layer.src)}
-            sizes="(max-width: 899px) 100vw, 55vw"
+            // Phones are told 68vw so a 3x screen takes the 800 file (2x).
+            sizes="(max-width: 480px) 68vw, (max-width: 899px) 100vw, 55vw"
             alt={current ? alt : ""}
             aria-hidden={current ? undefined : true}
             data-ready={layer.ready ? "" : undefined}
@@ -822,6 +823,8 @@ export function ProductPage() {
   const all = useAllProducts();
   const product = query.data ?? undefined;
   const editorial = editorialFor(slug);
+  // The photo the gallery opens on, so it can load before the catalogue.
+  const opening = modelSetFor(slug)?.back;
   const related = useMemo(
     () => (all.data ?? []).filter((item) => item.slug !== slug).slice(0, 4),
     [all.data, slug],
@@ -878,13 +881,21 @@ export function ProductPage() {
             {editorial && (
               <div className="gallery">
                 <div className="gallery-track">
-                  <figure className="shot shot--art">
-                    <img
-                      src={editorial.artwork}
-                      alt={`${editorial.title} back print artwork`}
-                      width={664}
-                      height={900}
-                    />
+                  <figure className={`shot shot--${opening ? "photo" : "art"}`}>
+                    {opening ? (
+                      <FadeImage
+                        src={opening}
+                        alt={`${editorial.title}, back, worn by an AI-generated model`}
+                        eager
+                      />
+                    ) : (
+                      <img
+                        src={editorial.artwork}
+                        alt={`${editorial.title} back print artwork`}
+                        width={664}
+                        height={900}
+                      />
+                    )}
                   </figure>
                 </div>
               </div>

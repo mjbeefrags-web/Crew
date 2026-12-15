@@ -2992,8 +2992,7 @@
     .shop-search-clear,
     .token,
     .shop-refine-count,
-    .shop-ghost > li,
-    .lineup--ghost > li {
+    .shop-ghost > li {
       animation: none;
     }
     .results,

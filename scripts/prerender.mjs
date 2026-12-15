@@ -29,22 +29,76 @@ const PAGE_MODULE = [
   [/^\/shop\/./, "src/crew/pages/Product.tsx"],
   [/^\/shop$/, "src/crew/pages/Shop.tsx"],
   [/^\/looks/, "src/crew/pages/Looks.tsx"],
-  [/^\/(about|contact|delivery|returns|privacy|terms)$/, "src/crew/pages/Content.tsx"],
+  [
+    /^\/(about|contact|delivery|returns|privacy|terms)$/,
+    "src/crew/pages/Content.tsx",
+  ],
 ];
 function cssFor(key, seen = new Set()) {
   const chunk = manifest[key];
   if (!chunk || seen.has(key)) return [];
   seen.add(key);
   // Static imports only: dynamic ones (World, admin) load their CSS later.
-  return [...(chunk.css ?? []), ...(chunk.imports ?? []).flatMap((k) => cssFor(k, seen))];
+  return [
+    ...(chunk.css ?? []),
+    ...(chunk.imports ?? []).flatMap((k) => cssFor(k, seen)),
+  ];
 }
-const entryCss = new Set(Object.values(manifest).filter((c) => c.isEntry).flatMap((c) => c.css ?? []));
+const entryCss = new Set(
+  Object.values(manifest)
+    .filter((c) => c.isEntry)
+    .flatMap((c) => c.css ?? []),
+);
+const moduleFor = (route) =>
+  PAGE_MODULE.find(([pattern]) => pattern.test(route))?.[1];
 function pageStyles(route) {
-  const module = PAGE_MODULE.find(([pattern]) => pattern.test(route))?.[1];
+  const module = moduleFor(route);
   if (!module) return "";
   return [...new Set(cssFor(module))]
     .filter((file) => !entryCss.has(file))
-    .map((file) => `<link rel="stylesheet" href="/${file}" />`)
+    .map(inlineCss)
+    .join("");
+}
+
+// Stylesheets go inside the page. As separate files they block the first
+// paint for a round trip and then share a phone's bandwidth with the app and
+// the fonts; compressed, they add about 17 KB to the HTML instead.
+const cssText = new Map();
+for (const file of new Set(Object.values(manifest).flatMap((c) => c.css ?? [])))
+  cssText.set(file, (await readFile(path.join(outDir, file), "utf8")).trim());
+function inlineCss(file) {
+  return `<style data-file="/${file}">${cssText.get(file)}</style>`;
+}
+const styled = template.replace(
+  /<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"[^>]*>/g,
+  (link, file) => (cssText.has(file) ? inlineCss(file) : link),
+);
+if (styled === template)
+  throw new Error("dist/index.html links no stylesheet to inline");
+// The static page is already readable, so its lead photo goes first and the
+// app that brings it to life follows on the same connection.
+const styledTemplate = styled
+  .replace(
+    /<script type="module"/g,
+    '<script type="module" fetchpriority="low"',
+  )
+  .replace(/<link rel="modulepreload"/g, '$& fetchpriority="low"');
+
+// The page's own code, named up front. Otherwise the browser learns of it
+// only once the app has downloaded and run, one more round trip away.
+function jsFor(key, seen = new Set()) {
+  const chunk = manifest[key];
+  if (!chunk || seen.has(key)) return [];
+  seen.add(key);
+  return [chunk.file, ...(chunk.imports ?? []).flatMap((k) => jsFor(k, seen))];
+}
+function pageScripts(route) {
+  return [...new Set(jsFor(moduleFor(route)))]
+    .filter((file) => !template.includes(`/${file}"`))
+    .map(
+      (file) =>
+        `<link rel="modulepreload" fetchpriority="low" crossorigin href="/${file}">`,
+    )
     .join("");
 }
 
@@ -147,18 +201,28 @@ try {
     // Preload the first artwork the prerendered page paints. Without this the
     // LCP image is only discovered after CSS/HTML parsing, adding seconds on a
     // throttled phone.
-    const art = html.match(/\/images\/drops\/[^"')]+\.webp/)?.[0];
-    // Avoid preloading artwork that the shared template already preloads.
-    const alreadyPreloaded = art ? template.includes(`href="${art}"`) : true;
-    const preloadLink =
-      art && !alreadyPreloaded
-        ? `<link rel="preload" as="image" href="${art}" fetchpriority="high" />`
-        : "";
-    const document = withSeo(template, route, rendered.seo)
-      .replace("</head>", `${pageStyles(route)}${preloadLink}</head>`)
+    // Same srcset and sizes as the image itself, so it is fetched once.
+    const lead = html.match(/<img[^>]*fetchpriority="high"[^>]*>/i)?.[0];
+    const attribute = (name) =>
+      lead?.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1];
+    const srcset = attribute("srcset");
+    const preloadLink = lead
+      ? `<link rel="preload" as="image" href="${attribute("src")}"${
+          srcset
+            ? ` imagesrcset="${srcset}" imagesizes="${attribute("sizes")}"`
+            : ""
+        } fetchpriority="high" />`
+      : "";
+    // Functions, not strings: "$" in the CSS or copy must stay literal.
+    const document = withSeo(styledTemplate, route, rendered.seo)
+      .replace(
+        "</head>",
+        () => `${preloadLink}${pageStyles(route)}${pageScripts(route)}</head>`,
+      )
       .replace(
         marker,
-        `<div id="root" data-prerendered="true" data-route="${route}">${html}</div>`,
+        () =>
+          `<div id="root" data-prerendered="true" data-route="${route}">${html}</div>`,
       );
     const file =
       route === "/"
