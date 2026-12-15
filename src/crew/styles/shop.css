@@ -836,8 +836,7 @@
 
   /* Loading: the shapes of what is coming, breathing. */
 
-  .shop-ghost > li,
-  .lineup--ghost > li {
+  .shop-ghost > li {
     border-radius: var(--r-plate);
     background: var(--space-2);
     animation: ghost 1.4s ease-in-out infinite alternate;
@@ -855,22 +854,125 @@
 }
 
 @layer s19-motion-opening-page {
-  /* Scroll moves light, not words: a piece's world glows up as it takes the
-     screen and dims as it leaves, and its photo drifts a little inside its
-     frame. Nothing you read ever moves. */
+  /* The page moves with the scrollbar: scroll slowly and it slides slowly,
+     scroll back and it slides back. Each piece's photo opens in from its own
+     side while the words come from the other, line by line; its light comes
+     up behind it; and as it leaves it sinks back for the next one.
+
+     Everything is timed by the piece itself (a named timeline), never by
+     view() on the part that moves: the photo's frame clips its overflow,
+     which makes it a scroller, and view() inside it would never advance.
+     All of it is in place by the time a piece lands under the rail. Where
+     this isn't supported, reveal.ts raises each piece in once. */
 
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
+      .lineup {
+        view-timeline: --lineup;
+      }
+      .lineup-piece img {
+        animation: lineup-drift linear both;
+        animation-timeline: --lineup;
+        animation-range: exit 0% exit 100%;
+      }
+      .lineup-piece {
+        animation: lineup-leave ease-in forwards;
+        animation-timeline: --lineup;
+        animation-range: exit 25% exit 100%;
+      }
+      .lineup > li:nth-child(even) .lineup-piece {
+        animation-range: exit 40% exit 100%;
+      }
+
+      .feature {
+        --from: -9vw;
+        --lines-from: 72px;
+        view-timeline: --piece;
+      }
+      .feature--flip {
+        --from: 9vw;
+        --lines-from: -72px;
+      }
       .feature::before {
         animation: feature-light linear both;
-        animation-timeline: view();
+        animation-timeline: --piece;
       }
       .feature-frame:not(.feature-frame--print) img {
-        scale: 1.06;
+        scale: 1.08;
         animation: crew-depth linear both;
-        animation-timeline: view();
+        animation-timeline: --piece;
         animation-range: cover 0% cover 100%;
       }
+      /* Gentle: tied to the scroll, a steep ease-out would spend the whole
+         slide in the first few pixels. */
+      .feature-media {
+        animation:
+          feature-open cubic-bezier(0.3, 0.7, 0.4, 1) backwards,
+          feature-leave ease-in forwards;
+        animation-timeline: --piece;
+        animation-range:
+          entry 5% entry 85%,
+          exit 30% exit 100%;
+      }
+      .feature-copy > * {
+        animation:
+          feature-line-in cubic-bezier(0.3, 0.7, 0.4, 1) backwards,
+          feature-line-out ease-in forwards;
+        animation-timeline: --piece;
+        animation-range:
+          entry 25% entry 80%,
+          exit 45% exit 95%;
+      }
+      .feature-copy > :nth-child(2) {
+        animation-range:
+          entry 31% entry 86%,
+          exit 45% exit 95%;
+      }
+      .feature-copy > :nth-child(3) {
+        animation-range:
+          entry 37% entry 92%,
+          exit 45% exit 95%;
+      }
+      .feature-copy > :nth-child(n + 4) {
+        animation-range:
+          entry 43% entry 97%,
+          exit 45% exit 95%;
+      }
+    }
+
+    /* Phone: photo, then words under it. The words rise instead of sliding
+       in sideways, so nothing is ever cut off at the edge, and each line is
+       timed by its own place on the screen. */
+
+    @media (prefers-reduced-motion: no-preference) and (max-width: 759px) {
+      /* Grow away from the name, so the photo's soft edge stays covered. */
+      .lineup-piece img {
+        transform-origin: 0 50%;
+      }
+      .feature-media {
+        animation-range:
+          entry 0% entry 60%,
+          exit 0% exit 70%;
+      }
+      .feature-copy > *,
+      .feature-copy > :nth-child(n) {
+        animation: feature-rise cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+        animation-timeline: view();
+        animation-range: cover 0% cover 10%;
+      }
+    }
+  }
+
+  @keyframes lineup-drift {
+    to {
+      scale: 1.14;
+    }
+  }
+
+  @keyframes lineup-leave {
+    to {
+      opacity: 0.25;
+      translate: 0 48px;
     }
   }
 
@@ -886,10 +988,52 @@
 
   @keyframes crew-depth {
     from {
-      translate: 0 -2.5%;
+      translate: 0 -3.5%;
     }
     to {
-      translate: 0 2.5%;
+      translate: 0 3.5%;
+    }
+  }
+
+  @keyframes feature-open {
+    from {
+      opacity: 0;
+      translate: var(--from) 40px;
+      scale: 0.92;
+      clip-path: inset(10% 10% 10% 10% round 24px);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      clip-path: inset(0 0 0 0 round 0);
+    }
+  }
+
+  @keyframes feature-leave {
+    to {
+      opacity: 0.2;
+      scale: 0.92;
+    }
+  }
+
+  @keyframes feature-line-in {
+    from {
+      opacity: 0;
+      translate: var(--lines-from) 0;
+    }
+  }
+
+  @keyframes feature-line-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes feature-rise {
+    from {
+      opacity: 0;
+      translate: 0 40px;
     }
   }
 }
@@ -977,8 +1121,7 @@
       transition: none;
     }
     .feature-frame,
-    .shop-ghost > li,
-    .lineup--ghost > li {
+    .shop-ghost > li {
       animation: none;
     }
   }

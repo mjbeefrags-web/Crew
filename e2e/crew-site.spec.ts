@@ -178,6 +178,44 @@ test("the shop opens on all five pieces and takes you to the one you pick", asyn
   await expect(page.locator(".grid .card").first()).toBeInViewport();
 });
 
+test("the shop moves with the scroll: a piece opens in, its photo drifts", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/shop");
+  const stage = page.locator(".feature").first();
+  await expect(stage).toBeAttached();
+  /** With the piece's top edge this far down the screen (0 top, 1 bottom). */
+  const at = async (share: number) => {
+    await stage.evaluate((piece, down) => {
+      const top = piece.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: top - window.innerHeight * down,
+        behavior: "instant",
+      });
+    }, share);
+    // Scroll timelines catch up on the next frames.
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    return stage.evaluate((piece) => ({
+      opacity: Number(
+        getComputedStyle(piece.querySelector(".feature-media")!).opacity,
+      ),
+      drift: getComputedStyle(piece.querySelector(".feature-frame img")!)
+        .translate,
+    }));
+  };
+  const entering = await at(0.8);
+  const landed = await at(0.15);
+  expect(entering.opacity).toBeLessThan(0.9);
+  expect(landed.opacity).toBe(1);
+  expect(entering.drift).not.toBe(landed.drift);
+});
+
 test("about and contact are keyboard reachable and honest", async ({
   page,
 }) => {
