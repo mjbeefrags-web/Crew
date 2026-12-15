@@ -31,13 +31,8 @@ import {
   disposeFullscreenGl,
   type FullscreenGl,
 } from "./fullscreenGl";
-import {
-  createStarDash,
-  renderStarDash,
-  disposeStarDash,
-  type StarDash,
-} from "./starDash";
-const FRAGMENT = `
+import { STARS_EXTENSION, STARS_GLSL } from "./stars";
+const FRAGMENT = `${STARS_EXTENSION}
 precision highp float;
 uniform vec2 uRes;
 uniform vec2 uCenter;
@@ -67,6 +62,7 @@ uniform float uWordMirror;
 // Building toward a stop (0..1) and the flash when a piece breaks out.
 uniform float uTension;
 uniform float uFlash;
+uniform float uPx;       // buffer pixels per CSS pixel
 
 const float HORIZON = 2.0;
 const float R_IN = 6.0;
@@ -121,26 +117,57 @@ float fbm(vec2 p) {
   return v;
 }
 
-// The sky: a purple nebula (triplanar, so it has no seams) and two layers of
-// stars, looked up by direction.
+// The sky's nebula (triplanar, so it has no seams), looked up by direction.
 vec3 sky(vec3 d) {
   vec3 w = abs(d);
   w /= (w.x + w.y + w.z);
   float n = fbm(d.yz * 2.2) * w.x + fbm(d.zx * 2.2 + 3.1) * w.y + fbm(d.xy * 2.2 + 7.3) * w.z;
   vec3 col = mix(vec3(0.025, 0.018, 0.05), vec3(0.2, 0.06, 0.28), smoothstep(0.42, 0.8, n));
   col += vec3(0.55, 0.12, 0.38) * pow(smoothstep(0.58, 0.9, n), 2.0) * 0.45;
-  for (int l = 0; l < 2; l++) {
-    float K = l == 0 ? 80.0 : 190.0;
-    vec3 q = d * K;
-    vec3 id = floor(q);
-    vec3 f = fract(q) - 0.5;
-    float h = hash3(id + float(l) * 17.0);
-    vec3 off = vec3(hash3(id + 1.3), hash3(id + 2.7), hash3(id + 4.1)) - 0.5;
-    float dist = length(f - off * 0.6);
-    float star = step(l == 0 ? 0.9 : 0.78, h) * smoothstep(0.2, 0.0, dist);
-    col += vec3(1.0, 0.95, 0.88) * star * (l == 0 ? 1.4 : 0.6) * (0.4 + 0.6 * h);
-  }
   return col;
+}
+
+${STARS_GLSL}
+// The stars in direction d. jx and jy are how far d turns from one CSS pixel
+// to the next, right and up, lens included: see stars.ts. Directions are
+// laid on a cube, each face cut into cells holding at most one star.
+vec3 starsAt(vec3 d, vec3 jx, vec3 jy) {
+  float a = dot(jx, jx);
+  float b = dot(jx, jy);
+  float c = dot(jy, jy);
+  float det = max(a * c - b * b, 1e-14);
+  // Sky per pixel without a lens, over what it is here: the magnification.
+  float plain = uTanHalf * uPx / uUnit;
+  // On the Einstein ring itself the sky turns inside out between one pixel
+  // and the next and its slope says nothing: no star is drawn in that hairline.
+  float raw = plain * plain / sqrt(det);
+  float gain = min(raw, 3.2) * (1.0 - smoothstep(4.0, 9.0, raw));
+  // Nor for a star dead behind the hole, which would draw out into a ring.
+  float beta = length(d + normalize(uCam)) / plain;
+  gain *= smoothstep(14.0, 44.0, beta);
+  if (gain < 0.03) return vec3(0.0);
+  vec3 m = abs(d);
+  float face = m.x > m.y && m.x > m.z ? 0.0 : m.y > m.z ? 1.0 : 2.0;
+  vec3 v = face < 0.5 ? d.yzx : face < 1.5 ? d.zxy : d;
+  vec2 uv = v.xy / abs(v.z);
+  face += v.z < 0.0 ? 3.0 : 0.0;
+  vec3 sum = vec3(0.0);
+  for (int l = 0; l < 3; l++) {
+    float n = l == 0 ? 5.0 : l == 1 ? 12.0 : 27.0;
+    vec2 id = floor(uv * n);
+    vec4 h = starRand(vec3(id, face * 7.0 + float(l) * 53.0 + 3.0));
+    vec4 k = starRand(vec3(id + 91.7, face * 11.0 + float(l) * 71.0 + 5.0));
+    if (k.x > 0.62) continue;
+    vec2 at = (id + 0.5 + (h.xy - 0.5) * 0.5) / n;
+    vec3 w = normalize(vec3(at, v.z < 0.0 ? -1.0 : 1.0));
+    vec3 to = (face == 0.0 || face == 3.0 ? w.zxy : face == 1.0 || face == 4.0 ? w.yzx : w) - d;
+    float p = dot(to, jx);
+    float q = dot(to, jy);
+    vec2 px = vec2(c * p - b * q, a * q - b * p) / det;
+    float flux = l == 0 ? 0.45 + 0.55 * k.y * k.y : l == 1 ? 0.12 + 0.3 * k.y * k.y : 0.1 * k.y;
+    sum += starLight(px, flux, h, gain, 0.16 / (n * plain), uTime);
+  }
+  return sum;
 }
 
 // Lettering on a ring of sky around the direction straight behind the hole
@@ -280,7 +307,12 @@ void main() {
     pos = next;
   }
 
-  vec3 base = captured ? vec3(0.0) : sky(normalize(vel));
+  // Where the ray ends up, and how that changes per CSS pixel (taken here,
+  // where every pixel runs the same code, as derivatives must be).
+  vec3 away = normalize(vel);
+  vec3 jx = dFdx(away) * uPx;
+  vec3 jy = dFdy(away) * uPx;
+  vec3 base = captured ? vec3(0.0) : sky(away) + starsAt(away, jx, jy);
   // Only the copy formed by rays that passed inside the Einstein radius
   // (impact parameter below √(4M·d)): the readable ring hugging the shadow.
   // The outer copy would land as huge letter fragments at the screen's edge.
@@ -322,7 +354,6 @@ void main() {
 
 export type VoyageGl = FullscreenGl & {
   words: WebGLTexture | null;
-  starDash: StarDash | null;
 };
 
 const UNIFORMS = [
@@ -351,6 +382,7 @@ const UNIFORMS = [
   "uWordMirror",
   "uTension",
   "uFlash",
+  "uPx",
 ];
 
 export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
@@ -366,13 +398,7 @@ export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
 function ready(base: FullscreenGl | null): VoyageGl | null {
   if (!base) return null;
   base.gl.uniform1i(base.uniforms.uWords, 0);
-  const canvas = base.gl.canvas as HTMLCanvasElement;
-  const starDash = createStarDash(base.gl, {
-    width: canvas.width,
-    height: canvas.height,
-    diagonal: "tr-bl",
-  });
-  return { ...base, words: null, starDash };
+  return { ...base, words: null };
 }
 
 /** The same, compiled in the background (see createFullscreenGlAsync): the
@@ -438,6 +464,8 @@ export function drawVoyage(
   frame: {
     width: number;
     height: number;
+    /** Buffer pixels per CSS pixel: stars keep their size on any screen. */
+    pixel?: number;
     /** Pixels per unit of the field of view (half the frame's shorter side, roughly). */
     unit: number;
     /** Where the view's centre sits, as a fraction of the height from the top. */
@@ -459,10 +487,6 @@ export function drawVoyage(
     words?: SkyWords;
     tension?: number;
     flash?: number;
-    /** Star dash params (Transition 1: zoom progress, Transition 2: orbital progress) */
-    starDashProgress?: number;
-    starDashDensity?: number;
-    starDashSpeed?: number;
   },
 ) {
   const { gl, uniforms: u } = state;
@@ -470,6 +494,7 @@ export function drawVoyage(
   gl.viewport(0, 0, frame.width, frame.height);
   gl.uniform2f(u.uRes, frame.width, frame.height);
   gl.uniform1f(u.uUnit, frame.unit);
+  gl.uniform1f(u.uPx, frame.pixel ?? 1);
   gl.uniform2f(u.uCenter, frame.width / 2, frame.height * (1 - frame.centreY));
   gl.uniform1f(u.uStepScale, frame.stepScale);
   gl.uniform3fv(u.uCam, camera.position);
@@ -502,16 +527,6 @@ export function drawVoyage(
   gl.uniform1f(u.uTension, frame.tension ?? 0);
   gl.uniform1f(u.uFlash, frame.flash ?? 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-  // Render star dash on top (Transition 1 zoom, Transition 2 orbit)
-  if (state.starDash && (frame.starDashProgress ?? 0) > 0) {
-    renderStarDash(state.starDash, {
-      progress: frame.starDashProgress ?? 0,
-      density: frame.starDashDensity ?? 1,
-      speed: frame.starDashSpeed ?? 1,
-      time: frame.time,
-    });
-  }
 }
 
 /** Where the lettered ring sits behind the hole, in Einstein angles. */
@@ -520,7 +535,6 @@ export const SKY_RING = { at: 1.05, width: 0.5, mirror: true };
 export function disposeVoyageGl(state: VoyageGl | null) {
   disposeFullscreenGl(state, (gl) => {
     if (state?.words) gl.deleteTexture(state.words);
-    if (state?.starDash) disposeStarDash(state.starDash);
   });
 }
 
@@ -532,9 +546,12 @@ export function disposeVoyageGl(state: VoyageGl | null) {
  *  (degrees, signed: past 0 the camera has gone over the north pole, past
  *  ±180 under the south pole), azimuth (degrees), vertical field of view
  *  (degrees), how far to turn aside from the hole, and how the camera gets
- *  here from the key before: a hop, a slow hold, a dive through the dark
- *  to the far side, or the fall. */
-type Move = "hop" | "hold" | "through" | "fall";
+ *  here from the key before: a dash, a hop, a slow hold, a dive through the
+ *  dark to the far side, or the fall. A dash races round the hole on its
+ *  orbit, eyes on it the whole way: no pulling back and no zoom, so all you
+ *  see change is the side you see it from. Its swing (degrees) carries it
+ *  down past the disk's plane on the way, so the disk tips edge on and over. */
+type Move = "dash" | "hop" | "hold" | "through" | "fall";
 type Stop = {
   at: number;
   distance: number;
@@ -543,6 +560,7 @@ type Stop = {
   fov: number;
   look: number;
   move: Move;
+  swing: number;
 };
 
 const key = (
@@ -553,10 +571,11 @@ const key = (
   fov: number,
   look = 0,
   move: Move = "hold",
-): Stop => ({ at, distance, inclination, azimuth, fov, look, move });
+  swing = 0,
+): Stop => ({ at, distance, inclination, azimuth, fov, look, move, swing });
 
 // Five viewpoints, one per piece (Voyage.tsx CAPTIONS), corner to
-// corner: each hop slides half way round the hole to the opposite side, and
+// corner: each move slides half way round the hole to the opposite side, and
 // the azimuth keeps turning the same way, so the whole flight is one long
 // orbit. Between the second and third pieces the camera doesn't go round:
 // it dives straight down to the edge of the horizon, where the dark fills
@@ -564,12 +583,12 @@ const key = (
 // the opposite way, still looking back at it. After the fifth, the fall
 // through the horizon. Screen right at the start is +y.
 export const FLIGHT: readonly Stop[] = [
-  key(0.0, 70, 82, 0, 30), // as the hero sees it
-  // 1 · From the corner up and to the right.
-  key(0.038, 46, 58, 35, 38, 0, "hop"),
+  key(0.0, 70, 82, -105, 30), // as the hero sees it
+  // 1 · Dashed round from there, under the disk's edge and up over it.
+  key(0.056, 46, 58, 35, 38, 0, "dash", 31),
   key(0.135, 44, 60, 45, 38),
   // 2 · Slid round to the opposite corner, high over the disk.
-  key(0.208, 36, 15, 225, 44, 0, "hop"),
+  key(0.214, 36, 15, 225, 44, 0, "dash", 30),
   key(0.29, 34, 16, 235, 44),
   // 3 · Through the dark: in at the horizon's edge, out the far side,
   //     under the disk, looking back at it.
@@ -589,8 +608,7 @@ export const FLIGHT: readonly Stop[] = [
 /** Each piece's hold: from landing at its viewpoint to leaving it. */
 export const HOLDS: readonly (readonly [number, number])[] = FLIGHT.flatMap(
   (stop, i) =>
-    (stop.move === "hop" || stop.move === "through") &&
-    FLIGHT[i + 1]?.move === "hold"
+    stop.move !== "hold" && FLIGHT[i + 1]?.move === "hold"
       ? [[stop.at, FLIGHT[i + 1]!.at] as const]
       : [],
 );
@@ -665,7 +683,10 @@ function pathAt(p: number) {
       )
     : Math.exp(lerp(Math.log(a.distance), Math.log(b.distance), e)) *
       (1 + HOP_LIFT * arc);
-  const inclination = lerp(a.inclination, b.inclination, e) * DEG;
+  const inclination =
+    (lerp(a.inclination, b.inclination, e) +
+      b.swing * Math.sin(Math.PI * e) ** 2) *
+    DEG;
   const azimuth = lerp(a.azimuth, b.azimuth, e) * DEG;
   const si = Math.sin(inclination);
   const position: Vec3 = [

@@ -1,6 +1,5 @@
 /**
- * Paints what sits behind the black hole: deep space, a seeded starfield and
- * one subject (the CREW mark, or a piece's print) centred on the hole so the
+ * Paints what sits behind the black hole: deep space and one subject (the CREW mark, or a piece's print) centred on the hole so the
  * lens bends it into an Einstein ring.
  */
 export const SPACE = "#0b0812";
@@ -22,15 +21,6 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
     images.set(src, pending);
   }
   return pending;
-}
-
-function rand(seed: number) {
-  let state = seed % 2147483647;
-  if (state <= 0) state += 2147483646;
-  return () => {
-    state = (state * 16807) % 2147483647;
-    return (state - 1) / 2147483646;
-  };
 }
 
 export async function paintBackdrop(
@@ -65,17 +55,6 @@ export async function paintBackdrop(
   ctx.fillStyle = haze;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const next = rand(4271);
-  const area = canvas.width * canvas.height;
-  const count = Math.round(Math.min(900, area / 2400));
-  for (let index = 0; index < count; index += 1) {
-    const size = next() < 0.92 ? 0.6 + next() * 0.9 : 1.4 + next() * 1.3;
-    ctx.globalAlpha = 0.25 + next() * 0.65;
-    ctx.fillStyle = next() < 0.85 ? "#f2ede4" : "#fec652";
-    ctx.fillRect(next() * canvas.width, next() * canvas.height, size, size);
-  }
-  ctx.globalAlpha = 1;
-
   try {
     const src =
       backdrop.kind === "mark"
@@ -96,7 +75,7 @@ export async function paintBackdrop(
     ctx.drawImage(image, cx - w / 2, cy - h / 2, w, h);
     ctx.globalAlpha = 1;
   } catch {
-    /* the starfield alone still reads as space */
+    /* the stars (stars.ts) alone still read as space */
   }
   return canvas;
 }

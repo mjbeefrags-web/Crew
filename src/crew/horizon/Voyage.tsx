@@ -66,7 +66,8 @@ type Caption = { from: number; to: number; title: string; text: string };
 
 const CAPTIONS: readonly Caption[] = [
   {
-    from: 0.0,
+    // After the opening dash is under way: the view first, then the piece.
+    from: 0.022,
     to: 0.15,
     title: "Light bends here",
     text: "Its gravity pulls the stars behind it into a ring around the dark.",
@@ -432,8 +433,10 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         lagForward = [fx, fy, fz];
         lagSpeed = [wx - along * fx, wy - along * fy, wz - along * fz];
       }
-      // Never so far behind that the hole leaves the screen.
-      const most = Math.atan(base.tanHalf * 0.7);
+      // Never so far behind that the hole leaves the screen; on the opening
+      // dashes the camera keeps its eyes on it.
+      const leash = shown < HOLDS[1]![0] ? 0.25 : 0.7;
+      const most = Math.atan(base.tanHalf * leash);
       const cos =
         target[0] * lagForward[0] +
         target[1] * lagForward[1] +
@@ -670,6 +673,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       drawVoyage(gl, {
         width: canvas.width,
         height: canvas.height,
+        pixel: canvas.height / Math.max(1, vh),
         unit: unitOf(vw, vh) * (canvas.height / Math.max(1, vh)),
         centreY,
         stepScale: STEP_SCALE,
@@ -690,53 +694,6 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         },
         tension,
         flash,
-        // Star dash: Transition 1 (zoom 0.0-0.15) + Transition 2 (orbit 0.17-0.86)
-        starDashProgress: (() => {
-          // Transition 1: zoom out → dash sweep → zoom in (0.0 to 0.15)
-          if (shown <= 0.15) {
-            const t = shown / 0.15;
-            // Ease out, brief hold at middle, ease in
-            if (t < 0.45) return easeOut(t / 0.45) * 0.5;
-            if (t < 0.55) return 0.5; // hold at max dash
-            return 0.5 + easeIn((t - 0.55) / 0.45) * 0.5;
-          }
-          // Transition 2: orbital rotation with dash pulsing at each hold (0.17 to 0.86)
-          if (shown >= 0.17 && shown <= 0.86) {
-            const orbitalT = (shown - 0.17) / (0.86 - 0.17);
-            // Pulse during each HOLD segment
-            for (const [start, end] of HOLDS) {
-              if (shown >= start && shown <= end) {
-                const holdT = (shown - start) / (end - start);
-                const base = orbitalT * 0.85 + 0.075; // base progress
-                const pulse = Math.sin(holdT * Math.PI) * 0.125; // pulse during hold
-                return base + pulse;
-              }
-            }
-            return orbitalT * 0.85 + 0.075;
-          }
-          // Transition 3 (fall): no dash
-          return 0;
-        })(),
-        starDashDensity: (() => {
-          if (shown <= 0.15) {
-            const t = shown / 0.15;
-            // Density peaks at middle of zoom
-            return 0.6 + Math.sin(t * Math.PI) * 0.4;
-          }
-          if (shown >= 0.17 && shown <= 0.86) {
-            // Higher density during holds, lower during hops
-            for (const [start, end] of HOLDS) {
-              if (shown >= start && shown <= end) return 1.2;
-            }
-            return 0.7;
-          }
-          return 0;
-        })(),
-        starDashSpeed: (() => {
-          if (shown <= 0.15) return 0.8; // slower during zoom
-          if (shown >= 0.17 && shown <= 0.86) return 1.2; // faster during orbit
-          return 1.0;
-        })(),
       });
       if (dust && dustCtx)
         drawDust(dustCtx, view, previousView, {

@@ -7,6 +7,8 @@
  * and colour following g·T. The shadow is drawn at b = 3√3 M, with its
  * photon ring and a lensed ghost arc of the far side.
  */
+import { createStarField } from "./stars";
+
 type Particle = { r: number; theta: number; size: number; warmth: number };
 
 const TILT = 0.36;
@@ -46,6 +48,7 @@ export function createCanvasHole(
   let width = 0;
   let height = 0;
   let backdrop: HTMLCanvasElement | null = null;
+  const stars = createStarField();
 
   const seed = (count: number) => {
     particles = Array.from({ length: count }, () => ({
@@ -97,6 +100,7 @@ export function createCanvasHole(
     resize(nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
+      stars.resize(width, height);
       if (!particles.length) seed(width < 520 ? 170 : 260);
     },
     setBackdrop(image) {
@@ -115,6 +119,7 @@ export function createCanvasHole(
         ctx.fillStyle = "#0b0812";
         ctx.fillRect(0, 0, width, height);
       }
+      stars.draw(ctx, dt, cx, cy, shadowR);
       const glow = ctx.createRadialGradient(
         cx,
         cy,

@@ -60,6 +60,8 @@ export function drawStop(
     width: size.width,
     height: size.height,
     unit: 0.5 * Math.min(size.height, size.width * 1.35) * (size.zoom ?? 1),
+    // Stars sized for how large the picture is shown, not for its pixels.
+    pixel: Math.max(1, Math.min(size.width, size.height) / 640),
     centreY: size.centreY,
     stepScale: 0.6,
     camera: cameraAt(progress),

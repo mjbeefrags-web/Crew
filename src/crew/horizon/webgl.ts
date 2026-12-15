@@ -37,7 +37,9 @@ import {
   disposeFullscreenGl,
   type FullscreenGl,
 } from "./fullscreenGl";
-const FRAGMENT = `
+import { SKY_DRIFT, STARS_EXTENSION, STARS_GLSL } from "./stars";
+
+const FRAGMENT = `${STARS_EXTENSION}
 precision highp float;
 uniform vec2 uRes;
 uniform vec2 uCenter;
@@ -48,6 +50,7 @@ uniform vec2 uShift;
 uniform sampler2D uBg;
 uniform vec3 uHot;
 uniform vec3 uWarm;
+uniform float uPx;                  // buffer pixels per CSS pixel
 
 // Geometry, in units of M.
 const float HORIZON = 2.0;          // event horizon, r = 2M
@@ -103,6 +106,34 @@ float fbm(vec2 p) {
     a *= 0.5;
   }
   return v;
+}
+
+${STARS_GLSL}
+// The stars at sky position src (CSS pixels from the hole). jx and jy are how
+// far src moves from one CSS pixel to the next, right and up: see stars.ts.
+vec3 starsAt(vec2 src, vec2 jx, vec2 jy) {
+  float det = jx.x * jy.y - jx.y * jy.x;
+  // On the Einstein ring itself the sky turns inside out between one pixel
+  // and the next and its slope says nothing: no star is drawn in that hairline.
+  float raw = 1.0 / max(abs(det), 1e-3);
+  float gain = min(raw, 3.2) * (1.0 - smoothstep(4.0, 9.0, raw));
+  if (gain < 0.03) return vec3(0.0);
+  float inv = (det < 0.0 ? -1.0 : 1.0) / max(abs(det), 1e-3);
+  // The whole sky turns together: stars are too far away for parallax.
+  vec2 at = src - vec2(${SKY_DRIFT[0].toFixed(2)}, ${(-SKY_DRIFT[1]).toFixed(2)}) * uTime;
+  vec3 sum = vec3(0.0);
+  for (int l = 0; l < 3; l++) {
+    float cell = l == 0 ? 190.0 : l == 1 ? 84.0 : 38.0;
+    vec2 id = floor(at / cell);
+    vec4 h = starRand(vec3(id, float(l) * 17.0 + 3.0));
+    vec4 k = starRand(vec3(id + 91.7, float(l) * 29.0 + 5.0));
+    if (k.x > 0.62) continue;
+    vec2 d = (id + 0.5 + (h.xy - 0.5) * 0.5) * cell - at;
+    vec2 px = vec2(jy.y * d.x - jy.x * d.y, jx.x * d.y - jx.y * d.x) * inv;
+    float flux = l == 0 ? 0.45 + 0.55 * k.y * k.y : l == 1 ? 0.12 + 0.3 * k.y * k.y : 0.1 * k.y;
+    sum += starLight(px, flux, h, gain, cell * 0.24, uTime);
+  }
+  return sum;
 }
 
 vec3 background(vec2 px) {
@@ -238,12 +269,17 @@ void main() {
   }
 
   vec3 base = vec3(0.0);
+  // Project to the backdrop plane exactly (rays stop just past it, each a
+  // little differently; reading where one stopped would step the image).
+  vec3 dir = normalize(vel);
+  vec2 src = pos.xy;
+  if (dir.z > 0.0) src += dir.xy * ((SOURCE - pos.z) / dir.z);
+  // In CSS pixels, with its change per CSS pixel. Derivatives have to be
+  // taken here, where every pixel runs the same code.
+  vec2 star = src / B_CRIT * uRs / uPx;
+  vec2 jx = dFdx(star) * uPx;
+  vec2 jy = dFdy(star) * uPx;
   if (!captured) {
-    // Project to the backdrop plane exactly (rays stop just past it, each a
-    // little differently; reading where one stopped would step the image).
-    vec3 dir = normalize(vel);
-    vec2 src = pos.xy;
-    if (dir.z > 0.0) src += dir.xy * ((SOURCE - pos.z) / dir.z);
     // The sky slides slowly behind the hole (and with the pointer, where the
     // page allows). The hole stays put; the lens turns that small slide into
     // arcs streaming round the Einstein ring. The slide fades with distance,
@@ -251,6 +287,7 @@ void main() {
     // moves: a gravity well, not a wobbling background.
     src += uShift * exp(-max(b - B_CRIT, 0.0) / 20.0);
     base = dir.z > 0.0 ? background(uCenter + (src / B_CRIT) * uRs) : vec3(0.043, 0.031, 0.071);
+    if (dir.z > 0.0) base += starsAt(star, jx, jy) * smoothstep(0.35, 0.6, dir.z);
   }
   // The shadow is exact without the trace: a ray falls in when b < 3√3 M.
   // Drawn analytically, its edge is smooth at any resolution.
@@ -298,6 +335,7 @@ export function createGl(canvas: HTMLCanvasElement): GlState | null {
       "uBg",
       "uHot",
       "uWarm",
+      "uPx",
     ],
     "low-power",
   );
@@ -326,6 +364,8 @@ export function drawGl(
   frame: {
     width: number;
     height: number;
+    /** Buffer pixels per CSS pixel. */
+    pixel: number;
     centre: readonly [number, number];
     radius: number;
     time: number;
@@ -345,6 +385,7 @@ export function drawGl(
     (1 - frame.centre[1]) * frame.height,
   );
   gl.uniform1f(uniforms.uRs, frame.radius);
+  gl.uniform1f(uniforms.uPx, frame.pixel);
   gl.uniform1f(uniforms.uTime, frame.time);
   gl.uniform1f(uniforms.uTilt, frame.tilt);
   gl.uniform2f(uniforms.uShift, frame.shift[0], frame.shift[1]);

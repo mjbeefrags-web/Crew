@@ -111,6 +111,30 @@ describe("the flight", () => {
     expect(frames[SAMPLES]!.distance).toBeLessThan(3);
   });
 
+  it("opens by dashing round the hole, not by zooming out and in", () => {
+    const dashes = FLIGHT.filter((stop) => stop.move === "dash");
+    expect(dashes).toHaveLength(2);
+    for (const dash of dashes) {
+      const before = FLIGHT[FLIGHT.indexOf(dash) - 1]!;
+      let last = cameraAt(before.at);
+      let travelled = 0;
+      for (let i = 1; i <= 200; i++) {
+        const now = cameraAt(before.at + ((dash.at - before.at) * i) / 200);
+        // Never pulls back, never loses sight of the hole.
+        expect(now.distance).toBeLessThanOrEqual(last.distance + 1e-9);
+        expect(Math.hypot(...now.hole)).toBeLessThan(1e-6);
+        travelled += Math.acos(
+          Math.min(
+            1,
+            dot(now.position, last.position) / (now.distance * last.distance),
+          ),
+        );
+        last = now;
+      }
+      expect(travelled).toBeGreaterThan((110 * Math.PI) / 180);
+    }
+  });
+
   it("hops between viewpoints: lifts away mid-move, lands closer each time", () => {
     const landings = FLIGHT.filter((stop) => stop.move === "hop");
     // (The dive between the second and third pieces is not a hop.)

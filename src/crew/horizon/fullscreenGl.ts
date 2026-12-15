@@ -19,7 +19,7 @@ function contextFor(
   canvas: HTMLCanvasElement,
   powerPreference: WebGLPowerPreference,
 ) {
-  return canvas.getContext("webgl", {
+  const gl = canvas.getContext("webgl", {
     antialias: false,
     alpha: false,
     depth: false,
@@ -27,6 +27,9 @@ function contextFor(
     preserveDrawingBuffer: false,
     powerPreference,
   });
+  // dFdx / dFdy, for the stars (stars.ts).
+  gl?.getExtension("OES_standard_derivatives");
+  return gl;
 }
 
 /** Start compiling and linking; nothing here waits for the driver. */

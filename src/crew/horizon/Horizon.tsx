@@ -182,6 +182,7 @@ export function Horizon({
         drawGl(gl, {
           width: canvas.width,
           height: canvas.height,
+          pixel: canvas.width / Math.max(1, canvas.clientWidth),
           // Fixed in place: the hole never follows the pointer.
           centre: [cx, cy],
           // A black hole's size doesn't pulse; the disk's brightness flickers instead (shader).
