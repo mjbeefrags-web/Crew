@@ -105,10 +105,10 @@ test("shop filters live in the URL and survive a reload", async ({ page }) => {
   await toggle.click();
   await page.getByRole("button", { name: "Black", exact: true }).click();
   await page.getByRole("button", { name: "XL", exact: true }).click();
-  await page.getByRole("combobox").selectOption("price-desc");
+  await page.getByRole("combobox").selectOption("name");
   await expect(page).toHaveURL(/colour=Black/);
   await expect(page).toHaveURL(/size=XL/);
-  await expect(page).toHaveURL(/sort=price-desc/);
+  await expect(page).toHaveURL(/sort=name/);
   await expect(page.locator(".feature")).toHaveCount(0);
   await expect(page.locator(".grid .card").first()).toBeVisible();
 
@@ -120,7 +120,7 @@ test("shop filters live in the URL and survive a reload", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Black", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("combobox")).toHaveValue("price-desc");
+  await expect(page.getByRole("combobox")).toHaveValue("name");
   await page
     .getByRole("list", { name: "Active filters" })
     .getByRole("button", { name: /Size XL/ })
@@ -133,6 +133,49 @@ test("shop filters live in the URL and survive a reload", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Show every piece" }).click();
   await expect(page).toHaveURL(/\/shop$/);
+});
+
+test("the shop opens on all five pieces and takes you to the one you pick", async ({
+  page,
+}) => {
+  await page.goto("/shop");
+  const pieces = page.locator(".lineup a");
+  await expect(pieces).toHaveCount(5);
+  const height = page.viewportSize()!.height;
+  for (const box of await pieces.evaluateAll((all) =>
+    all.map((piece) => piece.getBoundingClientRect().top),
+  ))
+    expect(box).toBeLessThan(height);
+
+  await pieces.nth(3).click();
+  const stage = page.locator(".feature").nth(3);
+  // It lands clear of the header and the rail, whole photo in view.
+  await expect
+    .poll(async () => {
+      const photo = (await stage.locator(".feature-photo").boundingBox())!;
+      const bar = (await page.locator(".shop-bar").boundingBox())!;
+      return (
+        photo.y >= bar.y + bar.height - 1 && photo.y + photo.height <= height
+      );
+    })
+    .toBe(true);
+  await expect(
+    page.getByRole("navigation", { name: "Pieces" }).locator("[aria-current]"),
+  ).toHaveText("Lost in the Frequency");
+
+  // Same piece, other views.
+  const photo = stage.locator(".feature-photo img");
+  const back = await photo.getAttribute("src");
+  await stage.getByRole("button", { name: "Print" }).click();
+  await expect(photo).not.toHaveAttribute("src", back!);
+
+  // Filtering from down here brings the results to you.
+  await page.getByRole("button", { name: /^Filter/ }).click();
+  await page
+    .locator("#shop-filters")
+    .getByRole("button", { name: "Black", exact: true })
+    .click();
+  await expect(page.locator(".grid .card").first()).toBeInViewport();
 });
 
 test("about and contact are keyboard reachable and honest", async ({

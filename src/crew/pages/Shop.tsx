@@ -1,27 +1,17 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import type { Product } from "../../domain/product";
 import type { ProductSort } from "../../domain/service";
 import { trackEvent } from "../../lib/insights";
 import { useSeo } from "../../lib/useSeo";
+import { productTitle } from "../data/editorial";
 import {
-  editorialFor,
-  hasBakedLabel,
-  photoFor,
-  photoSrcSet,
-  productTitle,
-} from "../data/editorial";
-import {
-  isSoldOut,
   sortSizes,
   unitPrice,
   useAllProducts,
   useProductList,
 } from "../lib/catalog";
-import { preloadProductPage, useMorphLink } from "../lib/morph";
-import { Price } from "../ui/Price";
-import { leadColour, ProductCard } from "../ui/ProductCard";
-import { QuickBuy } from "../ui/QuickBuy";
+import { ProductCard } from "../ui/ProductCard";
+import { FeaturePlate, LineUp, PieceRail } from "../ui/ShopStage";
 import "../styles/shop.css";
 
 const SORTS: readonly { value: ProductSort; label: string }[] = [
@@ -35,153 +25,6 @@ const SORTS: readonly { value: ProductSort; label: string }[] = [
 const isSort = (value: string | null): value is ProductSort =>
   SORTS.some((item) => item.value === value);
 
-/** A piece in the default view, given the room its print deserves. Every
- *  hoodie gets one; they alternate sides so the run reads like spreads. */
-/** The description without the print's line when it opens with it (the plate
- *  already shows that line as a quote). */
-function afterLine(description: string, line: string | undefined) {
-  if (!line) return description;
-  const clean = (text: string) =>
-    text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-  const words = clean(line);
-  const sentences = description.split(/(?<=[.!?])\s+/);
-  let taken = "";
-  for (let index = 0; index < sentences.length; index += 1) {
-    taken = clean(sentences.slice(0, index + 1).join(" "));
-    if (taken === words)
-      return sentences.slice(index + 1).join(" ") || description;
-    if (!words.startsWith(taken)) break;
-  }
-  return description;
-}
-
-function FeaturePlate({
-  product,
-  index = 0,
-}: {
-  product: Product;
-  index?: number;
-}) {
-  const first = index === 0;
-  const editorial = editorialFor(product.slug);
-  const [colour, setColour] = useState(() => leadColour(product));
-  const photo = photoFor(product.slug, colour, product.imageUrl);
-  const plateRef = useRef<HTMLElement | null>(null);
-  const title = productTitle(product.name);
-  const href = `/shop/${product.slug}`;
-  const titleId = useId();
-  const morph = useMorphLink();
-  const go = {
-    onClick: (event: React.MouseEvent<HTMLAnchorElement>) =>
-      morph(event, href, colour ? { colour } : undefined),
-    onPointerEnter: () => void preloadProductPage(),
-    onFocus: () => void preloadProductPage(),
-  };
-  return (
-    <article
-      ref={plateRef}
-      className={`feature${index % 2 === 1 ? " feature--flip" : ""}`}
-      aria-labelledby={titleId}
-      style={
-        {
-          ...(editorial ? { "--tint": editorial.tint } : {}),
-          "--i": Math.min(index, 6),
-        } as React.CSSProperties
-      }
-    >
-      {/* The title link is the one tab stop; the photo repeats it for pointers. */}
-      <Link
-        className="feature-photo"
-        to={href}
-        state={colour ? { colour } : undefined}
-        tabIndex={-1}
-        aria-hidden="true"
-        data-morph-source=""
-        {...go}
-      >
-        {/* Keyed by colourway: a new colour crossfades in. */}
-        <span className="feature-frame" key={photo}>
-          <img
-            className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
-            src={photo}
-            srcSet={photoSrcSet(photo)}
-            sizes="(max-width: 759px) 100vw, 50vw"
-            alt=""
-            width={800}
-            height={1000}
-            loading={first ? "eager" : "lazy"}
-            fetchPriority={first ? "high" : "auto"}
-            decoding="async"
-          />
-        </span>
-        {isSoldOut(product) && <span className="card-flag">Sold out</span>}
-      </Link>
-      <div className="feature-copy">
-        <span className="feature-no" aria-hidden="true">
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        {editorial && <p className="feature-world">{editorial.world}</p>}
-        <h2 id={titleId} className="feature-title">
-          <Link to={href} {...go}>
-            {title}
-          </Link>
-        </h2>
-        {editorial?.line && (
-          <p className="feature-line">
-            <span className="visually-hidden">Printed on the garment: </span>“
-            {editorial.line}”
-          </p>
-        )}
-        {product.description && (
-          <p className="feature-text">
-            {afterLine(product.description, editorial?.line)}
-          </p>
-        )}
-        <Price
-          className="feature-price"
-          amount={unitPrice(product)}
-          currency={product.currency}
-          compareAt={product.salePrice ? product.price : undefined}
-        />
-        <QuickBuy
-          product={product}
-          colour={colour}
-          onColour={setColour}
-          photo={() =>
-            plateRef.current?.querySelector<HTMLImageElement>(
-              ".feature-photo img",
-            )
-          }
-        >
-          <Link
-            className="btn btn--line feature-cta"
-            to={href}
-            state={colour ? { colour } : undefined}
-            {...go}
-          >
-            View piece
-            <span className="visually-hidden">: {title}</span>
-          </Link>
-        </QuickBuy>
-        {editorial && (
-          <img
-            className="feature-art"
-            src={editorial.artwork}
-            alt={`The ${title} back print`}
-            width={664}
-            height={900}
-            loading="lazy"
-            decoding="async"
-          />
-        )}
-      </div>
-    </article>
-  );
-}
-
 export function ShopPage() {
   const [params, setParams] = useSearchParams();
   const term = params.get("q") ?? "";
@@ -193,8 +36,10 @@ export function ShopPage() {
   const inStock = params.get("stock") === "1";
   const [draft, setDraft] = useState(term);
   const activeFilters = [colour, size, inStock].filter(Boolean).length;
-  // Opens by itself when a shared link arrives with filters set.
-  const [panelOpen, setPanelOpen] = useState(activeFilters > 0);
+  // Opens by itself when a shared link arrives with a search or filters set.
+  const [panelOpen, setPanelOpen] = useState(
+    activeFilters > 0 || Boolean(term),
+  );
   // The panel stays in the page while its exit plays, then is hidden.
   const [panelClosing, setPanelClosing] = useState(false);
   const togglePanel = () => {
@@ -264,6 +109,15 @@ export function ShopPage() {
     return sortSizes([...seen]);
   }, [everything.data]);
 
+  // Sorting by price means nothing while everything costs the same.
+  const pricesVary =
+    new Set((everything.data ?? []).map((product) => unitPrice(product))).size >
+    1;
+  const sorts = SORTS.filter(
+    (item) =>
+      pricesVary || item.value === sort || !item.value.startsWith("price"),
+  );
+
   useEffect(() => {
     if (term) trackEvent("search", { query: term });
   }, [term]);
@@ -273,7 +127,8 @@ export function ShopPage() {
   const narrowed = Boolean(term || activeFilters);
   // The editorial layout is for browsing the collection as curated; a search
   // or filter gets a plain, even grid that is quick to scan.
-  const editorialView = !narrowed && sort === "featured" && items.length > 0;
+  const browsing = !narrowed && sort === "featured";
+  const editorialView = browsing && items.length > 0;
 
   // When a search, filter or sort changes the results, the new set rises in,
   // staggered. Never on the first render: the page change already moved.
@@ -289,6 +144,21 @@ export function ShopPage() {
     firstKey.current !== null && firstKey.current !== resultsKey
       ? " results-enter"
       : "";
+  // Filtering from far down the page: bring the new results to you.
+  const introRef = useRef<HTMLElement | null>(null);
+  const shownKey = useRef(resultsKey);
+  useEffect(() => {
+    const before = shownKey.current;
+    shownKey.current = resultsKey;
+    if (!before || before === resultsKey || !introRef.current) return;
+    const bar = document.querySelector<HTMLElement>(".shop-bar");
+    if (editorialView || !bar) return;
+    const top =
+      introRef.current.getBoundingClientRect().bottom +
+      window.scrollY -
+      parseFloat(getComputedStyle(bar).top || "0");
+    if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
+  }, [resultsKey, editorialView]);
   const order = (index: number) =>
     ({ "--i": Math.min(index, 6) }) as React.CSSProperties;
   const example = everything.data?.[0]
@@ -314,56 +184,29 @@ export function ShopPage() {
 
   return (
     <div className="shop">
-      <header className="shop-intro">
+      <header className="shop-intro" ref={introRef}>
         <h1>Shop</h1>
-        <div className="shop-intro-text">
-          <p>
-            Psychedelic Minds, Drop 02. Every piece is built around one
-            full-colour back print.
-          </p>
-          <Link className="link section-link" to="/looks">
-            See all five side by side
-          </Link>
-        </div>
+        <p>
+          Psychedelic Minds, Drop 02. Every piece is built around one
+          full-colour back print.
+        </p>
       </header>
 
+      {editorialView && <LineUp items={items} />}
+      {browsing && list.isPending && (
+        <ul className="lineup lineup--ghost" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((index) => (
+            <li key={index} />
+          ))}
+        </ul>
+      )}
+
       <div className="shop-bar">
-        <form
-          className="shop-search"
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            update({ q: draft.trim() });
-          }}
-        >
-          <label className="visually-hidden" htmlFor="shop-q">
-            Search pieces
-          </label>
-          <input
-            id="shop-q"
-            type="search"
-            name="q"
-            value={draft}
-            placeholder="Search pieces…"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          {draft && (
-            <button
-              type="button"
-              className="shop-search-clear"
-              onClick={() => {
-                setDraft("");
-                update({ q: "" });
-              }}
-            >
-              <span aria-hidden="true">×</span>
-              <span className="visually-hidden">Clear search</span>
-            </button>
-          )}
-        </form>
+        {editorialView ? (
+          <PieceRail items={items} />
+        ) : (
+          <span className="shop-bar-title">The collection</span>
+        )}
         <button
           type="button"
           className="shop-refine"
@@ -371,7 +214,7 @@ export function ShopPage() {
           aria-controls="shop-filters"
           onClick={togglePanel}
         >
-          Filter
+          Filter<span className="shop-refine-more"> and search</span>
           {activeFilters > 0 && (
             <span
               key={activeFilters}
@@ -385,24 +228,6 @@ export function ShopPage() {
             <span className="visually-hidden"> ({activeFilters} active)</span>
           )}
         </button>
-        <label className="shop-sort">
-          <span>Sort</span>
-          <select
-            value={sort}
-            onChange={(event) =>
-              update({
-                sort:
-                  event.target.value === "featured" ? "" : event.target.value,
-              })
-            }
-          >
-            {SORTS.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
 
       <div
@@ -415,6 +240,62 @@ export function ShopPage() {
             setPanelClosing(false);
         }}
       >
+        <div className="shop-find">
+          <form
+            className="shop-search"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              update({ q: draft.trim() });
+            }}
+          >
+            <label className="visually-hidden" htmlFor="shop-q">
+              Search pieces
+            </label>
+            <input
+              id="shop-q"
+              type="search"
+              name="q"
+              value={draft}
+              placeholder="Search pieces…"
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            {draft && (
+              <button
+                type="button"
+                className="shop-search-clear"
+                onClick={() => {
+                  setDraft("");
+                  update({ q: "" });
+                }}
+              >
+                <span aria-hidden="true">×</span>
+                <span className="visually-hidden">Clear search</span>
+              </button>
+            )}
+          </form>
+          <label className="shop-sort">
+            <span>Sort</span>
+            <select
+              value={sort}
+              onChange={(event) =>
+                update({
+                  sort:
+                    event.target.value === "featured" ? "" : event.target.value,
+                })
+              }
+            >
+              {sorts.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <fieldset className="filter">
           <legend>Colour</legend>
           <div className="filter-options">
@@ -463,7 +344,7 @@ export function ShopPage() {
         </fieldset>
       </div>
 
-      <div className="shop-status">
+      <div className={`shop-status${editorialView ? " visually-hidden" : ""}`}>
         <p className="shop-total" role="status" aria-live="polite">
           {list.isPending
             ? "Loading pieces…"
@@ -511,16 +392,13 @@ export function ShopPage() {
           </button>
         </div>
       ) : list.isPending ? (
-        <div className="shop-ghost" aria-hidden="true">
-          <div className="feature feature--ghost">
-            <span className="feature-photo" />
-            <span className="feature-copy">
-              <span className="ghost-line" />
-              <span className="ghost-line ghost-line--title" />
-              <span className="ghost-line ghost-line--short" />
-            </span>
-          </div>
-        </div>
+        browsing ? null : (
+          <ul className="grid shop-ghost" aria-hidden="true">
+            {[0, 1, 2, 3].map((index) => (
+              <li key={index} />
+            ))}
+          </ul>
+        )
       ) : items.length === 0 ? (
         <div className="state">
           <h2>
@@ -554,6 +432,12 @@ export function ShopPage() {
           {items.map((product, index) => (
             <FeaturePlate key={product.id} product={product} index={index} />
           ))}
+          <footer className="shop-end">
+            <Link className="btn btn--line" to="/looks">
+              See all five side by side
+            </Link>
+            <p>Model photos are AI-generated. The print is the real artwork.</p>
+          </footer>
         </div>
       ) : (
         <ul

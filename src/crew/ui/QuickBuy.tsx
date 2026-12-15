@@ -17,6 +17,7 @@ export function QuickBuy({
   onColour,
   photo,
   swatches = true,
+  labels = false,
   children,
 }: {
   product: Product;
@@ -26,6 +27,8 @@ export function QuickBuy({
   photo: () => HTMLImageElement | null | undefined;
   /** Show the colour choice; tight cards leave it to the product's lead colour. */
   swatches?: boolean;
+  /** Name the choices on screen (and the colour chosen), where there is room. */
+  labels?: boolean;
   /** Extra actions beside Add to cart (the View link). */
   children?: React.ReactNode;
 }) {
@@ -49,7 +52,10 @@ export function QuickBuy({
     <div className="quick">
       {swatches && product.colors.length > 0 && (
         <fieldset className="quick-options">
-          <legend className="visually-hidden">Colour</legend>
+          <legend className={labels ? "quick-legend" : "visually-hidden"}>
+            Colour
+            {labels && colour && <span> {colour}</span>}
+          </legend>
           <div className="quick-swatches">
             {product.colors.map((item) => {
               const out = !colourInStock(product, item.name);
@@ -81,7 +87,10 @@ export function QuickBuy({
       )}
       {sizes.length > 0 && (
         <fieldset className="quick-options">
-          <legend className="visually-hidden">Size</legend>
+          <legend className={labels ? "quick-legend" : "visually-hidden"}>
+            Size
+            {labels && size && <span> {size}</span>}
+          </legend>
           <div className="quick-sizes">
             {sizes.map((value) => {
               const out = stockFor(product, colour, value) === 0;
