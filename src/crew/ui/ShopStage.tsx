@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { psychedelicThumb } from "../../data/psychedelic";
 import type { Product } from "../../domain/product";
 import {
   editorialFor,
@@ -127,10 +128,14 @@ export function PieceRail({ items }: { items: readonly Product[] }) {
             onClick={(event) => goToPiece(event, product.slug)}
           >
             <img
-              src={editorial?.artwork ?? product.imageUrl}
+              src={
+                editorial
+                  ? psychedelicThumb(editorial.artwork)
+                  : product.imageUrl
+              }
               alt=""
-              width={664}
-              height={900}
+              width={120}
+              height={160}
               decoding="async"
             />
             <span className="rail-name">{shortTitle(product)}</span>
