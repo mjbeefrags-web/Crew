@@ -1,7 +1,7 @@
 /**
  * Dust in space around the flight: specks fixed in the world, so when the
- * camera moves they stream past it (streaked by how far they moved since
- * the last frame) while the hole stays put. Nearby things moving past is
+ * camera moves they stream past it (each trailing a tapering tail as long
+ * as it moved while the shutter was open, trail.ts) while the hole stays put. Nearby things moving past is
  * what tells the eye that you are the one moving.
  *
  * The field is procedural and endless: space is cut into cubes, each holding
@@ -36,6 +36,16 @@ const smooth = (edge0: number, edge1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** Mostly white, some blue-white, a few warm, like the sky behind. */
+const TINTS = [
+  "rgb(255, 250, 242)",
+  "rgb(255, 250, 242)",
+  "rgb(196, 214, 255)",
+  "rgb(255, 222, 178)",
+];
+/** Longest tail, as a fraction of the canvas's shorter side. */
+const LONGEST = 0.22;
+
 export type DustFrame = {
   width: number;
   height: number;
@@ -45,6 +55,8 @@ export type DustFrame = {
   centreY: number;
   /** 0..1: the fall to black takes the dust with it. */
   fade: number;
+  /** Stretches the movement since `previous` to a full shutter. */
+  stretch: number;
 };
 
 export function drawDust(
@@ -74,8 +86,7 @@ export function drawDust(
     const k = frame.unit / (z * view.tanHalf);
     return { x: cx + dot(v, view.right) * k, y: cy - dot(v, view.up) * k, z };
   };
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "rgb(255, 246, 232)";
+  const longest = Math.min(frame.width, frame.height) * LONGEST;
   CELLS.forEach((size, layer) => {
     const weight = Math.exp(-((Math.log(size / ideal) / 0.85) ** 2));
     if (weight < 0.04) return;
@@ -108,25 +119,39 @@ export function drawDust(
             (1 - frame.fade) *
             0.9;
           if (alpha < 0.02) continue;
-          let dx = then.x - now.x;
-          let dy = then.y - now.y;
-          const length = Math.hypot(dx, dy);
-          if (length > 140) {
-            dx *= 140 / length;
-            dy *= 140 / length;
+          let dx = (then.x - now.x) * frame.stretch;
+          let dy = (then.y - now.y) * frame.stretch;
+          let length = Math.hypot(dx, dy);
+          if (length > longest) {
+            dx *= longest / length;
+            dy *= longest / length;
+            length = longest;
           }
+          const half =
+            Math.min(
+              3.4,
+              Math.max(
+                0.8,
+                (size * frame.unit * 0.032) / (now.z * camera.tanHalf),
+              ),
+            ) / 2;
+          ctx.fillStyle =
+            TINTS[Math.floor(hash(x, y, z, layer + 51) * TINTS.length)]!;
+          // The speck itself, then its tail: full width at the speck, a
+          // point where it was when the shutter opened.
           ctx.globalAlpha = alpha;
-          ctx.lineWidth = Math.min(
-            3,
-            Math.max(
-              0.7,
-              (size * frame.unit * 0.03) / (now.z * camera.tanHalf),
-            ),
-          );
           ctx.beginPath();
-          ctx.moveTo(now.x, now.y);
-          ctx.lineTo(now.x + dx + 0.01, now.y + dy);
-          ctx.stroke();
+          ctx.arc(now.x, now.y, half, 0, Math.PI * 2);
+          ctx.fill();
+          if (length < half * 2) continue;
+          const nx = (-dy / length) * half;
+          const ny = (dx / length) * half;
+          ctx.globalAlpha = alpha * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(now.x + nx, now.y + ny);
+          ctx.lineTo(now.x + dx, now.y + dy);
+          ctx.lineTo(now.x - nx, now.y - ny);
+          ctx.fill();
         }
   });
   ctx.globalAlpha = 1;

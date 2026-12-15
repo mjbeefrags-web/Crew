@@ -63,6 +63,9 @@ uniform float uWordMirror;
 uniform float uTension;
 uniform float uFlash;
 uniform float uPx;       // buffer pixels per CSS pixel
+// How far the camera turned while the shutter was open (trail.ts).
+uniform vec3 uOrbit;
+uniform vec3 uAim;
 
 const float HORIZON = 2.0;
 const float R_IN = 6.0;
@@ -128,10 +131,29 @@ vec3 sky(vec3 d) {
 }
 
 ${STARS_GLSL}
+// The star nearest direction d on one layer of the sky: directions are laid
+// on a cube, each face cut into n by n cells holding at most one star. Gives
+// the way from d to it, and its brightness (0 where the cell is empty).
+vec3 starNear(vec3 d, int l, float n, out vec4 h, out float flux) {
+  vec3 m = abs(d);
+  float face = m.x > m.y && m.x > m.z ? 0.0 : m.y > m.z ? 1.0 : 2.0;
+  vec3 v = face < 0.5 ? d.yzx : face < 1.5 ? d.zxy : d;
+  vec2 uv = v.xy / abs(v.z);
+  float side = face + (v.z < 0.0 ? 3.0 : 0.0);
+  vec2 id = floor(uv * n);
+  h = starRand(vec3(id, side * 7.0 + float(l) * 53.0 + 3.0));
+  vec4 k = starRand(vec3(id + 91.7, side * 11.0 + float(l) * 71.0 + 5.0));
+  flux = l == 0 ? 0.45 + 0.55 * k.y * k.y : l == 1 ? 0.12 + 0.3 * k.y * k.y : 0.1 * k.y + 0.004;
+  if (k.x > 0.62) flux = 0.0;
+  vec2 at = (id + 0.5 + (h.xy - 0.5) * 0.5) / n;
+  vec3 w = normalize(vec3(at, v.z < 0.0 ? -1.0 : 1.0));
+  return (face < 0.5 ? w.zxy : face < 1.5 ? w.yzx : w) - d;
+}
+
 // The stars in direction d. jx and jy are how far d turns from one CSS pixel
-// to the next, right and up, lens included: see stars.ts. Directions are
-// laid on a cube, each face cut into cells holding at most one star.
-vec3 starsAt(vec3 d, vec3 jx, vec3 jy) {
+// to the next, right and up, lens included: see stars.ts. slide is how far,
+// in CSS pixels, the view alone slid under the shutter here (uAim).
+vec3 starsAt(vec3 d, vec3 jx, vec3 jy, vec2 slide) {
   float a = dot(jx, jx);
   float b = dot(jx, jy);
   float c = dot(jy, jy);
@@ -146,26 +168,50 @@ vec3 starsAt(vec3 d, vec3 jx, vec3 jy) {
   float beta = length(d + normalize(uCam)) / plain;
   gain *= smoothstep(14.0, 44.0, beta);
   if (gain < 0.03) return vec3(0.0);
-  vec3 m = abs(d);
-  float face = m.x > m.y && m.x > m.z ? 0.0 : m.y > m.z ? 1.0 : 2.0;
-  vec3 v = face < 0.5 ? d.yzx : face < 1.5 ? d.zxy : d;
-  vec2 uv = v.xy / abs(v.z);
-  face += v.z < 0.0 ? 3.0 : 0.0;
+
+  // How a star's image moved here while the shutter was open. The lens is
+  // carried round with the camera, so an orbit drags the sky through it: the
+  // trail goes wherever the lens sends the light, curving round the hole.
+  vec3 turned = cross(uOrbit, d);
+  float p = dot(turned, jx);
+  float q = dot(turned, jy);
+  vec2 moved = slide - vec2(c * p - b * q, a * q - b * p) / det;
+  float far = length(moved);
+
   vec3 sum = vec3(0.0);
   for (int l = 0; l < 3; l++) {
     float n = l == 0 ? 5.0 : l == 1 ? 12.0 : 27.0;
-    vec2 id = floor(uv * n);
-    vec4 h = starRand(vec3(id, face * 7.0 + float(l) * 53.0 + 3.0));
-    vec4 k = starRand(vec3(id + 91.7, face * 11.0 + float(l) * 71.0 + 5.0));
-    if (k.x > 0.62) continue;
-    vec2 at = (id + 0.5 + (h.xy - 0.5) * 0.5) / n;
-    vec3 w = normalize(vec3(at, v.z < 0.0 ? -1.0 : 1.0));
-    vec3 to = (face == 0.0 || face == 3.0 ? w.zxy : face == 1.0 || face == 4.0 ? w.yzx : w) - d;
-    float p = dot(to, jx);
-    float q = dot(to, jy);
-    vec2 px = vec2(c * p - b * q, a * q - b * p) / det;
-    float flux = l == 0 ? 0.45 + 0.55 * k.y * k.y : l == 1 ? 0.12 + 0.3 * k.y * k.y : 0.1 * k.y;
-    sum += starLight(px, flux, h, gain, 0.16 / (n * plain), uTime);
+    float reach = 0.16 / (n * plain);
+    vec4 h;
+    float flux;
+    vec3 to = starNear(d, l, n, h, flux);
+    if (flux > 0.0) {
+      p = dot(to, jx);
+      q = dot(to, jy);
+      sum += starLight(vec2(c * p - b * q, a * q - b * p) / det, flux, h, gain, reach, uTime);
+    }
+    // The trail, in three stretches: each looks for its star from further
+    // along, so one can run well past the cell the star sits in.
+    float len = min(far, min(90.0, reach * 4.5));
+    if (len < 1.2) continue;
+    vec2 along = moved / far;
+    for (int k = 0; k < 3; k++) {
+      vec2 ahead = along * len * (float(k) + 0.5) / 3.0;
+      to = starNear(normalize(d + jx * ahead.x + jy * ahead.y), l, n, h, flux);
+      if (flux <= 0.0) continue;
+      p = dot(to, jx);
+      q = dot(to, jy);
+      vec2 px = ahead + vec2(c * p - b * q, a * q - b * p) / det;
+      float s = dot(px, along) / len;
+      if (s < float(k) / 3.0 || s >= float(k + 1) / 3.0) continue;
+      float aside = px.x * along.y - px.y * along.x;
+      // Thins and fades toward the tail. A faster star is spread thinner,
+      // but less than film would: the line is what carries the speed.
+      float wide = (0.55 + 0.45 * flux) * (1.0 - 0.55 * s);
+      float line = exp(-aside * aside / (2.0 * wide * wide)) * (1.0 - s) * (1.0 - s);
+      sum += starTint(h.w) * line * gain * (0.16 + 0.8 * flux)
+        * smoothstep(1.2, 8.0, len) / (1.0 + len * 0.006);
+    }
   }
   return sum;
 }
@@ -312,7 +358,12 @@ void main() {
   vec3 away = normalize(vel);
   vec3 jx = dFdx(away) * uPx;
   vec3 jy = dFdy(away) * uPx;
-  vec3 base = captured ? vec3(0.0) : sky(away) + starsAt(away, jx, jy);
+  // Turning the view slides the whole picture, lens and all.
+  vec3 seen = uFwd + uTanHalf * (ndc.x * uRight + ndc.y * uUp);
+  vec3 swept = cross(uAim, seen);
+  vec2 slide = (uTanHalf * ndc * dot(swept, uFwd) - vec2(dot(swept, uRight), dot(swept, uUp)))
+    * uUnit / (uTanHalf * uPx);
+  vec3 base = captured ? vec3(0.0) : sky(away) + starsAt(away, jx, jy, slide);
   // Only the copy formed by rays that passed inside the Einstein radius
   // (impact parameter below √(4M·d)): the readable ring hugging the shadow.
   // The outer copy would land as huge letter fragments at the screen's edge.
@@ -383,6 +434,8 @@ const UNIFORMS = [
   "uTension",
   "uFlash",
   "uPx",
+  "uOrbit",
+  "uAim",
 ];
 
 export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
@@ -459,6 +512,8 @@ export type SkyWords = {
 
 export type Vec3 = readonly [number, number, number];
 
+const STILL: Vec3 = [0, 0, 0];
+
 export function drawVoyage(
   state: VoyageGl,
   frame: {
@@ -487,6 +542,8 @@ export function drawVoyage(
     words?: SkyWords;
     tension?: number;
     flash?: number;
+    /** The camera's turn under the shutter (trail.ts): the stars trail. */
+    turn?: { orbit: Vec3; aim: Vec3 };
   },
 ) {
   const { gl, uniforms: u } = state;
@@ -526,6 +583,8 @@ export function drawVoyage(
   }
   gl.uniform1f(u.uTension, frame.tension ?? 0);
   gl.uniform1f(u.uFlash, frame.flash ?? 0);
+  gl.uniform3fv(u.uOrbit, frame.turn?.orbit ?? STILL);
+  gl.uniform3fv(u.uAim, frame.turn?.aim ?? STILL);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -547,10 +606,11 @@ export function disposeVoyageGl(state: VoyageGl | null) {
  *  ±180 under the south pole), azimuth (degrees), vertical field of view
  *  (degrees), how far to turn aside from the hole, and how the camera gets
  *  here from the key before: a dash, a hop, a slow hold, a dive through the
- *  dark to the far side, or the fall. A dash races round the hole on its
- *  orbit, eyes on it the whole way: no pulling back and no zoom, so all you
- *  see change is the side you see it from. Its swing (degrees) carries it
- *  down past the disk's plane on the way, so the disk tips edge on and over. */
+ *  dark to the far side, or the fall. A dash flies past the hole: one clean
+ *  arc round it, eyes ahead on the way it is going, so the hole slides
+ *  across the view, looms as the camera passes, and is turned back to on
+ *  landing. (Pinned to the middle instead, the hole looks like it is the
+ *  one turning.) */
 type Move = "dash" | "hop" | "hold" | "through" | "fall";
 type Stop = {
   at: number;
@@ -560,7 +620,6 @@ type Stop = {
   fov: number;
   look: number;
   move: Move;
-  swing: number;
 };
 
 const key = (
@@ -571,38 +630,40 @@ const key = (
   fov: number,
   look = 0,
   move: Move = "hold",
-  swing = 0,
-): Stop => ({ at, distance, inclination, azimuth, fov, look, move, swing });
+): Stop => ({ at, distance, inclination, azimuth, fov, look, move });
 
-// Five viewpoints, one per piece (Voyage.tsx CAPTIONS), corner to
-// corner: each move slides half way round the hole to the opposite side, and
-// the azimuth keeps turning the same way, so the whole flight is one long
-// orbit. Between the second and third pieces the camera doesn't go round:
+// Five viewpoints, one per piece (Voyage.tsx CAPTIONS), corner to corner.
+// The first two moves carry the camera left and down across the screen, the
+// last two right and up, so the flight turns back on itself round the dive
+// in its middle. The disk looks the same from every side, so going round it
+// level shows nothing: every move also crosses its plane, and it visibly
+// tips. Between the second and third pieces the camera doesn't go round:
 // it dives straight down to the edge of the horizon, where the dark fills
 // almost the whole sky, swings to the far side down there, and climbs out
 // the opposite way, still looking back at it. After the fifth, the fall
 // through the horizon. Screen right at the start is +y.
 export const FLIGHT: readonly Stop[] = [
   key(0.0, 70, 82, -105, 30), // as the hero sees it
-  // 1 · Dashed round from there, under the disk's edge and up over it.
-  key(0.056, 46, 58, 35, 38, 0, "dash", 31),
-  key(0.135, 44, 60, 45, 38),
-  // 2 · Slid round to the opposite corner, high over the disk.
-  key(0.214, 36, 15, 225, 44, 0, "dash", 30),
-  key(0.29, 34, 16, 235, 44),
+  // 1 · Dived away down and to the left, through the disk's plane: it
+  //     closes to a line and opens again from underneath.
+  key(0.08, 42, 143, 107.2, 38, 0, "dash"),
+  key(0.142, 39, 136.8, 99.4, 38),
+  // 2 · Off to the left, back up through the plane, high over the disk.
+  key(0.214, 33, 27.5, 115.8, 44, 0, "dash"),
+  key(0.29, 31, 17, 121.5, 44),
   // 3 · Through the dark: in at the horizon's edge, out the far side,
   //     under the disk, looking back at it.
-  key(0.4, 28, 164, 415, 48, 0, "through"),
-  key(0.484, 26, 163, 425, 48),
+  key(0.4, 28, 164, 300.6, 48, 0, "through"),
+  key(0.484, 26, 163, 310.6, 48),
   // 4 · Slid round to the opposite side again, edge on.
-  key(0.568, 20, 92, 605, 54, 4, "hop"),
-  key(0.664, 18, 90, 615, 56, 8),
+  key(0.568, 20, 92, 490.6, 54, 4, "hop"),
+  key(0.664, 18, 90, 500.6, 56, 8),
   // 5 · On round to the next corner, close, below the disk.
-  key(0.746, 12, 122, 705, 64, 10, "hop"),
-  key(0.836, 10.5, 124, 715, 66, 14),
+  key(0.746, 12, 122, 590.6, 64, 10, "hop"),
+  key(0.836, 10.5, 124, 600.6, 66, 14),
   // The horizon: swing round to face it, then fall straight in.
-  key(0.88, 4.6, 110, 745, 84, 40, "hop"),
-  key(1.0, 2.1, 94, 775, 70, 0, "fall"),
+  key(0.88, 4.6, 110, 630.6, 84, 40, "hop"),
+  key(1.0, 2.1, 94, 660.6, 70, 0, "fall"),
 ];
 
 /** Each piece's hold: from landing at its viewpoint to leaving it. */
@@ -639,6 +700,10 @@ function eased(move: Move, t: number) {
  *  its middle: the jump between viewpoints. */
 const HOP_LIFT = 0.4;
 const HOP_FOV = 10;
+/** A dash passes closer by this much at its middle, and looks this far ahead
+ *  of the hole (in half screen heights): the hole looms and slides aside. */
+const DASH_DIP = 0.24;
+const DASH_LEAD = 0.62;
 /** How deep a dive goes: just outside the horizon (2 M), where the shadow
  *  fills nearly the whole sky and the light of everything else is squeezed
  *  into a bright rim. */
@@ -648,6 +713,24 @@ const DIVE_DEPTH = 2.25;
  *  (degrees): the camera orbits the hole about its own up (yaw) and right
  *  (pitch) axes, so the hole stays put and the world swings past. */
 export type Steer = { yaw: number; pitch: number };
+
+/** Unit direction from the hole at an inclination and azimuth (degrees). */
+function towards(inclination: number, azimuth: number): Vec3 {
+  const si = Math.sin(inclination * DEG);
+  return [
+    si * Math.cos(azimuth * DEG),
+    si * Math.sin(azimuth * DEG),
+    Math.cos(inclination * DEG),
+  ];
+}
+/** Along the straightest way round (a great circle) from a to b. Seen from
+ *  the camera, the whole world then turns about one steady axis. */
+function arcBetween(a: Vec3, b: Vec3, t: number): Vec3 {
+  const angle = Math.acos(Math.min(1, Math.max(-1, dot3(a, b))));
+  return normalise(
+    add3(scale3(a, Math.sin((1 - t) * angle)), scale3(b, Math.sin(t * angle))),
+  );
+}
 
 /** Position on the path (no camera frame yet). */
 function pathAt(p: number) {
@@ -666,6 +749,7 @@ function pathAt(p: number) {
       })()
     : eased(b.move, t);
   const arc = b.move === "hop" ? Math.sin(Math.PI * t) : 0;
+  const pass = b.move === "dash" ? Math.sin(Math.PI * e) ** 2 : 0;
   // Distance on a log scale: the dive feels even, not sudden at the end.
   const distance = through
     ? Math.exp(
@@ -682,22 +766,28 @@ function pathAt(p: number) {
             ),
       )
     : Math.exp(lerp(Math.log(a.distance), Math.log(b.distance), e)) *
-      (1 + HOP_LIFT * arc);
-  const inclination =
-    (lerp(a.inclination, b.inclination, e) +
-      b.swing * Math.sin(Math.PI * e) ** 2) *
-    DEG;
-  const azimuth = lerp(a.azimuth, b.azimuth, e) * DEG;
-  const si = Math.sin(inclination);
-  const position: Vec3 = [
-    distance * si * Math.cos(azimuth),
-    distance * si * Math.sin(azimuth),
-    distance * Math.cos(inclination),
-  ];
+      (1 + HOP_LIFT * arc) *
+      (1 - DASH_DIP * pass);
+  const position = scale3(
+    b.move === "dash"
+      ? arcBetween(
+          towards(a.inclination, a.azimuth),
+          towards(b.inclination, b.azimuth),
+          e,
+        )
+      : towards(
+          lerp(a.inclination, b.inclination, e),
+          lerp(a.azimuth, b.azimuth, e),
+        ),
+    distance,
+  );
+  const fov = (lerp(a.fov, b.fov, e) + HOP_FOV * arc) * DEG;
   return {
     position,
     distance,
-    fov: (lerp(a.fov, b.fov, e) + HOP_FOV * arc) * DEG,
+    fov,
+    // How far ahead of the hole the camera looks, along the way it flies.
+    lead: Math.atan(DASH_LEAD * pass * Math.tan(fov / 2)),
     // Close in, the shadow fills half the sky: turn aside to keep the bent
     // light at the edge of the dark in view.
     look: lerp(a.look, b.look, e) * DEG,
@@ -769,10 +859,23 @@ export function cameraAt(progress: number, steer?: Steer) {
     flatUp = rotate(flatUp, flatRight, pitch);
     toHole = normalise(scale3(position, -1));
   }
+  // On a dash, look ahead along the way the camera is flying.
+  let ahead = toHole;
+  if (path.lead > 1e-5) {
+    const step = 1e-4;
+    const way = sub3(
+      scale3(pathAt(p + step).position, 1 / pathAt(p + step).distance),
+      scale3(pathAt(p - step).position, 1 / pathAt(p - step).distance),
+    );
+    const axis = normalise(cross(toHole, way));
+    ahead = rotate(toHole, axis, path.lead);
+    flatUp = rotate(flatUp, axis, path.lead);
+    flatRight = rotate(flatRight, axis, path.lead);
+  }
   // Turn aside (a yaw of the view in its own frame).
   const forward = normalise(
     add3(
-      scale3(toHole, Math.cos(path.look)),
+      scale3(ahead, Math.cos(path.look)),
       scale3(flatRight, Math.sin(path.look)),
     ),
   );

@@ -8,6 +8,7 @@ import { drawStop, mix3, stopLooks } from "./look";
 import { composePoster, deliverPoster, POSTER } from "./poster";
 import { photoFor, productTitle } from "../data/editorial";
 import { drawDust } from "./dust";
+import { openShutter, turnBetween, type Shot } from "./trail";
 import { rayTier } from "./tier";
 import {
   aim,
@@ -67,7 +68,7 @@ type Caption = { from: number; to: number; title: string; text: string };
 const CAPTIONS: readonly Caption[] = [
   {
     // After the opening dash is under way: the view first, then the piece.
-    from: 0.022,
+    from: 0.034,
     to: 0.15,
     title: "Light bends here",
     text: "Its gravity pulls the stars behind it into a ring around the dark.",
@@ -406,7 +407,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // are the one being moved. (A spring on the view direction.)
     let base: Camera = cameraAt(shown);
     let view: Camera = base;
-    let previousView: Camera = base;
+    // Where the camera was a moment ago, for the stars' trails (trail.ts).
+    const shots: Shot[] = [];
     let lagForward: Vec3 = base.forward;
     let lagSpeed: Vec3 = [0, 0, 0];
     const STIFFNESS = 38;
@@ -433,9 +435,9 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         lagForward = [fx, fy, fz];
         lagSpeed = [wx - along * fx, wy - along * fy, wz - along * fz];
       }
-      // Never so far behind that the hole leaves the screen; on the opening
-      // dashes the camera keeps its eyes on it.
-      const leash = shown < HOLDS[1]![0] ? 0.25 : 0.7;
+      // Never so far behind that the hole leaves the screen. The opening
+      // dashes look ahead by themselves already, so they trail less.
+      const leash = shown < HOLDS[1]![0] ? 0.3 : 0.7;
       const most = Math.atan(base.tanHalf * leash);
       const cos =
         target[0] * lagForward[0] +
@@ -484,7 +486,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         exitEl.style.clipPath = `circle(${(exit * 75).toFixed(2)}vmax at 50% ${(centreY * 100).toFixed(1)}%)`;
       }
       if (headRef.current)
-        headRef.current.style.opacity = clamp01(1 - progress * 12).toFixed(3);
+        headRef.current.style.opacity = clamp01(1 - progress * 22).toFixed(3);
       const lite = liteRef.current;
       if (lite && !gl) {
         // The stills crossfade stop to stop, drifting closer as you fall;
@@ -670,6 +672,11 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       const at = stopsAt(shown);
       const from = looks[at.a]!;
       const to = looks[at.b]!;
+      const { then, stretch } = openShutter(
+        shots,
+        view,
+        performance.now() / 1000,
+      );
       drawVoyage(gl, {
         width: canvas.width,
         height: canvas.height,
@@ -694,16 +701,17 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         },
         tension,
         flash,
+        turn: turnBetween(then, view, stretch),
       });
       if (dust && dustCtx)
-        drawDust(dustCtx, view, previousView, {
+        drawDust(dustCtx, view, then, {
+          stretch,
           width: dust.width,
           height: dust.height,
           unit: unitOf(vw, vh) * (dust.height / Math.max(1, vh)),
           centreY,
           fade: clamp01((shown - 0.9) / 0.055) ** 1.5,
         });
-      previousView = view;
     };
 
     const tick = (now: number) => {

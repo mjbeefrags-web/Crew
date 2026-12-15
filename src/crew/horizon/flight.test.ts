@@ -111,18 +111,20 @@ describe("the flight", () => {
     expect(frames[SAMPLES]!.distance).toBeLessThan(3);
   });
 
-  it("opens by dashing round the hole, not by zooming out and in", () => {
+  it("opens by flying past the hole: it slides aside and looms, no zoom out", () => {
     const dashes = FLIGHT.filter((stop) => stop.move === "dash");
     expect(dashes).toHaveLength(2);
     for (const dash of dashes) {
       const before = FLIGHT[FLIGHT.indexOf(dash) - 1]!;
-      let last = cameraAt(before.at);
+      const from = cameraAt(before.at);
+      let last = from;
       let travelled = 0;
+      let aside = 0;
       for (let i = 1; i <= 200; i++) {
         const now = cameraAt(before.at + ((dash.at - before.at) * i) / 200);
-        // Never pulls back, never loses sight of the hole.
-        expect(now.distance).toBeLessThanOrEqual(last.distance + 1e-9);
-        expect(Math.hypot(...now.hole)).toBeLessThan(1e-6);
+        // Never further out than it set off from, never loses the hole.
+        expect(now.distance).toBeLessThanOrEqual(from.distance + 1e-9);
+        aside = Math.max(aside, Math.hypot(...now.hole));
         travelled += Math.acos(
           Math.min(
             1,
@@ -131,7 +133,51 @@ describe("the flight", () => {
         );
         last = now;
       }
-      expect(travelled).toBeGreaterThan((110 * Math.PI) / 180);
+      expect(travelled).toBeGreaterThan((105 * Math.PI) / 180);
+      // Held dead centre, the hole would seem to turn and the camera stand
+      // still: it has to cross the view, and be back in the middle to land.
+      expect(aside).toBeGreaterThan(0.5);
+      expect(aside).toBeLessThan(0.8);
+      expect(Math.hypot(...last.hole)).toBeLessThan(0.01);
+    }
+  });
+
+  it("sends the first two moves the opposite way from the last two", () => {
+    /** One move as the eye sees it: the camera's travel across the screen
+     *  (right, up) and how far the disk tips, in degrees. */
+    const onScreen = (stop: (typeof FLIGHT)[number]) => {
+      const from = FLIGHT[FLIGHT.indexOf(stop) - 1]!.at;
+      const unit = (f: ReturnType<typeof cameraAt>) =>
+        f.position.map((x) => x / f.distance) as unknown as Vec3;
+      let last = cameraAt(from);
+      let right = 0;
+      let up = 0;
+      let tip = 0;
+      for (let i = 1; i <= 200; i++) {
+        const now = cameraAt(from + ((stop.at - from) * i) / 200);
+        const a = unit(last);
+        const b = unit(now);
+        const step: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        right += dot(step, last.right);
+        up += dot(step, last.up);
+        tip += Math.hypot(
+          now.right[2] - last.right[2],
+          now.up[2] - last.up[2],
+          now.forward[2] - last.forward[2],
+        );
+        last = now;
+      }
+      return { way: [right, up, 0] as Vec3, tip: (tip * 180) / Math.PI };
+    };
+    const opening = FLIGHT.filter((stop) => stop.move === "dash").map(onScreen);
+    const closing = FLIGHT.filter((stop) => stop.move === "hop")
+      .slice(0, 2)
+      .map(onScreen);
+    for (const first of opening) {
+      // Not a level circle, where nothing on screen would change.
+      expect(first.tip).toBeGreaterThan(100);
+      for (const later of closing)
+        expect(dot(first.way, later.way)).toBeLessThan(0);
     }
   });
 
