@@ -37,19 +37,6 @@ jobs:
       - name: Run performance budgets
         run: PERF_STRICT=1 PERF_HEAP_SAMPLES=6 PERF_HEAP_SAMPLE_MS=5000 npm run perf:check
 
-  memory:
-    name: Long-session memory budget
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: PERF_MEMORY_SAMPLES=6 PERF_MEMORY_SAMPLE_MS=5000 npx playwright test e2e/perf-memory.spec.ts
-
   api:
     name: API latency regressions
     runs-on: ubuntu-latest

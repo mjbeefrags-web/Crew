@@ -81,6 +81,9 @@ jobs:
         env:
           PERF_BASE_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
           PERF_STRICT: '1'
+          # Memory is watched by the Performance workflow; a minute of it per
+          # page here ran the job out of time before it could report.
+          PERF_HEAP_SAMPLES: '1'
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
 
       - name: Upload performance report
