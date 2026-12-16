@@ -1,0 +1,144 @@
+import cut from "./scenes.json";
+
+/**
+ * Where everything in a print's world stands, and the camera that goes in.
+ *
+ * Units are prints: the print is one unit tall, centred, y up, and hangs one
+ * unit in front of the camera. Each cutout (scripts/cut-worlds.py) stands at
+ * its own depth but is scaled by it, so from the starting point they line up
+ * into the print exactly. One step forward and the picture comes apart.
+ */
+export type WorldId = keyof typeof cut;
+/** The world built for a piece's print, if there is one. */
+export const worldOf = (slug: string): WorldId | null => {
+  const id = slug.slice(0, 7);
+  return id in cut ? (id as WorldId) : null;
+};
+
+type Cutout = { at: number[]; size: number[]; depth: number; uv: number[] };
+type Cut = {
+  width: number;
+  portal: number[];
+  cutouts: Record<string, Cutout>;
+  drift: string[];
+};
+
+export type Piece = {
+  /** Position and size in space. */
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  uv: readonly number[];
+  /** How much it bobs and turns by itself; 0 for what holds the print up. */
+  loose: number;
+  phase: number;
+};
+
+export type Scene = {
+  width: number;
+  /** The way in: the point of the print the camera flies through. */
+  portal: readonly [number, number];
+  /** Far to near, ready to draw in order. */
+  pieces: readonly Piece[];
+};
+
+/** How far the journey goes, in print units. The hole is just past it. */
+export const JOURNEY = 12;
+/** Where the first glide stops: through the picture, inside the world. */
+export const INSIDE = 2.1;
+
+const FIXED = /^(title|frame|tag|head|figure|city|loading)/;
+
+export function sceneFor(id: WorldId): Scene {
+  const { width, portal, cutouts, drift } = cut[id] as unknown as Cut;
+  const [px, py] = portal;
+  const pieces: Piece[] = Object.entries(cutouts).map(([name, c], i) => ({
+    x: c.at[0] * c.depth,
+    y: c.at[1] * c.depth,
+    z: c.depth,
+    w: c.size[0] * c.depth,
+    h: c.size[1] * c.depth,
+    uv: c.uv,
+    loose: FIXED.test(name) ? 0 : 1,
+    phase: i * 2.4,
+  }));
+  // Beyond the print: the same objects again, strung along the way to the
+  // hole on a golden-angle spiral, so something always comes past.
+  // Every fifth one is a landmark: big, close to the path, gone in a moment.
+  const along = 56;
+  for (let i = 0; i < along; i += 1) {
+    const c = cutouts[drift[i % drift.length]];
+    const big = i % 5 === 2;
+    const z = 3 + ((JOURNEY - 2.6) * i) / along;
+    const angle = i * 2.39996 + 0.7;
+    const out = (big ? 0.95 : 0.5) + 0.42 * ((i * 0.618) % 1);
+    // Evened out: a tiny planet and a big bust both arrive at a good size.
+    const even = (big ? 0.85 : 0.4) / Math.max(c.size[0], c.size[1]) ** 0.75;
+    const scale = even * (0.85 + 0.3 * ((i * 0.37) % 1));
+    pieces.push({
+      x: px * z + Math.cos(angle) * out,
+      y: py * z + Math.sin(angle) * out * 0.8,
+      z,
+      w: c.size[0] * scale,
+      h: c.size[1] * scale,
+      uv: c.uv,
+      loose: big ? 0.8 : 1.6,
+      phase: i * 1.7,
+    });
+  }
+  pieces.sort((a, b) => b.z - a.z);
+  return { width, portal: [px, py], pieces };
+}
+
+export type Eye = {
+  /** Distance travelled. */
+  travel: number;
+  /** Sideways lean, from the pointer: what gives the room its depth. */
+  leanX: number;
+  leanY: number;
+};
+
+const ease = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+/** How far the view has turned from the print's centre to the way in. */
+export const centring = (travel: number) => ease(travel / 1.4);
+
+/**
+ * Where a point in space lands on the picture plane, in print units from the
+ * middle of the view, and how much it is scaled. The camera moves along the
+ * line through the portal, so the portal holds still while all else opens
+ * around it. Leaning turns about the print, so the print itself stays put.
+ */
+export function project(
+  scene: Pick<Scene, "portal">,
+  eye: Eye,
+  x: number,
+  y: number,
+  z: number,
+): { x: number; y: number; scale: number } {
+  const scale = 1 / Math.max(z - eye.travel, 1e-3);
+  const turn = centring(eye.travel);
+  const [px, py] = scene.portal;
+  return {
+    x: (x - px * eye.travel - eye.leanX) * scale - px * turn + eye.leanX,
+    y: (y - py * eye.travel - eye.leanY) * scale - py * turn + eye.leanY,
+    scale,
+  };
+}
+
+/** How solid a piece is: it fades in from the distance, and out as it passes. */
+export function presence(z: number, travel: number): number {
+  const ahead = z - travel;
+  const near = ease((ahead - 0.1) / 0.28);
+  const far = z < 2.9 ? 1 : ease((8.5 - ahead) / 3);
+  return near * far;
+}
+
+/** Radius of the opening burnt through the print, from the portal. */
+export const opening = (travel: number) =>
+  travel <= 0.04 ? 0 : 2 * ease((travel - 0.04) / 1.1) ** 1.4;

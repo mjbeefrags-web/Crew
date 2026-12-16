@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 /** The home page scroll flight (VITE_FEATURE_VOYAGE, on unless set to false). */
 const VOYAGE = process.env.VITE_FEATURE_VOYAGE !== "false";
@@ -9,6 +9,7 @@ const SIZES = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "tablet", width: 768, height: 1024 },
   { name: "mobile", width: 375, height: 812 },
+  { name: "small phone", width: 320, height: 640 },
 ];
 const PAGES = [
   "/",
@@ -319,10 +320,68 @@ test.describe("the black hole", () => {
     const opener = page.getByRole("button", { name: /Enter its world/ });
     await opener.click();
     const world = page.getByRole("dialog", { name: /the world of/ });
-    await expect(world.locator("canvas.horizon")).toBeVisible();
+    await expect(world.locator("canvas.world-room[data-ready]")).toBeVisible();
     await world.getByRole("button", { name: "Choose your size" }).click();
     await expect(world).toHaveCount(0);
     await expect(page.locator("input[name=size]:focus")).toHaveCount(1);
+  });
+
+  test("every print has a world you can travel with the keyboard", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    for (const n of [1, 2, 3, 4, 5]) {
+      await page.goto(`/shop/mind-0${n}-psychedelic-hoodie`);
+      await page
+        .getByRole("button", { name: /Enter its world/ })
+        .press("Enter");
+      const world = page.getByRole("dialog", { name: /the world of/ });
+      await expect(
+        world.locator("canvas.world-room[data-ready]"),
+      ).toBeVisible();
+      // Focus starts on the way out, not on the hidden scrim.
+      await expect(
+        world.getByRole("button", { name: "Close world" }),
+      ).toBeFocused();
+      const travel = world.getByRole("slider", {
+        name: "Travel through the world",
+      });
+      await travel.focus();
+      await travel.press("End");
+      await expect(travel).toHaveAttribute(
+        "aria-valuetext",
+        "At the black hole",
+        { timeout: 15_000 },
+      );
+      await page.keyboard.press("Escape");
+      await expect(world).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("with reduced motion the world waits to be moved", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/shop/mind-04-psychedelic-hoodie");
+    await page.getByRole("button", { name: /Enter its world/ }).click();
+    const world = page.getByRole("dialog", { name: /the world of/ });
+    await expect(world.locator("canvas.world-room[data-ready]")).toBeVisible();
+    const travel = world.getByRole("slider");
+    await page.waitForTimeout(1500);
+    await expect(travel).toHaveValue("0");
+    await travel.press("PageUp");
+    await expect(travel).not.toHaveValue("0");
+  });
+
+  test("without the art the world still opens", async ({ page }) => {
+    await page.route("**/images/worlds/**", (route) => route.abort());
+    await page.goto("/shop/mind-01-psychedelic-hoodie");
+    await page.getByRole("button", { name: /Enter its world/ }).click();
+    const world = page.getByRole("dialog", { name: /the world of/ });
+    await expect(world.locator("canvas.horizon")).toBeVisible();
+    await expect(
+      world.getByRole("button", { name: "Choose your size" }),
+    ).toBeVisible();
   });
 });
 
@@ -567,6 +626,59 @@ test("buying journey: steps, order summary, and what happens next", async ({
   const id = page.url().split("/order/")[1];
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(id);
   await context.close();
+});
+
+test("the same journey on a phone, by keyboard alone, with reduced motion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Reached by Tab, the way someone without a pointer gets there.
+  const tabTo = async (target: Locator) => {
+    for (let i = 0; i < 90; i += 1) {
+      if (await target.evaluate((el) => el === document.activeElement)) return;
+      await page.keyboard.press("Tab");
+    }
+    throw new Error(`Tab never reached ${target}`);
+  };
+  await page.goto("/shop");
+  await tabTo(page.locator('a.feature-cta[href^="/shop/mind-02"]'));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/shop\/mind-02/);
+  await expect(page.locator("main h1")).toBeVisible();
+  await tabTo(page.locator("input[name=size]").first());
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("input[name=size]").nth(1)).toBeChecked();
+  await tabTo(page.locator(".buy-actions .btn--light"));
+  await page.keyboard.press("Enter");
+  const checkout = page
+    .getByRole("dialog", { name: "Cart" })
+    .getByRole("link", { name: "Checkout" });
+  await expect(checkout).toBeVisible();
+  await tabTo(checkout);
+  await page.keyboard.press("Enter");
+  for (const [label, text] of [
+    ["First name", "Key"],
+    ["Last name", "Board"],
+    ["Email", "keys@example.com"],
+    ["Mobile number", "01001234567"],
+  ]) {
+    await tabTo(page.getByLabel(label));
+    await page.keyboard.type(text);
+  }
+  await tabTo(page.getByLabel("Governorate"));
+  await page.getByLabel("Governorate").selectOption("Giza");
+  await tabTo(page.getByLabel("City or area"));
+  await page.getByLabel("City or area").selectOption({ index: 1 });
+  await tabTo(page.getByLabel("Street and building number"));
+  await page.keyboard.type("1 Test Street");
+  await tabTo(page.getByRole("button", { name: "Place order" }));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/order\//);
+  await expect(
+    page.getByRole("region", { name: "Order placed" }),
+  ).toBeVisible();
 });
 
 test.describe("alive pass", () => {

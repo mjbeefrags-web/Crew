@@ -26,7 +26,11 @@ import {
   useAllProducts,
   useProduct,
 } from "../lib/catalog";
-import { FREE_STANDARD_FROM_MINOR, STANDARD_MINOR } from "../lib/delivery";
+import {
+  deliveryMinor,
+  FREE_STANDARD_FROM_MINOR,
+  STANDARD_MINOR,
+} from "../lib/delivery";
 import { FACTS } from "../lib/facts";
 import { addPiece } from "../lib/addPiece";
 import { formatMinor } from "../lib/money";
@@ -39,6 +43,11 @@ import { pullPieces } from "../lib/pullIn";
 import "../styles/product.css";
 
 const loadWorld = () => import("./World");
+/** Its code and its art, as soon as someone points at the button. */
+const readyWorld = (slug: string) => {
+  void loadWorld();
+  void import("../world/artWorld").then((m) => m.preloadArt(slug));
+};
 const World = lazy(() => loadWorld().then((m) => ({ default: m.World })));
 
 type Shot = { src: string; alt: string; kind: "photo" | "art" };
@@ -714,9 +723,30 @@ function Buy({ product }: { product: Product }) {
               </button>
             )}
           </div>
-          <p className="buy-note">
-            Delivery in {FACTS.deliveryCountry}. Pay in cash when it arrives.
-          </p>
+          {/* What people ask before they buy, where they decide. Only what is
+              confirmed: the charge is the one checkout makes. */}
+          <div className="buy-note">
+            <p>
+              {deliveryMinor(Math.round(unitPrice(product) * 100), "standard")
+                ? `Delivery in ${FACTS.deliveryCountry} is ${formatMinor(STANDARD_MINOR, product.currency)}.`
+                : `Free delivery in ${FACTS.deliveryCountry}.`}{" "}
+              Pay in cash when it arrives. The courier calls before delivery.
+            </p>
+            <ul aria-label="Before you buy">
+              <li>
+                <Link to="/delivery">Delivery</Link>
+              </li>
+              <li>
+                <Link to="/returns">Returns and exchanges</Link>
+              </li>
+              <li>
+                <Link to="/privacy">Privacy</Link>
+              </li>
+              <li>
+                <Link to="/contact">Ask us</Link>
+              </li>
+            </ul>
+          </div>
 
           <div className="acc">
             <details open>
@@ -772,8 +802,8 @@ function Buy({ product }: { product: Product }) {
                   "--art": `url("${editorial.artwork}")`,
                 } as React.CSSProperties
               }
-              onPointerEnter={() => void loadWorld()}
-              onFocus={() => void loadWorld()}
+              onPointerEnter={() => readyWorld(editorial.slug)}
+              onFocus={() => readyWorld(editorial.slug)}
               onClick={(event) => enterWorld(event.currentTarget)}
             >
               <span>Enter its world</span>

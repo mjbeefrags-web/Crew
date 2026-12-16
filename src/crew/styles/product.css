@@ -363,6 +363,23 @@
     font-size: var(--fs-body);
   }
 
+  .buy-note ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .buy-note a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-underline-offset: 4px;
+  }
+
   .world-open {
     display: grid;
     gap: 2px;
@@ -592,27 +609,109 @@
     }
   }
 
+  /* The world built from the print (world/WorldCanvas.tsx). */
+  .world-room {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    background: var(--space);
+    opacity: 0;
+    cursor: grab;
+    touch-action: none;
+    transition: opacity 320ms ease-out;
+  }
+
+  .world-room[data-ready] {
+    opacity: 1;
+  }
+
+  .world-room:active {
+    cursor: grabbing;
+  }
+
+  /* One quiet bar along the bottom, so the art has the rest. The canvas
+     takes the pointer everywhere the bar's own controls don't. */
   .world-copy {
     position: relative;
     z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px) auto;
+    gap: 16px clamp(20px, 4vw, 56px);
+    align-items: end;
+    padding: 72px var(--gutter) clamp(20px, 4vh, 36px);
+    background: linear-gradient(
+      to top,
+      rgb(var(--rgb-space) / 0.88),
+      rgb(var(--rgb-space) / 0)
+    );
+    pointer-events: none;
   }
 
-  .world-copy {
+  .world-journey,
+  .world-copy .btn {
+    pointer-events: auto;
+  }
+
+  .world-words {
     display: grid;
-    gap: 14px;
-    justify-items: start;
-    max-width: 520px;
-    padding: var(--gutter);
-    padding-bottom: clamp(32px, 6vh, 64px);
+    gap: 6px;
     text-shadow: 0 1px 18px rgb(var(--rgb-space) / 0.9);
   }
 
-  .world-copy h2 {
-    font-size: var(--t-display);
+  /* Small: the print itself says its title in letters a screen tall. */
+  .world-words h2 {
+    font-size: var(--fs-2xl);
   }
 
-  .world-copy p:not(.world-name) {
+  .world-line {
     font-size: var(--fs-lg);
+  }
+
+  .world-journey {
+    display: grid;
+    gap: 4px;
+    font-size: var(--fs-md);
+  }
+
+  .world-journey input {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--tint);
+    cursor: pointer;
+  }
+
+  /* At the end, the hint has done its job. */
+  .world-journey span {
+    transition: opacity 320ms ease-out;
+  }
+
+  .world[data-place="hole"] .world-journey span {
+    opacity: 0;
+  }
+
+  @media (max-width: 899px) {
+    .world-copy {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      background: linear-gradient(
+        to top,
+        rgb(var(--rgb-space) / 0.94) 60%,
+        rgb(var(--rgb-space) / 0)
+      );
+    }
+    .world-line {
+      font-size: var(--fs-body);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .world-room,
+    .world-journey span {
+      transition: none;
+    }
   }
 }
 
