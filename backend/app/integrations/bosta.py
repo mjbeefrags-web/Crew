@@ -13,10 +13,11 @@ Off until ``BOSTA_API_KEY`` is set. Two halves:
   and posted to Discord for a person to decide; stock and payments are never
   touched from here.
 
-VERIFY BEFORE GOING LIVE: the request fields and state codes below follow
-Bosta's public v2 API docs as understood when this was written. Check them
-against the docs in your Bosta account and adjust ``_delivery_body`` and
-``SHIPPED_STATES`` / ``DELIVERED_STATES`` if they differ.
+The request fields, city names and state codes were checked against Bosta's
+public docs (docs.bosta.co: "Create Your First Delivery", "Format Bosta
+Address", "Get Shipment Status via Webhook") on 16 December 2026. What only a
+live account can show is still open: that the account has a pickup location
+(Bosta error 1073 without one), and one real delivery followed to the door.
 """
 
 import asyncio
@@ -35,9 +36,22 @@ from app.models import Order
 logger = logging.getLogger("crewww.bosta")
 _pending: set[asyncio.Task[None]] = set()
 
-# Bosta state codes (see the note above).
+# Bosta state codes. 41 is "heading to customer" for a delivery, but "heading
+# to you" for a return, which arrives with another ``type`` (see next_status).
 SHIPPED_STATES = {"41", "out for delivery"}
 DELIVERED_STATES = {"45", "delivered"}
+TO_CUSTOMER = {"", "SEND", "FXF_SEND"}
+# Our governorates (core/egypt.py) under the names Bosta's city list uses,
+# where they differ. Bosta refuses an order for a city it doesn't know.
+CITY = {
+    "Qalyubia": "El Kalioubia",
+    "Beheira": "Behira",
+    "Kafr El Sheikh": "Kafr Alsheikh",
+    "Faiyum": "Fayoum",
+    "Beni Suef": "Bani Suif",
+    "Minya": "Menya",
+    "Asyut": "Assuit",
+}
 FORWARD = {
     "shipped": {"confirmed", "processing"},
     "delivered": {"shipped"},
@@ -48,6 +62,27 @@ def enabled(settings: Settings) -> bool:
     return bool(settings.bosta_api_key and settings.bosta_api_key.get_secret_value())
 
 
+def _drop_off(address: dict[str, Any]) -> dict[str, str]:
+    """The address in Bosta's shape: its city name, then the customer's words.
+
+    The customer types their area freely, so it can't be promised to match one
+    of Bosta's districts: it goes first in the address line, where the courier
+    reads it, and Bosta finds the district from there.
+    """
+    area, region = address.get("city") or "", address.get("region") or ""
+    try:
+        city = egypt.governorate(region or area)
+    except ValueError:
+        city = region or area
+    street = address.get("address_line1") or ""
+    first = street if not area or area.casefold() == city.casefold() else f"{area}, {street}"
+    return {
+        "city": CITY.get(city, city),
+        "firstLine": first,
+        "secondLine": address.get("address_line2") or "",
+    }
+
+
 def _delivery_body(order: Order) -> dict[str, Any]:
     address = order.shipping_address or {}
     pieces = sum(item.quantity for item in order.items)
@@ -56,12 +91,7 @@ def _delivery_body(order: Order) -> dict[str, Any]:
         "specs": {"packageDetails": {"itemsCount": pieces, "description": "CREW clothing"}},
         "cod": order.total_minor / 100,  # cash on delivery, in pounds
         "businessReference": str(order.id),
-        "dropOffAddress": {
-            "city": address.get("city") or "",
-            "firstLine": address.get("address_line1") or "",
-            "secondLine": address.get("address_line2") or "",
-            "zone": address.get("region") or "",
-        },
+        "dropOffAddress": _drop_off(address),
         "receiver": {
             "firstName": order.first_name,
             "lastName": order.last_name,
@@ -70,7 +100,6 @@ def _delivery_body(order: Order) -> dict[str, Any]:
         },
     }
     # The customer's map pin, as a link the courier can open.
-    # VERIFY BEFORE GOING LIVE: the field name for courier notes.
     if address.get("latitude") is not None and address.get("longitude") is not None:
         body["notes"] = "Location pin: " + egypt.map_link(
             float(address["latitude"]), float(address["longitude"])
@@ -84,6 +113,7 @@ async def create_delivery(settings: Settings, order: Order) -> str:
     async with httpx.AsyncClient(base_url=settings.bosta_api_url, timeout=15) as client:
         response = await client.post(
             "/deliveries",
+            params={"apiVersion": 1},
             json=_delivery_body(order),
             headers={"Authorization": key},
         )
@@ -133,8 +163,14 @@ def hand_over(settings: Settings, order_id: UUID) -> None:
     task.add_done_callback(_pending.discard)
 
 
-def next_status(order_status: str, courier_state: str) -> str | None:
-    """The forward step a courier state allows, if any."""
+def next_status(order_status: str, courier_state: str, kind: str = "") -> str | None:
+    """The forward step a courier state allows, if any.
+
+    ``kind`` is the shipment type Bosta sends along: a parcel on its way back
+    to us uses the same codes and must not read as out for delivery.
+    """
+    if kind.strip().upper() not in TO_CUSTOMER:
+        return None
     state = courier_state.strip().lower()
     target = (
         "shipped" if state in SHIPPED_STATES else "delivered" if state in DELIVERED_STATES else None

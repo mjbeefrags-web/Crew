@@ -22,8 +22,10 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
 class BostaUpdate(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
-    trackingNumber: str
+    # Bosta sends this as a number, and creates it as text.
+    trackingNumber: str | int
     state: str | int | None = None
+    type: str | None = None
 
 
 @router.post("/bosta", status_code=204)
@@ -41,7 +43,7 @@ async def bosta_update(
     if not secret or not hmac.compare_digest(given.encode(), secret.encode()):
         raise api_error(401, "invalid_webhook", "Unknown sender.")
     order = await session.scalar(
-        select(Order).where(Order.courier_tracking == payload.trackingNumber)
+        select(Order).where(Order.courier_tracking == str(payload.trackingNumber))
     )
     if order is None:
         # Not ours, or created by hand in Bosta: acknowledge and move on.
@@ -52,7 +54,7 @@ async def bosta_update(
         # nothing and sends nothing.
         return
     order.courier_state = state
-    target = bosta.next_status(order.status, state)
+    target = bosta.next_status(order.status, state, payload.type or "")
     if target:
         order.status = target
     await session.commit()

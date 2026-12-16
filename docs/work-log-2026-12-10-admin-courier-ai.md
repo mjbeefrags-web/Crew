@@ -64,11 +64,8 @@ This pass adds:
 | Owner accounts | `app/crew_admins.py` | Creates youssef, mohamed and islam as **owners**, and switches off and demotes the old admin (kept for the audit trail). |
 | Uptime watch | `.github/workflows/uptime.yml` | Every ~5 minutes, checks the storefront and API (3 tries each). Posts to Discord **once** when either goes down, with rollback steps, and once when it's back. Also posts the daily report at 08:00 Cairo. |
 
-**Bosta, before switching it on:** the delivery fields and state codes come
-from Bosta's public API docs as I understand them. They're marked "VERIFY
-BEFORE GOING LIVE" at the top of `bosta.py`. Check them against the docs in
-your Bosta account. The code turns them into status steps in one function
-(`next_status`), which has tests.
+**Bosta, before switching it on:** done on 16 December 2026, with the steps
+that are left to you in [orders-go-live.md](orders-go-live.md).
 
 **Tests:**
 - 6 new tests in `tests/test_courier_and_alerts.py`:
