@@ -342,10 +342,20 @@
     font-weight: 700;
   }
 
+  /* Side by side while both fit; "Log in to save" goes under on a phone. */
   .buy-actions {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .buy-actions > .btn {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+
+  .buy-actions > .btn:first-child {
+    flex: 999 1 220px;
   }
 
   .buy-note {
@@ -473,8 +483,10 @@
     .pdp {
       padding-top: 12px;
     }
+    /* minmax(0, …), not 1fr: one long line in the buy panel would widen the
+       column, and the photo with it, past the edge of the phone. */
     .buy {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .pdp-gallery-col {
       margin-inline: calc(var(--gutter) * -1);
@@ -498,7 +510,8 @@
       display: block;
       position: absolute;
       right: calc(var(--gutter) + 4px);
-      bottom: 12px;
+      /* In the photo's corner (4:5, full width), above the note under it. */
+      top: calc(125vw - 44px);
       padding: 4px 12px;
       border-radius: 999px;
       background: rgb(var(--rgb-space) / 0.72);

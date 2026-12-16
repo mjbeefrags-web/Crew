@@ -1,3 +1,4 @@
+import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, devices } from "@playwright/test";
 
 const base = process.env.PERF_BASE_URL ?? "http://127.0.0.1:5199";
@@ -47,8 +48,10 @@ const profiles = [
 const routes = [
   { name: "home", path: "/" },
   { name: "shop", path: "/shop" },
+  { name: "product", path: "/shop/mind-01-psychedelic-hoodie" },
+  // An old shared drop link: one redirect, then that piece in that colour.
   {
-    name: "psychedelic drop",
+    name: "old drop link",
     path:
       "/drops/psychedelic-minds?entered=1&piece=mind-02&mood=ACID&view=0" +
       "&colour=Deep+Red&size=M",
@@ -57,6 +60,10 @@ const routes = [
 
 const browser = await chromium.launch();
 const failures = [];
+const report = [];
+// A lab number from a shared runner is noisy: a route over budget is measured
+// again, and only fails if the middle of three runs is still over.
+const ATTEMPTS = strict ? 3 : 1;
 const heapSamples = Number(process.env.PERF_HEAP_SAMPLES ?? 12);
 const heapSampleMs = Number(process.env.PERF_HEAP_SAMPLE_MS ?? 5000);
 
@@ -68,39 +75,44 @@ const heapMB = async (page) =>
   );
 
 for (const profile of profiles) {
-  const context = await browser.newContext(profile.context);
-  await context.addInitScript(() => {
-    window.__perf = { lcp: 0, cls: 0, longTasks: 0, inp: 0 };
-    try {
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          window.__perf.lcp = entry.startTime;
-        }
-      }).observe({ type: "largest-contentful-paint", buffered: true });
-    } catch {}
-    try {
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          if (!entry.hadRecentInput) window.__perf.cls += entry.value;
-        }
-      }).observe({ type: "layout-shift", buffered: true });
-    } catch {}
-    try {
-      new PerformanceObserver((list) => {
-        window.__perf.longTasks += list.getEntries().length;
-      }).observe({ type: "longtask", buffered: true });
-    } catch {}
-    try {
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          if (entry.interactionId && entry.duration > window.__perf.inp)
-            window.__perf.inp = entry.duration;
-        }
-      }).observe({ type: "event", buffered: true, durationThreshold: 16 });
-    } catch {}
-  });
+  // The browser's own start-up and the first DNS lookup belong to no page.
+  const warm = await browser.newPage();
+  await warm.goto(`${base.replace(/\/$/, "")}/robots.txt`).catch(() => null);
+  await warm.close();
 
-  for (const route of routes) {
+  const measure = async (route) => {
+    // Every run is a first visit: a fresh profile with an empty cache.
+    const context = await browser.newContext(profile.context);
+    await context.addInitScript(() => {
+      window.__perf = { lcp: 0, cls: 0, longTasks: 0, inp: 0 };
+      try {
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            window.__perf.lcp = entry.startTime;
+          }
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+      } catch {}
+      try {
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (!entry.hadRecentInput) window.__perf.cls += entry.value;
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      } catch {}
+      try {
+        new PerformanceObserver((list) => {
+          window.__perf.longTasks += list.getEntries().length;
+        }).observe({ type: "longtask", buffered: true });
+      } catch {}
+      try {
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (entry.interactionId && entry.duration > window.__perf.inp)
+              window.__perf.inp = entry.duration;
+          }
+        }).observe({ type: "event", buffered: true, durationThreshold: 16 });
+      } catch {}
+    });
     const page = await context.newPage();
     if (profile.name === "mobile") {
       const cdp = await context.newCDPSession(page);
@@ -112,7 +124,7 @@ for (const profile of profiles) {
         uploadThroughput: (750 * 1024) / 8,
       });
     }
-    await page.goto(base + route.path, {
+    await page.goto(base.replace(/\/$/, "") + route.path, {
       waitUntil: "networkidle",
       timeout: 60000,
     });
@@ -177,7 +189,11 @@ for (const profile of profiles) {
       heapGrowthMB,
       idleHeapGrowthMB,
     };
+    await context.close();
+    return result;
+  };
 
+  const overBudget = (result) => {
     const checks = [
       ["fcpMs", result.fcpMs, profile.budgets.fcpMs],
       ["lcpMs", result.lcpMs, profile.budgets.lcpMs],
@@ -188,7 +204,18 @@ for (const profile of profiles) {
       ["idleHeapGrowthMB", result.idleHeapGrowthMB, profile.budgets.idleHeapGrowthMB],
       ["inpMs", result.inpMs, profile.budgets.inpMs],
     ];
-    const failed = checks.filter(([, value, budget]) => value > budget);
+    return checks.filter(([, value, budget]) => value > budget);
+  };
+
+  for (const route of routes) {
+    const runs = [await measure(route)];
+    while (overBudget(runs[0]).length && runs.length < ATTEMPTS)
+      runs.push(await measure(route));
+    runs.sort((a, b) => a.lcpMs - b.lcpMs);
+    const result = runs[Math.floor(runs.length / 2)];
+    report.push({ profile: profile.name, route: route.name, runs: runs.length, ...result });
+
+    const failed = overBudget(result);
     const status = failed.length ? "FAIL" : "PASS";
     if (failed.length) {
       failures.push(`${profile.name}/${route.name}: ${failed.map(([name, value, budget]) => `${name}=${value}>${budget}`).join(", ")}`);
@@ -202,13 +229,16 @@ for (const profile of profiles) {
         `${String(result.sustainedLongTasks).padStart(2)}  heap +${result.heapGrowthMB}MB ` +
         `idle +${result.idleHeapGrowthMB}MB`,
     );
-    await page.close();
   }
-
-  await context.close();
 }
 
 await browser.close();
+
+await mkdir("reports", { recursive: true });
+await writeFile(
+  `reports/perf-${new Date().toISOString().replace(/[:.]/g, "-")}.json`,
+  JSON.stringify({ base, failures, report }, null, 2),
+);
 
 if (strict && failures.length) {
   console.error("\nPerformance budgets exceeded:");

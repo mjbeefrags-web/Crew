@@ -14,6 +14,7 @@ import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
 import { QuickBuy } from "../ui/QuickBuy";
 import { holeOnScreen, plunge, voyageChoice, voyageLastChoice } from "./plunge";
+import { Picture } from "../ui/Picture";
 
 /**
  * A piece as it comes out of the black hole: the product only (number,
@@ -88,17 +89,19 @@ export const VoyagePlate = forwardRef<
         onPointerEnter={() => void preloadProductPage()}
         data-morph-source=""
       >
-        <img
-          className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
-          src={photo}
-          srcSet={photoSrcSet(photo)}
-          sizes="(max-width: 759px) 45vw, 260px"
-          alt=""
-          width={800}
-          height={1000}
-          loading="lazy"
-          decoding="async"
-        />
+        <Picture src={photo} sizes="(max-width: 759px) 45vw, 260px">
+          <img
+            className={hasBakedLabel(photo) ? "photo--crop-label" : undefined}
+            src={photo}
+            srcSet={photoSrcSet(photo)}
+            sizes="(max-width: 759px) 45vw, 260px"
+            alt=""
+            width={800}
+            height={1000}
+            loading="lazy"
+            decoding="async"
+          />
+        </Picture>
         <span className="voyage-plate-no">
           {editorial.slug.match(/^mind-(\d+)/)?.[1] ?? ""}
         </span>

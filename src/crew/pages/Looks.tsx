@@ -13,6 +13,7 @@ import { colourInStock, unitPrice, useAllProducts } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
+import { Picture } from "../ui/Picture";
 import "../styles/looks.css";
 
 type Look = { editorial: Editorial; product?: Product };
@@ -169,19 +170,21 @@ export function LooksPage() {
                   data-morph-source={chosen ? "" : undefined}
                 >
                   {photo && (
-                    <img
-                      className={
-                        hasBakedLabel(photo) ? "photo--crop-label" : undefined
-                      }
-                      src={photo}
-                      srcSet={photoSrcSet(photo)}
-                      sizes="(max-width: 759px) 70vw, 30vw"
-                      alt=""
-                      width={800}
-                      height={1000}
-                      loading={index < 3 ? "eager" : "lazy"}
-                      decoding="async"
-                    />
+                    <Picture src={photo} sizes="(max-width: 759px) 70vw, 30vw">
+                      <img
+                        className={
+                          hasBakedLabel(photo) ? "photo--crop-label" : undefined
+                        }
+                        src={photo}
+                        srcSet={photoSrcSet(photo)}
+                        sizes="(max-width: 759px) 70vw, 30vw"
+                        alt=""
+                        width={800}
+                        height={1000}
+                        loading={index < 3 ? "eager" : "lazy"}
+                        decoding="async"
+                      />
+                    </Picture>
                   )}
                 </span>
                 <span className="look-label">

@@ -202,23 +202,31 @@ try {
     // LCP image is only discovered after CSS/HTML parsing, adding seconds on a
     // throttled phone.
     // Same srcset and sizes as the image itself, so it is fetched once.
-    const lead = html.match(/<img[^>]*fetchpriority="high"[^>]*>/i)?.[0];
+    // A <source> before it is the AVIF set, which is then what gets fetched.
+    const [, source, lead] =
+      html.match(
+        /(?:<source([^>]*)\/?>)?(<img[^>]*fetchpriority="high"[^>]*>)/i,
+      ) ?? [];
     const attribute = (name) =>
       lead?.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1];
-    const srcset = attribute("srcset");
+    const avif = source?.match(/srcset="([^"]*)"/i)?.[1];
+    const srcset = avif ?? attribute("srcset");
     const preloadLink = lead
       ? `<link rel="preload" as="image" href="${attribute("src")}"${
           srcset
             ? ` imagesrcset="${srcset}" imagesizes="${attribute("sizes")}"`
             : ""
-        } fetchpriority="high" />`
+        }${avif ? ' type="image/avif"' : ""} fetchpriority="high" />`
       : "";
     // Functions, not strings: "$" in the CSS or copy must stay literal.
     const document = withSeo(styledTemplate, route, rendered.seo)
       .replace(
         "</head>",
-        () => `${preloadLink}${pageStyles(route)}${pageScripts(route)}</head>`,
+        () => `${pageStyles(route)}${pageScripts(route)}</head>`,
       )
+      // Ahead of the fonts and the app: without HTTP/2 priorities, whatever is
+      // asked for first gets the bandwidth.
+      .replace(/<link\s+rel="preload"/, (first) => `${preloadLink}${first}`)
       .replace(
         marker,
         () =>

@@ -8,7 +8,7 @@ import {
 } from "./lib/delivery";
 import { FACTS } from "./lib/facts";
 import { formatMinor, formatPrice, toMinor } from "./lib/money";
-import { canonicalFor, withSearch } from "./routes/legacy";
+import { canonicalFor, pieceLink, withSearch } from "./routes/legacy";
 
 describe("legacy routes", () => {
   it.each([
@@ -51,6 +51,17 @@ describe("legacy routes", () => {
     expect(canonicalFor("/nothing-here")).toBeNull();
     expect(canonicalFor("/v2/nothing-here")).toBeNull();
     expect(canonicalFor("/shop")).toBeNull();
+  });
+
+  it("opens an old drop link on the piece and colour it names", () => {
+    const old = "?entered=1&piece=mind-02&mood=ACID&colour=Deep+Red&size=M";
+    for (const path of ["/drops/psychedelic-minds", "/shop"])
+      expect(pieceLink(path, old)).toBe(
+        "/shop/mind-02-psychedelic-hoodie?colour=Deep+Red",
+      );
+    expect(pieceLink("/shop", "?colour=Black")).toBeNull();
+    expect(pieceLink("/shop", "?piece=mind-99")).toBeNull();
+    expect(pieceLink("/about", old)).toBeNull();
   });
 
   it("carries the query string and hash, without overriding the target's own", () => {

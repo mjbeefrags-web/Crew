@@ -11,6 +11,7 @@ import {
 import { colourInStock, isSoldOut, unitPrice } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "./Price";
+import { Picture } from "./Picture";
 
 /**
  * Pages open on the colourway the piece was shot on a model in, when it is
@@ -70,18 +71,23 @@ export function ProductCard({
         onFocus={() => void preloadProductPage()}
       >
         <span className="card-media" data-morph-source="">
-          <img
-            className={`card-photo${hasBakedLabel(photo) ? " photo--crop-label" : ""}`}
+          <Picture
             src={photo}
-            srcSet={photoSrcSet(photo)}
             sizes="(max-width: 559px) 50vw, (max-width: 899px) 33vw, 25vw"
-            alt={`${title}${colour ? ` in ${colour}` : ""}, back view`}
-            width={800}
-            height={1000}
-            loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : "auto"}
-            decoding="async"
-          />
+          >
+            <img
+              className={`card-photo${hasBakedLabel(photo) ? " photo--crop-label" : ""}`}
+              src={photo}
+              srcSet={photoSrcSet(photo)}
+              sizes="(max-width: 559px) 50vw, (max-width: 899px) 33vw, 25vw"
+              alt={`${title}${colour ? ` in ${colour}` : ""}, back view`}
+              width={800}
+              height={1000}
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+              decoding="async"
+            />
+          </Picture>
           {editorial && (
             <img
               className="card-art"

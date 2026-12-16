@@ -69,6 +69,23 @@ export function canonicalFor(pathname: string): string | null {
   return null;
 }
 
+/**
+ * The old drop rooms opened on one piece (?piece=mind-02&colour=Deep+Red).
+ * Those links, and the /shop addresses they were first redirected to, go to
+ * that piece with its colour chosen. The edge does the same for /drops/*
+ * (worker/index.js), so a shared link costs one hop.
+ */
+export function pieceLink(pathname: string, search: string): string | null {
+  if (!/^(\/v2)?\/(shop|drops(\/.*)?)\/?$/.test(pathname)) return null;
+  const params = new URLSearchParams(search);
+  const piece = params.get("piece");
+  if (!piece || !/^mind-0[1-5]$/.test(piece)) return null;
+  const colour = params.get("colour");
+  return `/shop/${piece}-psychedelic-hoodie${
+    colour ? `?${new URLSearchParams({ colour })}` : ""
+  }`;
+}
+
 /** Joins a target (which may carry its own query) with the original search and hash. */
 export function withSearch(target: string, search: string, hash = ""): string {
   const [path, own = ""] = target.split("?");

@@ -109,6 +109,10 @@ export function photoSrcSet(src: string): string | undefined {
   return `${photoAt(src, 480)} 480w, ${photoAt(src, 800)} 800w, ${src} ${full}w`;
 }
 
+/** The same photo's AVIF files, for model photos only (ui/Picture.tsx). */
+export const photoAvifSet = (src: string): string | undefined =>
+  isModel(src) ? photoSrcSet(src)?.replaceAll(".webp", ".avif") : undefined;
+
 /** The model shots for a piece, if it has them. */
 export const modelSetFor = (slug?: string | null): ModelSet | undefined =>
   MODEL_SETS[(slug ?? "").replace(/-psychedelic-hoodie$/, "")];

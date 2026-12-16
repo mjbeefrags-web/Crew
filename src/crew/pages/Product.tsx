@@ -31,6 +31,7 @@ import { FACTS } from "../lib/facts";
 import { addPiece } from "../lib/addPiece";
 import { formatMinor } from "../lib/money";
 import { Dialog } from "../ui/Dialog";
+import { Picture } from "../ui/Picture";
 import { Price } from "../ui/Price";
 import { leadColour, ProductCard } from "../ui/ProductCard";
 import { DropSignup } from "../ui/DropSignup";
@@ -137,28 +138,37 @@ function FadeImage({
       {layers.map((layer, position) => {
         const current = position === layers.length - 1;
         return (
-          <img
+          <Picture
             key={layer.src}
-            className={cropClass(layer.src)}
             src={layer.src}
-            srcSet={photoSrcSet(layer.src)}
-            // Phones are told 68vw so a 3x screen takes the 800 file (2x).
             sizes="(max-width: 480px) 68vw, (max-width: 899px) 100vw, 55vw"
-            alt={current ? alt : ""}
-            aria-hidden={current ? undefined : true}
-            data-ready={layer.ready ? "" : undefined}
-            width={800}
-            height={1000}
-            loading={eager ? "eager" : "lazy"}
-            fetchPriority={eager ? "high" : "auto"}
-            decoding="async"
-            ref={(element) => {
-              if (element?.complete && element.naturalWidth > 0 && !layer.ready)
-                markReady(layer.src);
-            }}
-            onLoad={() => markReady(layer.src)}
-            onError={() => markReady(layer.src)}
-          />
+          >
+            <img
+              className={cropClass(layer.src)}
+              src={layer.src}
+              srcSet={photoSrcSet(layer.src)}
+              // Phones are told 68vw so a 3x screen takes the 800 file (2x).
+              sizes="(max-width: 480px) 68vw, (max-width: 899px) 100vw, 55vw"
+              alt={current ? alt : ""}
+              aria-hidden={current ? undefined : true}
+              data-ready={layer.ready ? "" : undefined}
+              width={800}
+              height={1000}
+              loading={eager ? "eager" : "lazy"}
+              fetchPriority={eager ? "high" : "auto"}
+              decoding="async"
+              ref={(element) => {
+                if (
+                  element?.complete &&
+                  element.naturalWidth > 0 &&
+                  !layer.ready
+                )
+                  markReady(layer.src);
+              }}
+              onLoad={() => markReady(layer.src)}
+              onError={() => markReady(layer.src)}
+            />
+          </Picture>
         );
       })}
     </span>
@@ -408,9 +418,16 @@ function SizeGuide({
   );
 }
 
-/** The colour a shopper filtered by on the Shop, when it is one of this piece's. */
-function arrivingColour(product: Product, state: unknown): string | undefined {
-  const wanted = (state as { colour?: unknown } | null)?.colour;
+/** The colour a shopper filtered by on the Shop, or the one a shared link names
+ *  (?colour=Black), when it is one of this piece's. */
+function arrivingColour(
+  product: Product,
+  state: unknown,
+  search: string,
+): string | undefined {
+  const wanted =
+    (state as { colour?: unknown } | null)?.colour ??
+    new URLSearchParams(search).get("colour");
   return typeof wanted === "string" &&
     product.colors.some((item) => item.name === wanted)
     ? wanted
@@ -452,7 +469,7 @@ function galleryPhotoInView(): HTMLImageElement | null {
 function Buy({ product }: { product: Product }) {
   const location = useLocation();
   const [colour, setColour] = useState<string | undefined>(() =>
-    arrivingColour(product, location.state),
+    arrivingColour(product, location.state, location.search),
   );
   const [preview, setPreview] = useState<string | undefined>();
   const [viewer, setViewer] = useState<number | null>(null);
@@ -502,7 +519,7 @@ function Buy({ product }: { product: Product }) {
 
   // A new piece (not a refreshed copy of the same one) starts fresh.
   useEffect(() => {
-    setColour(arrivingColour(product, location.state));
+    setColour(arrivingColour(product, location.state, location.search));
     setPreview(undefined);
     setSize("");
     setError("");

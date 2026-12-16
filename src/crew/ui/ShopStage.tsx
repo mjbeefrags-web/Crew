@@ -14,6 +14,7 @@ import {
 import { isSoldOut, unitPrice } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "./Price";
+import { Picture } from "./Picture";
 import { leadColour } from "./ProductCard";
 import { QuickBuy } from "./QuickBuy";
 
@@ -92,18 +93,20 @@ export function LineUp({ items }: { items: readonly Product[] }) {
               href={product ? `#${slug}` : `/shop/${slug}`}
               onClick={(event) => goToPiece(event, slug)}
             >
-              <img
-                src={photo}
-                srcSet={photoSrcSet(photo)}
-                // Phones: the photo fills 72vw, but 3x screens don't need 3x
-                // pixels here. 40vw picks the 480 file, about 1.7x.
-                sizes="(max-width: 759px) 40vw, 36vw"
-                alt=""
-                width={800}
-                height={1000}
-                fetchPriority={index === 0 ? "high" : "auto"}
-                decoding="async"
-              />
+              <Picture src={photo} sizes="(max-width: 759px) 40vw, 36vw">
+                <img
+                  src={photo}
+                  srcSet={photoSrcSet(photo)}
+                  // Phones: the photo fills 72vw, but 3x screens don't need 3x
+                  // pixels here. 40vw picks the 480 file, about 1.7x.
+                  sizes="(max-width: 759px) 40vw, 36vw"
+                  alt=""
+                  width={800}
+                  height={1000}
+                  fetchPriority={index === 0 ? "high" : "auto"}
+                  decoding="async"
+                />
+              </Picture>
               <span className="lineup-label">
                 <span className="lineup-name">{name}</span>
                 {product ? (
@@ -275,19 +278,21 @@ export function FeaturePlate({
             className={`feature-frame feature-frame--${view.key}`}
             key={view.src}
           >
-            <img
-              className={
-                hasBakedLabel(view.src) ? "photo--crop-label" : undefined
-              }
-              src={view.src}
-              srcSet={photoSrcSet(view.src)}
-              sizes="(max-width: 759px) 100vw, 50vw"
-              alt=""
-              width={800}
-              height={1000}
-              loading="lazy"
-              decoding="async"
-            />
+            <Picture src={view.src} sizes="(max-width: 759px) 100vw, 50vw">
+              <img
+                className={
+                  hasBakedLabel(view.src) ? "photo--crop-label" : undefined
+                }
+                src={view.src}
+                srcSet={photoSrcSet(view.src)}
+                sizes="(max-width: 759px) 100vw, 50vw"
+                alt=""
+                width={800}
+                height={1000}
+                loading="lazy"
+                decoding="async"
+              />
+            </Picture>
           </span>
           {isSoldOut(product) && <span className="card-flag">Sold out</span>}
         </Link>

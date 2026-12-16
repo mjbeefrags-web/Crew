@@ -8,7 +8,7 @@ import {
 } from "react-router-dom";
 import { HomePage } from "../crew/pages/Home";
 import { CrewLayout } from "../crew/shell/CrewLayout";
-import { canonicalFor, withSearch } from "../crew/routes/legacy";
+import { canonicalFor, pieceLink, withSearch } from "../crew/routes/legacy";
 
 /*
  * CREW 2.0 routes. Home ships in the entry chunk (it is the prerendered front
@@ -54,6 +54,8 @@ const AdminConsole = lazy(() => import("../crew/admin/AdminConsole"));
 /** Unknown path: redirect if an older storefront published it, else 404. */
 function Fallthrough() {
   const location = useLocation();
+  const piece = pieceLink(location.pathname, location.search);
+  if (piece) return <Navigate to={piece} replace />;
   const target = canonicalFor(location.pathname);
   if (target)
     return (
@@ -63,6 +65,13 @@ function Fallthrough() {
       />
     );
   return <NotFoundPage />;
+}
+
+/** Old drop links were once redirected to /shop with their piece in the query. */
+function Shop() {
+  const { pathname, search } = useLocation();
+  const piece = pieceLink(pathname, search);
+  return piece ? <Navigate to={piece} replace /> : <ShopPage />;
 }
 
 /** Old order-detail paths keep their id. */
@@ -81,7 +90,7 @@ export function App() {
       <Route path="admin/*" element={<AdminConsole />} />
       <Route element={<CrewLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="shop" element={<ShopPage />} />
+        <Route path="shop" element={<Shop />} />
         <Route path="shop/:slug" element={<ProductPage />} />
         <Route path="looks" element={<LooksPage />} />
         <Route path="looks/:slug" element={<LooksPage />} />

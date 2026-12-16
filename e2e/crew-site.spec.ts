@@ -35,6 +35,10 @@ test.describe("legacy addresses redirect to canonical pages", () => {
     ["/v2/shop?q=tabs", /\/shop\?q=tabs$/],
     ["/new-arrivals", /\/shop\?sort=newest$/],
     ["/drops/psychedelic-minds", /\/shop$/],
+    [
+      "/drops/psychedelic-minds?piece=mind-02&colour=Deep+Red",
+      /\/shop\/mind-02-psychedelic-hoodie\?colour=Deep\+Red$/,
+    ],
     ["/showroom", /\/shop$/],
     ["/find-stores", /\/contact$/],
     ["/faq", /\/contact$/],
@@ -214,6 +218,26 @@ test("the shop moves with the scroll: a piece opens in, its photo drifts", async
   expect(entering.opacity).toBeLessThan(0.9);
   expect(landed.opacity).toBe(1);
   expect(entering.drift).not.toBe(landed.drift);
+});
+
+test("a product page never runs off a phone's edge, signed out included", async ({
+  page,
+}) => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/shop/mind-01-psychedelic-hoodie");
+    const save = page.locator(".buy-actions .btn").nth(1);
+    // Against the real API a signed-out shopper gets this longer button,
+    // which once pushed the whole page 36px past the screen.
+    await save.evaluate((button) => (button.textContent = "Log in to save"));
+    const photo = (await page.locator(".shot").first().boundingBox())!;
+    expect(photo.width).toBeLessThanOrEqual(width);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    const box = (await save.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
 });
 
 test("about and contact are keyboard reachable and honest", async ({
