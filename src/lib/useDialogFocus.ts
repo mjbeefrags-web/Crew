@@ -16,6 +16,8 @@ function isFocusable(element: HTMLElement): boolean {
     style.visibility !== "hidden" &&
     style.display !== "none" &&
     !element.hidden &&
+    // Pointer-only controls, such as the scrim behind a dialog.
+    element.tabIndex >= 0 &&
     !element.closest("[inert]")
   );
 }

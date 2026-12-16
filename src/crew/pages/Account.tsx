@@ -886,7 +886,7 @@ function MobileField({
           placeholder="010 1234 5678"
           value={value}
           onChange={(event) => setValue(formatMobileInput(event.target.value))}
-          autoComplete="tel-national"
+          autoComplete="tel"
           aria-describedby={hint ? `${id}-hint` : undefined}
         />
       </span>
@@ -997,7 +997,7 @@ function AddressForm({
                   phone: formatMobileInput(event.target.value),
                 }))
               }
-              autoComplete="tel-national"
+              autoComplete="tel"
             />
           </span>
         </div>

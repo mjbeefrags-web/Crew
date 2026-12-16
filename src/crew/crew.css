@@ -1054,6 +1054,8 @@
 
   .ft-form {
     display: grid;
+    /* The field gives way, not the page, on the smallest phones. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     width: min(460px, 100%);
   }

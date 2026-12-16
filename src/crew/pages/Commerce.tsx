@@ -459,7 +459,7 @@ export function CheckoutPage() {
                 label="Mobile number"
                 type="tel"
                 inputMode="numeric"
-                autoComplete="tel-national"
+                autoComplete="tel"
                 prefix="+20"
                 placeholder="010 1234 5678"
                 value={phoneValue}
