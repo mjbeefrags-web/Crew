@@ -184,6 +184,19 @@ jobs:
           wranglerVersion: "4"
           command: deploy
 
+      # The five-minute watch (worker/watch.js) posts outages with this. Only
+      # when the repository has the secret; nothing is invented here.
+      - name: Give the watch its Discord channel
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::No Discord webhook secret: outages are recorded at /api/edge-status but nobody is told."
+            exit 0
+          fi
+          printf '%s' "$HOOK" | npx --yes wrangler@4 secret put DISCORD_WEBHOOK_URL
+
       # A storefront that doesn't answer after the deploy goes straight back
       # to the previous version (Cloudflare keeps it), and Discord hears
       # about it. The API needs no step here: Railway only moves traffic to

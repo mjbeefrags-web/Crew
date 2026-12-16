@@ -171,6 +171,18 @@ async function gh(pathname) {
   return response.json();
 }
 
+/** Start a workflow by hand; true when GitHub accepted it. */
+async function kick(file) {
+  if (!GH_TOKEN) return false;
+  const response = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${file}/dispatches`, {
+    method: 'POST',
+    headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main' }),
+    signal: AbortSignal.timeout(15000),
+  }).catch(() => null);
+  return Boolean(response?.ok);
+}
+
 /* --------------------------------------------------------- repo-local drift */
 
 async function fileText(file) {
@@ -349,6 +361,17 @@ async function main() {
     await checkEndpoint('api-health', 'API liveness', `${API}/api/health`);
     await checkEndpoint('api-ready', 'API readiness (database + Redis)', `${API}/api/ready`, { ready: true });
 
+    await check('edge-watch', 'Five-minute watch on Cloudflare', async () => {
+      const res = await probe(`${STOREFRONT}/api/edge-status`);
+      const last = res.ok ? JSON.parse(res.body) : {};
+      if (!last.checkedAt) return { status: 'fail', detail: `no check recorded (HTTP ${res.statusCode})` };
+      const minutes = Math.round((Date.now() - new Date(last.checkedAt).getTime()) / 60000);
+      if (minutes > 20) return { status: 'fail', detail: `last checked ${minutes} min ago (expected every 5)` };
+      if (!last.ok) return { status: 'fail', detail: `it sees the shop down: pages ${last.site?.detail}, API ${last.api?.detail}` };
+      if (!last.alerts) return { status: 'warn', detail: `checked ${minutes} min ago, but no Discord webhook is set, so nobody would be told of an outage` };
+      return { status: 'ok', detail: `checked ${minutes} min ago` };
+    });
+
     for (const [id, label, url] of [
       ['tls-storefront', 'Storefront certificate', STOREFRONT],
       ['tls-api', 'API certificate', API],
@@ -410,30 +433,25 @@ async function main() {
     });
 
     await check('scheduled-liveness', 'Scheduled workflows still firing', async () => {
-      // GitHub disables `schedule` triggers after 60 days of repo inactivity and
-      // runs them late under load, so silence is the failure mode to catch.
+      // GitHub starts schedules hours late under load and disables them after
+      // 60 days without a commit. The up/down watch doesn't depend on it
+      // (edge-watch above); these heavier checks do, so one that has slipped
+      // is started from here, and a day of silence is a failure.
       const expected = [
-        { name: 'Uptime watch', maxIdleHours: 1 },
-        { name: 'Health & Performance Monitoring', maxIdleHours: 2 },
+        { name: 'Uptime watch', file: 'uptime.yml', slipped: 6 },
+        { name: 'Health & Performance Monitoring', file: 'monitor-health.yml', slipped: 12 },
       ];
-      const problems = [];
-      for (const workflow of expected) {
-        const runs = await gh(
-          `/actions/runs?per_page=30&exclude_pull_requests=true`,
-        );
-        const recent = runs.workflow_runs.find((run) => run.name === workflow.name);
-        if (!recent) {
-          problems.push(`${workflow.name}: no runs at all (disabled or misconfigured)`);
-          continue;
-        }
-        const idle = Math.round((Date.now() - new Date(recent.created_at).getTime()) / 3_600_000);
-        if (idle > workflow.maxIdleHours) {
-          problems.push(`${workflow.name}: last run ${idle}h ago (expected < ${workflow.maxIdleHours}h)`);
-        }
+      const notes = [];
+      let status = 'ok';
+      for (const { name, file, slipped } of expected) {
+        const { workflow_runs: runs } = await gh(`/actions/workflows/${file}/runs?branch=main&per_page=1`);
+        const idle = runs[0] ? Math.round((Date.now() - new Date(runs[0].created_at).getTime()) / 3_600_000) : Infinity;
+        if (idle <= slipped) continue;
+        const started = await kick(file);
+        notes.push(`${name}: last run ${idle}h ago${started ? ', started again' : ''}`);
+        status = idle > 26 || !started ? 'fail' : status === 'fail' ? 'fail' : 'warn';
       }
-      return problems.length
-        ? { status: 'fail', detail: problems.join('; ') }
-        : { status: 'ok', detail: `${expected.length} scheduled workflows are firing` };
+      return { status, detail: notes.join('; ') || `${expected.length} scheduled workflows are firing` };
     });
 
     await check('failed-runs-24h', 'Failed runs in the last 24 hours', async () => {

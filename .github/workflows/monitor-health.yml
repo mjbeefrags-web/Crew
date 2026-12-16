@@ -2,7 +2,10 @@ name: Health & Performance Monitoring
 
 on:
   schedule:
-    - cron: '*/15 * * * *'  # Every 15 minutes
+    # Real browsers against the live site. The five-minute up/down check runs
+    # on Cloudflare (worker/watch.js); GitHub starts schedules late or not at
+    # all, least badly away from the hour.
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       environment:
@@ -41,7 +44,7 @@ jobs:
         run: node scripts/monitor/health-check.js
         env:
           TARGET_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
           ALERT_THRESHOLD_MS: ${{ secrets.HEALTH_ALERT_THRESHOLD_MS || '5000' }}
 
       - name: Upload health report
@@ -78,7 +81,7 @@ jobs:
         env:
           PERF_BASE_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
           PERF_STRICT: '1'
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
 
       - name: Upload performance report
         if: always()
@@ -113,7 +116,7 @@ jobs:
         run: node scripts/monitor/synthetic-check.js
         env:
           TARGET_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
 
       - name: Upload synthetic report
         if: always()
@@ -148,7 +151,7 @@ jobs:
         run: node scripts/monitor/content-check.js
         env:
           TARGET_URL: ${{ secrets.CREW_STOREFRONT_URL || 'https://crewww-storefront.crewww-storefront.workers.dev/' }}
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
           BASELINE_FILE: scripts/monitor/baselines/content-baseline.json
 
       - name: Upload content report
@@ -168,12 +171,12 @@ jobs:
     # see its own step env, so the variable has to be declared at job level or
     # the alert never fires.
     env:
-      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
     steps:
       - name: Send Discord alert
         if: env.DISCORD_WEBHOOK != ''
         run: |
-          curl -X POST "${{ secrets.DISCORD_WEBHOOK }}" \
+          curl -X POST "$DISCORD_WEBHOOK" \
             -H "Content-Type: application/json" \
             -d '{
               "embeds": [{
@@ -189,7 +192,7 @@ jobs:
               }]
             }'
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
 
   heartbeat:
     name: Heartbeat (Success)
@@ -197,15 +200,15 @@ jobs:
     if: success() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     env:
-      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}
     steps:
       - name: Send heartbeat
         if: env.DISCORD_WEBHOOK != ''
         run: |
-          # Only send heartbeat every 4th run (once per hour) to avoid spam
+          # Every 4th run: about once a day.
           RUN_NUMBER=${{ github.run_number }}
           if [ $((RUN_NUMBER % 4)) -eq 0 ]; then
-            curl -X POST "${{ secrets.DISCORD_WEBHOOK }}" \
+            curl -X POST "$DISCORD_WEBHOOK" \
               -H "Content-Type: application/json" \
               -d '{
                 "embeds": [{
@@ -224,4 +227,4 @@ jobs:
             echo "Skipping heartbeat (run $RUN_NUMBER not divisible by 4)"
           fi
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL || secrets.DISCORD_WEBHOOK }}

@@ -6,6 +6,10 @@
 // "add to cart" made a new one-item cart, and a reload signed people out.
 // Served from the shop's own address, those cookies are first-party.
 
+import { Watch, watchOf } from "./watch.js";
+
+export { Watch };
+
 const HOP_BY_HOP = [
   "connection",
   "keep-alive",
@@ -14,10 +18,32 @@ const HOP_BY_HOP = [
   "host",
 ];
 
+/** Old drop links that name a piece (?piece=mind-02&colour=Deep+Red) go
+ *  straight to it. Same rule as pieceLink in src/crew/routes/legacy.ts. */
+function pieceFor(url) {
+  if (!url.pathname.startsWith("/drops/")) return null;
+  const piece = url.searchParams.get("piece");
+  if (!piece || !/^mind-0[1-5]$/.test(piece)) return null;
+  const to = new URL(`/shop/${piece}-psychedelic-hoodie`, url);
+  const colour = url.searchParams.get("colour");
+  if (colour) to.searchParams.set("colour", colour);
+  return to.href;
+}
+
 export default {
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(
+      watchOf(env).fetch("https://watch/check", { method: "POST" }),
+    );
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
+    const piece = pieceFor(url);
+    if (piece) return Response.redirect(piece, 301);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (url.pathname === "/api/edge-status" && request.method === "GET")
+      return watchOf(env).fetch("https://watch/status");
 
     const target = new URL(url.pathname + url.search, env.API_ORIGIN);
     const headers = new Headers(request.headers);

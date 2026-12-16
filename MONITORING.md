@@ -6,10 +6,10 @@ Comprehensive monitoring stack for the CREW psychedelic streetwear storefront.
 
 | Component | Schedule | Purpose |
 |-----------|----------|---------|
-| **Health Checks** | Every 15 min | Uptime, HTTP status, response time |
-| **Performance** | Every 15 min | Core Web Vitals, budgets (existing `npm run perf:check`) |
-| **Synthetic Transactions** | Every 15 min | Critical user flows (browse → cart → checkout) |
-| **Content Drift** | Every 15 min | Product/price/copy changes |
+| **Health Checks** | Every 6 h | Uptime, HTTP status, response time |
+| **Performance** | Every 6 h | Core Web Vitals, budgets (existing `npm run perf:check`) |
+| **Synthetic Transactions** | Every 6 h | Critical user flows (browse → cart → checkout) |
+| **Content Drift** | Every 6 h | Product/price/copy changes |
 | **Lighthouse CI** | Every PR | Performance, accessibility, SEO, best practices |
 | **DevOps heartbeat** | Daily 08:30 Cairo | Production + readiness + certs + pipeline + repo drift, one digest |
 
@@ -39,7 +39,8 @@ npm run devops:heartbeat    # Daily system digest (add --no-network for repo che
 ## GitHub Actions Workflows
 
 ### `.github/workflows/monitor-health.yml`
-Runs every 15 minutes via cron. Checks:
+Runs every 6 hours on GitHub (best effort). The up/down check itself runs every
+5 minutes on Cloudflare (`worker/watch.js`, last result at `/api/edge-status`). Checks:
 - Health (uptime, latency)
 - Performance (Core Web Vitals budgets)
 - Synthetic transactions (critical flows)

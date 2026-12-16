@@ -40,6 +40,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Without these there is no backup at all, so this stays red until they
+      # are set: a green run here must mean a copy exists.
+      - name: Check the backup is configured
+        run: |
+          missing=""
+          for name in DATABASE_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::The database is NOT being backed up. Missing repository secrets:$missing"
+            exit 1
+          fi
       - uses: actions/checkout@v5
       - name: Install pg_dump and rclone
         run: |
@@ -60,6 +72,7 @@ jobs:
           EOF
       - name: Dump database
         run: |
+          set -euo pipefail
           TS=$(date -u +%Y%m%d-%H%M%S)
           FILE="crewww-backup-${TS}.sql.gz"
           pg_dump "${DATABASE_URL}" --no-owner --no-privileges --clean --if-exists | gzip -c > "${FILE}"

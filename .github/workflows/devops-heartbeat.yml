@@ -28,7 +28,8 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  # write: a schedule GitHub has let slip is started again from here.
+  actions: write
   issues: write
 
 concurrency:
@@ -94,6 +95,21 @@ jobs:
         run: |
           echo "::error::One or more heartbeat checks failed. See the digest above."
           exit 1
+
+  all-clear:
+    name: Close the issue when everything passes again
+    needs: heartbeat
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for number in $(gh issue list --repo "$REPO" --state open --label devops --search "DevOps heartbeat: checks failing in:title" --json number --jq '.[].number'); do
+            gh issue close "$number" --repo "$REPO" --comment "All checks pass again: $RUN_URL"
+          done
 
   track-outage:
     name: Record a degraded day as an issue

@@ -1,21 +1,22 @@
 name: Uptime watch
 
-# Every 5 minutes, check the storefront and the API. When either stops
-# answering, post to Discord once; post again when it is back. A daily note
+# A second opinion from outside Cloudflare: the five-minute watch runs on the
+# Worker (worker/watch.js), this asks hourly from GitHub in case Cloudflare
+# itself is what failed. When the site or the API stops answering, post to
+# Discord once; post again when it is back. A daily note
 # at 08:00 Cairo (backend/app/daily_report.py) gives orders, revenue and low
-# stock. GitHub runs schedules on a best-effort basis: expect 5-15 minutes.
+# stock. GitHub runs schedules on a best-effort basis: expect gaps of hours.
 #
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   DISCORD_DEVOPS_WEBHOOK_URL    outages (falls back to DISCORD_WEBHOOK_URL)
 #   DISCORD_BUSINESS_WEBHOOK_URL  the daily numbers (same fallback)
 #   DATABASE_URL         optional; for the daily numbers (a read-only Neon
 #                        role is enough). Leave unset to skip them.
-# Free while the repository is public (unlimited Actions minutes). If it is
-# ever made private, change the first cron to every 30 minutes.
+# Free while the repository is public (unlimited Actions minutes).
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "23 * * * *"
     - cron: "0 6 * * *"
   workflow_dispatch:
 

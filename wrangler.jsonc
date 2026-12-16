@@ -9,12 +9,20 @@
   "vars": {
     "API_ORIGIN": "https://crewww-api-production.up.railway.app"
   },
+  // The watch (worker/watch.js): every five minutes, on Cloudflare's clock.
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "WATCH", "class_name": "Watch" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Watch"] }],
   "observability": {
     "enabled": true
   },
   "assets": {
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/api/*", "/drops/*"],
     "not_found_handling": "single-page-application",
     // Serve /about from about/index.html directly: no redirect to /about/,
     // and the URL matches the canonical link and the site's own links.
