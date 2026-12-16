@@ -9,6 +9,7 @@
 process.env.BUILD_TARGET = "docker"; // skip the Cloudflare dev plugin in SSR
 process.env.VITEST = "1"; // avoid the build-time route-override behaviour
 
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createServer } from "vite";
@@ -100,6 +101,39 @@ function pageScripts(route) {
         `<link rel="modulepreload" fetchpriority="low" crossorigin href="/${file}">`,
     )
     .join("");
+}
+
+/**
+ * On a product page the photo is what the shopper came for, and on a phone it
+ * would share the line with five times its weight in code. So the app waits
+ * in a <template> until the photo is in; a touch, a key or 1.5 s starts it
+ * sooner. The same bytes arrive in the same time, the photo just goes first.
+ *
+ * The text is fixed: its hash is in the Content-Security-Policy
+ * (public/_headers), and the build fails below if the two disagree.
+ */
+const START_APP = `(function(){var d=document,t=d.getElementById("crew-app"),i=d.querySelector('img[fetchpriority="high"]');function go(){if(!t)return;var c=d.importNode(t.content,true);t=null;d.head.appendChild(c)}if(!i||i.complete)return go();i.addEventListener("load",go);i.addEventListener("error",go);d.addEventListener("pointerdown",go,{capture:true,once:true});d.addEventListener("keydown",go,{capture:true,once:true});setTimeout(go,1500)})()`;
+const startHash = createHash("sha256").update(START_APP).digest("base64");
+if (
+  !(await readFile(path.join(outDir, "_headers"), "utf8")).includes(startHash)
+)
+  throw new Error(`public/_headers must allow 'sha256-${startHash}'`);
+function photoFirst(html) {
+  const app = [];
+  const rest = html.replace(
+    /<link rel="modulepreload"[^>]*>|<script type="module"[^>]*><\/script>/g,
+    (tag) => {
+      app.push(tag);
+      return "";
+    },
+  );
+  if (!app.some((tag) => tag.startsWith("<script")))
+    throw new Error("the product page has no app script to hold back");
+  return rest.replace(
+    "</body>",
+    () =>
+      `<template id="crew-app">${app.join("")}</template><script>${START_APP}</script></body>`,
+  );
 }
 
 // Where the site is served. Link previews need absolute URLs.
@@ -237,7 +271,8 @@ try {
         ? path.join(outDir, "index.html")
         : path.join(outDir, route.replace(/^\//, ""), "index.html");
     await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, document, "utf8");
+    const held = /^\/shop\/./.test(route) && lead;
+    await writeFile(file, held ? photoFirst(document) : document, "utf8");
     written += 1;
   }
   // Every public page, for search engines; robots.txt points at it.
