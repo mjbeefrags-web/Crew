@@ -1,5 +1,8 @@
 import type { BreakdownRow } from "../../../domain/admin";
 import { SERIES } from "../ui";
+import { displayName } from "../../../utils/displayName";
+
+export { displayName };
 
 type ValueKey = "revenueMinor" | "units" | "count";
 
@@ -32,7 +35,7 @@ export function BarChart({
         >
           <div className="admin-bar-label">
             <span>{index + 1}</span>
-            <strong>{row.label}</strong>
+            <strong title={row.label}>{displayName(row.label)}</strong>
             <em>{format(row)}</em>
           </div>
           <div className="admin-bar-track">

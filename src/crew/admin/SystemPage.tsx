@@ -16,6 +16,14 @@ type SystemStatus = {
   checked_at: string;
 };
 
+const DEMO_CHECKS = [
+  ["Database", "Orders, stock and accounts"],
+  ["Cache", "Fast catalogue pages"],
+  ["Payments", "Cash on delivery records"],
+  ["Mail", "Order and reset emails"],
+  ["Courier", "Delivery status updates"],
+] as const;
+
 export function AdminSystemPage() {
   const user = useAuthStore((state) => state.user);
   const query = useQuery({
@@ -28,14 +36,31 @@ export function AdminSystemPage() {
 
   if (!API_MODE)
     return (
-      <section className="oc-panel oc-error">
-        <p className="oc-kicker">Demo mode</p>
-        <h2>Service checks need the live API.</h2>
-        <p>
-          Run the store against the API to see database, cache, payments and
-          mail health here.
-        </p>
-      </section>
+      <>
+        <section className="oc-panel oc-error">
+          <p className="oc-kicker">Demo mode</p>
+          <h2>Service checks need the live API.</h2>
+          <p>
+            Run the store against the API to see database, cache, payments and
+            mail health here.
+          </p>
+        </section>
+        {/* What this page watches once connected: the same tiles, idle. */}
+        <div className="oc-services" aria-label="Checks once connected">
+          {DEMO_CHECKS.map(([name, what], index) => (
+            <article
+              key={name}
+              className="oc-service status-not_configured"
+              style={{ "--i": index } as React.CSSProperties}
+            >
+              <i aria-hidden="true" />
+              <span>{name}</span>
+              <strong>Not connected</strong>
+              <small>{what}</small>
+            </article>
+          ))}
+        </div>
+      </>
     );
   if (query.isPending)
     return (

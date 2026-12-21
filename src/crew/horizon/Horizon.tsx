@@ -7,7 +7,7 @@ import { createCanvasHole } from "./canvas2d";
 import { rayTier } from "./tier";
 import { paintBackdrop, type Backdrop } from "./texture";
 import {
-  createGl,
+  createGlAsync,
   disposeGl,
   drawGl,
   uploadBackdrop,
@@ -88,6 +88,8 @@ export function Horizon({
   const [flat, setFlat] = useState(false);
   // How many times the 2D hole has handed back to the shader.
   const retries = useRef(0);
+  // Set if this browser can't build the shader at all: 2D from then on.
+  const glFailed = useRef(false);
   const backdropKey = backdrop.kind === "mark" ? "mark" : backdrop.src;
 
   useEffect(() => {
@@ -122,132 +124,154 @@ export function Horizon({
       );
 
     // ---------- WebGL path ----------
-    let gl: GlState | null = !flat && canUseWebGl() ? createGl(canvas) : null;
-    let lost = false;
-
-    if (gl) {
+    // The shader compiles off the main thread (createGlAsync); everything
+    // below runs unchanged once it is ready.
+    if (!flat && !glFailed.current && canUseWebGl()) {
       canvas.dataset.mode = "webgl";
-      const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-      // Phones start at one buffer pixel per CSS pixel (their screens are
-      // 2-3x denser; the shader's edges are anti-aliased per pixel).
-      const control = createResolutionControl({
-        start: coarse ? 1 / ratio() : 1,
-        floor: MIN_SCALE / ratio(),
-      });
-      const sizeGl = () => {
-        const r = ratio() * control.scale;
-        canvas.width = Math.max(2, Math.round(canvas.clientWidth * r));
-        canvas.height = Math.max(2, Math.round(canvas.clientHeight * r));
-      };
-      const repaint = async () => {
-        if (!gl || lost) return;
-        const texture = await paintBackdrop(
-          canvas.width,
-          canvas.height,
-          centre(),
-          backdrop,
-          backdrop.kind === "mark" ? 0.5 : 0.95,
-        );
-        if (!disposed && gl && !lost) {
-          uploadBackdrop(gl, texture);
-          frame(performance.now(), true);
-        }
-      };
-      const frame = (now: number, force = false) => {
-        if (!gl || lost) return;
-        const gapMs = now - lastNow;
-        const dt = Math.min(0.1, Math.max(0, gapMs / 1000));
-        lastNow = now;
-        if (animate() || force) time += animate() ? dt : 0;
-        // Late frames: draws further apart than the budget asks for. The
-        // resolution follows the machine both ways (adapt.ts).
-        if (!force && animate()) {
-          const target = 1000 / Math.min(60, getSceneBudget(SCENE).fps);
-          const decision = control.observe(gapMs, target);
-          if (decision === "give-up") {
-            setFlat(true);
-            return;
+      let gl: GlState | null = null;
+      let lost = false;
+      let teardown: (() => void) | null = null;
+      const begin = () => {
+        const coarse =
+          window.matchMedia?.("(pointer: coarse)").matches ?? false;
+        // Phones start at one buffer pixel per CSS pixel (their screens are
+        // 2-3x denser; the shader's edges are anti-aliased per pixel).
+        const control = createResolutionControl({
+          start: coarse ? 1 / ratio() : 1,
+          floor: MIN_SCALE / ratio(),
+        });
+        const sizeGl = () => {
+          const r = ratio() * control.scale;
+          canvas.width = Math.max(2, Math.round(canvas.clientWidth * r));
+          canvas.height = Math.max(2, Math.round(canvas.clientHeight * r));
+        };
+        const repaint = async () => {
+          if (!gl || lost) return;
+          const texture = await paintBackdrop(
+            canvas.width,
+            canvas.height,
+            centre(),
+            backdrop,
+            backdrop.kind === "mark" ? 0.5 : 0.95,
+          );
+          if (!disposed && gl && !lost) {
+            uploadBackdrop(gl, texture);
+            frame(performance.now(), true);
           }
-          if (decision) {
+        };
+        const frame = (now: number, force = false) => {
+          if (!gl || lost) return;
+          const gapMs = now - lastNow;
+          const dt = Math.min(0.1, Math.max(0, gapMs / 1000));
+          lastNow = now;
+          if (animate() || force) time += animate() ? dt : 0;
+          // Late frames: draws further apart than the budget asks for. The
+          // resolution follows the machine both ways (adapt.ts).
+          if (!force && animate()) {
+            const target = 1000 / Math.min(60, getSceneBudget(SCENE).fps);
+            const decision = control.observe(gapMs, target);
+            if (decision === "give-up") {
+              setFlat(true);
+              return;
+            }
+            if (decision) {
+              sizeGl();
+              void repaint();
+            }
+          }
+          // Time-based easing: the same feel at any frame rate.
+          const follow = 1 - Math.exp(-dt * 2.4);
+          easedX += (pointerX - easedX) * follow;
+          easedY += (pointerY - easedY) * follow;
+          const [cx, cy] = centre();
+          const short = Math.min(canvas.width, canvas.height);
+          drawGl(gl, {
+            width: canvas.width,
+            height: canvas.height,
+            pixel: canvas.width / Math.max(1, canvas.clientWidth),
+            // Fixed in place: the hole never follows the pointer.
+            centre: [cx, cy],
+            // A black hole's size doesn't pulse; the disk's brightness flickers instead (shader).
+            radius: short * placement.size * 0.17 * HOLE_SCALE,
+            time,
+            tilt: 0.2,
+            // A slow drift of the sky behind it, plus the pointer where allowed.
+            shift: [
+              Math.sin(time * 0.11) * 1.4 + easedX * 4,
+              Math.cos(time * 0.083) * 0.9 - easedY * 3,
+            ],
+            colours,
+          });
+        };
+        sizeGl();
+        void repaint();
+        const unregisterStill = registerStill(canvas, () =>
+          frame(performance.now(), true),
+        );
+        // The GPU path spins as smoothly as the budget allows.
+        stopLoop = startAmbientLoop((now) => frame(now), {
+          element: canvas,
+          fps: 60,
+          scene: SCENE,
+        });
+        const onResize = () => {
+          window.clearTimeout(paintTimer);
+          paintTimer = window.setTimeout(() => {
             sizeGl();
             void repaint();
-          }
-        }
-        // Time-based easing: the same feel at any frame rate.
-        const follow = 1 - Math.exp(-dt * 2.4);
-        easedX += (pointerX - easedX) * follow;
-        easedY += (pointerY - easedY) * follow;
-        const [cx, cy] = centre();
-        const short = Math.min(canvas.width, canvas.height);
-        drawGl(gl, {
-          width: canvas.width,
-          height: canvas.height,
-          pixel: canvas.width / Math.max(1, canvas.clientWidth),
-          // Fixed in place: the hole never follows the pointer.
-          centre: [cx, cy],
-          // A black hole's size doesn't pulse; the disk's brightness flickers instead (shader).
-          radius: short * placement.size * 0.17 * HOLE_SCALE,
-          time,
-          tilt: 0.2,
-          // A slow drift of the sky behind it, plus the pointer where allowed.
-          shift: [
-            Math.sin(time * 0.11) * 1.4 + easedX * 4,
-            Math.cos(time * 0.083) * 0.9 - easedY * 3,
-          ],
-          colours,
-        });
+          }, 160);
+        };
+        const observer = new ResizeObserver(onResize);
+        observer.observe(canvas);
+        const onMove = (event: PointerEvent) => {
+          pointerX = event.clientX / window.innerWidth - 0.5;
+          pointerY = event.clientY / window.innerHeight - 0.5;
+        };
+        if (pointer)
+          window.addEventListener("pointermove", onMove, { passive: true });
+        const onLost = (event: Event) => {
+          event.preventDefault();
+          lost = true;
+        };
+        const onRestored = () => {
+          void createGlAsync(canvas).then((restored) => {
+            if (disposed) return disposeGl(restored);
+            lost = false;
+            gl = restored;
+            if (gl) {
+              sizeGl();
+              void repaint();
+            }
+          });
+        };
+        canvas.addEventListener("webglcontextlost", onLost);
+        canvas.addEventListener("webglcontextrestored", onRestored);
+        teardown = () => {
+          stopLoop?.();
+          unregisterStill();
+          observer.disconnect();
+          window.clearTimeout(paintTimer);
+          window.removeEventListener("pointermove", onMove);
+          canvas.removeEventListener("webglcontextlost", onLost);
+          canvas.removeEventListener("webglcontextrestored", onRestored);
+          disposeGl(gl);
+          gl = null;
+        };
       };
-      sizeGl();
-      void repaint();
-      const unregisterStill = registerStill(canvas, () =>
-        frame(performance.now(), true),
-      );
-      // The GPU path spins as smoothly as the budget allows.
-      stopLoop = startAmbientLoop((now) => frame(now), {
-        element: canvas,
-        fps: 60,
-        scene: SCENE,
+      void createGlAsync(canvas).then((ready) => {
+        if (disposed) return disposeGl(ready);
+        if (!ready) {
+          // No working WebGL after all: the 2D hole, on a fresh canvas.
+          glFailed.current = true;
+          setFlat(true);
+          return;
+        }
+        gl = ready;
+        begin();
       });
-      const onResize = () => {
-        window.clearTimeout(paintTimer);
-        paintTimer = window.setTimeout(() => {
-          sizeGl();
-          void repaint();
-        }, 160);
-      };
-      const observer = new ResizeObserver(onResize);
-      observer.observe(canvas);
-      const onMove = (event: PointerEvent) => {
-        pointerX = event.clientX / window.innerWidth - 0.5;
-        pointerY = event.clientY / window.innerHeight - 0.5;
-      };
-      if (pointer)
-        window.addEventListener("pointermove", onMove, { passive: true });
-      const onLost = (event: Event) => {
-        event.preventDefault();
-        lost = true;
-      };
-      const onRestored = () => {
-        lost = false;
-        gl = createGl(canvas);
-        if (gl) {
-          sizeGl();
-          void repaint();
-        }
-      };
-      canvas.addEventListener("webglcontextlost", onLost);
-      canvas.addEventListener("webglcontextrestored", onRestored);
       return () => {
         disposed = true;
-        stopLoop?.();
-        unregisterStill();
-        observer.disconnect();
-        window.clearTimeout(paintTimer);
-        window.removeEventListener("pointermove", onMove);
-        canvas.removeEventListener("webglcontextlost", onLost);
-        canvas.removeEventListener("webglcontextrestored", onRestored);
-        disposeGl(gl);
-        gl = null;
+        teardown?.();
       };
     }
 

@@ -4,7 +4,7 @@ import type { AdminData, BreakdownRow, MetricRange } from "../../domain/admin";
 import { formatMoneyMinor, formatPercent } from "../../utils/formatMoneyMinor";
 import { useConsole, type ConsoleContext } from "./AdminConsole";
 import { AiAdvisor } from "./parts/AiAdvisor";
-import { BarChart } from "./parts/BarChart";
+import { BarChart, displayName } from "./parts/BarChart";
 import { BusinessMetrics } from "./parts/BusinessMetrics";
 import { OrderExplorer } from "./parts/OrderExplorer";
 import { ProductManager } from "./parts/ProductManager";
@@ -504,7 +504,7 @@ export function ProductsView() {
             <table>
               <thead>
                 <tr>
-                  <th>SKU</th>
+                  <th>Piece</th>
                   <th>Size</th>
                   <th>Colour</th>
                   <th className="align-right">Left</th>
@@ -513,7 +513,12 @@ export function ProductsView() {
               <tbody>
                 {metrics.lowStock.map((variant) => (
                   <tr key={variant.id}>
-                    <td className="mono">{variant.sku}</td>
+                    <td>
+                      <span className="oc-piece">
+                        {displayName(variant.productName)}
+                      </span>
+                      <span className="oc-sku mono">{variant.sku}</span>
+                    </td>
                     <td>{variant.size}</td>
                     <td>{variant.color}</td>
                     <td className="align-right">
@@ -644,7 +649,7 @@ export function AudienceView() {
             <tbody>
               {(data.productPerformance ?? []).map((row) => (
                 <tr key={row.slug}>
-                  <td>{row.name}</td>
+                  <td>{displayName(row.name)}</td>
                   <td className="align-right">{row.views}</td>
                   <td className="align-right">{row.adds}</td>
                   <td className="align-right">{row.units}</td>

@@ -103,6 +103,7 @@
     --rgb-space: 11 8 18;
     --rgb-ink: 26 20 32;
     --rgb-disk: 254 198 82;
+    --rgb-violet: 122 69 216;
     /* The black hole's own black, and the purple of the brand's purple and gold. */
     --void: #000;
     --violet: #7a45d8;
@@ -1154,6 +1155,33 @@
     padding: 40px var(--gutter) 96px;
   }
 
+  /* Every inner page (account, cart, saved, policies) sits in the same
+     space as the home page: a faint violet haze where a hole would be, a
+     trace of disk light at the top left. Painted behind, never over text. */
+  .page {
+    position: relative;
+    isolation: isolate;
+  }
+  .page::before {
+    content: "";
+    position: absolute;
+    inset: -120px calc(50% - 50vw) auto;
+    height: 680px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        42% 58% at 80% 16%,
+        rgb(var(--rgb-violet) / 0.2),
+        transparent 70%
+      ),
+      radial-gradient(
+        30% 40% at 10% 0%,
+        rgb(var(--rgb-disk) / 0.06),
+        transparent 70%
+      );
+  }
+
   .page-head {
     display: grid;
     gap: 12px;
@@ -1368,6 +1396,112 @@
     font-size: var(--t-display);
     line-height: 0.88;
     text-shadow: 0 2px 30px rgb(var(--rgb-space) / 0.6);
+  }
+
+  /* The same gold kicker every page opens with (account, contact). */
+  .hz-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--disk);
+    font-family: var(--slogan);
+    font-size: var(--fs-sm);
+    font-style: italic;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 12px rgb(var(--rgb-space) / 0.9);
+  }
+
+  .hz-kicker-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--disk);
+    box-shadow: 0 0 0 0 rgb(var(--rgb-disk) / 0.6);
+  }
+
+  /* Bottom right: an invitation into the flight below, a line of light
+     falling toward it. */
+  .hz-scroll {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 28px;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    color: var(--star-dim);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-decoration: none;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+    transition: color 200ms ease;
+  }
+
+  .hz-scroll span {
+    writing-mode: vertical-rl;
+  }
+
+  .hz-scroll i {
+    position: relative;
+    width: 1px;
+    height: 56px;
+    overflow: hidden;
+    background: var(--star-line);
+  }
+
+  .hz-scroll i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent, var(--disk));
+    translate: 0 -100%;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hz-scroll:hover {
+      color: var(--star);
+    }
+  }
+
+  .hz-scroll:focus-visible {
+    outline: 2px solid var(--disk);
+    outline-offset: 6px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hz-kicker-dot {
+      animation: hz-beacon 2.4s ease-out infinite;
+    }
+    .hz-scroll i::after {
+      animation: hz-fall 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+  }
+
+  @keyframes hz-beacon {
+    0% {
+      box-shadow: 0 0 0 0 rgb(var(--rgb-disk) / 0.6);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 9px rgb(var(--rgb-disk) / 0);
+    }
+  }
+
+  @keyframes hz-fall {
+    from {
+      translate: 0 -100%;
+    }
+    to {
+      translate: 0 100%;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .hz-scroll {
+      display: none;
+    }
   }
 
   .hz-lede {

@@ -765,6 +765,19 @@
   .oc-kpis--four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  /* Seven numbers read as two full rows (four, then three) instead of five
+     and two stragglers. */
+  @media (min-width: 1000px) {
+    .oc-kpis:has(> :nth-child(7):last-child) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .oc-kpis:has(> :nth-child(7):last-child) > * {
+      grid-column: span 3;
+    }
+    .oc-kpis:has(> :nth-child(7):last-child) > :nth-child(n + 5) {
+      grid-column: span 4;
+    }
+  }
   .oc-kpi,
   .oc .admin-kpi-card {
     position: relative;
@@ -894,12 +907,17 @@
     color: var(--faint);
     font-variant-numeric: tabular-nums;
   }
+  /* Whole names, up to two lines: "Unfinished Evolution Hoodie" is the
+     answer, "UNFINISHED EVOLUTI…" is not. */
   .oc .admin-bar-label strong {
+    display: -webkit-box;
     overflow: hidden;
     font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-transform: capitalize;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    text-wrap: balance;
   }
   .oc .admin-bar-label em {
     font-style: normal;
@@ -925,15 +943,23 @@
     color: var(--faint);
     text-align: center;
   }
+  /* Ring and legend side by side while there is room for whole labels;
+     the legend drops under the ring in a narrow panel instead of
+     clipping "Delivered" to "Delive…". */
   .oc-donut {
-    display: grid;
-    grid-template-columns: 140px minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 18px;
   }
   .oc-donut svg {
+    flex: none;
     width: 140px;
     rotate: -90deg;
+  }
+  .oc-donut .oc-legend {
+    flex: 1 1 170px;
   }
   .oc-donut-track {
     fill: none;
@@ -1450,6 +1476,12 @@
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 12px;
   }
+  /* Six model numbers: two even rows of three, never five and a straggler. */
+  @media (min-width: 760px) {
+    .oc .admin-model-kpi-grid:has(> :nth-child(6):last-child) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
   .oc .admin-metric-columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1591,9 +1623,44 @@
     color: var(--soft);
     font-size: 0.86rem;
   }
+  /* Stock rows: the piece by name, its SKU small underneath for the
+     warehouse. Keeps the "Left" column in view without scrolling. */
+  .oc-piece {
+    display: block;
+    font-weight: 600;
+    white-space: normal;
+    min-width: 12ch;
+  }
+  .oc td:has(> .oc-piece) {
+    white-space: normal;
+  }
+  .oc-sku {
+    display: block;
+    margin-top: 2px;
+    color: var(--faint);
+    font-size: 0.72rem;
+  }
   .oc-note ul {
-    margin: 6px 0 0;
-    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .oc-note li {
+    position: relative;
+    padding-left: 16px;
+  }
+  .oc-note li::before {
+    content: "";
+    position: absolute;
+    top: 0.62em;
+    left: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gold, #fec452);
+    opacity: 0.7;
   }
   .oc-locked {
     display: grid;

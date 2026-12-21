@@ -187,7 +187,8 @@ describe("computeAdminMetrics", () => {
   it("ranks products, sizes and collections from paid order items", () => {
     const metrics = computeAdminMetrics(baseData, 7, NOW);
     expect(metrics.products[0]).toMatchObject({
-      key: "FOCUS-M",
+      key: "focus-hoodie",
+      label: "Focus Hoodie",
       revenueMinor: 18_000,
       units: 2,
     });

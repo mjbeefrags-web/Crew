@@ -267,6 +267,10 @@ export function HomePage() {
           pointer
         />
         <div className="hz-copy">
+          <p className="hz-kicker">
+            <span className="hz-kicker-dot" aria-hidden="true" />
+            Drop 02 · Out now
+          </p>
           <h1 id="hz-title" className="hz-title">
             Psychedelic Minds
           </h1>
@@ -287,6 +291,12 @@ export function HomePage() {
           </div>
         </div>
         <Orbit pieces={pieces} />
+        {FEATURES.voyage && (
+          <a className="hz-scroll" href="#voyage">
+            <span>Scroll to fly in</span>
+            <i aria-hidden="true" />
+          </a>
+        )}
       </section>
 
       {/* v2: the scroll flight around the black hole. Off with VITE_FEATURE_VOYAGE=false. */}

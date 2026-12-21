@@ -34,6 +34,7 @@
 
 import {
   createFullscreenGl,
+  createFullscreenGlAsync,
   disposeFullscreenGl,
   type FullscreenGl,
 } from "./fullscreenGl";
@@ -227,18 +228,23 @@ void main() {
   // Anti-aliasing width at the disk, a little wider for its foreshortening.
   float edgeW = px * 2.5;
 
+  // Velocity Verlet evaluates the acceleration at both ends of a step; the
+  // end of one step is the start of the next, so r, the acceleration and the
+  // height above the disk plane are carried over instead of recomputed (the
+  // same values, about a third less work per step).
+  float r = length(pos);
+  vec3 acc = -3.0 * h2 * pos / (r * r * r * r * r);
+  float s0 = dot(pos, normal);
   for (int i = 0; i < 220; i++) {
-    float r = length(pos);
     if (r < HORIZON) { captured = true; break; }
     if (pos.z > SOURCE) break;
     float dt = clamp(0.05 * (r - 1.6), 0.02, 4.0);
-    vec3 acc = -3.0 * h2 * pos / (r * r * r * r * r);
     vec3 vHalf = vel + 0.5 * dt * acc;
     vec3 next = pos + dt * vHalf;
     float rn = length(next);
-    vel = vHalf + 0.5 * dt * (-3.0 * h2 * next / (rn * rn * rn * rn * rn));
+    vec3 accNext = -3.0 * h2 * next / (rn * rn * rn * rn * rn);
+    vel = vHalf + 0.5 * dt * accNext;
 
-    float s0 = dot(pos, normal);
     float s1 = dot(next, normal);
     if (s0 * s1 < 0.0) {
       vec3 hit = mix(pos, next, s0 / (s0 - s1));
@@ -266,6 +272,9 @@ void main() {
       }
     }
     pos = next;
+    r = rn;
+    acc = accNext;
+    s0 = s1;
   }
 
   vec3 base = vec3(0.0);
@@ -321,24 +330,39 @@ export type HoleColours = {
 
 export type GlState = FullscreenGl & { texture: WebGLTexture };
 
+const UNIFORMS = [
+  "uRes",
+  "uCenter",
+  "uRs",
+  "uTime",
+  "uTilt",
+  "uShift",
+  "uBg",
+  "uHot",
+  "uWarm",
+  "uPx",
+] as const;
+
 export function createGl(canvas: HTMLCanvasElement): GlState | null {
-  const base = createFullscreenGl(
-    canvas,
-    FRAGMENT,
-    [
-      "uRes",
-      "uCenter",
-      "uRs",
-      "uTime",
-      "uTilt",
-      "uShift",
-      "uBg",
-      "uHot",
-      "uWarm",
-      "uPx",
-    ],
-    "low-power",
+  return withTexture(
+    createFullscreenGl(canvas, FRAGMENT, UNIFORMS, "low-power"),
   );
+}
+
+/**
+ * The same, compiled off the main thread where the browser allows it. The
+ * ray tracer takes the driver ~0.6 s to compile; done synchronously, that
+ * froze the page (scrolling, the page curtain) on every page with a hole.
+ */
+export async function createGlAsync(
+  canvas: HTMLCanvasElement,
+): Promise<GlState | null> {
+  return withTexture(
+    await createFullscreenGlAsync(canvas, FRAGMENT, UNIFORMS, "low-power"),
+  );
+}
+
+function withTexture(base: FullscreenGl | null): GlState | null {
   if (!base) return null;
   const { gl } = base;
   const texture = gl.createTexture();

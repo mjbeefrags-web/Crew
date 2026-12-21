@@ -1,3 +1,4 @@
+import { displayName } from "../utils/displayName";
 import type {
   AdminData,
   AdminMetrics,
@@ -202,14 +203,16 @@ export function computeAdminMetrics(
     );
     for (const item of order.items) {
       const itemRevenue = item.unitPriceMinor * item.quantity;
+      const product = findProduct(productIndex, item);
+      // Best sellers rank pieces, not size/colour variants: an owner asks
+      // which hoodie sold, and one piece must never appear twice.
       addRow(
         productRows,
-        item.sku,
-        item.productName,
+        product?.slug ?? item.sku,
+        product?.name ?? item.productName,
         itemRevenue,
         item.quantity,
       );
-      const product = findProduct(productIndex, item);
       addRow(
         collectionRows,
         product?.collection ?? "UNMAPPED",
@@ -403,7 +406,10 @@ export function computeAdminMetrics(
       title: `${lowStock.length} ${lowStock.length === 1 ? "variant is" : "variants are"} close to sold out`,
       body: `Restock ${lowStock
         .slice(0, 2)
-        .map((variant) => variant.sku)
+        .map(
+          (variant) =>
+            `${displayName(variant.productName)} in ${variant.size.toUpperCase()} (${variant.stockQuantity} left)`,
+        )
         .join(
           " and ",
         )} before the next drop. Low stock suppresses size-choice confidence.`,

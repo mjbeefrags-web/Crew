@@ -1307,6 +1307,113 @@ function AddressesPanel() {
   );
 }
 
+/**
+ * The overview: the visitor's CREW pass (their name and real counts, nothing
+ * invented), three ways onward, then the latest orders on paper.
+ */
+function AccountOverview({
+  name,
+  email,
+}: {
+  name: string | undefined;
+  email: string;
+}) {
+  const orders = useOrders(true);
+  const saved = useCommerceStore((state) => state.wishlist.length);
+  const count = orders.data?.length;
+  const latest = orders.data?.[0];
+  return (
+    <div className="acct-overview">
+      <article className="acct-pass" aria-label="Your CREW pass">
+        <span className="acct-pass-hole" aria-hidden="true" />
+        <span className="acct-pass-mark logo-mark" aria-hidden="true" />
+        <div className="acct-pass-who">
+          <span className="acct-pass-label">Crew member</span>
+          <strong className="acct-pass-name">{name || email}</strong>
+          {name && <span className="acct-pass-email">{email}</span>}
+        </div>
+        <dl className="acct-pass-stats">
+          <div>
+            <dt>Orders</dt>
+            <dd>{count === undefined ? "–" : count}</dd>
+          </div>
+          <div>
+            <dt>Saved</dt>
+            <dd>{saved}</dd>
+          </div>
+        </dl>
+        <span className="acct-pass-drop">Drop 02 · Psychedelic Minds</span>
+      </article>
+
+      <ul className="acct-tiles">
+        <li>
+          <Link
+            className="acct-tile"
+            to={latest ? `/account/orders/${latest.id}` : "/shop"}
+          >
+            <span className="acct-tile-label">Latest order</span>
+            <strong className="acct-tile-value">
+              {latest
+                ? statusLabel(latest.serverStatus)
+                : orders.isPending
+                  ? "Loading…"
+                  : "Nothing yet"}
+            </strong>
+            <span className="acct-tile-meta">
+              {latest
+                ? `${dateLabel(latest.createdAt)} · ${formatPrice(latest.total, latest.currency)}`
+                : "Five pieces in the drop"}
+            </span>
+            <span className="acct-tile-go" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link className="acct-tile" to="/saved">
+            <span className="acct-tile-label">Saved pieces</span>
+            <strong className="acct-tile-value">
+              {saved === 0
+                ? "None saved"
+                : `${saved} ${saved === 1 ? "piece" : "pieces"}`}
+            </strong>
+            <span className="acct-tile-meta">
+              {saved === 0
+                ? "Tap the heart on any piece"
+                : "Ready when you are"}
+            </span>
+            <span className="acct-tile-go" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link className="acct-tile" to="/account/addresses">
+            <span className="acct-tile-label">Delivery</span>
+            <strong className="acct-tile-value">Addresses</strong>
+            <span className="acct-tile-meta">
+              Egypt-wide · cash on delivery
+            </span>
+            <span className="acct-tile-go" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        </li>
+      </ul>
+
+      <section className="paper-panel stack" aria-labelledby="acct-recent">
+        <div className="acct-panel-head">
+          <h2 id="acct-recent">Recent orders</h2>
+          <Link className="link" to="/account/orders">
+            All orders
+          </Link>
+        </div>
+        <OrdersList limit={3} />
+      </section>
+    </div>
+  );
+}
+
 function PreviewOnly({ what }: { what: string }) {
   return (
     <div className="stack">
@@ -1360,9 +1467,10 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
   const name = user?.first_name;
   return (
     <div className="page account">
-      <header className="page-head">
-        <h1>{name ? `Hello, ${name}` : "Your account"}</h1>
-        <p>{email}</p>
+      <header className="page-head account-head">
+        <span className="account-kicker">Your account</span>
+        <h1>{name ? `Hello, ${name}` : "Welcome back"}</h1>
+        <p>Orders, saved pieces and delivery details, all in one place.</p>
       </header>
       <div className="account-layout">
         <nav className="account-nav" aria-label="Account">
@@ -1380,17 +1488,11 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
             Log out
           </button>
         </nav>
-        <section className="account-main paper-panel">
+        <section
+          className={`account-main${section === "overview" ? "" : " paper-panel"}`}
+        >
           {section === "overview" && (
-            <div className="stack">
-              <h2>Recent orders</h2>
-              <OrdersList limit={3} />
-              <p>
-                <Link className="link" to="/account/orders">
-                  All orders
-                </Link>
-              </p>
-            </div>
+            <AccountOverview name={name} email={email} />
           )}
           {section === "orders" && (
             <div className="stack">

@@ -96,6 +96,222 @@
   .account-nav a.active {
     background: var(--space-2);
     color: var(--star);
+    box-shadow: inset 3px 0 0 var(--disk);
+  }
+
+  /* The space haze behind the account is the shared .page one (crew.css). */
+
+  .account-kicker {
+    color: var(--disk);
+    font-family: var(--slogan);
+    font-size: var(--fs-sm);
+    font-style: italic;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .acct-overview {
+    display: grid;
+    gap: clamp(16px, 2vw, 24px);
+  }
+
+  /* The pass: a printed ticket in space. The badge sits over a small
+     glowing horizon; the stats read like a boarding pass. */
+  .acct-pass {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "mark who stats"
+      "drop drop drop";
+    gap: 18px 28px;
+    align-items: center;
+    padding: clamp(22px, 3vw, 34px);
+    overflow: hidden;
+    border: 1px solid var(--star-line);
+    border-radius: var(--r-panel);
+    background:
+      linear-gradient(120deg, rgb(var(--rgb-star) / 0.06), transparent 40%),
+      linear-gradient(160deg, var(--space-3), var(--space-2) 60%, var(--space));
+    box-shadow:
+      0 1px 0 rgb(var(--rgb-star) / 0.08) inset,
+      0 24px 60px -30px rgb(var(--rgb-violet) / 0.55);
+  }
+
+  /* Ticket perforation between the pass and its stub. */
+  .acct-pass::after {
+    content: "";
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 54px;
+    border-top: 1px dashed var(--star-line);
+  }
+
+  /* css-lint: illustration */
+  /* A miniature of the home black hole: shadow, disk, ember, haze. */
+  .acct-pass-hole {
+    position: absolute;
+    top: 50%;
+    left: clamp(22px, 3vw, 34px);
+    width: 132px;
+    aspect-ratio: 1;
+    translate: -12px -62%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      var(--void) 0 30%,
+      rgb(var(--rgb-disk) / 0.85) 33%,
+      rgb(234 92 36 / 0.45) 40%,
+      rgb(122 69 216 / 0.22) 56%,
+      transparent 70%
+    );
+    filter: blur(0.4px);
+    opacity: 0.75;
+  }
+
+  .acct-pass-mark {
+    grid-area: mark;
+    position: relative;
+    width: clamp(84px, 9vw, 112px);
+  }
+
+  .acct-pass-who {
+    grid-area: who;
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .acct-pass-label,
+  .acct-pass-stats dt,
+  .acct-tile-label {
+    color: var(--star-dim);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .acct-pass-name {
+    overflow: hidden;
+    font-family: var(--display);
+    font-size: var(--fs-2xl);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acct-pass-email {
+    overflow: hidden;
+    color: var(--star-dim);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acct-pass-stats {
+    grid-area: stats;
+    display: flex;
+    gap: 28px;
+    margin: 0;
+  }
+
+  .acct-pass-stats div {
+    display: grid;
+    gap: 2px;
+    justify-items: end;
+  }
+
+  .acct-pass-stats dd {
+    margin: 0;
+    color: var(--disk);
+    font-family: var(--display);
+    font-size: var(--fs-3xl);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .acct-pass-drop {
+    grid-area: drop;
+    padding-top: 8px;
+    color: var(--star-dim);
+    font-family: var(--slogan);
+    font-size: var(--fs-sm);
+    font-style: italic;
+  }
+
+  .acct-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(12px, 1.6vw, 18px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .acct-tile {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    height: 100%;
+    padding: 20px 22px 22px;
+    border: 1px solid var(--star-line);
+    border-radius: var(--r-panel);
+    background: var(--space-2);
+    color: var(--star);
+    text-decoration: none;
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .acct-tile-value {
+    font-family: var(--display);
+    font-size: var(--fs-xl);
+  }
+
+  .acct-tile-meta {
+    color: var(--star-dim);
+    font-size: var(--fs-sm);
+  }
+
+  .acct-tile-go {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    color: var(--disk);
+    transition: translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .acct-tile:hover {
+      border-color: rgb(var(--rgb-disk) / 0.55);
+      background: var(--space-3);
+      translate: 0 -2px;
+    }
+    .acct-tile:hover .acct-tile-go {
+      translate: 4px 0;
+    }
+  }
+
+  .acct-tile:focus-visible {
+    outline: 2px solid var(--disk);
+    outline-offset: 3px;
+  }
+
+  .acct-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .acct-tile,
+    .acct-tile-go {
+      transition: none;
+    }
   }
 
   .account-nav button {
@@ -158,6 +374,25 @@
     }
     .orders-row > span:nth-child(2) {
       display: none;
+    }
+    .acct-pass {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        "mark who"
+        "stats stats"
+        "drop drop";
+    }
+    .acct-pass-stats div {
+      justify-items: start;
+    }
+    /* The stats wrap under the badge here: keep the glow on the badge. */
+    .acct-pass-hole {
+      top: 46px;
+      width: 112px;
+      translate: -14px -50%;
+    }
+    .acct-tiles {
+      grid-template-columns: 1fr;
     }
   }
 }

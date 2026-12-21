@@ -577,7 +577,189 @@ export function ContactPage() {
             </button>
           </form>
         )}
+
+        <section className="contact-routes" aria-labelledby="contact-routes">
+          <h2 id="contact-routes" className="contact-section-title">
+            Fastest way to an answer
+          </h2>
+          <ul className="contact-route-list">
+            {CONTACT_ROUTES.map((route, index) => (
+              <li key={route.title}>
+                {"to" in route ? (
+                  <Link className="contact-route" to={route.to}>
+                    <ContactRouteBody route={route} index={index} />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="contact-route"
+                    onClick={() => askAbout(route.topic)}
+                  >
+                    <ContactRouteBody route={route} index={index} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="contact-next" aria-labelledby="contact-next">
+          <h2 id="contact-next" className="contact-section-title">
+            What happens next
+          </h2>
+          <ol className="contact-steps">
+            <li>
+              <strong>You send it</strong>
+              <span>
+                Pick a topic so it reaches the right place. For an order, add
+                its reference.
+              </span>
+            </li>
+            <li>
+              <strong>We read it</strong>
+              <span>Your message goes straight to the CREW team.</span>
+            </li>
+            <li>
+              <strong>We reply by email</strong>
+              <span>To the address you gave in the form.</span>
+            </li>
+          </ol>
+        </section>
+
+        <section className="contact-faq" aria-labelledby="contact-faq">
+          <h2 id="contact-faq" className="contact-section-title">
+            Quick answers
+          </h2>
+          <div className="contact-faq-list">
+            <details>
+              <summary>How do I pay?</summary>
+              <p>
+                {FACTS.payment}. You pay the courier when your hoodie arrives,
+                no card needed online.
+              </p>
+            </details>
+            <details>
+              <summary>Where do you deliver?</summary>
+              <p>
+                Anywhere in {FACTS.deliveryCountry}. Charges and free delivery
+                are on the{" "}
+                <Link className="link" to="/delivery">
+                  delivery page
+                </Link>
+                .
+              </p>
+            </details>
+            <details>
+              <summary>Where is my order reference?</summary>
+              <p>
+                On your confirmation page, and under{" "}
+                <Link className="link" to="/account/orders">
+                  Orders
+                </Link>{" "}
+                in your account.
+              </p>
+            </details>
+            <details>
+              <summary>Can I return or exchange a piece?</summary>
+              <p>
+                See{" "}
+                <Link className="link" to="/returns">
+                  returns
+                </Link>{" "}
+                for how it works, or{" "}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => askAbout("returns")}
+                >
+                  write to us about it
+                </button>
+                .
+              </p>
+            </details>
+            <details>
+              <summary>Do you collaborate with artists and creators?</summary>
+              <p>
+                Tell us who you are and what you have in mind:{" "}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => askAbout("collaboration")}
+                >
+                  start a collaboration message
+                </button>
+                .
+              </p>
+            </details>
+          </div>
+        </section>
       </div>
+    </>
+  );
+
+  /** Pick a topic and bring the form up, ready to type. */
+  function askAbout(next: Topic) {
+    setTopic(next);
+    if (status === "sent") setStatus("idle");
+    window.requestAnimationFrame(() => {
+      const form = document.querySelector<HTMLFormElement>(".contact-form");
+      form?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      });
+      form?.querySelector<HTMLInputElement>("#c-name")?.focus({
+        preventScroll: true,
+      });
+    });
+  }
+}
+
+type ContactRoute =
+  | { title: string; text: string; to: string }
+  | { title: string; text: string; topic: Topic };
+
+const CONTACT_ROUTES: readonly ContactRoute[] = [
+  {
+    title: "Track an order",
+    text: "Status and details, under Orders in your account.",
+    to: "/account/orders",
+  },
+  {
+    title: "Ask about sizing",
+    text: "Tell us your usual size and the piece you like.",
+    topic: "sizing",
+  },
+  {
+    title: "Delivery",
+    text: "Where we deliver, what it costs, when it’s free.",
+    to: "/delivery",
+  },
+  {
+    title: "Collaborate",
+    text: "Artists, creators, stores: pitch us an idea.",
+    topic: "collaboration",
+  },
+];
+
+function ContactRouteBody({
+  route,
+  index,
+}: {
+  route: ContactRoute;
+  index: number;
+}) {
+  return (
+    <>
+      <span className="contact-route-n" aria-hidden="true">
+        {String(index + 1).padStart(2, "0")}
+      </span>
+      <strong className="contact-route-title">{route.title}</strong>
+      <span className="contact-route-text">{route.text}</span>
+      <span className="contact-route-go" aria-hidden="true">
+        {"to" in route ? "→" : "↓"}
+      </span>
     </>
   );
 }
