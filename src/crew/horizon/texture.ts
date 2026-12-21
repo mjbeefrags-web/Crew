@@ -14,6 +14,9 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
     pending = new Promise((resolve, reject) => {
       const image = new Image();
       image.decoding = "async";
+      // Painted behind the hole once the page is idle: never ahead of
+      // what the visitor is waiting for.
+      image.fetchPriority = "low";
       image.onload = () => resolve(image);
       image.onerror = () => reject(new Error(`Could not load ${src}`));
       image.src = src;
@@ -58,7 +61,7 @@ export async function paintBackdrop(
   try {
     const src =
       backdrop.kind === "mark"
-        ? "/images/brand/crew-logo-white.png"
+        ? "/images/brand/crew-logo-white-800.webp"
         : backdrop.src;
     const image = await loadImage(src);
     const box =

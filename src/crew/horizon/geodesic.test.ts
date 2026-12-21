@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   launch,
+  launchFalling,
+  launchMoving,
   pageThorneFlux,
   PAGE_THORNE_PEAK_R,
   trace,
@@ -72,5 +74,74 @@ describe("the Page–Thorne disk", () => {
     // The relativistic correction fades as r grows.
     expect(ratio(1e5) / ratio(1e6)).toBeGreaterThan(0.97);
     expect(ratio(100) / ratio(1e6)).toBeLessThan(0.92);
+  });
+});
+
+/** Direction at `alpha` (radians) from straight at the hole, for a camera on
+ *  the +x axis, turned toward +y. */
+const at = (alpha: number): V3 => [-Math.cos(alpha), Math.sin(alpha), 0];
+const DEG = Math.PI / 180;
+/** The shadow's angular radius seen from radius r: the first angle from
+ *  straight at the hole whose ray escapes. */
+function shadowRadius(escapes: (alpha: number) => boolean) {
+  for (let a = 0; a <= 180; a += 0.25) if (escapes(a * DEG)) return a;
+  return 180;
+}
+
+describe("a moving camera", () => {
+  it("at rest is the hovering camera", () => {
+    const pos: V3 = [9, 0, 0];
+    const dir = at(0.4);
+    const { vel, doppler } = launchMoving(pos, dir, [0, 0, 0]);
+    expect(vel).toEqual(launch(pos, dir));
+    expect(doppler).toBe(1);
+  });
+
+  it("falling at the free-fall speed matches the falling frame", () => {
+    const r = 4;
+    const pos: V3 = [r, 0, 0];
+    const beta = Math.sqrt(2 / r);
+    for (const alpha of [0.2, 0.9, 1.6, 2.4]) {
+      const moving = launchMoving(pos, at(alpha), [-beta, 0, 0]);
+      const falling = launchFalling(pos, at(alpha), beta)!;
+      // Same ray (same direction; the scale is the speed at infinity, 1).
+      const a = trace(pos, moving.vel);
+      const b = trace(pos, falling.vel);
+      expect(a.captured).toBe(b.captured);
+      if (!a.captured)
+        a.out.forEach((x, i) => expect(x).toBeCloseTo(b.out[i]!, 2));
+      // Same shift: the hovering blueshift times the Doppler.
+      expect(moving.doppler / Math.sqrt(1 - 2 / r)).toBeCloseTo(falling.g, 6);
+    }
+  });
+
+  it("falling in, the shadow never swallows the sky: about 42° across the horizon", () => {
+    const hovering = shadowRadius(
+      (a) => !trace([2.01, 0, 0], launch([2.01, 0, 0], at(a))).captured,
+    );
+    const falling = shadowRadius((a) => {
+      const ray = launchFalling([2.0001, 0, 0], at(a), Math.sqrt(2 / 2.0001));
+      return ray !== null && !trace([2.0001, 0, 0], ray.vel).captured;
+    });
+    // (The hovering launch holds its lapse above √0.02, so ~160° here.)
+    expect(hovering).toBeGreaterThan(155);
+    expect(falling).toBeGreaterThan(38);
+    expect(falling).toBeLessThan(46);
+  });
+
+  it("crossing the horizon, the sky straight behind arrives at half its frequency", () => {
+    const ray = launchFalling([2, 0, 0], [1, 0, 0], 1)!;
+    expect(ray.g).toBeCloseTo(0.5, 6);
+  });
+
+  it("inside the horizon, the sky is still above and the hole below", () => {
+    const pos: V3 = [1.2, 0, 0];
+    const beta = Math.sqrt(2 / 1.2);
+    const up = launchFalling(pos, [1, 0, 0], beta)!;
+    expect(trace(pos, up.vel).captured).toBe(false);
+    expect(launchFalling(pos, [-1, 0, 0], beta)).toBeNull();
+    // Rays that would wind round the photon sphere turn back in: dark.
+    const wide = launchFalling(pos, at(41.5 * DEG), beta)!;
+    expect(trace(pos, wide.vel).captured).toBe(true);
   });
 });

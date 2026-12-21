@@ -13,6 +13,7 @@ import { rayTier } from "./tier";
 import {
   aim,
   cameraAt,
+  motionAt,
   createVoyageGl,
   createVoyageGlAsync,
   type Camera,
@@ -352,7 +353,13 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let wide = vw >= 760;
     let centreY = wide ? 0.5 : 0.56;
     let header = 64;
-    let plates: { w: number; h: number; light: HTMLElement | null }[] = [];
+    let plates: {
+      w: number;
+      h: number;
+      light: HTMLElement | null;
+      pops: HTMLElement | null;
+      out: string;
+    }[] = [];
     let top = 0;
     let travel = 1;
     const layout = () => {
@@ -369,6 +376,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         h: element?.offsetHeight ?? 0,
         light:
           element?.querySelector<HTMLElement>(".voyage-plate-light") ?? null,
+        pops: element?.querySelector<HTMLElement>(".voyage-pops") ?? null,
+        out: "",
       }));
       top = host.getBoundingClientRect().top + window.scrollY;
       travel = Math.max(1, host.offsetHeight - vh);
@@ -556,6 +565,19 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           size.light.style.opacity = Math.min(1, glow * 1.4).toFixed(3);
         }
         element.style.pointerEvents = out > 0.9 ? "auto" : "none";
+        // The cut-outs round the card ride the same climb (VoyagePlate). Set
+        // on their own box, and only when it changes: a custom property
+        // restyles everything under where it is set.
+        const outKey = `${out.toFixed(3)} ${leaving ? 1 : 0}`;
+        if (size.pops && size.out !== outKey) {
+          size.out = outKey;
+          size.pops.style.setProperty("--out", out.toFixed(3));
+          size.pops.style.setProperty("--leave", leaving ? "1" : "0");
+          // Below out = 1/6 they are fully transparent (crew.css): hold
+          // their float still until they can be seen again.
+          if (out <= 1 / 6) size.pops.dataset.paused = "";
+          else delete size.pops.dataset.paused;
+        }
       });
 
       // The rail lights the stop you are at (current position).
@@ -686,8 +708,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         stepScale: STEP_SCALE,
         camera: view,
         time,
-        // The last stretch falls into the dark.
-        fade: clamp01((shown - 0.9) / 0.055) ** 1.5,
+        // Through the horizon, then the dark closes as the way out opens.
+        fade: clamp01((shown - 0.94) / 0.015) ** 1.5,
         hot: mix3(from.hot, to.hot, at.mix),
         warm: mix3(from.warm, to.warm, at.mix),
         words: {
@@ -702,6 +724,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         tension,
         flash,
         turn: turnBetween(then, view, stretch),
+        motion: motionAt(shown, steer),
       });
       if (dust && dustCtx)
         drawDust(dustCtx, view, then, {
@@ -710,7 +733,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           height: dust.height,
           unit: unitOf(vw, vh) * (dust.height / Math.max(1, vh)),
           centreY,
-          fade: clamp01((shown - 0.9) / 0.055) ** 1.5,
+          fade: clamp01((shown - 0.94) / 0.015) ** 1.5,
         });
     };
 
@@ -983,8 +1006,24 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     stage?.addEventListener("pointermove", onMove);
     stage?.addEventListener("pointerup", onUp);
     stage?.addEventListener("pointercancel", onUp);
+    // Pointing at a piece (or tabbing to it) flares the photon ring, the
+    // way hovering a piece in the shop sets off a supernova behind it.
+    const flare = () => {
+      flash = Math.max(flash, 0.55);
+    };
+    const flarePlates = pieceRefs.current.filter(
+      (element): element is HTMLElement => element !== null,
+    );
+    for (const plate of flarePlates) {
+      plate.addEventListener("pointerenter", flare);
+      plate.addEventListener("focusin", flare);
+    }
 
     return () => {
+      for (const plate of flarePlates) {
+        plate.removeEventListener("pointerenter", flare);
+        plate.removeEventListener("focusin", flare);
+      }
       if (raf) window.cancelAnimationFrame(raf);
       visibility?.disconnect();
       resize?.disconnect();

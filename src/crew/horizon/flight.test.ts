@@ -8,6 +8,15 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
   a[0] * b[1] - a[1] * b[0],
 ];
 const SAMPLES = 4000;
+/** The bottom of the dive through the dark, where the eyes turn from the hole
+ *  to look along the way the camera skims (voyageGl.ts DIVE_LOOK): the view
+ *  may turn faster there, and "roll about the line to the hole" means
+ *  nothing while the hole is behind the shoulder. */
+const dive = (() => {
+  const i = FLIGHT.findIndex((stop) => stop.move === "through");
+  return [FLIGHT[i - 1]!.at, FLIGHT[i]!.at] as const;
+})();
+const inDive = (p: number) => p > dive[0] && p < dive[1];
 const frames = Array.from({ length: SAMPLES + 1 }, (_, i) =>
   cameraAt(i / SAMPLES),
 );
@@ -27,8 +36,9 @@ describe("the flight", () => {
     for (let i = 1; i < frames.length; i++) {
       const a = frames[i - 1]!;
       const b = frames[i]!;
-      expect(dot(a.forward, b.forward)).toBeGreaterThan(Math.cos(0.02));
-      expect(dot(a.up, b.up)).toBeGreaterThan(Math.cos(0.02));
+      const most = inDive(i / SAMPLES) ? 0.035 : 0.02;
+      expect(dot(a.forward, b.forward)).toBeGreaterThan(Math.cos(most));
+      expect(dot(a.up, b.up)).toBeGreaterThan(Math.cos(most));
     }
   });
 
@@ -44,6 +54,7 @@ describe("the flight", () => {
       const side = cross(toHole, a.up);
       const n = Math.hypot(...side);
       const roll = Math.atan2(dot(b.up, side) / n, dot(b.up, a.up));
+      if (inDive(i / SAMPLES)) continue;
       expect(Math.abs(roll)).toBeLessThan(0.002);
       total += roll;
     }
@@ -52,8 +63,8 @@ describe("the flight", () => {
   });
 
   it("orbits the hole when steered: it stays centred, the camera moves", () => {
-    const base = cameraAt(0.3);
-    const turned = cameraAt(0.3, { yaw: 40, pitch: 20 });
+    const base = cameraAt(0.26);
+    const turned = cameraAt(0.26, { yaw: 40, pitch: 20 });
     expect(turned.distance).toBeCloseTo(base.distance, 6);
     expect(dot(turned.position, turned.position)).toBeCloseTo(
       dot(base.position, base.position),

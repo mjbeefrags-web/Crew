@@ -13,25 +13,6 @@
 
   /* The flight's stars, behind everything on the page (ShopSky.tsx). */
 
-  .shop-sky {
-    position: fixed;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  .shop-sky canvas {
-    width: 100%;
-    height: 100%;
-    animation: shop-sky-in 900ms ease both;
-  }
-
-  @keyframes shop-sky-in {
-    from {
-      opacity: 0;
-    }
-  }
-
   /* Title and one line, kept short: the pieces are the page. */
 
   .shop-intro {

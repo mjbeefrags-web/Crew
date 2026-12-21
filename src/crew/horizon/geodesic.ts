@@ -43,6 +43,69 @@ export function launch(pos: V3, dir: V3): V3 {
   ];
 }
 
+/** The ray's starting velocity for a camera moving at `velocity` (fraction
+ *  of c, measured by a hovering observer where it is) looking along `dir`:
+ *  aberration first (it sees each direction where a hovering camera would
+ *  see it nearer the way it moves), then the hovering launch. Also returns
+ *  the Doppler factor 1/(γ(1 − v·cos θ')). Line for line with the shader. */
+export function launchMoving(
+  pos: V3,
+  dir: V3,
+  velocity: V3,
+): { vel: V3; doppler: number } {
+  const speed = length(velocity);
+  if (speed < 1e-4) return { vel: launch(pos, dir), doppler: 1 };
+  const n: V3 = [velocity[0] / speed, velocity[1] / speed, velocity[2] / speed];
+  const c1 = dot(dir, n);
+  const c0 = (c1 - speed) / (1 - speed * c1);
+  const perp: V3 = [dir[0] - c1 * n[0], dir[1] - c1 * n[1], dir[2] - c1 * n[2]];
+  const pl = length(perp);
+  const s = Math.sqrt(Math.max(1 - c0 * c0, 0)) / (pl > 1e-6 ? pl : 1);
+  const look: V3 = [
+    c0 * n[0] + perp[0] * s,
+    c0 * n[1] + perp[1] * s,
+    c0 * n[2] + perp[2] * s,
+  ];
+  return {
+    vel: launch(pos, look),
+    doppler: Math.sqrt(1 - speed * speed) / (1 - speed * c1),
+  };
+}
+
+/**
+ * The ray's starting velocity for a camera falling freely from rest far
+ * away (speed β = √(2/r) inward; Painlevé–Gullstrand's "rain" frame), which
+ * works on both sides of the horizon. Seen at cosine μ from the outward
+ * radial, the photon's energy at infinity is ε(1 + βμ), so its impact
+ * parameter is b = r·sinψ/(1 + βμ) and light from far away arrives scaled
+ * by g = 1/(1 + βμ). Traced back, it moves outward when μ + β > 0. Returns
+ * null for light that would need negative energy (inside, looking down
+ * past μ = −1/β): it can only have come from the hole.
+ */
+export function launchFalling(
+  pos: V3,
+  dir: V3,
+  beta: number,
+): { vel: V3; g: number } | null {
+  const r = length(pos);
+  const n: V3 = [pos[0] / r, pos[1] / r, pos[2] / r];
+  const mu = dot(dir, n);
+  if (1 + beta * mu < 0.02) return null;
+  const k = 1 / (1 + beta * mu);
+  const side: V3 = [dir[0] - mu * n[0], dir[1] - mu * n[1], dir[2] - mu * n[2]];
+  const across = length(side) * k;
+  const out = Math.sqrt(Math.max(1 - across * across * (1 - 2 / r), 0));
+  const sign = mu + beta >= 0 ? 1 : -1;
+  return {
+    vel: [
+      sign * out * n[0] + side[0] * k,
+      sign * out * n[1] + side[1] * k,
+      sign * out * n[2] + side[2] * k,
+    ],
+    g: k,
+  };
+}
+
 export type Trace = {
   captured: boolean;
   /** Closest approach to the centre. */
@@ -73,7 +136,10 @@ export function trace(
   for (; steps < maxSteps; steps += 1) {
     const r = length(pos);
     rMin = Math.min(rMin, r);
-    if (r < HORIZON) return { captured: true, rMin, out: [0, 0, 0], steps };
+    // Into the horizon going inward. A ray from a camera inside starts out
+    // through it, going outward.
+    if (r < HORIZON && dot(pos, vel) < 0)
+      return { captured: true, rMin, out: [0, 0, 0], steps };
     if (r > escape && dot(pos, vel) > 0) break;
     const speed = length(vel);
     const dt =

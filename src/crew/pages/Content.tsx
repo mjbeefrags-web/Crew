@@ -17,7 +17,20 @@ import { EarthMoon } from "../ui/EarthMoon";
 import { SolarSystem } from "../ui/SpaceCrew";
 import { Marquee, TiltPlate, useCursorPreview, Wobble } from "../ui/tricks";
 import { ProductCard } from "../ui/ProductCard";
+import { ShopSky } from "../ui/ShopSky";
+import { worldOf } from "../world/scene";
 import "../styles/content.css";
+
+/** Cut-outs from the lead print round its plate on About: where each sits
+ *  (% of the plate), its size, and where in the strip of cut-outs. */
+const PLATE_POPS = [
+  { at: 0, x: -14, y: 4, size: 26, spin: -18 },
+  { at: 20, x: 84, y: -6, size: 22, spin: 16 },
+  { at: 40, x: -18, y: 56, size: 30, spin: 12, back: true },
+  { at: 60, x: 86, y: 48, size: 26, spin: -14 },
+  { at: 80, x: 30, y: -12, size: 18, spin: 22, back: true },
+  { at: 100, x: 58, y: 84, size: 20, spin: -20 },
+] as const;
 
 /* ------------------------------------------------------------------ */
 /* About                                                               */
@@ -39,182 +52,221 @@ export function AboutPage() {
   ].filter(
     (section): section is NonNullable<typeof section> => section !== null,
   );
+  const leadWorld = lead ? worldOf(lead.slug) : null;
   return (
-    <div className="about">
-      <section className="about-open" aria-labelledby="about-title">
-        <Horizon
-          className="about-mark"
-          backdrop={{ kind: "mark" }}
-          placement={{ wide: [0.78, 0.5], narrow: [0.72, 0.3], size: 0.5 }}
-        />
-        {/* The rest of the solar system, orbiting the black hole above.
+    <>
+      <ShopSky view="about" />
+      <div className="about">
+        <section className="about-open" aria-labelledby="about-title">
+          <Horizon
+            className="about-mark"
+            backdrop={{ kind: "mark" }}
+            placement={{ wide: [0.78, 0.5], narrow: [0.72, 0.3], size: 0.5 }}
+          />
+          {/* The rest of the solar system, orbiting the black hole above.
             Positioned with the same fractions as the hole (see .about-sol). */}
-        <div className="about-sol" aria-hidden="true">
-          <SolarSystem sun={false} earth className="sol--about" />
-        </div>
-        {/* Each line rises in turn; the heading still reads as one sentence. */}
-        <h1 id="about-title" className="about-title">
-          <span className="about-title-line">
-            <Wobble text="CREW is " />
-          </span>
-          <span className="about-title-line">
-            <Wobble text="psychedelic " />
-          </span>
-          <span className="about-title-line">
-            <Wobble text="streetwear." />
-          </span>
-        </h1>
-      </section>
-
-      <section
-        className="about-print"
-        aria-labelledby="about-print-title"
-        style={
-          lead ? ({ "--tint": lead.tint } as React.CSSProperties) : undefined
-        }
-      >
-        {lead && (
-          <TiltPlate className="about-plate">
-            <img
-              src={lead.artwork}
-              alt={`The ${lead.title} back print`}
-              width={664}
-              height={900}
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>
-              {lead.title}, printed full size across the back.
-            </figcaption>
-          </TiltPlate>
-        )}
-        <div className="about-print-copy">
-          <h2 id="about-print-title">The print is the piece</h2>
-          <p>
-            Every CREW piece is built around one artwork, printed in full colour
-            across the back of the garment. The print isn’t decoration on a
-            hoodie; the hoodie is how you wear the print.
-          </p>
-          {lead?.line && (
-            <blockquote className="about-quote">
-              <p>“{lead.line}”</p>
-              <footer>Printed under {lead.title}</footer>
-            </blockquote>
-          )}
-        </div>
-      </section>
-
-      <Marquee
-        items={[
-          "Psychedelic Minds",
-          "Drop 02",
-          "Five prints",
-          "Five worlds",
-          "Full colour across the back",
-        ]}
-      />
-
-      {owner.map((section) => (
-        <section key={section.heading} className="about-owner">
-          <h2>{section.heading}</h2>
-          {section.paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
+          <div className="about-sol" aria-hidden="true">
+            <SolarSystem sun={false} earth className="sol--about" />
+          </div>
+          {/* Each line rises in turn; the heading still reads as one sentence. */}
+          <h1 id="about-title" className="about-title">
+            <span className="about-title-line">
+              <Wobble text="CREW is " />
+            </span>
+            <span className="about-title-line">
+              <Wobble text="psychedelic " />
+            </span>
+            <span className="about-title-line">
+              <Wobble text="streetwear." />
+            </span>
+          </h1>
         </section>
-      ))}
 
-      <section
-        className="about-index"
-        aria-labelledby="about-index-title"
-        data-preview-host=""
-        {...preview.list}
-      >
-        {preview.preview}
-        <header className="about-index-head">
-          <h2 id="about-index-title">Psychedelic Minds</h2>
-          <p>
-            The current collection is Drop 02, Psychedelic Minds: five hoodies,
-            five prints, each a world of its own.
-          </p>
-        </header>
-        <ol className="index">
-          {editorials.map((piece) => (
-            <li
-              key={piece.slug}
-              style={{ "--tint": piece.tint } as React.CSSProperties}
-            >
-              <Link
-                className="index-row"
-                to={`/shop/${piece.slug}`}
-                {...preview.item(psychedelicThumb(piece.artwork))}
-              >
-                <span className="index-no" aria-hidden="true">
-                  {piece.slug.match(/^mind-(\d+)/)?.[1] ?? ""}
+        <section
+          className="about-print"
+          aria-labelledby="about-print-title"
+          data-nova-arrive=""
+          style={
+            lead ? ({ "--tint": lead.tint } as React.CSSProperties) : undefined
+          }
+        >
+          {lead && (
+            <TiltPlate className="about-plate">
+              {leadWorld && (
+                <span className="about-pops" aria-hidden="true">
+                  {PLATE_POPS.map((pop) => (
+                    <span
+                      key={pop.at}
+                      className={`about-pop${"back" in pop ? " about-pop--back" : ""}`}
+                      style={
+                        {
+                          "--x": `${pop.x}%`,
+                          "--y": `${pop.y}%`,
+                          "--size": `${pop.size}%`,
+                          "--spin": `${pop.spin}deg`,
+                          "--in-x": `${((50 - pop.x - pop.size / 2) / pop.size) * 100}%`,
+                          "--in-y": `${((45 - pop.y - pop.size / 2) / pop.size) * 100}%`,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <img
+                        src={`/images/pops/${leadWorld}.webp`}
+                        style={{ objectPosition: `${pop.at}% 0` }}
+                        alt=""
+                        width={224}
+                        height={224}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </span>
+                  ))}
                 </span>
-                <img
-                  src={psychedelicThumb(piece.artwork)}
-                  alt=""
-                  width={120}
-                  height={162}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className="index-name">{piece.title}</span>
-                <span className="index-world">{piece.world}</span>
-                <span className="index-line">“{piece.line}”</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
+              )}
+              <img
+                src={lead.artwork}
+                alt={`The ${lead.title} back print`}
+                width={664}
+                height={900}
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>
+                {lead.title}, printed full size across the back.
+              </figcaption>
+            </TiltPlate>
+          )}
+          <div className="about-print-copy">
+            <h2 id="about-print-title">The print is the piece</h2>
+            <p>
+              Every CREW piece is built around one artwork, printed in full
+              colour across the back of the garment. The print isn’t decoration
+              on a hoodie; the hoodie is how you wear the print.
+            </p>
+            {lead?.line && (
+              <blockquote className="about-quote">
+                <p>“{lead.line}”</p>
+                <footer>Printed under {lead.title}</footer>
+              </blockquote>
+            )}
+          </div>
+        </section>
 
-      <section className="about-order" aria-labelledby="about-order-title">
-        <h2 id="about-order-title">Ordering</h2>
-        <p>
-          We deliver in Egypt and you pay in cash when your order arrives. You
-          can check out as a guest or with an account.
-        </p>
-        <p className="about-order-links">
-          <Link className="link" to="/delivery">
-            Delivery charges
-          </Link>
-          <Link className="link" to="/returns">
-            Returns and exchanges
-          </Link>
-        </p>
-      </section>
+        <Marquee
+          items={[
+            "Psychedelic Minds",
+            "Drop 02",
+            "Five prints",
+            "Five worlds",
+            "Full colour across the back",
+          ]}
+        />
 
-      <section className="about-close" aria-labelledby="about-close-title">
-        {/* The five prints, fanned: they spread as the section arrives. */}
-        <div className="about-fan" aria-hidden="true">
-          {editorials.map((piece, index) => (
-            <img
-              key={piece.slug}
-              src={psychedelicThumb(piece.artwork)}
-              alt=""
-              width={120}
-              height={162}
-              loading="lazy"
-              decoding="async"
-              style={
-                {
-                  "--k": index - (editorials.length - 1) / 2,
-                } as React.CSSProperties
-              }
-            />
-          ))}
-        </div>
-        <h2 id="about-close-title">Pick the world you’d wear.</h2>
-        <div className="row">
-          <Link className="btn btn--light about-cta" to="/shop">
-            Shop the collection
-          </Link>
-          <Link className="btn btn--line" to="/contact">
-            Contact us
-          </Link>
-        </div>
-      </section>
-    </div>
+        {owner.map((section) => (
+          <section key={section.heading} className="about-owner">
+            <h2>{section.heading}</h2>
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </section>
+        ))}
+
+        <section
+          className="about-index"
+          aria-labelledby="about-index-title"
+          data-preview-host=""
+          {...preview.list}
+        >
+          {preview.preview}
+          <header className="about-index-head">
+            <h2 id="about-index-title">Psychedelic Minds</h2>
+            <p>
+              The current collection is Drop 02, Psychedelic Minds: five
+              hoodies, five prints, each a world of its own.
+            </p>
+          </header>
+          <ol className="index">
+            {editorials.map((piece) => (
+              <li
+                key={piece.slug}
+                style={{ "--tint": piece.tint } as React.CSSProperties}
+              >
+                <Link
+                  className="index-row"
+                  to={`/shop/${piece.slug}`}
+                  {...preview.item(psychedelicThumb(piece.artwork))}
+                >
+                  <span className="index-no" aria-hidden="true">
+                    {piece.slug.match(/^mind-(\d+)/)?.[1] ?? ""}
+                  </span>
+                  <img
+                    src={psychedelicThumb(piece.artwork)}
+                    alt=""
+                    width={120}
+                    height={162}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span className="index-name">{piece.title}</span>
+                  <span className="index-world">{piece.world}</span>
+                  <span className="index-line">“{piece.line}”</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="about-order" aria-labelledby="about-order-title">
+          <h2 id="about-order-title">Ordering</h2>
+          <p>
+            We deliver in Egypt and you pay in cash when your order arrives. You
+            can check out as a guest or with an account.
+          </p>
+          <p className="about-order-links">
+            <Link className="link" to="/delivery">
+              Delivery charges
+            </Link>
+            <Link className="link" to="/returns">
+              Returns and exchanges
+            </Link>
+          </p>
+        </section>
+
+        <section
+          className="about-close"
+          aria-labelledby="about-close-title"
+          data-nova-arrive=""
+        >
+          {/* The five prints, fanned: they spread as the section arrives. */}
+          <div className="about-fan" aria-hidden="true">
+            {editorials.map((piece, index) => (
+              <img
+                key={piece.slug}
+                src={psychedelicThumb(piece.artwork)}
+                alt=""
+                width={120}
+                height={162}
+                loading="lazy"
+                decoding="async"
+                style={
+                  {
+                    "--k": index - (editorials.length - 1) / 2,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+          <h2 id="about-close-title">Pick the world you’d wear.</h2>
+          <div className="row">
+            <Link className="btn btn--light about-cta" to="/shop">
+              Shop the collection
+            </Link>
+            <Link className="btn btn--line" to="/contact">
+              Contact us
+            </Link>
+          </div>
+        </section>
+      </div>
+    </>
   );
 }
 
@@ -309,213 +361,224 @@ export function ContactPage() {
     );
 
   return (
-    <div className="contact">
-      <header className="contact-hero">
-        <div className="contact-hero-text">
-          <p className="contact-kicker">
-            <span aria-hidden="true" className="contact-kicker-dot" />
-            Open channel
-          </p>
-          <h1>Contact us</h1>
-          <p className="lede">
-            Questions about an order, sizing or anything else. We reply by
-            email.
-          </p>
-        </div>
-        <EarthMoon />
-      </header>
-      <div className="contact-intro">
-        <dl className="contact-facts">
-          <div>
-            <dt>Replies</dt>
-            <dd>By email, to the address you give in the form.</dd>
+    <>
+      <ShopSky view="contact" />
+      <div className="contact">
+        <header className="contact-hero">
+          <div className="contact-hero-text">
+            <p className="contact-kicker">
+              <span aria-hidden="true" className="contact-kicker-dot" />
+              Open channel
+            </p>
+            <h1>Contact us</h1>
+            <p className="lede">
+              Questions about an order, sizing or anything else. We reply by
+              email.
+            </p>
           </div>
-          {FACTS.contact.email && (
+          <EarthMoon />
+        </header>
+        <div className="contact-intro">
+          <dl className="contact-facts">
             <div>
-              <dt>Email</dt>
-              <dd>
-                <a className="link" href={`mailto:${FACTS.contact.email}`}>
-                  {FACTS.contact.email}
-                </a>
-              </dd>
+              <dt>Replies</dt>
+              <dd>By email, to the address you give in the form.</dd>
             </div>
-          )}
-          {FACTS.contact.phone && (
-            <div>
-              <dt>Phone</dt>
-              <dd>
-                <a
-                  className="link"
-                  href={`tel:${FACTS.contact.phone.replace(/\s/g, "")}`}
-                >
-                  {FACTS.contact.phone}
-                </a>
-              </dd>
-            </div>
-          )}
-          <div>
-            <dt>About an order</dt>
-            <dd>
-              Add your order reference. It’s on your confirmation page and under
-              Orders in your account.
-            </dd>
-          </div>
-          <div>
-            <dt>Before you write</dt>
-            <dd>
-              <Link className="link" to="/delivery">
-                Delivery charges
-              </Link>{" "}
-              and{" "}
-              <Link className="link" to="/returns">
-                returns
-              </Link>{" "}
-              may already answer it.
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      {status === "sent" ? (
-        <div className="contact-panel contact-done" role="status">
-          <svg
-            className="contact-done-mark"
-            width="48"
-            height="48"
-            viewBox="0 0 48 48"
-            aria-hidden="true"
-          >
-            <circle
-              cx="24"
-              cy="24"
-              r="22"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              pathLength={1}
-            />
-            <path
-              d="M14 24.5l7 7 13-14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-            />
-          </svg>
-          <h2 ref={doneRef} tabIndex={-1}>
-            Message sent
-          </h2>
-          <p>
-            {API_MODE
-              ? `We’ve got your message and will reply to ${sentTo}.`
-              : "Preview build: the message was kept in this browser and nobody at CREW received it."}
-          </p>
-          <button
-            type="button"
-            className="btn btn--line-dark"
-            onClick={() => setStatus("idle")}
-          >
-            Send another message
-          </button>
-        </div>
-      ) : (
-        <form
-          className="contact-panel contact-form"
-          onSubmit={(event) => void submit(event)}
-          noValidate
-          aria-busy={status === "sending"}
-        >
-          <fieldset className="topics">
-            <legend>What’s it about?</legend>
-            <div className="topic-options">
-              {TOPICS.map((item) => (
-                <label key={item.value} className="topic">
-                  <input
-                    type="radio"
-                    name="topic"
-                    value={item.value}
-                    checked={topic === item.value}
-                    onChange={() => setTopic(item.value)}
-                  />
-                  <span>{item.label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="field-grid">
-            <div className={`field${errors.name ? " field--error" : ""}`}>
-              <label htmlFor="c-name">Name</label>
-              <input {...fieldProps("name")} autoComplete="name" required />
-              {fieldError("name")}
-            </div>
-            <div className={`field${errors.email ? " field--error" : ""}`}>
-              <label htmlFor="c-email">Email</label>
-              <input
-                {...fieldProps("email")}
-                type="email"
-                autoComplete="email"
-                spellCheck={false}
-                required
-              />
-              {fieldError("email")}
-            </div>
-            {NEEDS_REFERENCE.includes(topic) && (
-              <div className="field span-2">
-                <label htmlFor="c-order">
-                  Order reference{" "}
-                  <span className="field-optional">(optional)</span>
-                </label>
-                <input
-                  id="c-order"
-                  name="order"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
+            {FACTS.contact.email && (
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  <a className="link" href={`mailto:${FACTS.contact.email}`}>
+                    {FACTS.contact.email}
+                  </a>
+                </dd>
               </div>
             )}
-          </div>
-          <div className={`field${errors.message ? " field--error" : ""}`}>
-            <span className="field-head">
-              <label htmlFor="c-message">Message</label>
-              <span className="field-count" aria-hidden="true">
-                {length.toLocaleString("en")} /{" "}
-                {MESSAGE_MAX.toLocaleString("en")}
-              </span>
-            </span>
-            <textarea
-              {...fieldProps("message")}
-              rows={7}
-              maxLength={MESSAGE_MAX}
-              onChange={(event) => setLength(event.target.value.length)}
-              onKeyDown={(event) => {
-                // Ctrl+Enter / Cmd+Enter sends, as in most message boxes.
-                if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-              required
-            />
-            {fieldError("message")}
-          </div>
-          {status === "error" && (
-            <p className="form-error" role="alert">
-              Your message didn’t send. Nothing you wrote was lost: check your
-              connection and send it again.
-            </p>
-          )}
-          <button
-            className="btn btn--dark contact-send"
-            type="submit"
-            disabled={status === "sending"}
+            {FACTS.contact.phone && (
+              <div>
+                <dt>Phone</dt>
+                <dd>
+                  <a
+                    className="link"
+                    href={`tel:${FACTS.contact.phone.replace(/\s/g, "")}`}
+                  >
+                    {FACTS.contact.phone}
+                  </a>
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>About an order</dt>
+              <dd>
+                Add your order reference. It’s on your confirmation page and
+                under Orders in your account.
+              </dd>
+            </div>
+            <div>
+              <dt>Before you write</dt>
+              <dd>
+                <Link className="link" to="/delivery">
+                  Delivery charges
+                </Link>{" "}
+                and{" "}
+                <Link className="link" to="/returns">
+                  returns
+                </Link>{" "}
+                may already answer it.
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        {status === "sent" ? (
+          <div
+            className="contact-panel contact-done"
+            role="status"
+            data-nova-arrive=""
           >
-            {status === "sending" ? "Sending…" : "Send message"}
-          </button>
-        </form>
-      )}
-    </div>
+            <svg
+              className="contact-done-mark"
+              width="48"
+              height="48"
+              viewBox="0 0 48 48"
+              aria-hidden="true"
+            >
+              <circle
+                cx="24"
+                cy="24"
+                r="22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                pathLength={1}
+              />
+              <path
+                d="M14 24.5l7 7 13-14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength={1}
+              />
+            </svg>
+            <h2 ref={doneRef} tabIndex={-1}>
+              Message sent
+            </h2>
+            <p>
+              {API_MODE
+                ? `We’ve got your message and will reply to ${sentTo}.`
+                : "Preview build: the message was kept in this browser and nobody at CREW received it."}
+            </p>
+            <button
+              type="button"
+              className="btn btn--line-dark"
+              onClick={() => setStatus("idle")}
+            >
+              Send another message
+            </button>
+          </div>
+        ) : (
+          <form
+            className="contact-panel contact-form"
+            data-nova-arrive=""
+            onSubmit={(event) => void submit(event)}
+            noValidate
+            aria-busy={status === "sending"}
+          >
+            <fieldset className="topics">
+              <legend>What’s it about?</legend>
+              <div className="topic-options">
+                {TOPICS.map((item) => (
+                  <label key={item.value} className="topic">
+                    <input
+                      type="radio"
+                      name="topic"
+                      value={item.value}
+                      checked={topic === item.value}
+                      onChange={() => setTopic(item.value)}
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="field-grid">
+              <div className={`field${errors.name ? " field--error" : ""}`}>
+                <label htmlFor="c-name">Name</label>
+                <input {...fieldProps("name")} autoComplete="name" required />
+                {fieldError("name")}
+              </div>
+              <div className={`field${errors.email ? " field--error" : ""}`}>
+                <label htmlFor="c-email">Email</label>
+                <input
+                  {...fieldProps("email")}
+                  type="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  required
+                />
+                {fieldError("email")}
+              </div>
+              {NEEDS_REFERENCE.includes(topic) && (
+                <div className="field span-2">
+                  <label htmlFor="c-order">
+                    Order reference{" "}
+                    <span className="field-optional">(optional)</span>
+                  </label>
+                  <input
+                    id="c-order"
+                    name="order"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+              )}
+            </div>
+            <div className={`field${errors.message ? " field--error" : ""}`}>
+              <span className="field-head">
+                <label htmlFor="c-message">Message</label>
+                <span className="field-count" aria-hidden="true">
+                  {length.toLocaleString("en")} /{" "}
+                  {MESSAGE_MAX.toLocaleString("en")}
+                </span>
+              </span>
+              <textarea
+                {...fieldProps("message")}
+                rows={7}
+                maxLength={MESSAGE_MAX}
+                onChange={(event) => setLength(event.target.value.length)}
+                onKeyDown={(event) => {
+                  // Ctrl+Enter / Cmd+Enter sends, as in most message boxes.
+                  if (
+                    event.key === "Enter" &&
+                    (event.ctrlKey || event.metaKey)
+                  ) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                required
+              />
+              {fieldError("message")}
+            </div>
+            {status === "error" && (
+              <p className="form-error" role="alert">
+                Your message didn’t send. Nothing you wrote was lost: check your
+                connection and send it again.
+              </p>
+            )}
+            <button
+              className="btn btn--dark contact-send"
+              type="submit"
+              disabled={status === "sending"}
+            >
+              {status === "sending" ? "Sending…" : "Send message"}
+            </button>
+          </form>
+        )}
+      </div>
+    </>
   );
 }
 

@@ -1,9 +1,14 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
+import { useScenePause } from "../lib/useScenePause";
 import { DropSignup } from "../ui/DropSignup";
 
 export function Footer() {
+  // The logo's shine loops only while the footer is on screen.
+  const root = useRef<HTMLElement | null>(null);
+  useScenePause(root);
   return (
-    <footer className="ft">
+    <footer ref={root} className="ft">
       <div className="ft-top">
         <span className="logo-shine">
           <span className="ft-mark logo-mark" role="img" aria-label="CREW" />

@@ -10,6 +10,14 @@ import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
 import { photoFor } from "../data/editorial";
 import { psychedelicThumb } from "../../data/psychedelic";
+import { worldOf } from "../world/scene";
+
+/** Two cut-outs from each print that jump out of its cover when you point
+ *  at it (as on the shop): where in the strip of cut-outs, and which side. */
+const COVER_POPS = [
+  { at: 20, side: "a" },
+  { at: 80, side: "b" },
+] as const;
 
 type Piece = { editorial: Editorial; product?: Product };
 
@@ -63,13 +71,38 @@ function Orbit({ pieces }: { pieces: Piece[] }) {
 
 function OrbitCard({ piece, index }: { piece: Piece; index: number }) {
   const { editorial, product } = piece;
+  const world = worldOf(editorial.slug);
+  // The cut-outs are fetched the first time someone points at the cover or
+  // tabs to it, not with the page: most visitors never ask for them.
+  const [awake, setAwake] = useState(false);
+  const wake = () => setAwake(true);
   return (
     <li
       className="orbit-card"
-      style={{ "--tint": editorial.tint } as React.CSSProperties}
+      style={{ "--tint": editorial.tint, "--i": index } as React.CSSProperties}
+      onPointerEnter={wake}
+      onFocus={wake}
     >
       <Link className="orbit-item" to={`/shop/${editorial.slug}`}>
         <span className="orbit-media">
+          {world &&
+            awake &&
+            COVER_POPS.map((pop) => (
+              <span
+                className={`orbit-pop orbit-pop--${pop.side}`}
+                key={pop.at}
+                aria-hidden="true"
+              >
+                <img
+                  src={`/images/pops/${world}.webp`}
+                  style={{ objectPosition: `${pop.at}% 0` }}
+                  alt=""
+                  width={224}
+                  height={224}
+                  decoding="async"
+                />
+              </span>
+            ))}
           <img
             className="orbit-art"
             src={psychedelicThumb(editorial.artwork)}

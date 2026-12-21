@@ -1479,6 +1479,115 @@
     }
   }
 
+  /* Two cut-outs from the print wait behind each cover and jump out of it
+     when you point at it, as they do round the pieces in the shop. */
+
+  .orbit-pop {
+    position: absolute;
+    z-index: 0;
+    width: 50%;
+    aspect-ratio: 1;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.3;
+    translate: 0 0;
+    rotate: 0deg;
+    transition:
+      opacity 200ms ease,
+      scale 560ms cubic-bezier(0.34, 1.6, 0.64, 1),
+      translate 560ms cubic-bezier(0.34, 1.6, 0.64, 1),
+      rotate 560ms cubic-bezier(0.34, 1.6, 0.64, 1);
+  }
+
+  .orbit-pop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: drop-shadow(0 10px 14px rgb(var(--rgb-space) / 0.7));
+  }
+
+  .orbit-pop--a {
+    z-index: 2;
+    left: 6%;
+    top: 4%;
+    --to: -72% -70%;
+    --turn: -16deg;
+  }
+
+  .orbit-pop--b {
+    right: 6%;
+    top: 26%;
+    --to: 82% -46%;
+    --turn: 18deg;
+    transition-delay: 60ms;
+  }
+
+  .orbit-card:focus-within .orbit-pop {
+    opacity: 1;
+    scale: 1;
+    translate: var(--to);
+    rotate: var(--turn);
+  }
+
+  /* They are only made on the first point or focus: start them hidden
+     so even that first time they jump out. */
+  @starting-style {
+    .orbit-card .orbit-pop {
+      opacity: 0;
+      scale: 0.3;
+      translate: 0 0;
+      rotate: 0deg;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .orbit-card:hover .orbit-pop {
+      opacity: 1;
+      scale: 1;
+      translate: var(--to);
+      rotate: var(--turn);
+    }
+  }
+
+  /* The covers come out of the black hole as the page opens, dealt one after
+     another (transform only: the first cover is the page's largest paint),
+     then fan apart and lift away at different depths as you scroll on. */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orbit-card {
+      animation: orbit-deal 900ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+      animation-delay: calc(120ms + var(--i, 0) * 70ms);
+    }
+
+    @supports (animation-timeline: scroll()) {
+      .orbit-item {
+        animation: orbit-lift linear both;
+        /* One animation, but the duration stays explicit (see shop.css). */
+        animation-duration: 1ms;
+        animation-timeline: scroll(root);
+        animation-range: 0 90vh;
+      }
+    }
+  }
+
+  @keyframes orbit-deal {
+    from {
+      translate: calc((2 - var(--i, 0)) * 60%) -70%;
+      scale: 0.35;
+      rotate: calc((var(--i, 0) - 2) * -24deg);
+    }
+  }
+
+  /* Spread from the middle, the outer covers lifting less: a fan. */
+  @keyframes orbit-lift {
+    to {
+      translate: calc((var(--i, 0) - 2) * 14px)
+        calc(-70px + (var(--i, 0) - 2) * (var(--i, 0) - 2) * 14px);
+      rotate: calc((var(--i, 0) - 2) * 5deg);
+      scale: 0.92;
+    }
+  }
+
   .orbit-name {
     font-weight: 700;
     font-size: var(--fs-body);
@@ -1496,7 +1605,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .orbit-card,
-    .orbit-art {
+    .orbit-art,
+    .orbit-pop {
       transition: none;
     }
   }
@@ -2403,10 +2513,16 @@
 }
 
 @layer s16-motion-preferences {
-  /* Motion budget: scenes hold still while off screen (useScenePause). */
+  /* Motion budget: scenes hold still while off screen (useScenePause).
+     Important, so it outranks the animation shorthands in later layers
+     (each resets play-state to running). */
   [data-paused],
-  [data-paused] * {
-    animation-play-state: paused;
+  [data-paused]::before,
+  [data-paused]::after,
+  [data-paused] *,
+  [data-paused] *::before,
+  [data-paused] *::after {
+    animation-play-state: paused !important;
   }
 
   /* ------------------------------------------------------------------ */
@@ -3602,9 +3718,16 @@
      held up against the dark, and the studio photos sit on the same paper. */
     --tint: var(--disk);
     position: relative;
+    width: min(100%, 540px);
+    color: var(--ink);
+  }
+
+  /* The card itself; the cut-outs from the print fly round it, outside. */
+
+  .voyage-plate-card {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-    width: min(100%, 540px);
     overflow: hidden;
     isolation: isolate;
     border-radius: var(--r-panel);
@@ -3619,6 +3742,95 @@
   /* The disk's light the plate is made of. Wide: it pours in from the hole
      side (left) and drains back that way; narrow (plate above the hole):
      from below. Hidden until the flight drives it. Transform/opacity only. */
+
+  /* Cut out of the piece's own print, as on the shop: they burst out of the
+     card as it leaves the hole, ride round it while it is out, and are
+     wound back in with the disk's spin when the hole takes it back. The
+     flight sets --out (0 in the hole, 1 out) and --leave. Only on the live
+     flight; transform and opacity only. */
+
+  .voyage-pops {
+    display: none;
+  }
+
+  .voyage[data-live] .voyage-pops {
+    --out: 1;
+    --leave: 0;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    pointer-events: none;
+  }
+
+  .voyage-pop {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--size);
+    aspect-ratio: 1;
+    opacity: clamp(0, calc(var(--out) * 2.4 - 0.4), 1);
+    translate: calc(var(--in-x) * (1 - var(--out)))
+      calc(var(--in-y) * (1 - var(--out)));
+    scale: calc(0.12 + 0.88 * var(--out));
+    rotate: calc(var(--spin) * (1 - var(--out)) * (3 + 7 * var(--leave)));
+  }
+
+  /* The lower ones pass behind the card, clear of its buttons. */
+  .voyage-pop:nth-child(3),
+  .voyage-pop:nth-child(4),
+  .voyage-pop:nth-child(6) {
+    z-index: -1;
+  }
+
+  .voyage-pop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: drop-shadow(0 12px 18px rgb(var(--rgb-space) / 0.6))
+      drop-shadow(0 0 14px color-mix(in srgb, var(--tint) 40%, transparent));
+    animation: voyage-pop-float 5.5s ease-in-out infinite alternate;
+  }
+
+  .voyage-pop:nth-child(even) img {
+    animation-duration: 7s;
+    animation-direction: alternate-reverse;
+  }
+
+  @keyframes voyage-pop-float {
+    from {
+      translate: 0 -6%;
+      rotate: -5deg;
+    }
+    to {
+      translate: 0 6%;
+      rotate: 5deg;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .voyage-pop {
+      transition: scale 420ms var(--ease-out, ease-out);
+    }
+    .voyage-plate:hover .voyage-pop {
+      scale: calc((0.12 + 0.88 * var(--out)) * 1.14);
+    }
+  }
+
+  @media (max-width: 759px) {
+    .voyage-pop:nth-child(n + 5) {
+      display: none;
+    }
+    .voyage-pop {
+      width: calc(var(--size) * 1.2);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .voyage-pop img {
+      animation: none;
+    }
+  }
 
   .voyage-plate-light {
     position: absolute;
@@ -3960,7 +4172,7 @@
   }
 
   @media (max-width: 759px) {
-    .voyage-plate {
+    .voyage-plate-card {
       grid-template-columns: 116px minmax(0, 1fr);
       border-radius: 20px;
     }
@@ -3996,6 +4208,8 @@
   @media (max-width: 759px) {
     .voyage[data-live] .voyage-plate {
       width: min(300px, calc((100vw - 2 * var(--gutter)) * 0.82));
+    }
+    .voyage[data-live] .voyage-plate-card {
       grid-template-columns: 92px minmax(0, 1fr);
       border-radius: 18px;
     }

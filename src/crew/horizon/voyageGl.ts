@@ -66,6 +66,13 @@ uniform float uPx;       // buffer pixels per CSS pixel
 // How far the camera turned while the shutter was open (trail.ts).
 uniform vec3 uOrbit;
 uniform vec3 uAim;
+// The camera's own motion. uVel: its velocity through space as a hovering
+// observer would measure it (units of c): light from ahead crowds toward
+// the way it goes and turns blue, from behind spreads and reddens. uRain:
+// when not 0, the camera falls freely from rest far away (speed √(2M/r)),
+// the one frame that carries on through the horizon; then it is that speed.
+uniform vec3 uVel;
+uniform float uRain;
 
 const float HORIZON = 2.0;
 const float R_IN = 6.0;
@@ -198,38 +205,98 @@ float gas(float rh, float phi, float t) {
   return mix(gasAt(rh, phi, t1), gasAt(rh, phi, t2), 1.0 - w);
 }
 
+// Light from far away arriving shifted by g (observed over emitted
+// frequency): its colour temperature goes as g, so it turns blue-white and
+// brightens ahead, red and dim behind. Held gentle: at g = 1 nothing changes.
+vec3 shifted(vec3 c, float g) {
+  float t = clamp(log2(max(g, 1e-3)), -2.5, 2.0);
+  vec3 tint = t > 0.0
+    ? mix(vec3(1.0), vec3(0.72, 0.86, 1.32), min(t, 1.0))
+    : mix(vec3(1.0), vec3(1.3, 0.55, 0.32), min(-t, 1.0));
+  return c * tint * min(g * g, 4.0);
+}
+
 void main() {
   vec2 ndc = (gl_FragCoord.xy - uCenter) / uUnit;
   vec3 dir = normalize(uFwd + uTanHalf * (ndc.x * uRight + ndc.y * uUp));
 
   vec3 pos = uCam;
   float rCam = length(uCam);
-  // The hovering camera's ray: radial part kept, sideways part stretched by
-  // the lapse, so |x × v| is the impact parameter and the speed at
-  // infinity is 1 (see the header, and launch() in geodesic.ts).
   vec3 radial = uCam / rCam;
-  float lapse = sqrt(max(1.0 - 2.0 / rCam, 0.02));
-  float cosPsi = dot(dir, radial);
-  vec3 vel = cosPsi * radial + (dir - cosPsi * radial) / lapse;
+  vec3 vel;
+  // Frequency seen over frequency at infinity, for light from far away.
+  float gCam;
+  // Light that could only have come from inside: dark.
+  bool unseen = false;
+  if (uRain > 0.0) {
+    // Falling freely (launchFalling() in geodesic.ts). Seen at cosine μ from
+    // the outward radial, the ray has impact parameter b = r·sinψ/(1 + βμ)
+    // and its energy is scaled by 1/(1 + βμ). Traced back, it moves outward
+    // when μ + β > 0: inside the horizon (β > 1), always.
+    float mu = dot(dir, radial);
+    vec3 side = dir - mu * radial;
+    // Inside the horizon, looking down past μ = −1/β, the light would need
+    // negative energy at infinity: it comes from the hole itself.
+    unseen = 1.0 + uRain * mu < 0.02;
+    float k = 1.0 / max(1.0 + uRain * mu, 0.02);
+    float across = length(side) * k; // b / r
+    float out_ = sqrt(max(1.0 - across * across * (1.0 - 2.0 / rCam), 0.0));
+    vel = (mu + uRain >= 0.0 ? 1.0 : -1.0) * out_ * radial + side * k;
+    gCam = k;
+  } else {
+    // A moving camera sees each direction where a hovering one would see it
+    // closer to the way it moves (aberration); that is the ray traced.
+    vec3 look = dir;
+    float doppler = 1.0;
+    float speed = length(uVel);
+    if (speed > 1e-4) {
+      vec3 n = uVel / speed;
+      float c1 = dot(dir, n);
+      float c0 = (c1 - speed) / (1.0 - speed * c1);
+      vec3 perp = dir - c1 * n;
+      float pl = length(perp);
+      look = c0 * n + (pl > 1e-6 ? perp / pl : vec3(0.0)) * sqrt(max(1.0 - c0 * c0, 0.0));
+      doppler = sqrt(1.0 - speed * speed) / (1.0 - speed * c1);
+    }
+    // The hovering camera's ray: radial part kept, sideways part stretched by
+    // the lapse, so |x × v| is the impact parameter and the speed at
+    // infinity is 1 (see the header, and launch() in geodesic.ts).
+    float lapse = sqrt(max(1.0 - 2.0 / rCam, 0.02));
+    float cosPsi = dot(look, radial);
+    vel = cosPsi * radial + (look - cosPsi * radial) / lapse;
+    // Blueshift on the way down to the hovering camera, times the Doppler.
+    gCam = doppler / sqrt(max(1.0 - 2.0 / rCam, 0.06));
+  }
   vec3 hv = cross(pos, vel);
   float h2 = dot(hv, hv);
+  float b = sqrt(h2);
+  // A pixel's worth of impact parameter, for the photon ring's width.
+  float bPixel = length(vec2(dFdx(b), dFdy(b)));
   // Photon L_z / E about the disk's axis (+z); it travels against the trace.
   float lambda = -hv.z;
-  // Blueshift on the way down to the camera. Held under ~4x: past that the
-  // picture is all white (an exposure limit, not physics).
-  float gCam = 1.0 / sqrt(max(1.0 - 2.0 / rCam, 0.06));
+  // Light's gain held under ~4x: past that the picture is all white (an
+  // exposure limit, not physics).
+  float gLight = min(gCam, 4.0);
   float escape = max(rCam + 6.0, 60.0);
 
   vec3 light = vec3(0.0);
   float through = 1.0;
   bool captured = false;
   float rMin = 1e4;
+  // How close the ray came to the photon sphere (r = 3M): the photon ring is
+  // only where rays wind there, not wherever the impact parameter is √27.
+  float near3 = 1e4;
+  if (unseen) captured = true;
   float t = uTime * TIME_SCALE;
 
   for (int i = 0; i < 300; i++) {
+    if (captured) break;
     float r = length(pos);
     rMin = min(rMin, r);
-    if (r < HORIZON) { captured = true; break; }
+    near3 = min(near3, abs(r - 3.0));
+    // Into the horizon going inward (traced back: it came from there). A ray
+    // from a camera already inside starts out through it, going outward.
+    if (r < HORIZON && dot(pos, vel) < 0.0) { captured = true; break; }
     if (r > escape && dot(pos, vel) > 0.0) break;
     // Step in path length: near a close camera rays start faster than 1.
     float dt = clamp(0.05 * uStepScale * (r - 1.6), 0.012, 3.0) / max(length(vel), 1.0);
@@ -245,7 +312,7 @@ void main() {
       float body = smoothstep(R_IN - 0.15, R_IN + 0.15, rh) * (1.0 - smoothstep(R_OUT * 0.5, R_OUT, rh));
       if (body > 0.0) {
         float omega = pow(rh, -1.5);
-        float g = sqrt(1.0 - 3.0 / rh) / (1.0 - omega * lambda) * gCam;
+        float g = sqrt(1.0 - 3.0 / rh) / (1.0 - omega * lambda) * gLight;
         float F = flux(rh);
         float density = gas(rh, atan(hit.y, hit.x), t);
         float g2 = g * g;
@@ -272,7 +339,7 @@ void main() {
   vec3 swept = cross(uAim, seen);
   vec2 slide = (uTanHalf * ndc * dot(swept, uFwd) - vec2(dot(swept, uRight), dot(swept, uUp)))
     * uUnit / (uTanHalf * uPx);
-  vec3 base = captured ? vec3(0.0) : sky(away) + starsAt(away, jx, jy, slide);
+  vec3 base = captured ? vec3(0.0) : shifted(sky(away) + starsAt(away, jx, jy, slide), gCam);
   // Only the copy formed by rays that passed inside the Einstein radius
   // (impact parameter below √(4M·d)): the readable ring hugging the shadow.
   // The outer copy would land as huge letter fragments at the screen's edge.
@@ -286,15 +353,14 @@ void main() {
   // a line far thinner than a pixel. Drawn one to two pixels wide whatever
   // the resolution (w is a pixel's worth of impact parameter), with a soft
   // glow outside it; the same line, faded, anti-aliases the shadow's edge.
-  float b = sqrt(h2);
-  float pixel = uTanHalf / uUnit;
-  float w = max(0.003, 1.4 * pixel * rCam * max(abs(cosPsi), 0.15) / lapse);
+  float w = max(0.003, 1.4 * bPixel);
   float edge = abs(b - 5.196152);
   vec3 ringColour = mix(uHot, vec3(1.0, 0.96, 0.88), 0.55);
+  float skim = 1.0 - smoothstep(0.12, 0.45, near3);
   float ring = captured
-    ? 0.55 * max(0.0, 1.0 - edge / w)
-    : exp(-edge / w * 1.4) + 0.25 * exp(-edge / 0.45);
-  light += through * ringColour * ring * 0.85 * gCam * (1.0 + 1.8 * uFlash);
+    ? 0.55 * max(0.0, 1.0 - edge / w) * skim
+    : exp(-edge / w * 1.4) * skim + 0.25 * exp(-edge / 0.45);
+  light += through * ringColour * ring * 0.85 * gLight * (1.0 + 1.8 * uFlash);
   light *= 1.0 + 0.3 * uFlash;
   // Tone map the brightness, not each channel, so bright gas keeps its
   // colour; only what is still past white rolls toward it.
@@ -345,6 +411,8 @@ const UNIFORMS = [
   "uPx",
   "uOrbit",
   "uAim",
+  "uVel",
+  "uRain",
 ];
 
 export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
@@ -453,6 +521,8 @@ export function drawVoyage(
     flash?: number;
     /** The camera's turn under the shutter (trail.ts): the stars trail. */
     turn?: { orbit: Vec3; aim: Vec3 };
+    /** The camera's own motion (motionAt). */
+    motion?: Motion;
   },
 ) {
   const { gl, uniforms: u } = state;
@@ -494,6 +564,8 @@ export function drawVoyage(
   gl.uniform1f(u.uFlash, frame.flash ?? 0);
   gl.uniform3fv(u.uOrbit, frame.turn?.orbit ?? STILL);
   gl.uniform3fv(u.uAim, frame.turn?.aim ?? STILL);
+  gl.uniform3fv(u.uVel, frame.motion?.velocity ?? STILL);
+  gl.uniform1f(u.uRain, frame.motion?.rain ?? 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -570,9 +642,10 @@ export const FLIGHT: readonly Stop[] = [
   // 5 · On round to the next corner, close, below the disk.
   key(0.746, 12, 122, 590.6, 64, 10, "hop"),
   key(0.836, 10.5, 124, 600.6, 66, 14),
-  // The horizon: swing round to face it, then fall straight in.
+  // The horizon: swing round to face it, then fall straight in, through it
+  // (at r = 2M, about 0.924) and on, until the dark closes (FALL_END).
   key(0.88, 4.6, 110, 630.6, 84, 40, "hop"),
-  key(1.0, 2.1, 94, 660.6, 70, 0, "fall"),
+  key(1.0, 0.9, 94, 660.6, 70, 0, "fall"),
 ];
 
 /** Each piece's hold: from landing at its viewpoint to leaving it. */
@@ -617,6 +690,17 @@ const DASH_LEAD = 0.62;
  *  fills nearly the whole sky and the light of everything else is squeezed
  *  into a bright rim. */
 const DIVE_DEPTH = 2.25;
+/** The fall is over by this fraction of its move (0.955 of the flight, where
+ *  the screen opens onto the way out); after it the camera stays put. */
+const FALL_END = 0.625;
+/** The lens opens this much (degrees) at the bottom of the dive, so the
+ *  ring of crushed, blue-shifted sky held round the dark stays in frame. */
+const DIVE_FOV = 30;
+/** At the bottom of the dive the shadow fills everything round the hole;
+ *  the eyes turn this far (degrees) along the way the camera skims, where
+ *  the whole sky has crowded into one blue-white disc, and back to the hole
+ *  before the next piece comes out of it. */
+const DIVE_LOOK = 90;
 
 /** A turn of the view away from the path, from a drag or the idle drift
  *  (degrees): the camera orbits the hole about its own up (yaw) and right
@@ -647,7 +731,8 @@ function pathAt(p: number) {
   while (index < FLIGHT.length - 2 && p > FLIGHT[index + 1]!.at) index += 1;
   const a = FLIGHT[index]!;
   const b = FLIGHT[index + 1]!;
-  const t = Math.min(1, Math.max(0, (p - a.at) / (b.at - a.at)));
+  const raw = Math.min(1, Math.max(0, (p - a.at) / (b.at - a.at)));
+  const t = b.move === "fall" ? Math.min(1, raw / FALL_END) : raw;
   const through = b.move === "through";
   // A dive turns round the hole mostly down low, in the dark, and spreads
   // the turn over the whole move so the view never whips.
@@ -690,13 +775,18 @@ function pathAt(p: number) {
         ),
     distance,
   );
-  const fov = (lerp(a.fov, b.fov, e) + HOP_FOV * arc) * DEG;
+  const deep = through ? Math.sin(Math.PI * t) ** 2 : 0;
+  const fov = (lerp(a.fov, b.fov, e) + HOP_FOV * arc + DIVE_FOV * deep) * DEG;
   return {
     position,
     distance,
     fov,
     // How far ahead of the hole the camera looks, along the way it flies.
-    lead: Math.atan(DASH_LEAD * pass * Math.tan(fov / 2)),
+    lead: through
+      ? DIVE_LOOK *
+        DEG *
+        Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.05) / 0.8))) ** 2
+      : Math.atan(DASH_LEAD * pass * Math.tan(fov / 2)),
     // Close in, the shadow fills half the sky: turn aside to keep the bent
     // light at the edge of the dark in view.
     look: lerp(a.look, b.look, e) * DEG,
@@ -803,6 +893,56 @@ export function cameraAt(progress: number, steer?: Steer) {
 }
 
 export type Camera = ReturnType<typeof cameraAt>;
+
+/** The camera's own motion: a velocity (fraction of c, as a hovering
+ *  observer measures it) or, falling freely, its speed √(2M/r). */
+export type Motion = { velocity: Vec3; rain: number };
+const AT_REST: Motion = { velocity: [0, 0, 0], rain: 0 };
+
+/**
+ * How fast the camera itself is moving, which changes what it sees
+ * (aberration and Doppler; the path is not changed by it). Only the two
+ * trips to the horizon move fast enough to matter:
+ *
+ * - The dive through the dark goes at up to the local escape speed √(2M/r),
+ *   along its path, slowing to rest at the viewpoints at either end. Falling
+ *   in, the sky crowds forward into a blue ring held round the dark instead
+ *   of being swallowed; swinging round at the bottom it piles up the way
+ *   the camera goes.
+ * - The fall picks up the free-fall speed over its first third, then is a
+ *   free fall from rest far away: through the horizon the shadow ahead stays
+ *   about 42° across, the sky behind reddens to half its frequency, and
+ *   nothing marks the line at all.
+ */
+export function motionAt(progress: number, steer?: Steer): Motion {
+  const p = Math.min(1, Math.max(0, progress));
+  let index = 0;
+  while (index < FLIGHT.length - 2 && p > FLIGHT[index + 1]!.at) index += 1;
+  const a = FLIGHT[index]!;
+  const b = FLIGHT[index + 1]!;
+  if (b.move !== "through" && b.move !== "fall") return AT_REST;
+  const raw = Math.min(1, Math.max(0, (p - a.at) / (b.at - a.at)));
+  const here = cameraAt(p, steer);
+  const r = here.distance;
+  const free = Math.sqrt(2 / r);
+  if (b.move === "fall") {
+    const t = Math.min(1, raw / FALL_END);
+    const ramp = Math.min(1, t / 0.3);
+    const pick = ramp * ramp * (3 - 2 * ramp);
+    if (pick >= 1 || r < 2.05) return { velocity: [0, 0, 0], rain: free };
+    const inward = scale3(here.position, (-pick * free) / r);
+    return { velocity: inward, rain: 0 };
+  }
+  const step = 1e-4;
+  const way = sub3(
+    cameraAt(Math.min(1, p + step), steer).position,
+    cameraAt(Math.max(0, p - step), steer).position,
+  );
+  const length = Math.hypot(way[0], way[1], way[2]);
+  if (length < 1e-9) return AT_REST;
+  const speed = Math.min(0.94, free) * Math.sin(Math.PI * raw) ** 2;
+  return { velocity: scale3(way, speed / length), rain: 0 };
+}
 
 /** The same camera looking along another direction (the view trailing its
  *  path, Voyage.tsx), its up kept as near the camera's own as it can be. */

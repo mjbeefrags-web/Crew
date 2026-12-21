@@ -22,6 +22,7 @@ import {
   type View,
 } from "../horizon/trail";
 import type { Vec3 } from "../horizon/voyageGl";
+import "../styles/sky.css";
 
 /**
  * The shop's sky: the stars that stream past the black hole, behind every
@@ -78,14 +79,32 @@ const TARGETS: readonly {
   { match: ".feature-view", reach: () => 110, power: 0.7 },
   { match: ".rail-piece", reach: () => 120, from: 1.1, power: 0.7 },
   { match: ".feature-title a", reach: () => 230, power: 0.6 },
+  // About and Contact share the sky (and an arrival, [data-nova-arrive]).
+  { match: "[data-nova-arrive]", reach: (box) => box.height * 0.5, power: 0.8 },
+  { match: ".about-plate", reach: (box) => box.height * 0.6 },
   {
-    match: ".quick-add, .feature-cta, .shop-refine, .shop-end a, .chip",
+    match: ".index-row",
+    reach: (box) => 90 + box.width * 0.22,
+    from: 0.5,
+    power: 0.75,
+  },
+  { match: ".topic", reach: () => 90, power: 0.6 },
+  {
+    match: ".contact-facts a, .about-order-links a",
+    reach: () => 120,
+    power: 0.6,
+  },
+  {
+    match:
+      ".quick-add, .feature-cta, .shop-refine, .shop-end a, .chip, .about-cta, .about-close .btn, .contact-send",
     reach: (box) => 60 + box.width * 0.42,
     power: 0.6,
   },
 ];
 const ANY = TARGETS.map((target) => target.match)
-  .filter((match) => match !== ".feature-media")
+  .filter(
+    (match) => match !== ".feature-media" && match !== "[data-nova-arrive]",
+  )
   .join(", ");
 
 /** A swatch burns in its own colour; everything else in its piece's. */
@@ -192,7 +211,9 @@ export function ShopSky({ view }: { view: string }) {
         : new IntersectionObserver(
             (entries) => {
               for (const { target, isIntersecting } of entries) {
-                const piece = target.querySelector(".feature-media");
+                const piece = target.matches("[data-nova-arrive]")
+                  ? target
+                  : target.querySelector(".feature-media");
                 if (!piece) continue;
                 if (isIntersecting) ignite(piece);
                 else novas.release(piece);
@@ -202,7 +223,7 @@ export function ShopSky({ view }: { view: string }) {
           );
     const watchPieces = () => {
       arrivals?.disconnect();
-      for (const piece of shop.querySelectorAll(".feature"))
+      for (const piece of shop.querySelectorAll(".feature, [data-nova-arrive]"))
         arrivals?.observe(piece);
     };
     watch.current = watchPieces;
