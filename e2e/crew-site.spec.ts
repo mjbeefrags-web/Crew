@@ -221,6 +221,63 @@ test("the shop moves with the scroll: a piece opens in, its photo drifts", async
   expect(entering.drift).not.toBe(landed.drift);
 });
 
+test("the shop never holds still: every stretch of scroll moves a piece", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/shop");
+  const stage = page.locator(".feature").nth(1);
+  await expect(stage).toBeAttached();
+  const looks: string[] = [];
+  for (const down of [0.9, 0.7, 0.5, 0.3, 0.15, 0, -0.2, -0.4]) {
+    looks.push(
+      await stage.evaluate(async (piece, share) => {
+        const top = piece.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({
+          top: top - window.innerHeight * share,
+          behavior: "instant",
+        });
+        await new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        );
+        const pop = getComputedStyle(piece.querySelector(".pop")!);
+        const media = getComputedStyle(piece.querySelector(".feature-media")!);
+        return `${pop.translate} ${media.transform}`;
+      }, down),
+    );
+  }
+  expect(new Set(looks).size).toBe(looks.length);
+});
+
+test("pointing at a piece sets off a supernova in the shop's sky", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "phones light the sky as a piece arrives");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/shop");
+  const sky = page.locator(".shop-sky");
+  await expect(sky).toHaveAttribute("data-sky", /live|painted/);
+  await page.locator(".lineup-piece").nth(2).hover();
+  await expect(sky).toHaveAttribute("data-nova", "lineup-piece");
+});
+
+test("the shop's sky is one still picture for reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/shop");
+  const sky = page.locator(".shop-sky");
+  await expect(sky).toHaveAttribute("data-sky", /live|painted/);
+  await page.locator(".lineup-piece").nth(2).hover();
+  await page.waitForTimeout(500);
+  await expect(sky).not.toHaveAttribute("data-nova");
+  await expect(page.locator(".feature-media").first()).toHaveCSS(
+    "transform",
+    "none",
+  );
+});
+
 test("a product page never runs off a phone's edge, signed out included", async ({
   page,
 }) => {

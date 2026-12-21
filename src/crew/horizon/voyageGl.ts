@@ -31,7 +31,7 @@ import {
   disposeFullscreenGl,
   type FullscreenGl,
 } from "./fullscreenGl";
-import { STARS_EXTENSION, STARS_GLSL } from "./stars";
+import { SKY_GLSL, STARS_EXTENSION } from "./stars";
 const FRAGMENT = `${STARS_EXTENSION}
 precision highp float;
 uniform vec2 uRes;
@@ -74,25 +74,10 @@ const float R_OUT = 16.0;
 const float PT_NORM = 8726.81;
 const float TIME_SCALE = 15.0;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
 float hash3(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
   return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = hash(i);
-  float b = hash(i + vec2(1.0, 0.0));
-  float c = hash(i + vec2(0.0, 1.0));
-  float d = hash(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 float noise3(vec3 p) {
   vec3 i = floor(p);
@@ -109,47 +94,7 @@ float noise3(vec3 p) {
   return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y),
              mix(mix(e, g, f.x), mix(h, k, f.x), f.y), f.z);
 }
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 4; i++) {
-    v += a * noise(p);
-    p = p * 2.03 + 11.7;
-    a *= 0.5;
-  }
-  return v;
-}
-
-// The sky's nebula (triplanar, so it has no seams), looked up by direction.
-vec3 sky(vec3 d) {
-  vec3 w = abs(d);
-  w /= (w.x + w.y + w.z);
-  float n = fbm(d.yz * 2.2) * w.x + fbm(d.zx * 2.2 + 3.1) * w.y + fbm(d.xy * 2.2 + 7.3) * w.z;
-  vec3 col = mix(vec3(0.025, 0.018, 0.05), vec3(0.2, 0.06, 0.28), smoothstep(0.42, 0.8, n));
-  col += vec3(0.55, 0.12, 0.38) * pow(smoothstep(0.58, 0.9, n), 2.0) * 0.45;
-  return col;
-}
-
-${STARS_GLSL}
-// The star nearest direction d on one layer of the sky: directions are laid
-// on a cube, each face cut into n by n cells holding at most one star. Gives
-// the way from d to it, and its brightness (0 where the cell is empty).
-vec3 starNear(vec3 d, int l, float n, out vec4 h, out float flux) {
-  vec3 m = abs(d);
-  float face = m.x > m.y && m.x > m.z ? 0.0 : m.y > m.z ? 1.0 : 2.0;
-  vec3 v = face < 0.5 ? d.yzx : face < 1.5 ? d.zxy : d;
-  vec2 uv = v.xy / abs(v.z);
-  float side = face + (v.z < 0.0 ? 3.0 : 0.0);
-  vec2 id = floor(uv * n);
-  h = starRand(vec3(id, side * 7.0 + float(l) * 53.0 + 3.0));
-  vec4 k = starRand(vec3(id + 91.7, side * 11.0 + float(l) * 71.0 + 5.0));
-  flux = l == 0 ? 0.45 + 0.55 * k.y * k.y : l == 1 ? 0.12 + 0.3 * k.y * k.y : 0.1 * k.y + 0.004;
-  if (k.x > 0.62) flux = 0.0;
-  vec2 at = (id + 0.5 + (h.xy - 0.5) * 0.5) / n;
-  vec3 w = normalize(vec3(at, v.z < 0.0 ? -1.0 : 1.0));
-  return (face < 0.5 ? w.zxy : face < 1.5 ? w.yzx : w) - d;
-}
-
+${SKY_GLSL}
 // The stars in direction d. jx and jy are how far d turns from one CSS pixel
 // to the next, right and up, lens included: see stars.ts. slide is how far,
 // in CSS pixels, the view alone slid under the shutter here (uAim).
@@ -176,44 +121,8 @@ vec3 starsAt(vec3 d, vec3 jx, vec3 jy, vec2 slide) {
   float p = dot(turned, jx);
   float q = dot(turned, jy);
   vec2 moved = slide - vec2(c * p - b * q, a * q - b * p) / det;
-  float far = length(moved);
 
-  vec3 sum = vec3(0.0);
-  for (int l = 0; l < 3; l++) {
-    float n = l == 0 ? 5.0 : l == 1 ? 12.0 : 27.0;
-    float reach = 0.16 / (n * plain);
-    vec4 h;
-    float flux;
-    vec3 to = starNear(d, l, n, h, flux);
-    if (flux > 0.0) {
-      p = dot(to, jx);
-      q = dot(to, jy);
-      sum += starLight(vec2(c * p - b * q, a * q - b * p) / det, flux, h, gain, reach, uTime);
-    }
-    // The trail, in three stretches: each looks for its star from further
-    // along, so one can run well past the cell the star sits in.
-    float len = min(far, min(90.0, reach * 4.5));
-    if (len < 1.2) continue;
-    vec2 along = moved / far;
-    for (int k = 0; k < 3; k++) {
-      vec2 ahead = along * len * (float(k) + 0.5) / 3.0;
-      to = starNear(normalize(d + jx * ahead.x + jy * ahead.y), l, n, h, flux);
-      if (flux <= 0.0) continue;
-      p = dot(to, jx);
-      q = dot(to, jy);
-      vec2 px = ahead + vec2(c * p - b * q, a * q - b * p) / det;
-      float s = dot(px, along) / len;
-      if (s < float(k) / 3.0 || s >= float(k + 1) / 3.0) continue;
-      float aside = px.x * along.y - px.y * along.x;
-      // Thins and fades toward the tail. A faster star is spread thinner,
-      // but less than film would: the line is what carries the speed.
-      float wide = (0.55 + 0.45 * flux) * (1.0 - 0.55 * s);
-      float line = exp(-aside * aside / (2.0 * wide * wide)) * (1.0 - s) * (1.0 - s);
-      sum += starTint(h.w) * line * gain * (0.16 + 0.8 * flux)
-        * smoothstep(1.2, 8.0, len) / (1.0 + len * 0.006);
-    }
-  }
-  return sum;
+  return starField(d, jx, jy, vec4(a, b, c, det), moved, gain, plain, uTime);
 }
 
 // Lettering on a ring of sky around the direction straight behind the hole

@@ -11,6 +11,27 @@
     overflow-x: clip; /* not hidden: the rail stays sticky */
   }
 
+  /* The flight's stars, behind everything on the page (ShopSky.tsx). */
+
+  .shop-sky {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .shop-sky canvas {
+    width: 100%;
+    height: 100%;
+    animation: shop-sky-in 900ms ease both;
+  }
+
+  @keyframes shop-sky-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   /* Title and one line, kept short: the pieces are the page. */
 
   .shop-intro {
@@ -566,7 +587,7 @@
     inset: -12% calc(var(--gutter) * -1);
     background: radial-gradient(
       46% 52% at 30% 50%,
-      color-mix(in srgb, var(--tint) 26%, transparent),
+      color-mix(in srgb, var(--tint) 14%, transparent),
       transparent
     );
     pointer-events: none;
@@ -576,6 +597,95 @@
     position: relative;
     justify-self: center;
     width: min(100%, calc((max(var(--stage), 560px) - 48px) * 0.8));
+  }
+
+  /* Cut out of the print, round the photo: some behind it, some before. */
+
+  .pop {
+    --size: 24%;
+    position: absolute;
+    z-index: 1;
+    left: var(--x);
+    top: var(--y);
+    width: var(--size);
+    aspect-ratio: 1;
+    pointer-events: none;
+    transition: scale 520ms var(--ease-out, ease-out);
+  }
+
+  .pop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: drop-shadow(0 14px 22px rgb(var(--rgb-space) / 0.55));
+  }
+
+  /* --in-x and --in-y point back to the middle of the photo; --run is how far
+     it drifts against the page, nearer objects further. */
+
+  .pop:nth-child(1) {
+    --x: -15%;
+    --y: 7%;
+    --size: 27%;
+    --in-x: 170%;
+    --in-y: 120%;
+    --run: 120px;
+    --spin: -18deg;
+  }
+  .pop:nth-child(2) {
+    --x: 90%;
+    --y: 20%;
+    --size: 22%;
+    --in-x: -210%;
+    --in-y: 90%;
+    --run: 60px;
+    --spin: 14deg;
+    z-index: -1;
+  }
+  .pop:nth-child(3) {
+    --x: -20%;
+    --y: 56%;
+    --size: 31%;
+    --in-x: 160%;
+    --in-y: -40%;
+    --run: 70px;
+    --spin: 10deg;
+    z-index: -1;
+  }
+  .pop:nth-child(4) {
+    --x: 88%;
+    --y: 64%;
+    --size: 27%;
+    --in-x: -180%;
+    --in-y: -90%;
+    --run: 150px;
+    --spin: 20deg;
+  }
+  .pop:nth-child(5) {
+    --x: 12%;
+    --y: -11%;
+    --size: 19%;
+    --in-x: 150%;
+    --in-y: 260%;
+    --run: 40px;
+    --spin: -12deg;
+    z-index: -1;
+  }
+  .pop:nth-child(6) {
+    --x: 70%;
+    --y: -10%;
+    --size: 20%;
+    --in-x: -110%;
+    --in-y: 250%;
+    --run: 46px;
+    --spin: 16deg;
+    z-index: -1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .feature-media:hover .pop {
+      scale: 1.16;
+    }
   }
 
   .feature-photo {
@@ -758,7 +868,7 @@
     .feature--flip::before {
       background: radial-gradient(
         46% 52% at 70% 50%,
-        color-mix(in srgb, var(--tint) 26%, transparent),
+        color-mix(in srgb, var(--tint) 14%, transparent),
         transparent
       );
     }
@@ -791,7 +901,7 @@
       inset: 0 calc(var(--gutter) * -1);
       background: radial-gradient(
         90% 46% at 50% 46%,
-        color-mix(in srgb, var(--tint) 22%, transparent),
+        color-mix(in srgb, var(--tint) 12%, transparent),
         transparent
       );
     }
@@ -808,6 +918,31 @@
     }
     .feature-photo img {
       object-position: 50% 42%;
+    }
+    /* Full-bleed photo: the objects stay inside its corners, off the print. */
+    .pop:nth-child(n) {
+      z-index: 1;
+      --size: 19%;
+    }
+    .pop:nth-child(1) {
+      --x: 3%;
+      --y: 8%;
+    }
+    .pop:nth-child(2) {
+      --x: 79%;
+      --y: 5%;
+    }
+    .pop:nth-child(3) {
+      --x: -3%;
+      --y: 48%;
+    }
+    .pop:nth-child(4) {
+      --x: 82%;
+      --y: 58%;
+      --run: 70px;
+    }
+    .pop:nth-child(n + 5) {
+      display: none;
     }
     .feature-copy {
       gap: 10px;
@@ -854,89 +989,116 @@
 }
 
 @layer s19-motion-opening-page {
-  /* The page moves with the scrollbar: scroll slowly and it slides slowly,
-     scroll back and it slides back. Each piece's photo opens in from its own
-     side while the words come from the other, line by line; its light comes
-     up behind it; and as it leaves it sinks back for the next one.
+  /* The page moves with the scrollbar, the whole way: at no point does a
+     piece sit still while you scroll. Each one swings up out of the depth of
+     the sky, faces you as it lands under the rail, and turns away as it
+     leaves. Objects from its print burst out from behind it on the way in and
+     then pass at their own depths, and the words come in from the other side,
+     line by line.
+
+     Two animations on one element need a written duration, here 1ms (a
+     scroll timeline stretches any duration to its own length). Left out, the
+     minifier writes 0s and the live site stands still; the build checks.
 
      Everything is timed by the piece itself (a named timeline), never by
      view() on the part that moves: the photo's frame clips its overflow,
      which makes it a scroller, and view() inside it would never advance.
-     All of it is in place by the time a piece lands under the rail. Where
-     this isn't supported, reveal.ts raises each piece in once. */
+     A piece lands at about 45% of its way across the screen, so that is where
+     it lies flat and whole. Where this isn't supported, reveal.ts raises each
+     piece in once. */
 
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      .lineup {
-        view-timeline: --lineup;
+      /* The line-up answers the first pixel of scroll: it fans out and falls
+         back like a dealt hand. */
+      .lineup > li {
+        --fan: 0;
+        animation: lineup-fan linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 90svh;
+      }
+      .lineup > li:nth-child(1) {
+        --fan: -2;
+      }
+      .lineup > li:nth-child(2) {
+        --fan: -1;
+      }
+      .lineup > li:nth-child(4) {
+        --fan: 1;
+      }
+      .lineup > li:nth-child(5) {
+        --fan: 2;
       }
       .lineup-piece img {
         animation: lineup-drift linear both;
-        animation-timeline: --lineup;
-        animation-range: exit 0% exit 100%;
-      }
-      .lineup-piece {
-        animation: lineup-leave ease-in forwards;
-        animation-timeline: --lineup;
-        animation-range: exit 25% exit 100%;
-      }
-      .lineup > li:nth-child(even) .lineup-piece {
-        animation-range: exit 40% exit 100%;
+        animation-timeline: scroll(root);
+        animation-range: 0 90svh;
       }
 
       .feature {
-        --from: -9vw;
-        --lines-from: 72px;
+        --turn: 34deg;
+        --lines-from: 110px;
         view-timeline: --piece;
       }
       .feature--flip {
-        --from: 9vw;
-        --lines-from: -72px;
+        --turn: -34deg;
+        --lines-from: -110px;
       }
       .feature::before {
         animation: feature-light linear both;
         animation-timeline: --piece;
       }
+      .feature-media {
+        animation:
+          feature-swing 1ms linear both,
+          feature-show 1ms linear both;
+        animation-timeline: --piece;
+        animation-range:
+          cover 0% cover 100%,
+          entry 0% entry 55%;
+      }
       .feature-frame:not(.feature-frame--print) img {
-        scale: 1.08;
+        scale: 1.16;
         animation: crew-depth linear both;
         animation-timeline: --piece;
         animation-range: cover 0% cover 100%;
       }
-      /* Gentle: tied to the scroll, a steep ease-out would spend the whole
-         slide in the first few pixels. */
-      .feature-media {
-        animation:
-          feature-open cubic-bezier(0.3, 0.7, 0.4, 1) backwards,
-          feature-leave ease-in forwards;
+      .pop {
+        animation: pop-drift linear both;
         animation-timeline: --piece;
-        animation-range:
-          entry 5% entry 85%,
-          exit 30% exit 100%;
+        animation-range: cover 0% cover 100%;
+      }
+      .pop img {
+        animation: pop-out cubic-bezier(0.3, 1.5, 0.5, 1) both;
+        animation-timeline: --piece;
+        animation-range: entry 45% entry 95%;
+      }
+      .pop:nth-child(even) img {
+        animation-range: entry 55% entry 105%;
       }
       .feature-copy > * {
         animation:
-          feature-line-in cubic-bezier(0.3, 0.7, 0.4, 1) backwards,
-          feature-line-out ease-in forwards;
+          feature-line-in 1ms cubic-bezier(0.3, 0.7, 0.4, 1) backwards,
+          feature-line-out 1ms ease-in forwards;
         animation-timeline: --piece;
         animation-range:
-          entry 25% entry 80%,
-          exit 45% exit 95%;
+          entry 30% entry 82%,
+          exit 40% exit 95%;
       }
       .feature-copy > :nth-child(2) {
         animation-range:
-          entry 31% entry 86%,
-          exit 45% exit 95%;
+          entry 36% entry 88%,
+          exit 40% exit 95%;
       }
       .feature-copy > :nth-child(3) {
         animation-range:
-          entry 37% entry 92%,
-          exit 45% exit 95%;
+          entry 42% entry 94%,
+          exit 40% exit 95%;
       }
       .feature-copy > :nth-child(n + 4) {
         animation-range:
-          entry 43% entry 97%,
-          exit 45% exit 95%;
+          entry 48% entry 100%,
+          exit 40% exit 95%;
       }
     }
 
@@ -945,34 +1107,58 @@
        timed by its own place on the screen. */
 
     @media (prefers-reduced-motion: no-preference) and (max-width: 759px) {
+      .lineup > li {
+        animation-name: lineup-deal;
+      }
       /* Grow away from the name, so the photo's soft edge stays covered. */
       .lineup-piece img {
         transform-origin: 0 50%;
       }
-      .feature-media {
-        animation-range:
-          entry 0% entry 60%,
-          exit 0% exit 70%;
+      .feature {
+        --turn: 16deg;
+      }
+      .feature--flip {
+        --turn: -16deg;
+      }
+      .pop img {
+        animation-range: entry 20% entry 55%;
+      }
+      .pop:nth-child(even) img {
+        animation-range: entry 28% entry 63%;
       }
       .feature-copy > *,
       .feature-copy > :nth-child(n) {
         animation: feature-rise cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
         animation-timeline: view();
-        animation-range: cover 0% cover 10%;
+        animation-range: cover 0% cover 14%;
       }
+    }
+  }
+
+  @keyframes lineup-fan {
+    to {
+      opacity: 0.35;
+      transform: perspective(1100px)
+        translate3d(
+          calc(var(--fan) * 46px),
+          calc(var(--fan) * var(--fan) * 26px),
+          -260px
+        )
+        rotateY(calc(var(--fan) * -13deg)) rotateZ(calc(var(--fan) * 3deg));
+    }
+  }
+
+  @keyframes lineup-deal {
+    to {
+      opacity: 0.35;
+      transform: translate3d(calc(var(--fan) * var(--fan) * -14px), 0, 0)
+        rotateZ(calc(var(--fan) * 1.5deg)) scale(0.94);
     }
   }
 
   @keyframes lineup-drift {
     to {
-      scale: 1.14;
-    }
-  }
-
-  @keyframes lineup-leave {
-    to {
-      opacity: 0.25;
-      translate: 0 48px;
+      scale: 1.2;
     }
   }
 
@@ -988,32 +1174,62 @@
 
   @keyframes crew-depth {
     from {
-      translate: 0 -3.5%;
+      translate: 0 -6.5%;
     }
     to {
-      translate: 0 3.5%;
+      translate: 0 6.5%;
     }
   }
 
-  @keyframes feature-open {
+  /* In from deep in the sky, flat where it lands, off into it again. */
+
+  @keyframes feature-swing {
+    0% {
+      transform: perspective(1300px) translate3d(0, 120px, -620px)
+        rotateY(var(--turn)) rotateX(-14deg);
+      animation-timing-function: cubic-bezier(0.3, 0.35, 0.5, 1);
+    }
+    42% {
+      transform: perspective(1300px) translate3d(0, 0, 0) rotateY(0deg)
+        rotateX(0deg);
+    }
+    52% {
+      transform: perspective(1300px) translate3d(0, 0, 0) rotateY(0deg)
+        rotateX(0deg);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+    }
+    100% {
+      transform: perspective(1300px) translate3d(0, 40px, -520px)
+        rotateY(calc(var(--turn) * -0.8)) rotateX(16deg);
+    }
+  }
+
+  @keyframes feature-show {
     from {
       opacity: 0;
-      translate: var(--from) 40px;
-      scale: 0.92;
-      clip-path: inset(10% 10% 10% 10% round 24px);
-    }
-    to {
-      opacity: 1;
-      translate: 0 0;
-      scale: 1;
-      clip-path: inset(0 0 0 0 round 0);
     }
   }
 
-  @keyframes feature-leave {
+  @keyframes pop-drift {
+    from {
+      translate: 0 var(--run);
+      rotate: var(--spin);
+    }
     to {
-      opacity: 0.2;
-      scale: 0.92;
+      translate: 0 calc(var(--run) * -1);
+      rotate: calc(var(--spin) * -1);
+    }
+  }
+
+  @keyframes pop-out {
+    from {
+      opacity: 0;
+      translate: var(--in-x) var(--in-y);
+      scale: 0.2;
+      rotate: calc(var(--spin) * 5);
+    }
+    40% {
+      opacity: 1;
     }
   }
 
@@ -1027,13 +1243,14 @@
   @keyframes feature-line-out {
     to {
       opacity: 0;
+      translate: 0 -40px;
     }
   }
 
   @keyframes feature-rise {
     from {
       opacity: 0;
-      translate: 0 40px;
+      translate: 0 64px;
     }
   }
 }
@@ -1112,6 +1329,7 @@
     .shop-search-clear:active {
       transform: translateY(-50%);
     }
+    .pop,
     .lineup > li,
     .lineup-label::before,
     .rail-piece,

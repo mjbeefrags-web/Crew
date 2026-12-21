@@ -13,6 +13,7 @@ import {
 } from "../data/editorial";
 import { isSoldOut, unitPrice } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
+import { worldOf } from "../world/scene";
 import { Price } from "./Price";
 import { Picture } from "./Picture";
 import { leadColour } from "./ProductCard";
@@ -208,6 +209,32 @@ function afterLine(description: string, line: string | undefined) {
   return description;
 }
 
+/**
+ * Objects out of the piece's own print (scripts/cut-pops.py) that burst from
+ * behind the photo as it scrolls in, then drift past at their own depths.
+ */
+function Pops({ slug }: { slug: string }) {
+  const world = worldOf(slug);
+  if (!world) return null;
+  return (
+    <span className="pops" aria-hidden="true">
+      {[0, 20, 40, 60, 80, 100].map((at) => (
+        <span className="pop" key={at}>
+          <img
+            src={`/images/pops/${world}.webp`}
+            style={{ objectPosition: `${at}% 0` }}
+            alt=""
+            width={224}
+            height={224}
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 type View = { key: "back" | "front" | "print"; label: string; src: string };
 
 /** One piece, one screen. They alternate sides so the run reads like spreads. */
@@ -263,6 +290,7 @@ export function FeaturePlate({
       }
     >
       <div className="feature-media">
+        <Pops slug={product.slug} />
         {/* The title link is the one tab stop; the photo repeats it for pointers. */}
         <Link
           className="feature-photo"

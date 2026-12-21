@@ -10,13 +10,29 @@ process.env.BUILD_TARGET = "docker"; // skip the Cloudflare dev plugin in SSR
 process.env.VITEST = "1"; // avoid the build-time route-override behaviour
 
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createServer } from "vite";
 
 const outDir = path.resolve("dist");
 const template = await readFile(path.join(outDir, "index.html"), "utf8");
 const marker = '<div id="root"></div>';
+
+// The minifier writes `animation-duration: 0s` for scroll-linked animations
+// given without one, which freezes them: development moves, the live site
+// doesn't. Refuse to build that.
+for (const file of await readdir(path.join(outDir, "assets"))) {
+  if (!file.endsWith(".css")) continue;
+  const css = await readFile(path.join(outDir, "assets", file), "utf8");
+  for (const [, rule, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    if (
+      /animation-timeline:(?!auto[;}]|auto$)/.test(body) &&
+      /animation-duration:[^;]*\b0s/.test(body)
+    )
+      throw new Error(
+        `${file}: "${rule.trim()}" is tied to the scroll but lasts 0s, so it never moves. Give each of its animations a duration (1ms).`,
+      );
+}
 if (!template.includes(marker)) {
   throw new Error("dist/index.html has no empty #root; run vite build first");
 }

@@ -11,14 +11,20 @@ export const SHUTTER = 0.055;
 /** A longer pause than this between frames is a cut, not a movement. */
 const CUT = 0.2;
 
-export type Shot = { camera: Camera; at: number };
+/** A view of the sky; only the flight's has a hole in it. */
+export type View = Omit<Camera, "hole">;
+export type Shot<V extends View = Camera> = { camera: V; at: number };
 
 /**
  * Remember this frame's camera and return where it was when the shutter
  * opened, with the factor that stretches the movement since then to a full
  * shutter. `shots` is kept short, oldest first.
  */
-export function openShutter(shots: Shot[], camera: Camera, at: number) {
+export function openShutter<V extends View>(
+  shots: Shot<V>[],
+  camera: V,
+  at: number,
+) {
   const last = shots[shots.length - 1];
   if (last && (at - last.at > CUT || at < last.at)) shots.length = 0;
   shots.push({ camera, at });
@@ -45,7 +51,7 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
  * lens turns with an orbit but not with a glance, so stars trail
  * differently under each (starTrails in voyageGl.ts).
  */
-export function turnBetween(then: Camera, now: Camera, stretch = 1) {
+export function turnBetween(then: View, now: View, stretch = 1) {
   const orbit = cross(then.position, now.position).map(
     (value) => (value / (then.distance * now.distance)) * stretch,
   ) as [number, number, number];

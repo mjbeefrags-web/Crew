@@ -11,6 +11,7 @@ import {
   useProductList,
 } from "../lib/catalog";
 import { ProductCard } from "../ui/ProductCard";
+import { ShopSky } from "../ui/ShopSky";
 import { FeaturePlate, LineUp, PieceRail } from "../ui/ShopStage";
 import "../styles/shop.css";
 
@@ -183,273 +184,284 @@ export function ShopPage() {
   ];
 
   return (
-    <div className="shop">
-      <header className="shop-intro" ref={introRef}>
-        <h1>Shop</h1>
-        <p>
-          Psychedelic Minds, Drop 02. Every piece is built around one
-          full-colour back print.
-        </p>
-      </header>
+    <>
+      <ShopSky view={`${resultsKey} ${items.length}`} />
+      <div className="shop">
+        <header className="shop-intro" ref={introRef}>
+          <h1>Shop</h1>
+          <p>
+            Psychedelic Minds, Drop 02. Every piece is built around one
+            full-colour back print.
+          </p>
+        </header>
 
-      {(editorialView || (browsing && list.isPending)) && (
-        <LineUp items={items} />
-      )}
-
-      <div className="shop-bar">
-        {editorialView ? (
-          <PieceRail items={items} />
-        ) : (
-          <span className="shop-bar-title">The collection</span>
+        {(editorialView || (browsing && list.isPending)) && (
+          <LineUp items={items} />
         )}
-        <button
-          type="button"
-          className="shop-refine"
-          aria-expanded={panelOpen}
-          aria-controls="shop-filters"
-          onClick={togglePanel}
-        >
-          Filter<span className="shop-refine-more"> and search</span>
-          {activeFilters > 0 && (
-            <span
-              key={activeFilters}
-              className="shop-refine-count"
-              aria-hidden="true"
-            >
-              {activeFilters}
-            </span>
-          )}
-          {activeFilters > 0 && (
-            <span className="visually-hidden"> ({activeFilters} active)</span>
-          )}
-        </button>
-      </div>
 
-      <div
-        id="shop-filters"
-        className={`shop-filters${panelClosing ? " is-closing" : ""}`}
-        hidden={!panelOpen && !panelClosing}
-        inert={panelClosing || undefined}
-        onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget && panelClosing)
-            setPanelClosing(false);
-        }}
-      >
-        <div className="shop-find">
-          <form
-            className="shop-search"
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              update({ q: draft.trim() });
-            }}
+        <div className="shop-bar">
+          {editorialView ? (
+            <PieceRail items={items} />
+          ) : (
+            <span className="shop-bar-title">The collection</span>
+          )}
+          <button
+            type="button"
+            className="shop-refine"
+            aria-expanded={panelOpen}
+            aria-controls="shop-filters"
+            onClick={togglePanel}
           >
-            <label className="visually-hidden" htmlFor="shop-q">
-              Search pieces
-            </label>
-            <input
-              id="shop-q"
-              type="search"
-              name="q"
-              value={draft}
-              placeholder="Search pieces…"
-              autoComplete="off"
-              spellCheck={false}
-              enterKeyHint="search"
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            {draft && (
-              <button
-                type="button"
-                className="shop-search-clear"
-                onClick={() => {
-                  setDraft("");
-                  update({ q: "" });
-                }}
+            Filter<span className="shop-refine-more"> and search</span>
+            {activeFilters > 0 && (
+              <span
+                key={activeFilters}
+                className="shop-refine-count"
+                aria-hidden="true"
               >
-                <span aria-hidden="true">×</span>
-                <span className="visually-hidden">Clear search</span>
-              </button>
+                {activeFilters}
+              </span>
             )}
-          </form>
-          <label className="shop-sort">
-            <span>Sort</span>
-            <select
-              value={sort}
-              onChange={(event) =>
-                update({
-                  sort:
-                    event.target.value === "featured" ? "" : event.target.value,
-                })
-              }
-            >
-              {sorts.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            {activeFilters > 0 && (
+              <span className="visually-hidden"> ({activeFilters} active)</span>
+            )}
+          </button>
         </div>
-        <fieldset className="filter">
-          <legend>Colour</legend>
-          <div className="filter-options">
-            {colours.map(([name, value]) => (
-              <button
-                key={name}
-                type="button"
-                className="chip"
-                aria-pressed={colour === name}
-                onClick={() => update({ colour: colour === name ? "" : name })}
-              >
-                <i style={{ background: value }} aria-hidden="true" />
-                {name}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="filter">
-          <legend>Size</legend>
-          <div className="filter-options">
-            {sizes.map((value) => (
-              <button
-                key={value}
-                type="button"
-                className="chip chip--size"
-                aria-pressed={size === value}
-                onClick={() => update({ size: size === value ? "" : value })}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="filter">
-          <legend>Availability</legend>
-          <div className="filter-options">
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={inStock}
-              onClick={() => update({ stock: inStock ? "" : "1" })}
-            >
-              In stock only
-            </button>
-          </div>
-        </fieldset>
-      </div>
 
-      <div className={`shop-status${editorialView ? " visually-hidden" : ""}`}>
-        <p className="shop-total" role="status" aria-live="polite">
-          {list.isPending
-            ? "Loading pieces…"
-            : `${total} ${total === 1 ? "piece" : "pieces"}`}
-        </p>
-        {tokens.length > 0 && (
-          <ul className="tokens" aria-label="Active filters">
-            {tokens.map((token) => (
-              <li key={token.key}>
+        <div
+          id="shop-filters"
+          className={`shop-filters${panelClosing ? " is-closing" : ""}`}
+          hidden={!panelOpen && !panelClosing}
+          inert={panelClosing || undefined}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && panelClosing)
+              setPanelClosing(false);
+          }}
+        >
+          <div className="shop-find">
+            <form
+              className="shop-search"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                update({ q: draft.trim() });
+              }}
+            >
+              <label className="visually-hidden" htmlFor="shop-q">
+                Search pieces
+              </label>
+              <input
+                id="shop-q"
+                type="search"
+                name="q"
+                value={draft}
+                placeholder="Search pieces…"
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="search"
+                onChange={(event) => setDraft(event.target.value)}
+              />
+              {draft && (
                 <button
                   type="button"
-                  className="token"
+                  className="shop-search-clear"
                   onClick={() => {
-                    if (token.key === "q") setDraft("");
-                    update(token.clear);
+                    setDraft("");
+                    update({ q: "" });
                   }}
                 >
-                  {token.label}
                   <span aria-hidden="true">×</span>
-                  <span className="visually-hidden">, remove</span>
+                  <span className="visually-hidden">Clear search</span>
                 </button>
+              )}
+            </form>
+            <label className="shop-sort">
+              <span>Sort</span>
+              <select
+                value={sort}
+                onChange={(event) =>
+                  update({
+                    sort:
+                      event.target.value === "featured"
+                        ? ""
+                        : event.target.value,
+                  })
+                }
+              >
+                {sorts.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <fieldset className="filter">
+            <legend>Colour</legend>
+            <div className="filter-options">
+              {colours.map(([name, value]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="chip"
+                  aria-pressed={colour === name}
+                  onClick={() =>
+                    update({ colour: colour === name ? "" : name })
+                  }
+                >
+                  <i style={{ background: value }} aria-hidden="true" />
+                  {name}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="filter">
+            <legend>Size</legend>
+            <div className="filter-options">
+              {sizes.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="chip chip--size"
+                  aria-pressed={size === value}
+                  onClick={() => update({ size: size === value ? "" : value })}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="filter">
+            <legend>Availability</legend>
+            <div className="filter-options">
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={inStock}
+                onClick={() => update({ stock: inStock ? "" : "1" })}
+              >
+                In stock only
+              </button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div
+          className={`shop-status${editorialView ? " visually-hidden" : ""}`}
+        >
+          <p className="shop-total" role="status" aria-live="polite">
+            {list.isPending
+              ? "Loading pieces…"
+              : `${total} ${total === 1 ? "piece" : "pieces"}`}
+          </p>
+          {tokens.length > 0 && (
+            <ul className="tokens" aria-label="Active filters">
+              {tokens.map((token) => (
+                <li key={token.key}>
+                  <button
+                    type="button"
+                    className="token"
+                    onClick={() => {
+                      if (token.key === "q") setDraft("");
+                      update(token.clear);
+                    }}
+                  >
+                    {token.label}
+                    <span aria-hidden="true">×</span>
+                    <span className="visually-hidden">, remove</span>
+                  </button>
+                </li>
+              ))}
+              {tokens.length > 1 && (
+                <li>
+                  <button type="button" className="link" onClick={clearAll}>
+                    Clear all
+                  </button>
+                </li>
+              )}
+            </ul>
+          )}
+        </div>
+
+        {list.isError ? (
+          <div className="state" role="alert">
+            <h2>The shop could not load</h2>
+            <p>Check your connection and try again.</p>
+            <button
+              type="button"
+              className="btn btn--light"
+              onClick={() => void list.refetch()}
+            >
+              Try again
+            </button>
+          </div>
+        ) : list.isPending ? (
+          browsing ? null : (
+            <ul className="grid shop-ghost" aria-hidden="true">
+              {[0, 1, 2, 3].map((index) => (
+                <li key={index} />
+              ))}
+            </ul>
+          )
+        ) : items.length === 0 ? (
+          <div className="state">
+            <h2>
+              {term
+                ? `Nothing matches “${term}”`
+                : "Nothing matches these filters"}
+            </h2>
+            <p>
+              {term
+                ? example
+                  ? `Try the name of a print, like “${example}”, or clear the search.`
+                  : "Try the name of a print, or clear the search."
+                : "Try another colour or size, or clear the filters."}
+            </p>
+            <button
+              type="button"
+              className="btn btn--line"
+              onClick={() => {
+                setDraft("");
+                setParams({}, { replace: true });
+              }}
+            >
+              Show every piece
+            </button>
+          </div>
+        ) : editorialView ? (
+          <div
+            key={resultsKey}
+            className={`results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}
+          >
+            {items.map((product, index) => (
+              <FeaturePlate key={product.id} product={product} index={index} />
+            ))}
+            <footer className="shop-end">
+              <Link className="btn btn--line" to="/looks">
+                See all five side by side
+              </Link>
+              <p>
+                Model photos are AI-generated. The print is the real artwork.
+              </p>
+            </footer>
+          </div>
+        ) : (
+          <ul
+            key={resultsKey}
+            className={`grid results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}
+          >
+            {items.map((product, index) => (
+              <li key={product.id} style={order(index)}>
+                <ProductCard
+                  product={product}
+                  priority={index < 2}
+                  colour={colour || undefined}
+                />
               </li>
             ))}
-            {tokens.length > 1 && (
-              <li>
-                <button type="button" className="link" onClick={clearAll}>
-                  Clear all
-                </button>
-              </li>
-            )}
           </ul>
         )}
       </div>
-
-      {list.isError ? (
-        <div className="state" role="alert">
-          <h2>The shop could not load</h2>
-          <p>Check your connection and try again.</p>
-          <button
-            type="button"
-            className="btn btn--light"
-            onClick={() => void list.refetch()}
-          >
-            Try again
-          </button>
-        </div>
-      ) : list.isPending ? (
-        browsing ? null : (
-          <ul className="grid shop-ghost" aria-hidden="true">
-            {[0, 1, 2, 3].map((index) => (
-              <li key={index} />
-            ))}
-          </ul>
-        )
-      ) : items.length === 0 ? (
-        <div className="state">
-          <h2>
-            {term
-              ? `Nothing matches “${term}”`
-              : "Nothing matches these filters"}
-          </h2>
-          <p>
-            {term
-              ? example
-                ? `Try the name of a print, like “${example}”, or clear the search.`
-                : "Try the name of a print, or clear the search."
-              : "Try another colour or size, or clear the filters."}
-          </p>
-          <button
-            type="button"
-            className="btn btn--line"
-            onClick={() => {
-              setDraft("");
-              setParams({}, { replace: true });
-            }}
-          >
-            Show every piece
-          </button>
-        </div>
-      ) : editorialView ? (
-        <div
-          key={resultsKey}
-          className={`results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}
-        >
-          {items.map((product, index) => (
-            <FeaturePlate key={product.id} product={product} index={index} />
-          ))}
-          <footer className="shop-end">
-            <Link className="btn btn--line" to="/looks">
-              See all five side by side
-            </Link>
-            <p>Model photos are AI-generated. The print is the real artwork.</p>
-          </footer>
-        </div>
-      ) : (
-        <ul
-          key={resultsKey}
-          className={`grid results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}
-        >
-          {items.map((product, index) => (
-            <li key={product.id} style={order(index)}>
-              <ProductCard
-                product={product}
-                priority={index < 2}
-                colour={colour || undefined}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </>
   );
 }
