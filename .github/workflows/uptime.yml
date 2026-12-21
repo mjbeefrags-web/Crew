@@ -57,7 +57,7 @@ jobs:
       # Remember the last state between runs, so each outage is one message.
       - name: Previous state
         id: before
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .uptime-state
           key: uptime-${{ github.run_id }}
@@ -83,7 +83,7 @@ jobs:
             | curl -s -H "Content-Type: application/json" -d @- "$HOOK"
 
       - name: Save state
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .uptime-state
           key: uptime-${{ github.run_id }}
