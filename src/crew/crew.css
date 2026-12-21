@@ -4301,6 +4301,18 @@
     will-change: transform, opacity;
   }
 
+  /* Painted once while the page settles, never seen (warmPaint.ts). On top:
+     behind the page's text, it would change how that text is smoothed. */
+  .voyage[data-live] .voyage-plate--warm {
+    position: fixed;
+    z-index: var(--z-flight);
+    left: 20%;
+    top: 20%;
+    opacity: 0.001;
+    visibility: visible;
+    pointer-events: none;
+  }
+
   .voyage[data-live] .voyage-caption {
     will-change: transform, opacity;
   }

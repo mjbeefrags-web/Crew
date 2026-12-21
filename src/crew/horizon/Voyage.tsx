@@ -8,6 +8,7 @@ import { drawStop, mix3, stopLooks } from "./look";
 import { composePoster, deliverPoster, POSTER } from "./poster";
 import { photoFor, productTitle } from "../data/editorial";
 import { drawDust } from "./dust";
+import { warmPaint } from "./warmPaint";
 import { openShutter, turnBetween, type Shot } from "./trail";
 import { rayTier } from "./tier";
 import {
@@ -362,6 +363,16 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     }[] = [];
     let top = 0;
     let travel = 1;
+    // The hole's own buffer. All that a change of resolution needs: nothing
+    // is measured and the dust keeps its canvas, so the step costs no layout.
+    let skyWidth = 0;
+    let skyHeight = 0;
+    const sizeSky = () => {
+      if (!gl) return;
+      const ratio = MAX_RATIO * scale;
+      canvas.width = Math.max(2, Math.round(skyWidth * ratio));
+      canvas.height = Math.max(2, Math.round(skyHeight * ratio));
+    };
     const layout = () => {
       vw = window.innerWidth;
       vh = window.innerHeight;
@@ -381,11 +392,9 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       }));
       top = host.getBoundingClientRect().top + window.scrollY;
       travel = Math.max(1, host.offsetHeight - vh);
-      if (gl) {
-        const ratio = MAX_RATIO * scale;
-        canvas.width = Math.max(2, Math.round(canvas.clientWidth * ratio));
-        canvas.height = Math.max(2, Math.round(canvas.clientHeight * ratio));
-      }
+      skyWidth = canvas.clientWidth;
+      skyHeight = canvas.clientHeight;
+      sizeSky();
       if (dust) {
         dust.width = Math.max(2, Math.round(dust.clientWidth * MAX_RATIO));
         dust.height = Math.max(2, Math.round(dust.clientHeight * MAX_RATIO));
@@ -822,7 +831,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         if (scale < 1 && now - lastChange > 3000) {
           scale = Math.min(1, scale * 1.15);
           lastChange = now;
-          layout();
+          sizeSky();
           dirty = true;
         }
         return;
@@ -854,12 +863,12 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           slow = 0;
           calm = 0;
           lastChange = now;
-          layout();
+          sizeSky();
         } else if (frameMs < 17.5 && scale < 1 && ++calm > 90) {
           scale = Math.min(1, scale * 1.08);
           calm = 0;
           lastChange = now;
-          layout();
+          sizeSky();
         }
       }
       draw();
@@ -924,6 +933,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // Warm-up: compile the shader off the main thread (or in idle time), then
     // show the live view in place of the stills.
     let idle = 0;
+    let coolPaint = () => {};
     const warm = () => {
       void createVoyageGlAsync(canvas).then((ready) => {
         if (disposed || downgraded) {
@@ -943,6 +953,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         layout();
         draw();
         dirty = true;
+        // Not once the flight is under way: the cards are painting already.
+        if (shown < 0.01) coolPaint = warmPaint(host);
       });
     };
     if (live) {
@@ -1036,6 +1048,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       stage?.removeEventListener("pointerup", onUp);
       stage?.removeEventListener("pointercancel", onUp);
       disposed = true;
+      coolPaint();
       if (typeof window.cancelIdleCallback === "function")
         window.cancelIdleCallback(idle);
       window.clearTimeout(idle);
