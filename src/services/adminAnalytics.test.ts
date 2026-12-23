@@ -1,269 +1,285 @@
 import { describe, expect, it } from "vitest";
-import type { AdminData, AdminOrder } from "../domain/admin";
-import { computeAdminMetrics } from "./adminAnalytics";
+import type {
+  AdminOrder,
+  AdminProduct,
+  AdminVariant,
+  ProductAttention,
+} from "../domain/admin";
+import {
+  computeDrops,
+  computeSales,
+  computeStock,
+  computeTips,
+  isAwaitingCash,
+  isPaid,
+  searchTerms,
+  windowStart,
+} from "./adminAnalytics";
 
 const NOW = new Date("2026-11-24T12:00:00Z");
 const iso = (daysAgo: number) =>
   new Date(NOW.getTime() - daysAgo * 86_400_000).toISOString();
 
+const line = (
+  sku: string,
+  productName: string,
+  size: string,
+  quantity: number,
+  unitPriceMinor: number,
+) => ({ sku, productName, size, color: "Black", quantity, unitPriceMinor });
+
 const order = (
-  overrides: Partial<AdminOrder> & { id: string; createdAt: string },
+  id: string,
+  daysAgo: number,
+  change: Partial<AdminOrder> = {},
 ): AdminOrder => ({
-  email: "ada@crewww.test",
-  currency: "USD",
+  id,
+  createdAt: iso(daysAgo),
+  email: "one@example.com",
+  currency: "EGP",
   status: "delivered",
-  paymentStatus: "succeeded",
-  subtotalMinor: 9000,
+  paymentStatus: "collected",
+  subtotalMinor: 10_000,
   deliveryMinor: 0,
-  totalMinor: 9000,
-  items: [
-    {
-      productName: "Focus Hoodie",
-      sku: "FOCUS-M",
-      size: "M",
-      color: "Black",
-      quantity: 1,
-      unitPriceMinor: 9000,
-    },
-  ],
-  ...overrides,
+  totalMinor: 10_000,
+  items: [line("MIND-M", "Life in Scroll Hoodie", "M", 1, 10_000)],
+  ...change,
 });
 
-const baseData: AdminData = {
-  source: "demo",
-  generatedAt: NOW.toISOString(),
-  orders: [
-    order({ id: "paid-1", createdAt: iso(1) }),
-    order({
-      id: "paid-2",
-      createdAt: iso(3),
-      totalMinor: 20_000,
-      subtotalMinor: 19_000,
-      deliveryMinor: 1000,
-      items: [
-        {
-          productName: "Focus Hoodie",
-          sku: "FOCUS-M",
-          size: "M",
-          color: "Black",
-          quantity: 1,
-          unitPriceMinor: 9000,
-        },
-        {
-          productName: "Scroll Hoodie",
-          sku: "SCROLL-L",
-          size: "L",
-          color: "Rose",
-          quantity: 1,
-          unitPriceMinor: 10_000,
-        },
-      ],
-    }),
-    order({
-      id: "cancelled",
-      createdAt: iso(5),
-      status: "cancelled",
-      paymentStatus: "refunded_mock",
-      totalMinor: 15_000,
-    }),
-    order({
-      id: "pending",
-      createdAt: iso(2),
-      status: "processing",
-      paymentStatus: "pending",
-      totalMinor: 8000,
-    }),
-    order({ id: "old", createdAt: iso(60), totalMinor: 30_000 }),
+const variant = (
+  sku: string,
+  stockQuantity: number,
+  salePriceMinor?: number,
+): AdminVariant => ({
+  id: sku,
+  productId: "p2",
+  sku,
+  productName: "Life in Scroll Hoodie",
+  category: "hoodies",
+  collection: "",
+  size: sku.split("-")[1],
+  color: "Black",
+  priceMinor: 10_000,
+  ...(salePriceMinor ? { salePriceMinor } : {}),
+  stockQuantity,
+});
+
+const scroll: AdminProduct = {
+  id: "p2",
+  slug: "mind-02-psychedelic-hoodie",
+  name: "Life in Scroll Hoodie",
+  description: "",
+  category: "hoodies",
+  collection: "",
+  currency: "EGP",
+  priceMinor: 10_000,
+  onSale: true,
+  featured: false,
+  isNew: false,
+  bestSeller: false,
+  imageUrl: "",
+  variants: [
+    variant("MIND-M", 3, 8_000),
+    variant("MIND-L", 0),
+    variant("MIND-S", 5),
+    variant("MIND-XL", 6),
   ],
-  products: [
-    {
-      id: "p1",
-      slug: "focus-hoodie",
-      name: "Focus Hoodie",
-      category: "hoodies",
-      collection: "CREWWW / GRAPHIC HOODIES",
-      currency: "USD",
-      priceMinor: 9000,
-      status: "sample",
-      isNew: true,
-      bestSeller: false,
-      imageUrl: "",
-      variants: [
-        {
-          id: "v1",
-          productId: "p1",
-          sku: "FOCUS-M",
-          productName: "Focus Hoodie",
-          category: "hoodies",
-          collection: "CREWWW / GRAPHIC HOODIES",
-          size: "M",
-          color: "Black",
-          priceMinor: 9000,
-          salePriceMinor: 8000,
-          stockQuantity: 3,
-        },
-        {
-          id: "v2",
-          productId: "p1",
-          sku: "FOCUS-L",
-          productName: "Focus Hoodie",
-          category: "hoodies",
-          collection: "CREWWW / GRAPHIC HOODIES",
-          size: "L",
-          color: "Black",
-          priceMinor: 9000,
-          stockQuantity: 0,
-        },
-      ],
-    },
-  ],
-  customers: [],
-  events: [
-    {
-      id: "e1",
-      type: "drop_view",
-      createdAt: iso(1),
-      dropSlug: "time-doesnt-exist-here",
-    },
-    {
-      id: "e2",
-      type: "drop_add",
-      createdAt: iso(2),
-      dropSlug: "life-in-scroll",
-    },
-    {
-      id: "e3",
-      type: "drop_view",
-      createdAt: iso(60),
-      dropSlug: "too-many-tabs",
-    },
-    {
-      id: "e4",
-      type: "product_view",
-      createdAt: iso(1),
-      productId: "p1",
-      productSlug: "focus-hoodie",
-    },
-    {
-      id: "e5",
-      type: "add_to_bag",
-      createdAt: iso(2),
-      productId: "p1",
-      productSlug: "focus-hoodie",
-    },
-    { id: "e6", type: "search", createdAt: iso(1), query: "Boxy hoodie" },
-    {
-      id: "e7",
-      type: "fit_check",
-      createdAt: iso(1),
-      productSlug: "focus-hoodie",
-      query: "true",
-    },
-  ],
-  carts: [
-    { id: "c1", createdAt: iso(1), itemCount: 1, valueMinor: 9000 },
-    { id: "c2", createdAt: iso(2), itemCount: 2, valueMinor: 19_000 },
-    { id: "c3", createdAt: iso(2), itemCount: 0, valueMinor: 0 },
-  ],
-  wishlistCount: 2,
-  newsletterCount: 3,
-  contactCount: 1,
-  limitations: [],
 };
 
-describe("computeAdminMetrics", () => {
-  it("uses paid orders only and keeps money in minor units", () => {
-    const metrics = computeAdminMetrics(baseData, 7, NOW);
-    expect(metrics.kpis.paidOrders).toBe(2);
-    expect(metrics.kpis.revenueMinor).toBe(29_000);
-    expect(metrics.kpis.netRevenueMinor).toBe(29_000);
-    expect(metrics.kpis.aovMinor).toBe(14_500);
-    expect(metrics.kpis.units).toBe(3);
-    expect(metrics.kpis.customers).toBe(1);
-    expect(metrics.kpis.repeatCustomers).toBe(1);
-    expect(metrics.trend).toHaveLength(7);
+const orders = [
+  order("a", 1),
+  order("b", 2, {
+    totalMinor: 19_000,
+    items: [
+      line("MIND-L", "Life in Scroll Hoodie", "l", 1, 9_000),
+      line("OLD-1", "Retired tee", "M", 1, 10_000),
+    ],
+  }),
+  order("c", 1, {
+    email: "two@example.com",
+    status: "confirmed",
+    paymentStatus: "pending",
+    totalMinor: 7_000,
+  }),
+  order("d", 3, { status: "cancelled", paymentStatus: "no_charge" }),
+  order("e", 8, { totalMinor: 5_000 }),
+];
+
+describe("which money counts", () => {
+  it("counts collected cash and succeeded payments, never a cancelled order", () => {
+    expect(isPaid(order("x", 0))).toBe(true);
+    expect(isPaid(order("x", 0, { paymentStatus: "succeeded" }))).toBe(true);
+    expect(isPaid(order("x", 0, { paymentStatus: "pending" }))).toBe(false);
+    expect(isPaid(order("x", 0, { status: "cancelled" }))).toBe(false);
   });
 
-  it("ranks products, sizes and collections from paid order items", () => {
-    const metrics = computeAdminMetrics(baseData, 7, NOW);
-    expect(metrics.products[0]).toMatchObject({
-      key: "focus-hoodie",
-      label: "Focus Hoodie",
-      revenueMinor: 18_000,
-      units: 2,
-    });
-    expect(metrics.sizes.map((row) => row.key)).toEqual(["M", "L"]);
-    expect(metrics.collections[0]).toMatchObject({
-      key: "CREWWW / GRAPHIC HOODIES",
-      revenueMinor: 18_000,
-    });
+  it("treats only pending payments on live orders as cash to come", () => {
+    const pending = { paymentStatus: "pending" };
+    expect(isAwaitingCash(order("x", 0, pending))).toBe(true);
+    // Collected cash was once counted as still owed.
+    expect(isAwaitingCash(order("x", 0))).toBe(false);
     expect(
-      metrics.collections.find((row) => row.key === "UNMAPPED")?.revenueMinor,
-    ).toBe(10_000);
-    expect(metrics.statuses.find((row) => row.key === "cancelled")?.count).toBe(
-      1,
+      isAwaitingCash(order("x", 0, { ...pending, status: "cancelled" })),
+    ).toBe(false);
+  });
+});
+
+describe("computeSales", () => {
+  const sales = computeSales(orders, [scroll], 7, NOW);
+
+  it("adds up paid orders in minor units and keeps the rest apart", () => {
+    expect(sales.now).toEqual({
+      revenueMinor: 29_000,
+      orders: 4,
+      paidOrders: 2,
+      aovMinor: 14_500,
+      units: 3,
+      customers: 1,
+      repeatCustomers: 1,
+      cancelled: 1,
+      cancelledMinor: 10_000,
+      awaitingCash: 1,
+      awaitingCashMinor: 7_000,
+    });
+  });
+
+  it("compares with the same number of days before", () => {
+    expect(sales.previous).toMatchObject({ revenueMinor: 5_000, orders: 1 });
+  });
+
+  it("gives every day of the window a point, today last", () => {
+    expect(sales.trend).toHaveLength(7);
+    expect(sales.trend.at(-1)?.date).toBe("2026-11-24");
+    expect(sales.trend[0].date).toBe("2026-11-18");
+    expect(sales.trend.reduce((sum, day) => sum + day.revenueMinor, 0)).toBe(
+      sales.now.revenueMinor,
     );
   });
 
-  it("values inventory at effective price and flags stock risk", () => {
-    const metrics = computeAdminMetrics(baseData, 7, NOW);
-    expect(metrics.kpis.inventoryValueMinor).toBe(24_000);
-    expect(metrics.kpis.stockOnHand).toBe(3);
-    expect(metrics.kpis.lowStockSkus).toBe(1);
-    expect(metrics.kpis.outOfStockSkus).toBe(1);
-    expect(metrics.lowStock[0].sku).toBe("FOCUS-M");
+  it("includes an order from the first moment of the first day", () => {
+    const first = new Date(windowStart(7, NOW)).toISOString();
+    const report = computeSales(
+      [order("x", 0, { createdAt: first })],
+      [],
+      7,
+      NOW,
+    );
+    expect(report.now.orders).toBe(1);
+    expect(report.trend[0].orders).toBe(1);
   });
 
-  it("labels conversion as a proxy and excludes old drop events", () => {
-    const metrics = computeAdminMetrics(baseData, 7, NOW);
-    expect(metrics.kpis.conversionProxy).toBe(0.5);
-    expect(metrics.kpis.fitChecks).toBe(1);
-    expect(metrics.drops.map((row) => row.key)).toContain(
-      "time-doesnt-exist-here",
-    );
-    expect(
-      metrics.drops.find((row) => row.key === "too-many-tabs")?.count,
-    ).toBe(0);
+  it("ranks a piece once, whatever sizes sold", () => {
+    expect(sales.products.map((row) => [row.key, row.units])).toEqual([
+      ["mind-02-psychedelic-hoodie", 2],
+      ["OLD-1", 1],
+    ]);
+    expect(sales.sizes.map((row) => row.key)).toEqual(["M", "L"]);
   });
 
   it("handles no orders without dividing by zero", () => {
-    const metrics = computeAdminMetrics(
-      { ...baseData, orders: [], carts: [] },
-      30,
-      NOW,
+    const empty = computeSales([], [], 30, NOW);
+    expect(empty.now.aovMinor).toBe(0);
+    expect(empty.trend).toHaveLength(30);
+    expect(empty.products).toEqual([]);
+  });
+});
+
+describe("computeStock", () => {
+  it("values stock at the price a shopper pays and sorts what is short", () => {
+    const stock = computeStock([scroll]);
+    expect(stock.units).toBe(14);
+    expect(stock.valueMinor).toBe(3 * 8_000 + 11 * 10_000);
+    expect(stock.low.map((v) => v.sku)).toEqual(["MIND-M", "MIND-S"]);
+    expect(stock.out.map((v) => v.sku)).toEqual(["MIND-L"]);
+  });
+});
+
+const seen = (change: Partial<ProductAttention>): ProductAttention => ({
+  slug: "mind-02-psychedelic-hoodie",
+  name: "Life in Scroll Hoodie",
+  views: 40,
+  adds: 4,
+  units: 2,
+  orderedMinor: 20_000,
+  ...change,
+});
+
+describe("computeDrops", () => {
+  it("counts each drop's paid sales once, under its own piece", () => {
+    const sales = computeSales(orders, [scroll], 7, NOW);
+    const rows = computeDrops([seen({})], sales);
+    expect(rows[0]).toMatchObject({
+      slug: "life-in-scroll",
+      views: 40,
+      adds: 4,
+      units: 2,
+      revenueMinor: 19_000,
+    });
+    expect(
+      rows.slice(1).every((row) => row.revenueMinor === 0 && row.views === 0),
+    ).toBe(true);
+  });
+});
+
+describe("searchTerms", () => {
+  it("groups the same words whatever their case, and skips empty ones", () => {
+    const search = (id: string, query?: string) => ({
+      id,
+      type: "search" as const,
+      createdAt: iso(1),
+      query,
+    });
+    expect(
+      searchTerms([
+        search("1", "Black"),
+        search("2", "hoodie "),
+        search("3", "Hoodie"),
+        search("4", " "),
+        { ...search("5", "hoodie"), type: "fit_check" },
+      ]),
+    ).toEqual([
+      { term: "hoodie", count: 2 },
+      { term: "Black", count: 1 },
+    ]);
+  });
+});
+
+describe("computeTips", () => {
+  const titles = (input: Parameters<typeof computeTips>[0]) =>
+    computeTips(input).map((tip) => tip.title);
+
+  it("says what the numbers show, and where to act on it", () => {
+    const tips = computeTips({
+      sales: computeSales(orders, [scroll], 7, NOW),
+      stock: computeStock([scroll]),
+      attention: [seen({ units: 0 })],
+    });
+    expect(tips.map((tip) => tip.title)).toEqual([
+      "1 size is sold out",
+      "2 sizes are close to sold out",
+      "Life in Scroll Hoodie is looked at, not ordered",
+      "Life in Scroll Hoodie leads sales",
+    ]);
+    expect(tips.every((tip) => tip.to?.startsWith("/admin"))).toBe(true);
+  });
+
+  it("stays quiet with nothing to say, and about a rate from few orders", () => {
+    expect(titles({})).toEqual([]);
+    const few = [order("x", 1, { status: "cancelled" }), order("y", 1)];
+    expect(
+      titles({ sales: computeSales(few, [scroll], 7, NOW) }).some((title) =>
+        title.includes("cancelled"),
+      ),
+    ).toBe(false);
+  });
+
+  it("never states a delivery offer the shop hasn't confirmed", () => {
+    const text = JSON.stringify(
+      computeTips({
+        sales: computeSales(orders, [scroll], 7, NOW),
+        stock: computeStock([scroll]),
+      }),
     );
-    expect(metrics.kpis.aovMinor).toBe(0);
-    expect(metrics.kpis.conversionProxy).toBe(0);
-    expect(metrics.trend).toHaveLength(30);
-    expect(metrics.products).toEqual([]);
-  });
-
-  it("turns storefront interactions into product interest and demand rows", () => {
-    const metrics = computeAdminMetrics(baseData, 7, NOW);
-    expect(metrics.productInterest[0]).toMatchObject({
-      key: "focus-hoodie",
-      label: "Focus Hoodie",
-      count: 2,
-      units: 4,
-    });
-    expect(metrics.searches[0]).toMatchObject({
-      key: "boxy hoodie",
-      label: "Boxy hoodie",
-      count: 1,
-    });
-  });
-
-  it("generates owner insights from the computed signals", () => {
-    const metrics = computeAdminMetrics(baseData, 7, NOW);
-    expect(
-      metrics.insights.some((insight) =>
-        insight.title.includes("close to sold out"),
-      ),
-    ).toBe(true);
-    expect(
-      metrics.insights.some((insight) =>
-        insight.title.includes("leads drop interest"),
-      ),
-    ).toBe(true);
+    expect(text).not.toMatch(/free delivery|EGP 100\b/i);
   });
 });

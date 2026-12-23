@@ -1,521 +1,752 @@
+/**
+ * The demo console. Sample orders, visits and messages are generated the same
+ * way on every load, and the console labels them as samples. Anything placed
+ * or typed in this browser's demo shop is added to them. Changes made in the
+ * console last until the page is reloaded, so every control can be tried.
+ */
 import type {
-  AdminData,
-  AdminEvent,
+  AdminAuditEntry,
+  AdminCustomer,
+  AdminGroup,
+  AdminMessage,
   AdminOrder,
-  AdminOrderQuery,
   AdminPage,
   AdminProduct,
-  AdminVariant,
   AiAdvice,
-  ServerMetrics,
+  DayActivity,
+  ProductAttention,
 } from "../domain/admin";
-import type { AdminService, NewProduct } from "./adminService";
+import type { AdminService, OrderStatusChange } from "./adminService";
 import { featuredProducts } from "../data/mock/catalog";
-import { previewProducts } from "../data/mock/previewProducts";
-import { drops } from "../data/drops";
 import { mockCommerceService } from "./mockCommerceService";
 import { readInsightEvents } from "../lib/insights";
-import { computeAdminMetrics } from "../services/adminAnalytics";
+import { useAuthStore } from "../state/authStore";
+import {
+  computeSales,
+  computeStock,
+  unitsIn,
+  windowStart,
+} from "./adminAnalytics";
 
 const DAY_MS = 86_400_000;
-const EMAILS = [
-  "ada@crewww.test",
-  "noor@crewww.test",
-  "milo@crewww.test",
-  "safia@crewww.test",
-  "ren@crewww.test",
-  "jules@crewww.test",
-  "kai@crewww.test",
-  "amara@crewww.test",
-];
-const NAMES = [
-  ["Ada", "Mensah"],
-  ["Noor", "Haddad"],
-  ["Milo", "Vance"],
-  ["Safia", "Rahman"],
-  ["Ren", "Okafor"],
-  ["Jules", "Marsh"],
-  ["Kai", "Bello"],
-  ["Amara", "Diallo"],
-];
+const HOUR_MS = 3_600_000;
+const HISTORY_DAYS = 180;
+
+const PEOPLE = [
+  ["Ada", "Mensah", "customer"],
+  ["Noor", "Haddad", "customer"],
+  ["Milo", "Vance", "customer"],
+  ["Safia", "Rahman", "customer"],
+  ["Ren", "Okafor", "customer"],
+  ["Jules", "Marsh", "customer"],
+  ["Kai", "Bello", "customer"],
+  ["Amara", "Diallo", "customer"],
+  ["Sample", "Owner", "owner"],
+  ["Sample", "Support", "support"],
+] as const;
+const emailOf = (index: number) =>
+  `${PEOPLE[index][0]}.${PEOPLE[index][1]}@example.com`.toLowerCase();
+/** One sample buyer checks out without an account. */
+const GUEST = "guest.buyer@example.com";
+const AREAS = ["Maadi, Cairo", "Dokki, Giza", "Smouha, Alexandria"];
 
 const random = (seed: number) => {
   const value = Math.sin(seed * 12.9898) * 43758.5453;
   return value - Math.floor(value);
 };
+const pick = <T>(items: readonly T[], seed: number): T =>
+  items[Math.min(items.length - 1, Math.floor(random(seed) * items.length))];
 
-function readArray<T>(key: string, guard: (value: unknown) => value is T): T[] {
+function readStored<T>(key: string): T[] {
   try {
     const parsed: unknown = JSON.parse(
       window.localStorage.getItem(key) ?? "[]",
     );
-    return Array.isArray(parsed) ? parsed.filter(guard) : [];
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
     return [];
   }
 }
 
 function sampleProducts(): AdminProduct[] {
-  return [...featuredProducts, ...previewProducts].map((product, index) => {
-    const priceMinor = Math.round((product.salePrice ?? product.price) * 100);
-    const variants: AdminVariant[] = product.sizes.map((size, sizeIndex) => ({
-      id: `v-${product.id}-${sizeIndex}`,
+  return featuredProducts.map((product, index) => ({
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    description: product.description,
+    category: product.category,
+    collection: product.collection,
+    currency: product.currency,
+    priceMinor: Math.round(product.price * 100),
+    onSale: true,
+    featured: index < 2,
+    isNew: product.isNew,
+    bestSeller: product.bestSeller,
+    imageUrl: product.imageUrl,
+    variants: (product.variants ?? []).map((variant, variantIndex) => ({
+      id: variant.id,
       productId: product.id,
-      sku: `${product.slug.toUpperCase()}-${size.toUpperCase()}`,
+      sku: variant.sku,
       productName: product.name,
       category: product.category,
       collection: product.collection,
-      size,
-      color: product.color,
-      priceMinor,
-      ...(product.salePrice
-        ? { salePriceMinor: Math.round(product.salePrice * 100) }
-        : {}),
-      stockQuantity: [18, 4, 0, 21, 7, 2, 14][(index + sizeIndex) % 7],
-      imageUrl: product.imageUrl,
-    }));
-    return {
-      id: product.id,
-      slug: product.slug,
-      name: product.name,
-      category: product.category,
-      collection: product.collection,
-      currency: product.currency,
-      priceMinor,
-      ...(product.salePrice
-        ? { salePriceMinor: Math.round(product.salePrice * 100) }
-        : {}),
-      status: product.isPreviewData ? "preview" : "sample",
-      isNew: product.isNew,
-      bestSeller: product.bestSeller,
-      imageUrl: product.imageUrl,
-      variants,
-    };
-  });
+      size: variant.size,
+      color: variant.color,
+      colorValue: variant.colorValue,
+      priceMinor: Math.round(variant.price * 100),
+      // A spread of full, low and empty sizes, so the stock grid has a job.
+      stockQuantity: [18, 9, 4, 21, 12, 2, 14, 26, 7, 0, 16][
+        (index * 3 + variantIndex) % 11
+      ],
+    })),
+  }));
 }
 
 function sampleOrders(now: Date, products: AdminProduct[]): AdminOrder[] {
-  const sellable = products.filter((product) => product.variants.length > 0);
   const orders: AdminOrder[] = [];
-  if (!sellable.length) return orders;
-  for (let day = 44; day >= 0; day -= 1) {
-    const count = Math.floor(random(day + 11) * 3) + (day % 7 === 0 ? 0 : 1);
+  for (let day = 0; day < HISTORY_DAYS; day += 1) {
+    // Two a day at most, a little busier recently than half a year ago.
+    const count = Math.floor(random(day + 11) * (day < 90 ? 3 : 2.4));
     for (let index = 0; index < count; index += 1) {
       const seed = day * 17 + index * 41;
-      const product =
-        sellable[
-          Math.min(
-            sellable.length - 1,
-            Math.floor(random(seed + 3) * sellable.length),
-          )
-        ];
-      const variant =
-        product.variants[
-          Math.min(
-            product.variants.length - 1,
-            Math.floor(random(seed + 5) * product.variants.length),
-          )
-        ];
-      const quantity = random(seed + 7) > 0.76 ? 2 : 1;
-      const unitPriceMinor = variant.salePriceMinor ?? variant.priceMinor;
-      const subtotalMinor = unitPriceMinor * quantity;
-      const deliveryMinor = subtotalMinor >= 10_000 ? 0 : 800;
-      const cancelled = random(seed + 9) > 0.94;
-      const pending = !cancelled && random(seed + 13) > 0.9;
-      const date = new Date(
-        Date.UTC(
-          now.getUTCFullYear(),
-          now.getUTCMonth(),
-          now.getUTCDate() - day,
-          9 + Math.floor(random(seed + 17) * 11),
-          Math.floor(random(seed + 19) * 60),
-        ),
+      const at = new Date(
+        now.getTime() - day * DAY_MS - (1 + random(seed + 17) * 20) * HOUR_MS,
       );
-      if (date.getTime() > now.getTime()) date.setTime(now.getTime() - 60_000);
-      const email = EMAILS[Math.floor(random(seed + 23) * EMAILS.length)];
-      orders.push({
-        id: `SAMPLE-${day}-${index}`,
-        createdAt: date.toISOString(),
-        email,
-        currency: "EGP",
-        status: cancelled ? "cancelled" : pending ? "processing" : "delivered",
-        paymentStatus: cancelled
-          ? "refunded_mock"
-          : pending
-            ? "pending"
-            : "succeeded",
-        subtotalMinor,
-        deliveryMinor,
-        totalMinor: subtotalMinor + deliveryMinor,
-        items: [
-          {
+      const age = (now.getTime() - at.getTime()) / DAY_MS;
+      const cancelled = random(seed + 9) > 0.94;
+      const status = cancelled
+        ? "cancelled"
+        : age < 1
+          ? "confirmed"
+          : age < 2.2
+            ? "processing"
+            : age < 4.5
+              ? "shipped"
+              : "delivered";
+      const items = Array.from(
+        { length: random(seed + 7) > 0.8 ? 2 : 1 },
+        (_, line) => {
+          // Squaring the draw makes some pieces sell better than others.
+          const product =
+            products[
+              Math.floor(random(seed + 3 + line) ** 2 * products.length)
+            ];
+          const variant = pick(product.variants, seed + 5 + line);
+          return {
             productId: product.id,
             productName: product.name,
             sku: variant.sku,
             size: variant.size,
             color: variant.color,
-            quantity,
-            unitPriceMinor,
-          },
-        ],
+            quantity: 1,
+            unitPriceMinor: variant.priceMinor,
+          };
+        },
+      );
+      const totalMinor = items.reduce((sum, i) => sum + i.unitPriceMinor, 0);
+      const shipped = status === "shipped" || status === "delivered";
+      orders.push({
+        id: `SAMPLE-${day}-${index}`,
+        createdAt: at.toISOString(),
+        email:
+          random(seed + 25) > 0.9
+            ? GUEST
+            : emailOf(Math.floor(random(seed + 23) * 8)),
+        currency: "EGP",
+        status,
+        paymentStatus: cancelled
+          ? "no_charge"
+          : status === "delivered" && (age > 9 || random(seed + 13) > 0.4)
+            ? "collected"
+            : "pending",
+        subtotalMinor: totalMinor,
+        deliveryMinor: 0,
+        totalMinor,
+        phone: `+20 100 000 0${String(100 + (seed % 900)).slice(-3)}`,
+        deliverTo: `${1 + (seed % 90)} Sample Street, ${pick(AREAS, seed + 29)}`,
+        courierTracking:
+          shipped && random(seed + 31) > 0.12
+            ? `SAMPLE${String(day * 10 + index).padStart(5, "0")}`
+            : "",
+        courierState: shipped ? (status === "delivered" ? "45" : "41") : "",
+        items,
       });
     }
   }
-  return orders;
+  return orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-async function localOrders(products: AdminProduct[]): Promise<AdminOrder[]> {
+/** The steps recent sample orders have been through, for their timelines. */
+function sampleAudit(orders: AdminOrder[]): AdminAuditEntry[] {
+  const steps = ["confirmed", "processing", "shipped", "delivered"];
+  return orders
+    .filter((order) => order.status !== "cancelled")
+    .slice(0, 30)
+    .flatMap((order) =>
+      steps.slice(1, steps.indexOf(order.status) + 1).map((status, index) => ({
+        id: `${order.id}-${status}`,
+        actorRole: "owner",
+        action: "order.status",
+        resource: "order",
+        resourceId: order.id,
+        outcome: "success",
+        metadata: { status_before: steps[index], status_after: status },
+        createdAt: new Date(
+          Date.parse(order.createdAt) + (index + 1) * 22 * HOUR_MS,
+        ).toISOString(),
+      })),
+    )
+    .filter((entry) => Date.parse(entry.createdAt) < Date.now())
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+const sampleMessages = (now: Date): AdminMessage[] =>
+  [
+    [3, "Where is my order", "Sample message: the parcel hasn’t arrived yet."],
+    [27, "Sizing", "Sample message: is the hoodie roomy in the shoulders?"],
+    [70, "Wholesale", "Sample message: do you sell to other shops?"],
+  ].map(([hours, topic, message], index) => ({
+    id: `sample-message-${index}`,
+    name: `${PEOPLE[index][0]} ${PEOPLE[index][1]}`,
+    email: emailOf(index),
+    topic: String(topic),
+    message: String(message),
+    createdAt: new Date(now.getTime() - Number(hours) * HOUR_MS).toISOString(),
+  }));
+
+type Demo = {
+  products: AdminProduct[];
+  orders: AdminOrder[];
+  /** Status and payment changes to orders placed in this browser's shop. */
+  changes: Map<string, Partial<AdminOrder>>;
+  customers: AdminCustomer[];
+  audit: AdminAuditEntry[];
+  messages: AdminMessage[];
+  categories: AdminGroup[];
+  collections: AdminGroup[];
+};
+let demo: Demo | null = null;
+
+function state(): Demo {
+  if (demo) return demo;
+  const now = new Date();
+  const products = sampleProducts();
+  const orders = sampleOrders(now, products);
+  demo = {
+    products,
+    orders,
+    changes: new Map(),
+    customers: PEOPLE.map(([firstName, lastName, role], index) => ({
+      id: `demo-customer-${index}`,
+      email: emailOf(index),
+      firstName,
+      lastName,
+      role,
+      isActive: true,
+    })),
+    audit: sampleAudit(orders),
+    messages: sampleMessages(now),
+    categories: [{ id: "hoodies", name: "Hoodies", slug: "hoodies" }],
+    collections: [...new Set(products.map((p) => p.collection))].map(
+      (name, index) => ({
+        id: `collection-${index}`,
+        name,
+        slug: "psychedelic-minds",
+      }),
+    ),
+  };
+  return demo;
+}
+
+/** For tests: forget every change made in the demo. */
+export const resetDemo = () => {
+  demo = null;
+};
+
+function record(
+  action: string,
+  resource: string,
+  resourceId: string,
+  metadata: Record<string, unknown> = {},
+) {
+  state().audit.unshift({
+    id: `demo-${Date.now()}-${state().audit.length}`,
+    actorId: useAuthStore.getState().user?.id,
+    actorRole: "owner",
+    action,
+    resource,
+    resourceId,
+    outcome: "success",
+    metadata,
+    createdAt: new Date().toISOString(),
+  });
+}
+
+/** Orders placed in this browser's demo shop, in the console's shape. */
+async function placedHere(products: AdminProduct[]): Promise<AdminOrder[]> {
   const records = await mockCommerceService.listDemoOrders();
   const index = new Map(products.map((product) => [product.id, product]));
-  return records.map((order, orderIndex) => {
-    const product = index.get(order.lines[0]?.productId ?? "");
-    const quantity =
-      order.lines.reduce((sum, line) => sum + line.quantity, 0) || 1;
-    return {
-      id: order.id,
-      createdAt: order.createdAt,
-      email: order.email,
-      currency: order.currency,
-      status: "demo-confirmed",
-      paymentStatus: "succeeded",
-      subtotalMinor: Math.round(order.subtotal * 100),
-      deliveryMinor: Math.round(order.delivery * 100),
-      totalMinor: Math.round(order.total * 100),
-      items: order.lines.map((line, lineIndex) => ({
+  return records.map((order) => ({
+    id: order.id,
+    createdAt: order.createdAt,
+    email: order.email,
+    currency: order.currency,
+    status: "confirmed",
+    paymentStatus: "pending",
+    subtotalMinor: Math.round(order.subtotal * 100),
+    deliveryMinor: Math.round(order.delivery * 100),
+    totalMinor: Math.round(order.total * 100),
+    phone: order.phone,
+    deliverTo: order.address?.join(", "),
+    items: order.lines.map((line) => {
+      const product = index.get(line.productId);
+      const variant = product?.variants.find(
+        (v) => v.size === line.size && v.color === line.color,
+      );
+      return {
         productId: line.productId,
-        productName: product?.name ?? `Product ${lineIndex + 1}`,
-        sku: product
-          ? `${product.slug.toUpperCase()}-${line.size.toUpperCase()}`
-          : `DEMO-${orderIndex}-${lineIndex}`,
+        productName: product?.name ?? "Piece",
+        sku: variant?.sku ?? "",
         size: line.size,
         color: line.color,
         quantity: line.quantity,
-        unitPriceMinor: product
-          ? (product.salePriceMinor ?? product.priceMinor)
-          : Math.round((order.subtotal / quantity) * 100),
-      })),
-    };
-  });
+        unitPriceMinor: variant?.priceMinor ?? product?.priceMinor ?? 0,
+      };
+    }),
+    ...state().changes.get(order.id),
+  }));
 }
 
-function sampleEvents(now: Date): AdminEvent[] {
-  const events: AdminEvent[] = [];
-  for (const [dropIndex, drop] of drops.entries()) {
-    const views = 16 - dropIndex * 2;
-    for (let index = 0; index < views; index += 1) {
-      const daysAgo = Math.floor(random(dropIndex * 100 + index) * 28);
-      const date = new Date(now.getTime() - daysAgo * DAY_MS - index * 60_000);
-      const type =
-        index % 7 === 0
-          ? "drop_add"
-          : index % 3 === 0
-            ? "drop_colorway"
-            : "drop_view";
-      events.push({
-        id: `sample-${drop.slug}-${index}`,
-        type,
-        createdAt: date.toISOString(),
-        dropSlug: drop.slug,
-        ...(type === "drop_add"
-          ? { productSlug: dropProductSlugsFor(drop.slug)[0] }
-          : {}),
-      });
-    }
-  }
-  return events;
+async function allOrders(): Promise<AdminOrder[]> {
+  const { products, orders } = state();
+  return [...(await placedHere(products)), ...orders].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  );
 }
 
-function dropProductSlugsFor(slug: string): string[] {
-  const mapping: Record<string, string[]> = {
-    "time-doesnt-exist-here": ["mind-01-psychedelic-hoodie"],
-    "life-in-scroll": ["mind-02-psychedelic-hoodie"],
-    "unfinished-evolution": ["mind-03-psychedelic-hoodie"],
-    "lost-in-the-frequency": ["mind-04-psychedelic-hoodie"],
-    "too-many-tabs": ["mind-05-psychedelic-hoodie"],
+function paged<T>(items: T[], page: number, pageSize: number): AdminPage<T> {
+  return {
+    items: items.slice((page - 1) * pageSize, page * pageSize),
+    total: items.length,
+    page,
+    pageSize,
   };
-  return mapping[slug] ?? [];
 }
 
-function sampleCarts(now: Date, products: AdminProduct[]) {
-  return Array.from({ length: 160 }, (_, index) => {
-    const product = products[index % products.length];
-    const itemCount = 1 + Math.floor(random(index + 71) * 3);
-    const daysAgo = Math.floor(random(index + 29) * 30);
+const NEXT: Record<string, OrderStatusChange[]> = {
+  pending_payment: ["processing", "cancelled"],
+  confirmed: ["processing", "cancelled"],
+  processing: ["shipped", "cancelled"],
+  shipped: ["delivered"],
+};
+
+function changeOrder(id: string, change: Partial<AdminOrder>) {
+  const sample = state().orders.find((order) => order.id === id);
+  if (sample) Object.assign(sample, change);
+  else state().changes.set(id, { ...state().changes.get(id), ...change });
+}
+
+const variantById = (id: string) =>
+  state()
+    .products.flatMap((product) => product.variants)
+    .find((variant) => variant.id === id);
+
+const productById = (id: string) => {
+  const product = state().products.find((item) => item.id === id);
+  if (!product) throw new Error("Product not found.");
+  return product;
+};
+
+/** Sample visits per piece per day, plus the ones made in this browser. */
+function visits(days: number) {
+  const start = windowStart(days, new Date());
+  const here = readInsightEvents().filter(
+    (event) => Date.parse(event.createdAt) >= start,
+  );
+  const perDay: DayActivity[] = Array.from({ length: days }, (_, index) => {
+    const date = new Date(start + index * DAY_MS).toISOString().slice(0, 10);
+    const day = Math.floor((start + index * DAY_MS) / DAY_MS);
+    const mine = here.filter((event) => event.createdAt.startsWith(date));
     return {
-      id: `sample-cart-${index}`,
-      createdAt: new Date(now.getTime() - daysAgo * DAY_MS).toISOString(),
-      itemCount: random(index + 31) > 0.22 ? itemCount : 0,
-      valueMinor: product.priceMinor * itemCount,
+      date,
+      views:
+        18 +
+        Math.floor(random(day) * 26) +
+        mine.filter((e) => ["page_view", "product_view"].includes(e.type))
+          .length,
+      adds:
+        1 +
+        Math.floor(random(day + 7) * 6) +
+        mine.filter((e) => e.type === "add_to_bag").length,
     };
   });
+  return { here, perDay };
 }
 
 export const mockAdminService: AdminService = {
-  async metrics(days): Promise<ServerMetrics> {
-    const data = await this.load();
-    const computed = computeAdminMetrics(
-      data,
-      days === 7 ? 7 : days === 90 ? 90 : 30,
-    );
-    return {
-      days: computed.rangeDays,
-      generatedAt: computed.generatedAt,
-      source: "server",
-      assumptions: { cogs_ratio: 0.45, cogs_is_proxy: true },
-      formulas: { net_revenue_minor: "Sum of paid order totals" },
-      kpis: {
-        netRevenueMinor: computed.kpis.revenueMinor,
-        paidOrders: computed.kpis.paidOrders,
-        unitsSold: computed.kpis.units,
-        aovMinor: computed.kpis.aovMinor,
-        conversionProxy: computed.kpis.conversionProxy,
-        repeatCustomers: computed.kpis.repeatCustomers,
-        uniqueCustomers: computed.kpis.customers,
-        inventoryValueMinor: computed.kpis.inventoryValueMinor,
-      },
-      trend: computed.trend.map((point) => ({
-        ...point,
-        moving_average_7d: 0,
-      })),
-      breakdowns: {
-        products: computed.products,
-        sizes: computed.sizes,
-        colors: computed.colors,
-      },
-      low_stock: computed.lowStock.map((item) => ({
-        sku: item.sku,
-        size: item.size,
-        color: item.color,
-        stock: item.stockQuantity,
-      })),
-      orders: computed.recentOrders,
-    };
-  },
-  async createProduct(_input: NewProduct): Promise<void> {
-    // Demo mode keeps the catalogue deterministic; no persistent write.
-  },
-  async archiveProduct(_id: string): Promise<void> {
-    // Demo mode keeps the catalogue deterministic; no persistent write.
-  },
-  async uploadImage(_filename: string, dataUrl: string): Promise<string> {
-    return dataUrl;
-  },
-  async advise(signals, question = ""): Promise<AiAdvice> {
-    const kpis =
-      signals.kpis && typeof signals.kpis === "object"
-        ? (signals.kpis as Record<string, unknown>)
-        : {};
-    const value = (key: string) => {
-      const raw = kpis[key];
-      return typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
-    };
-    const low = value("lowStockSkus");
-    const out = value("outOfStockSkus");
-    const conversion = value("conversionProxy");
-    const recommendations = [
-      low || out
-        ? {
-            title: "Replenish before the next drop lands",
-            detail: `${low} low-stock and ${out} sold-out SKUs. Reorder the fastest size/colour pairs first.`,
-            priority: "high" as const,
-            horizon: "This week",
-            evidence: "Local preview stock snapshot",
-          }
-        : null,
-      conversion && conversion < 0.35
-        ? {
-            title: "Tighten the product page before buying traffic",
-            detail:
-              "Conversion is under 35%. Lead with approved photography, make size choice explicit and move delivery terms next to the CTA.",
-            priority: "high" as const,
-            horizon: "Next sprint",
-            evidence: `conversionProxy=${conversion.toFixed(2)}`,
-          }
-        : null,
-      {
-        title: question
-          ? `Review the full edit for “${question}”`
-          : "Instrument the next drop",
-        detail:
-          "Connect real stock and drop events so this advisor can separate views, add-to-cart and purchases for every drop.",
-        priority: "medium" as const,
-        horizon: "Before launch",
-        evidence: "Demo mode uses sample data",
-      },
-    ].filter(Boolean) as AiAdvice["recommendations"];
-    return {
-      provider: "local-rag (demo)",
-      summary: `Next best move: ${recommendations[0]?.title ?? "review your signals"}.`,
-      recommendations,
-      sources: [
-        {
-          title: "Scaling drops",
-          excerpt:
-            "Ship each drop as a collection with stable slugs, its own SKU set and real stock links.",
-        },
-        {
-          title: "Conversion and product presentation",
-          excerpt:
-            "Lead with product photography; keep size selection explicit and trust signals near the CTA.",
-        },
-      ],
-    };
-  },
-  async orders(query: AdminOrderQuery = {}): Promise<AdminPage<AdminOrder>> {
-    const data = await this.load();
-    const page = query.page ?? 1;
-    const pageSize = query.pageSize ?? 25;
+  source: "demo",
+
+  async orders(query = {}) {
+    const statuses = [query.status ?? []].flat().filter(Boolean);
     const email = query.email?.trim().toLowerCase() ?? "";
-    const filtered = data.orders.filter((order) => {
+    const phone = query.phone?.trim() ?? "";
+    const found = (await allOrders()).filter((order) => {
       const day = order.createdAt.slice(0, 10);
       return (
-        (!query.status || order.status === query.status) &&
+        (!statuses.length || statuses.includes(order.status)) &&
         (!email || order.email.toLowerCase().includes(email)) &&
+        (!phone || (order.phone ?? "").includes(phone)) &&
         (!query.from || day >= query.from) &&
         (!query.to || day <= query.to)
       );
     });
-    const start = (page - 1) * pageSize;
-    return {
-      items: filtered.slice(start, start + pageSize),
-      total: filtered.length,
-      page,
-      pageSize,
-    };
+    return paged(found, query.page ?? 1, query.pageSize ?? 25);
   },
-  async order(id: string): Promise<AdminOrder> {
-    const data = await this.load();
-    const found = data.orders.find((order) => order.id === id);
+  async order(id) {
+    const found = (await allOrders()).find((order) => order.id === id);
     if (!found) throw new Error("Order not found.");
     return found;
   },
-  async setOrderStatus(id, status): Promise<AdminOrder> {
-    // Demo mode keeps the catalogue deterministic; no persistent write.
-    const found = await this.order(id);
-    return { ...found, status };
+  async ordersSince(days) {
+    const start = windowStart(days, new Date());
+    const orders = (await allOrders()).filter(
+      (order) => Date.parse(order.createdAt) >= start,
+    );
+    return { orders, total: orders.length };
   },
-  async markPaymentCollected(id: string): Promise<AdminOrder> {
-    const found = await this.order(id);
-    return { ...found, paymentStatus: "collected" };
-  },
-  async load(): Promise<AdminData> {
-    const now = new Date();
-    const products = sampleProducts();
-    const [placedOrders] = await Promise.all([localOrders(products)]);
-    const session = readArray<{ email?: string }>(
-      "crewww-demo-session",
-      (value): value is { email?: string } =>
-        Boolean(value && typeof value === "object"),
-    );
-    const bag = readArray<{ productId: string; quantity: number }>(
-      "arcfield-bag",
-      (value): value is { productId: string; quantity: number } =>
-        Boolean(
-          value &&
-          typeof value === "object" &&
-          typeof (value as { productId?: unknown }).productId === "string",
-        ),
-    );
-    const wishlist = readArray<string>(
-      "arcfield-wishlist",
-      (value): value is string => typeof value === "string",
-    );
-    const newsletter = readArray<string>(
-      "crewww-demo-newsletter",
-      (value): value is string => typeof value === "string",
-    );
-    const contacts = readArray<unknown>(
-      "crewww-demo-contact",
-      (_value): _value is unknown => true,
-    );
-
-    const customers = [
-      ...new Set([...EMAILS, session[0]?.email ?? ""].filter(Boolean)),
-    ].map((email, index) => {
-      const [firstName, lastName] = NAMES[index % NAMES.length];
-      return {
-        id: `demo-customer-${index}`,
-        email,
-        firstName,
-        lastName,
-        role: "customer",
-        isActive: true,
-        createdAt: new Date(
-          now.getTime() - (60 - index * 4) * DAY_MS,
-        ).toISOString(),
-      };
+  async setOrderStatus(id, status) {
+    const order = await this.order(id);
+    if (!NEXT[order.status]?.includes(status))
+      throw new Error("This order status transition is not allowed.");
+    changeOrder(id, {
+      status,
+      ...(status === "cancelled"
+        ? {
+            paymentStatus:
+              order.paymentStatus === "pending" ? "no_charge" : "refunded_mock",
+          }
+        : {}),
     });
-
-    const currentBagValue = bag.reduce((sum, line) => {
-      const product = products.find((item) => item.id === line.productId);
-      return sum + (product?.priceMinor ?? 0) * line.quantity;
-    }, 0);
-
-    // Compute product performance from orders (mirrors backend analytics).
-    const paidPayment = new Set(["succeeded", "collected", "paid"]);
-    const isPaidOrder = (order: AdminOrder) =>
-      order.status !== "cancelled" && paidPayment.has(order.paymentStatus);
-    const soldBySlug = new Map();
-    for (const order of [...placedOrders, ...sampleOrders(now, products)]) {
-      if (!isPaidOrder(order)) continue;
+    if (status === "cancelled")
       for (const item of order.items) {
-        const product = products.find(
-          (p) =>
-            p.id === item.productId ||
-            p.variants.some((v) => v.sku === item.sku),
-        );
-        const slug = product ? product.slug : item.sku;
-        const current = soldBySlug.get(slug) || { units: 0, revenue: 0 };
-        current.units += item.quantity;
-        current.revenue += item.unitPriceMinor * item.quantity;
-        soldBySlug.set(slug, current);
+        const variant = state()
+          .products.flatMap((product) => product.variants)
+          .find((v) => v.sku === item.sku);
+        if (variant) variant.stockQuantity += item.quantity;
       }
+    record("order.status", "order", id, {
+      status_before: order.status,
+      status_after: status,
+    });
+    return this.order(id);
+  },
+  async markPaymentCollected(id) {
+    changeOrder(id, { paymentStatus: "collected" });
+    const order = await this.order(id);
+    record("payment.collected", "payment", `cash-${id}`, {
+      order_id: id,
+      amount_minor: order.totalMinor,
+    });
+    return order;
+  },
+
+  async products(full) {
+    // Copies, so the console sees a change only once it asks again.
+    return structuredClone(
+      state().products.filter((product) => full || product.onSale),
+    );
+  },
+  async createProduct(input) {
+    if (state().products.some((product) => product.slug === input.slug))
+      throw new Error("A product with this slug or SKU already exists.");
+    state().products.push({
+      id: input.slug,
+      slug: input.slug,
+      name: input.name,
+      description: input.description,
+      category: input.category,
+      collection: input.collection,
+      currency: "EGP",
+      priceMinor: input.priceMinor,
+      onSale: input.publish,
+      featured: input.featured,
+      isNew: true,
+      bestSeller: false,
+      imageUrl: input.imageUrl,
+      variants: input.colors.flatMap((color) =>
+        input.sizes.map((size) => {
+          const sku = `${input.slug}-${color.name}-${size}`
+            .toLowerCase()
+            .replaceAll(" ", "-");
+          return {
+            id: sku,
+            productId: input.slug,
+            sku,
+            productName: input.name,
+            category: input.category,
+            collection: input.collection,
+            size,
+            color: color.name,
+            colorValue: color.value,
+            priceMinor: input.priceMinor,
+            stockQuantity: input.stockQuantity,
+          };
+        }),
+      ),
+    });
+    record("product.create", "product", input.slug, {
+      slug: input.slug,
+      status: input.publish ? "active" : "draft",
+    });
+  },
+  async updateProduct(id, { status, priceMinor, ...changes }) {
+    const product = productById(id);
+    Object.assign(
+      product,
+      Object.fromEntries(
+        Object.entries(changes).filter(([, value]) => value !== undefined),
+      ),
+    );
+    if (status) product.onSale = status === "active";
+    if (priceMinor !== undefined) {
+      product.priceMinor = priceMinor;
+      for (const variant of product.variants) variant.priceMinor = priceMinor;
     }
-    const productPerformance = [...soldBySlug.keys()].map((slug) => {
-      const product = products.find((p) => p.slug === slug);
-      const sold = soldBySlug.get(slug);
+    record("product.update", "product", id, {
+      fields: Object.keys(changes),
+      price_changed: priceMinor !== undefined,
+    });
+  },
+  async archiveProduct(id) {
+    productById(id).onSale = false;
+    record("product.archive", "product", id);
+  },
+  async uploadImage(_filename, dataUrl) {
+    return dataUrl;
+  },
+  async adjustStock(variantId, delta, reason) {
+    const variant = variantById(variantId);
+    if (!variant) throw new Error("Variant not found.");
+    if (variant.stockQuantity + delta < 0)
+      throw new Error("Stock cannot be adjusted below zero.");
+    variant.stockQuantity += delta;
+    record("inventory.adjust", "variant", variantId, {
+      delta,
+      reason,
+      stock_after: variant.stockQuantity,
+    });
+  },
+  async categories() {
+    return [...state().categories];
+  },
+  async collections() {
+    return [...state().collections];
+  },
+  async createCategory(input) {
+    state().categories.push({ id: input.slug, ...input });
+    record("category.create", "category", input.slug, { slug: input.slug });
+  },
+  async createCollection(input) {
+    state().collections.push({ id: input.slug, ...input });
+    record("collection.create", "collection", input.slug, {
+      slug: input.slug,
+    });
+  },
+
+  async customers() {
+    return paged(
+      state().customers.map((customer) => ({ ...customer })),
+      1,
+      500,
+    );
+  },
+  async setCustomerActive(id, active) {
+    const customer = state().customers.find((item) => item.id === id);
+    if (!customer) throw new Error("Customer not found.");
+    record("customer.account_status", "user", id, {
+      is_active_before: customer.isActive,
+      is_active_after: active,
+    });
+    customer.isActive = active;
+  },
+  async setCustomerRole(id, role) {
+    const customer = state().customers.find((item) => item.id === id);
+    if (!customer) throw new Error("Customer not found.");
+    record("role.assign", "user", id, {
+      role_before: customer.role,
+      role_after: role,
+    });
+    customer.role = role;
+  },
+  async messages(page) {
+    const typed = readStored<Partial<AdminMessage>>("crewww-demo-contact").map(
+      (message, index) => ({
+        id: `demo-message-${index}`,
+        name: message.name ?? "",
+        email: message.email ?? "",
+        topic: message.topic ?? "",
+        message: message.message ?? "",
+        createdAt: message.createdAt ?? new Date().toISOString(),
+      }),
+    );
+    return paged([...typed, ...state().messages], page, 25);
+  },
+  async subscribers(page) {
+    return paged(
+      readStored<string>("crewww-demo-newsletter").map((email) => ({
+        id: email,
+        email,
+        createdAt: "",
+      })),
+      page,
+      50,
+    );
+  },
+
+  async live() {
+    const recent = readInsightEvents().filter(
+      (event) => Date.now() - Date.parse(event.createdAt) < HOUR_MS,
+    );
+    const lastFive = recent.filter(
+      (event) => Date.now() - Date.parse(event.createdAt) < HOUR_MS / 12,
+    ).length;
+    return {
+      generatedAt: new Date().toISOString(),
+      activeUsers: lastFive ? 1 : 0,
+      eventsLast5m: lastFive,
+      eventsLast1h: recent.length,
+      topProductsNow: [],
+    };
+  },
+  async attention(days): Promise<ProductAttention[]> {
+    const { here } = visits(days);
+    const { orders } = await this.ordersSince(days);
+    return state().products.map((product, index) => {
+      const lines = orders
+        .flatMap((order) => order.items)
+        .filter((item) => item.productId === product.id);
+      const count = (type: string) =>
+        here.filter((e) => e.type === type && e.productSlug === product.slug)
+          .length;
       return {
-        slug,
-        name: product
-          ? product.name
-          : slug
-              .replace(/-/g, " ")
-              .replace(/hoodie/gi, "")
-              .trim(),
-        views: 0,
-        adds: 0,
-        units: sold.units,
-        revenueMinor: sold.revenue,
-        viewToBagRate: 0,
+        slug: product.slug,
+        name: product.name,
+        views: Math.round(days * (6.5 - index)) + count("product_view"),
+        adds: Math.round(days * (0.9 - index * 0.12)) + count("add_to_bag"),
+        units: lines.reduce((sum, line) => sum + line.quantity, 0),
+        orderedMinor: lines.reduce(
+          (sum, line) => sum + line.unitPriceMinor * line.quantity,
+          0,
+        ),
       };
     });
-    productPerformance.sort((a, b) => b.units - a.units);
-
+  },
+  async activity(days) {
+    return visits(days).perDay;
+  },
+  async events(days) {
+    const start = windowStart(days, new Date());
+    return readInsightEvents().filter(
+      (event) => Date.parse(event.createdAt) >= start,
+    );
+  },
+  async metrics(days) {
+    const { orders } = await this.ordersSince(days * 2);
+    const range = days === 7 ? 7 : days === 90 ? 90 : 30;
+    const sales = computeSales(orders, state().products, range);
+    const stock = computeStock(state().products);
+    const { now, previous } = sales;
+    const carts = days * 3;
+    const months = new Map<string, { revenueMinor: number; count: number }>();
+    for (const order of orders) {
+      if (order.paymentStatus !== "collected") continue;
+      const key = order.createdAt.slice(0, 7);
+      const month = months.get(key) ?? { revenueMinor: 0, count: 0 };
+      month.revenueMinor += order.totalMinor;
+      month.count += 1;
+      months.set(key, month);
+    }
     return {
-      source: "demo",
-      generatedAt: now.toISOString(),
-      orders: [...placedOrders, ...sampleOrders(now, products)],
-      products,
-      customers,
-      events: [...readInsightEvents(), ...sampleEvents(now)],
-      carts: [
-        ...sampleCarts(now, products),
+      days,
+      generatedAt: new Date().toISOString(),
+      assumptions: { sample_data: true, cogs_ratio: 0.45, cogs_is_proxy: true },
+      formulas: {
+        net_revenue_minor: "Sum of paid, non-cancelled order totals.",
+        aov_minor: "net_revenue_minor / paid_orders",
+        repeat_rate:
+          "customers with 2+ paid orders / customers with 1+ paid order",
+        sell_through: "units_sold / (units_sold + ending_stock_units)",
+        days_of_cover: "ending_stock_units / (units_sold / days)",
+      },
+      kpis: {
+        netRevenueMinor: now.revenueMinor,
+        previousRevenueMinor: previous.revenueMinor,
+        paidOrders: now.paidOrders,
+        unitsSold: now.units,
+        aovMinor: now.aovMinor,
+        repeatRate: now.customers ? now.repeatCustomers / now.customers : 0,
+        clvMinor: now.customers
+          ? Math.round(now.revenueMinor / now.customers)
+          : 0,
+        sellThrough: now.units / (now.units + stock.units || 1),
+        daysOfCover: now.units ? stock.units / (now.units / days) : 0,
+        grossMarginProxy: 0.55,
+        inventoryTurnoverProxy:
+          (now.revenueMinor * 0.45) / (stock.valueMinor || 1),
+        conversionProxy: now.paidOrders / (carts + now.paidOrders),
+        activeCarts: carts,
+        wishlistCount: readStored("arcfield-wishlist").length,
+        newsletterCount: readStored("crewww-demo-newsletter").length,
+        contactCount: state().messages.length,
+      },
+      months: [...months.entries()].sort().map(([key, month]) => ({
+        key,
+        label: new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", {
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        }),
+        units: 0,
+        ...month,
+      })),
+    };
+  },
+  async advise(_signals, question = ""): Promise<AiAdvice> {
+    const { items: orders } = await this.orders({
+      status: ["confirmed", "processing"],
+      pageSize: 500,
+    });
+    const stock = computeStock(state().products);
+    const waiting = orders.reduce((sum, order) => sum + unitsIn(order), 0);
+    return {
+      provider: "demo",
+      summary: question
+        ? "The demo can’t answer questions. With the live API, the advisor reads this same snapshot and answers here."
+        : "A sample of the advisor’s format, worked out from the demo’s own orders and stock.",
+      recommendations: [
         {
-          id: "current-bag",
-          createdAt: now.toISOString(),
-          itemCount: bag.reduce((sum, line) => sum + line.quantity, 0),
-          valueMinor: currentBagValue,
+          title: "Pack what is waiting",
+          detail: `${orders.length} orders with ${waiting} pieces are not with the courier yet.`,
+          priority: "high",
+          horizon: "Today",
+          evidence: "Demo orders",
+        },
+        {
+          title: "Refill the empty sizes",
+          detail: `${stock.out.length} sizes are sold out and ${stock.low.length} are close.`,
+          priority: "medium",
+          horizon: "This week",
+          evidence: "Demo stock",
         },
       ],
-      wishlistCount: wishlist.length,
-      newsletterCount: newsletter.length,
-      contactCount: contacts.length,
-      productPerformance,
-      limitations: [
-        "Synthetic local preview: sample orders are generated for dashboard demonstration, not real sales.",
-        "Orders you place in this browser are added to the sample history.",
-        "Drop attribution is editorial and approximate until drops are linked to SKUs in the backend.",
-      ],
+      sources: [],
     };
+  },
+
+  async audit(page, pageSize) {
+    return paged(state().audit, page, pageSize);
+  },
+  async system() {
+    throw new Error("Service checks need the live API.");
   },
 };

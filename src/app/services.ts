@@ -7,9 +7,6 @@ import type { ContentService } from "../domain/content";
 import { API_MODE } from "../config/runtime";
 import { apiCatalogService } from "../services/apiCatalogService";
 import { apiCommerceService } from "../services/apiCommerceService";
-import type { AdminService } from "../services/adminService";
-import { apiAdminService } from "../services/apiAdminService";
-import { mockAdminService } from "../services/mockAdminService";
 
 export const catalogService: CatalogService = API_MODE
   ? apiCatalogService
@@ -28,6 +25,3 @@ export const commerceService: CommerceService = API_MODE
     }
   : mockCommerceService;
 export const contentService: ContentService = mockContentService;
-export const adminService: AdminService = API_MODE
-  ? apiAdminService
-  : mockAdminService;
