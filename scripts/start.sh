@@ -10,14 +10,13 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -f .env ]; then
-  cp .env.example .env
-  echo "Created .env from .env.example (local defaults)."
-fi
-
 docker compose up -d "$@"
 
-port=$(sed -n 's/^WEB_PORT=//p' .env | head -n 1)
+# .env is optional: compose.yaml carries the local defaults.
+port=
+if [ -f .env ]; then
+  port=$(sed -n 's/^WEB_PORT=//p' .env | head -n 1)
+fi
 port=${port:-8080}
 
 printf 'Waiting for http://localhost:%s/api/ready ...\n' "$port"

@@ -177,9 +177,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Start stack
-        run: |
-          cp .env.example .env
-          docker compose up --build -d
+        run: docker compose up --build -d
       - name: Wait for readiness
         run: |
           for attempt in $(seq 1 60); do

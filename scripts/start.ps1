@@ -30,18 +30,15 @@ if ($LASTEXITCODE -ne 0) {
   Fail "Docker Desktop is not running. Start it, wait for 'Engine running', then retry."
 }
 
-# 2. Local environment file (defaults are fine for a laptop demo).
-if (-not (Test-Path .env)) {
-  Copy-Item .env.example .env
-  Write-Host "Created .env from .env.example (local defaults)." -ForegroundColor Yellow
+# 2. Resolve the published site port. .env is optional: compose.yaml carries
+#    the local defaults.
+$webPort = 8080
+if (Test-Path .env) {
+  $match = Select-String -Path .env -Pattern '^\s*WEB_PORT\s*=\s*(\d+)' | Select-Object -First 1
+  if ($match) { $webPort = [int]$match.Matches[0].Groups[1].Value }
 }
 
-# 3. Resolve the published site port.
-$webPort = 8080
-$match = Select-String -Path .env -Pattern '^\s*WEB_PORT\s*=\s*(\d+)' | Select-Object -First 1
-if ($match) { $webPort = [int]$match.Matches[0].Groups[1].Value }
-
-# 4. Start the stack.
+# 3. Start the stack.
 $composeArgs = @('compose', 'up', '-d')
 if ($Rebuild) { $composeArgs += '--build' }
 Write-Host "Starting: docker $($composeArgs -join ' ')" -ForegroundColor Cyan
@@ -50,7 +47,7 @@ if ($LASTEXITCODE -ne 0) {
   Fail "docker compose up failed. Run 'docker compose logs' for details."
 }
 
-# 5. Wait for the API readiness endpoint.
+# 4. Wait for the API readiness endpoint.
 Write-Host "Waiting for http://localhost:$webPort/api/ready ..." -ForegroundColor Cyan
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $ready = $false

@@ -43,9 +43,8 @@ Exit code is `1` when any check FAILs, so it can gate anything later.
 | Scheduled workflow liveness | A monitor has not run inside its expected window (cron disabled, YAML broken, budget exhausted) | — |
 | Failed runs, 24h | — | Any |
 | Workflow alert conditions | A step-level `if: env.X` that no workflow/job env defines — the alert can never fire | — |
-| `.env.example` vs `.env.production.example` | — | Keys documented in one but not the other |
 | Documented `npm run` commands | — | A doc tells you to run a script `package.json` does not define |
-| `reports/` ignore | — | Monitoring artifacts can be committed |
+| Private files | An env file or `reports/` is committed | — |
 | `npm audit --omit=dev` (with `--audit`) | Any high/critical | — |
 
 ## Alert policy
@@ -83,10 +82,13 @@ valid for 74 days.
    Added them to `package.json`.
 4. **`reports/` was not ignored** while the monitor scripts write JSON into it.
    Nothing was tracked yet; added to `.gitignore` before something was.
+   (The ignore file has since left the repository; the heartbeat now fails if
+   an env file or report is tracked.)
 
 ### Open — worth a decision
 
-5. **`.env.production.example` is missing 24 keys from `.env.example`**:
+5. **(Closed: the template files were removed.)** `.env.production.example`
+   was missing 24 keys from `.env.example`:
    `METRICS_TOKEN`, the three OAuth client id/secret pairs, `LOG_LEVEL`,
    `SLOW_REQUEST_MS`, the analytics/retention tunables, and the `VITE_*` build
    flags (`VITE_FEATURE_VOYAGE`, `VITE_FULFILLMENT_ENDPOINT`,

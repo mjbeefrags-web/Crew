@@ -8,7 +8,6 @@ Python, PostgreSQL and Redis are **not** required on your machine.
 ```bash
 git clone https://github.com/mjbeefrags-web/Crew.git
 cd Crew
-cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
 docker compose up --build -d
 ```
 
@@ -110,7 +109,6 @@ Redis on the host for this workflow.
 
 ## Quick start (more detail)
 ```powershell
-Copy-Item .env.example .env
 docker compose up --build -d
 ```
 
@@ -152,7 +150,7 @@ mirror lives in the installed PostgreSQL on `5432`.
 
 ### Optional: start + wait in one step
 
-The starter script checks Docker, creates `.env` if missing, starts the stack,
+The starter script checks Docker, starts the stack,
 and waits for `/api/ready`:
 
 ```powershell
@@ -161,7 +159,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 
 ### What to configure before sharing or deploying
 
-Edit `.env`:
+Create `.env` in the project root (or edit yours):
 
 | Variable | Why |
 |---|---|
@@ -172,13 +170,13 @@ Edit `.env`:
 | `COOKIE_SECURE` | `false` for plain HTTP LAN demos, `true` behind HTTPS |
 | `BOOTSTRAP_ADMIN_PASSWORD` | Change it, or clear both `BOOTSTRAP_ADMIN_*` and create an admin with the CLI |
 
-Use `.env.production.example` as the deployment template. Production validates a
+For a server, put the same settings in `.env.production`. Production validates a
 40+ character `JWT_SECRET`, PostgreSQL via asyncpg, `COOKIE_SECURE=true`, Redis,
 explicit origins, and rejects a non-empty bootstrap admin password.
 
 ### Admin login
 
-`.env.example` ships a local-only bootstrap administrator:
+`compose.yaml` defaults to a local-only bootstrap administrator:
 
 | Field | Value |
 |---|---|
@@ -432,7 +430,7 @@ tree. The script:
    catalog `Cache-Control` header, and runs the strict mobile/desktop
    performance budget.
 
-It temporarily sets the git-ignored root `.env` aside while `railway run`
+It temporarily sets the private root `.env` aside while `railway run`
 executes, so a stale `BOOTSTRAP_ADMIN_PASSWORD` cannot block migrations; the
 file is restored afterward and its values are never read or printed. Preview
 the steps without changing anything with:
@@ -758,7 +756,14 @@ and
 
 ## Configuration
 
-Copy `.env.example` to `.env`. Important variables:
+The local defaults live in `compose.yaml`, so `.env` is optional. Create one in the
+project root to change any of these.
+
+> **Keep `.env` out of git.** This repository is public and has no `.gitignore`.
+> On a new clone, before creating any env file, run
+> `printf '.env\n.env.*\n.dev.vars*\nnode_modules\ndist\nreports/\n' >> .git/info/exclude`
+> in Git Bash, and never use `git add -f` on an env file.
+
 
 | Variable | Purpose | Default |
 |---|---|---|
@@ -779,8 +784,8 @@ Copy `.env.example` to `.env`. Important variables:
 
 Feature flags: `VITE_FEATURE_VOYAGE` (the home page's black-hole flight).
 
-Staging/production templates: `.env.staging.example`,
-`.env.production.example`. Production validation requires a 40+ character
+Staging and production read the same names from `.env.staging` and
+`.env.production` on the host. Production validation requires a 40+ character
 `JWT_SECRET`, PostgreSQL via asyncpg, `COOKIE_SECURE=true`, Redis, explicit
 origins and no bootstrap admin password.
 
