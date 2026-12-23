@@ -65,7 +65,6 @@ Services from `compose.yaml`:
 | `redis` | Redis 7 with AOF and `redis_data` volume | internal 6379 |
 
 ```powershell
-Copy-Item .env.example .env          # if .env is missing
 docker compose up --build -d
 docker compose ps                    # wait for healthy
 docker compose logs -f
@@ -87,7 +86,8 @@ install cache (`docker compose build --no-cache web` or `npm ci`).
 
 ## Environment variables
 
-Copy `.env.example` to `.env`. Important values:
+`compose.yaml` carries the local defaults; create `.env` to override them, and
+keep it out of git (README.md, Configuration). Important values:
 
 | Variable | Purpose | Default / note |
 | --- | --- | --- |

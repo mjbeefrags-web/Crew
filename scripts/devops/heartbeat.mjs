@@ -193,16 +193,6 @@ async function fileText(file) {
   }
 }
 
-function envKeys(text) {
-  if (!text) return null;
-  return new Set(
-    text
-      .split(/\r?\n/)
-      .map((line) => line.match(/^([A-Z][A-Z0-9_]*)=/)?.[1])
-      .filter(Boolean),
-  );
-}
-
 async function listFiles(dir, filter) {
   try {
     return (await readdir(dir, { withFileTypes: true }))
@@ -482,19 +472,6 @@ async function main() {
     };
   });
 
-  await check('env-parity', '.env.example vs .env.production.example', async () => {
-    const base = envKeys(await fileText('.env.example'));
-    const prod = envKeys(await fileText('.env.production.example'));
-    if (!base || !prod) return { status: 'warn', detail: 'example env files are missing' };
-    const missing = [...base].filter((key) => !prod.has(key)).sort();
-    if (!missing.length) return { status: 'ok', detail: `${base.size} keys present in both` };
-    return {
-      status: 'warn',
-      detail: `${missing.length} key(s) in .env.example are undocumented in production: ${missing.join(', ')}`,
-      extra: { missing },
-    };
-  });
-
   await check('docs-commands', 'Documented npm scripts exist', async () => {
     const missing = await findMissingNpmScripts();
     if (!missing.length) return { status: 'ok', detail: 'every documented npm script is defined' };
@@ -504,13 +481,18 @@ async function main() {
     };
   });
 
-  await check('reports-ignored', 'Generated reports stay out of git', async () => {
-    const ignore = (await fileText('.gitignore')) || '';
-    const lines = ignore.split(/\r?\n/).map((line) => line.trim());
-    if (lines.includes('reports/') || lines.includes('reports')) {
-      return { status: 'ok', detail: 'reports/ is ignored' };
-    }
-    return { status: 'warn', detail: 'reports/ is not in .gitignore; monitoring artifacts can be committed' };
+  // The repository is public and carries no .gitignore, so look for the mistake
+  // itself: an env file or a generated report that was committed.
+  await check('private-files', 'No env files or reports in git', async () => {
+    const { execFile } = await import('node:child_process');
+    const tracked = await new Promise((resolve, reject) => {
+      execFile('git', ['ls-files', '-z'], { maxBuffer: 16 * 1024 * 1024 }, (error, stdout) =>
+        error ? reject(error) : resolve(stdout.split('\0').filter(Boolean)),
+      );
+    });
+    const found = tracked.filter((file) => /(^|\/)\.(env|dev\.vars)(\.|$)|^reports\//.test(file));
+    if (!found.length) return { status: 'ok', detail: 'none are tracked' };
+    return { status: 'fail', detail: `tracked in a public repository: ${found.join(', ')}` };
   });
 
   if (WITH_AUDIT) {

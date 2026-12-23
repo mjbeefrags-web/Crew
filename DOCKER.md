@@ -24,7 +24,6 @@ required on the host.
 ## Start / inspect / stop
 
 ```powershell
-Copy-Item .env.example .env
 docker compose up --build -d
 docker compose ps
 docker compose logs -f
@@ -35,13 +34,13 @@ The first run builds the frontend and backend images, waits for PostgreSQL/Redis
 
 ### Admin login on a fresh clone
 
-`.env.example` ships a local-only bootstrap administrator:
+`compose.yaml` defaults to a local-only bootstrap administrator:
 
 | Email | Password |
 |---|---|
 | `admin@crewww.example.com` | `CrewwwOwner!2026` |
 
-Copying `.env.example` to `.env` and starting the stack creates that account in
+Starting the stack creates that account in
 PostgreSQL on the first `migrate` run. Sign in at `http://127.0.0.1:8080/login`,
 then open `/admin`. Change the password (or clear both variables and use
 `python -m app.create_admin`) before sharing the stack. Staging/production
@@ -73,7 +72,7 @@ The same stack runs on a virtual machine with a production overlay that removes
 host database access and enables `/metrics`:
 
 ```bash
-cp .env.production.example .env.production   # fill real secrets
+# first create .env.production with real secrets (names: README.md, Configuration)
 docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.production up -d --wait
 ```
 
@@ -90,7 +89,7 @@ into a one-command workflow. See
 
 ## Environment variables
 
-Copy `.env.example` to `.env`. Values are local-only placeholders. Compose reads database credentials, port, CORS origin, JWT secret, optional bootstrap admin and adapter settings there. Do not reuse those defaults outside this isolated loopback-bound development stack. Staging/production settings validate a high-entropy JWT secret, PostgreSQL, secure cookies, non-debug operation, explicit CORS origins and no bootstrap admin password.
+`compose.yaml` carries local-only defaults; create `.env` in the project root to override them, and keep it out of git (see README.md, Configuration). Compose reads database credentials, port, CORS origin, JWT secret, optional bootstrap admin and adapter settings there. Do not reuse those defaults outside this isolated loopback-bound development stack. Staging/production settings validate a high-entropy JWT secret, PostgreSQL, secure cookies, non-debug operation, explicit CORS origins and no bootstrap admin password.
 
 The PostgreSQL password in this initial Compose contract should use letters and digits to avoid URI-encoding ambiguity in `DATABASE_URL`. The API only reads secrets in the backend container; no secret is built into the browser bundle or diagnostics response.
 
@@ -122,7 +121,7 @@ These commands assume the default database/user. Substitute the configured value
 ## Current verification boundary
 
 Verified locally with Docker Desktop (Windows, linux/x86_64 engine) on a clean
-build: `docker compose --env-file .env.example build`, `up -d --wait` converge
+build: `docker compose build`, `up -d --wait` converge
 with `db`, `redis`, `api` and `web` healthy, migrations and seed ran, and
 `/`, `/shop`, `/shop/`, `/login`, `/admin`, `/drops/psychedelic-minds`, `/healthz`,
 `/api/health`, `/api/ready` and `/api/v1/products` all returned 200 through

@@ -43,6 +43,5 @@ fi
 echo
 echo "Done. Next, as $DEPLOY_USER:"
 echo "  cd $APP_DIR"
-echo "  cp .env.production.example .env.production"
-echo "  # edit .env.production with real secrets"
+echo "  # create .env.production with real secrets (names: README.md, Configuration)"
 echo "  bash scripts/vps/deploy.sh"

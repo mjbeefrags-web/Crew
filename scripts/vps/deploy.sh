@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 ENV_FILE="${ENV_FILE:-.env.production}"
 if [ ! -f "$ENV_FILE" ]; then
-  echo "Missing $ENV_FILE - copy .env.production.example and fill it in." >&2
+  echo "Missing $ENV_FILE - create it with the settings listed in README.md (Configuration)." >&2
   exit 1
 fi
 
