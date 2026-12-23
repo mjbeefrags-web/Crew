@@ -252,7 +252,7 @@ The one sanctioned "effect" is the black hole bending the wordmark into an Einst
 
 ## Design tokens
 
-All in `:root` in `src/crew/crew.css`. `npm run lint:css` (`scripts/check-css.mjs`) enforces the four rules below on every storefront stylesheet; the admin is exempt.
+All in `:root` in `src/crew/crew.css`. `npm run lint:css` (`scripts/check-css.mjs`) enforces the four rules below on every stylesheet, the owner console's included.
 
 1. **Colour.** Raw colours appear only where a custom property is defined. Brand colours with alpha use the channel tokens: `rgb(var(--rgb-star) / 0.18)`. Channels: `--rgb-black`, `--rgb-white`, `--rgb-star`, `--rgb-space`, `--rgb-ink`, `--rgb-disk`. Artwork palettes (the cartoon planets, mushrooms) sit between `/* css-lint: illustration (artwork palette, not UI colour) */` and `/* css-lint: end */`.
 2. **Type size.** Only `var(--fs-*)`, `var(--t-*)`, or a relative unit.

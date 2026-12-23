@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * CREW design-system lint for the storefront stylesheets (no dependencies).
+ * CREW design-system lint for the CREW stylesheets (no dependencies).
  *
- *   node scripts/check-css.mjs            # every src/crew/**.css except admin
+ *   node scripts/check-css.mjs            # every src/crew/**.css
  *   node scripts/check-css.mjs a.css b.css
  *
  * Rules, all from docs/brand-guidelines.md ("Design tokens"):
@@ -26,7 +26,7 @@ const BREAKPOINTS = new Set([420, 560, 760, 900, 1024].flatMap((n) => [n, n - 1]
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) return name === "admin" ? [] : walk(full);
+    if (statSync(full).isDirectory()) return walk(full);
     return name.endsWith(".css") ? [full] : [];
   });
 }

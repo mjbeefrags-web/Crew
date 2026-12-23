@@ -13,6 +13,15 @@ export type AdminOrderItem = {
   unitPriceMinor: number;
 };
 
+/** Every order status the API writes. */
+export type OrderStatus =
+  | "pending_payment"
+  | "confirmed"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
+
 export type AdminOrder = {
   id: string;
   createdAt: string;
@@ -24,7 +33,6 @@ export type AdminOrder = {
   deliveryMinor: number;
   totalMinor: number;
   items: AdminOrderItem[];
-  userId?: string;
   /** Courier contact number and Bosta tracking (empty until handed over). */
   phone?: string;
   courierTracking?: string;
@@ -43,22 +51,26 @@ export type AdminVariant = {
   collection: string;
   size: string;
   color: string;
+  colorValue?: string;
   priceMinor: number;
   salePriceMinor?: number;
   stockQuantity: number;
-  imageUrl?: string;
 };
 
 export type AdminProduct = {
   id: string;
   slug: string;
   name: string;
+  description: string;
   category: string;
   collection: string;
   currency: string;
   priceMinor: number;
   salePriceMinor?: number;
-  status: string;
+  /** On the public shop list right now. The admin list doesn't say. */
+  onSale: boolean;
+  /** Listed first in the shop. Read from the public list too. */
+  featured: boolean;
   isNew: boolean;
   bestSeller: boolean;
   imageUrl: string;
@@ -75,7 +87,7 @@ export type AdminPage<T> = {
 export type AdminOrderQuery = {
   page?: number;
   pageSize?: number;
-  status?: string;
+  status?: string | readonly string[];
   email?: string;
   phone?: string;
   from?: string;
@@ -89,7 +101,36 @@ export type AdminCustomer = {
   lastName: string;
   role: string;
   isActive: boolean;
-  createdAt?: string;
+};
+
+export type AdminMessage = {
+  id: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  createdAt: string;
+};
+
+export type AdminSubscriber = { id: string; email: string; createdAt: string };
+
+export type AdminAuditEntry = {
+  id: string;
+  actorId?: string;
+  actorRole: string;
+  action: string;
+  resource: string;
+  resourceId: string;
+  outcome: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type AdminGroup = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
 };
 
 export type AdminEventType =
@@ -117,49 +158,29 @@ export type AdminEvent = {
   query?: string;
 };
 
-export type AdminCart = {
-  id: string;
-  createdAt: string;
-  itemCount: number;
-  valueMinor: number;
+export type AdminLive = {
+  generatedAt: string;
+  activeUsers: number;
+  eventsLast5m: number;
+  eventsLast1h: number;
+  topProductsNow: Array<{ slug: string; views: number }>;
 };
 
-export type AdminData = {
-  source: AdminDataSource;
-  generatedAt: string;
-  orders: AdminOrder[];
-  products: AdminProduct[];
-  customers: AdminCustomer[];
-  events: AdminEvent[];
-  carts: AdminCart[];
-  wishlistCount: number;
-  newsletterCount: number;
-  contactCount: number;
-  live?: {
-    generatedAt: string;
-    activeUsers: number;
-    eventsLast5m: number;
-    eventsLast1h: number;
-    topProductsNow: Array<{ slug: string; views: number }>;
-  };
-  productPerformance?: Array<{
-    slug: string;
-    name: string;
-    views: number;
-    adds: number;
-    units: number;
-    revenueMinor: number;
-    viewToBagRate: number;
-  }>;
-  eventSeries?: Array<{
-    date: string;
-    views: number;
-    adds: number;
-    searches: number;
-    sessions: number;
-  }>;
-  limitations: string[];
+/** One piece's visits against its orders. `orderedMinor` counts every order,
+ *  paid or not, cancelled or not: that is how the API sums it. */
+export type ProductAttention = {
+  slug: string;
+  name: string;
+  views: number;
+  adds: number;
+  units: number;
+  orderedMinor: number;
 };
+
+export type DayActivity = { date: string; views: number; adds: number };
+
+/** Orders in a window, and whether the window is complete. */
+export type OrderWindow = { orders: AdminOrder[]; total: number };
 
 export type TimePoint = {
   date: string;
@@ -175,32 +196,86 @@ export type BreakdownRow = {
   revenueMinor: number;
   units: number;
   count: number;
-  color?: string;
 };
 
-export type AdminInsight = {
+export type DropRow = {
+  slug: string;
+  productSlug: string;
+  name: string;
+  views: number;
+  adds: number;
+  units: number;
+  revenueMinor: number;
+};
+
+export type AdminTip = {
   tone: "good" | "watch" | "action";
   title: string;
   body: string;
+  /** Where in the console to act on it. */
+  to?: string;
+};
+
+export type SalesTotals = {
+  revenueMinor: number;
+  orders: number;
+  paidOrders: number;
+  aovMinor: number;
+  units: number;
+  customers: number;
+  repeatCustomers: number;
+  cancelled: number;
+  cancelledMinor: number;
+  awaitingCash: number;
+  awaitingCashMinor: number;
+};
+
+export type SalesReport = {
+  rangeDays: MetricRange;
+  now: SalesTotals;
+  previous: SalesTotals;
+  trend: TimePoint[];
+  products: BreakdownRow[];
+  sizes: BreakdownRow[];
+  colors: BreakdownRow[];
+  topCustomers: {
+    email: string;
+    orders: number;
+    revenueMinor: number;
+    lastOrderAt: string;
+  }[];
+};
+
+export type StockReport = {
+  units: number;
+  valueMinor: number;
+  low: AdminVariant[];
+  out: AdminVariant[];
 };
 
 export type ServerMetrics = {
   days: number;
   generatedAt: string;
-  source: "server";
   assumptions: Record<string, string | number | boolean>;
   formulas: Record<string, string>;
   kpis: Record<string, number>;
-  trend: Array<TimePoint & { moving_average_7d: number }>;
-  /** Paid revenue and orders per calendar month (API mode only). */
-  months?: BreakdownRow[];
-  breakdowns: {
-    products: BreakdownRow[];
-    sizes: BreakdownRow[];
-    colors: BreakdownRow[];
-  };
-  low_stock: Array<{ sku: string; size: string; color: string; stock: number }>;
-  orders: AdminOrder[];
+  /** Paid revenue and orders per calendar month, over twice the range. */
+  months: BreakdownRow[];
+};
+
+export type ServiceState =
+  | "healthy"
+  | "draining"
+  | "inline"
+  | "degraded"
+  | "unavailable"
+  | "not_configured";
+
+export type SystemStatus = {
+  environment: string;
+  services: Record<string, { status: ServiceState | string; mode?: string }>;
+  warnings: { code: string; message: string }[];
+  checkedAt: string;
 };
 
 export type AiRecommendation = {
@@ -221,45 +296,4 @@ export type AiAdvice = {
   summary: string;
   recommendations: AiRecommendation[];
   sources: AiSource[];
-};
-
-export type AdminMetrics = {
-  source: AdminDataSource;
-  generatedAt: string;
-  rangeDays: MetricRange;
-  kpis: {
-    revenueMinor: number;
-    netRevenueMinor: number;
-    orders: number;
-    paidOrders: number;
-    aovMinor: number;
-    units: number;
-    customers: number;
-    repeatCustomers: number;
-    conversionProxy: number;
-    fitChecks: number;
-    inventoryValueMinor: number;
-    stockOnHand: number;
-    lowStockSkus: number;
-    outOfStockSkus: number;
-  };
-  trend: TimePoint[];
-  products: BreakdownRow[];
-  collections: BreakdownRow[];
-  sizes: BreakdownRow[];
-  colors: BreakdownRow[];
-  statuses: BreakdownRow[];
-  drops: BreakdownRow[];
-  productInterest: BreakdownRow[];
-  searches: BreakdownRow[];
-  inventoryByCollection: BreakdownRow[];
-  recentOrders: AdminOrder[];
-  lowStock: AdminVariant[];
-  topCustomers: {
-    email: string;
-    orders: number;
-    revenueMinor: number;
-    lastOrderAt: string;
-  }[];
-  insights: AdminInsight[];
 };
