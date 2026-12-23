@@ -430,6 +430,30 @@ test.describe("the black hole", () => {
     await expect(travel).not.toHaveValue("0");
   });
 
+  test("falling through the hole leads into the next print's world", async ({
+    page,
+  }) => {
+    await page.goto("/shop/mind-05-psychedelic-hoodie");
+    await page.getByRole("button", { name: /Enter its world/ }).click();
+    const world = page.getByRole("dialog", { name: /the world of/ });
+    await expect(world.locator("canvas.world-room[data-ready]")).toBeVisible();
+    await world.getByRole("slider").press("End");
+    // The last world leads back round to the first.
+    await world.getByRole("button", { name: /^Keep falling into/ }).click();
+    await expect(
+      world.getByRole("heading", { name: "Time Doesn't Exist Here" }),
+    ).toBeVisible();
+    await expect(world.locator("canvas.world-room[data-ready]")).toBeVisible();
+    // The keyboard is still inside, and the button is for the piece shown.
+    await expect(world.getByRole("slider")).toBeFocused();
+    const dots = world.getByRole("navigation", { name: "The five worlds" });
+    await expect(dots.getByRole("button")).toHaveCount(5);
+    await dots.getByRole("button").nth(1).click();
+    await world.getByRole("link", { name: "View Life in Scroll" }).click();
+    await expect(page).toHaveURL(/\/shop\/mind-02-psychedelic-hoodie$/);
+    await expect(world).toHaveCount(0);
+  });
+
   test("without the art the world still opens", async ({ page }) => {
     await page.route("**/images/worlds/**", (route) => route.abort());
     await page.goto("/shop/mind-01-psychedelic-hoodie");
@@ -440,6 +464,33 @@ test.describe("the black hole", () => {
       world.getByRole("button", { name: "Choose your size" }),
     ).toBeVisible();
   });
+});
+
+test("one colour changes all five hoodies, and goes with you", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const row = page.getByRole("region", { name: "All five, in every colour" });
+  await row.scrollIntoViewIfNeeded();
+  await row.getByRole("radio", { name: "Deep Red" }).check({ force: true });
+  await expect(
+    row.locator('.hue-photo > img:first-child[src$="-deep-red.webp"]'),
+  ).toHaveCount(5);
+  await row.getByRole("link", { name: /Life in Scroll/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Life in Scroll Hoodie" }),
+  ).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Deep Red" })).toBeChecked();
+});
+
+test("the account tag takes the name as it is typed", async ({ page }) => {
+  await page.goto("/register");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Create an account" }),
+  ).toBeVisible();
+  await page.getByLabel("First name").fill("Nour");
+  await page.getByLabel("Last name").fill("Adel");
+  await expect(page.locator(".auth-tag-name b")).toHaveText("Nour Adel");
 });
 
 test("size guide states that measurements are not confirmed", async ({

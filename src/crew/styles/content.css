@@ -2189,10 +2189,20 @@
 
   .lost-hole {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
     z-index: -2;
     width: 100%;
-    height: 100%;
+    height: 66svh;
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      rgb(var(--rgb-black)) 72%,
+      transparent
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      rgb(var(--rgb-black)) 72%,
+      transparent
+    );
   }
 
   .lost .world-sky {
@@ -2206,7 +2216,12 @@
     padding-bottom: clamp(48px, 12vh, 120px);
   }
 
+  .lost-copy.state {
+    max-width: 860px;
+  }
+
   .lost-copy h1 {
+    text-wrap: balance;
     text-shadow: 0 2px 24px rgb(var(--rgb-space) / 0.8);
   }
 }

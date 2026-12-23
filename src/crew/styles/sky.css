@@ -15,6 +15,11 @@
     animation: shop-sky-in 900ms ease both;
   }
 
+  /* Still, and quieter: these pages are for reading and filling in. */
+  .shop-sky--quiet {
+    opacity: 0.7;
+  }
+
   @keyframes shop-sky-in {
     from {
       opacity: 0;

@@ -89,6 +89,12 @@ const PHOTOS: Record<string, Record<string, string>> = Object.fromEntries(
   }),
 );
 
+/** The studio photo of a print in a colour, if that colour was photographed. */
+export function studioPhoto(slug: string, colour: string): string {
+  const id = slug.slice(0, 7);
+  return (studioPhotos(id) as Record<string, string>)[colour] ?? "";
+}
+
 /** The front with the CREW chest mark (supplied in Black only), same studio. */
 export const STUDIO_FRONT = `${STUDIO}/front-black.webp`;
 

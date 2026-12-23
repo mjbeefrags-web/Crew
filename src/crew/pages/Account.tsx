@@ -1,5 +1,5 @@
 import { OrderProgress, orderStatusLabel } from "../ui/OrderProgress";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import { commerceService } from "../../app/services";
@@ -17,6 +17,8 @@ import { useAuthStore, type AuthUser } from "../../state/authStore";
 import { useCommerceStore } from "../../state/commerceStore";
 import type { DemoOrder } from "../../domain/commerce";
 import { useUiStore } from "../../state/uiStore";
+import { Horizon } from "../horizon/Horizon";
+import { EmptyHole } from "../ui/EmptyHole";
 import { useLineName } from "./Commerce";
 import { formatPrice } from "../lib/money";
 import "../styles/account.css";
@@ -109,19 +111,78 @@ function SocialSignIn() {
   );
 }
 
+/**
+ * Log in, register and the pages around them: the badge bending round the
+ * black hole, the page's title under it, and the form on a hoodie's hang
+ * tag. The tag takes the name (or email) as it is typed, the way a label is
+ * filled in by hand. The hole is off to the side; the form itself is still.
+ */
+function AuthScene({
+  title,
+  intro,
+  name,
+  status = false,
+  children,
+}: {
+  title: string;
+  intro?: ReactNode;
+  /** What is written on the tag; undefined for a tag with no name line. */
+  name?: string;
+  status?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="page auth">
+      <Horizon
+        className="auth-hole"
+        backdrop={{ kind: "mark" }}
+        placement={{ wide: [0.5, 0.54], narrow: [0.5, 0.56], size: 0.34 }}
+        pointer
+      />
+      <div className="auth-scene" role={status ? "status" : undefined}>
+        <header className="auth-head">
+          <h1>{title}</h1>
+          {intro && <p>{intro}</p>}
+        </header>
+        <div className="auth-panel paper-panel">
+          <div className="auth-tag" aria-hidden="true">
+            <span className="auth-tag-hole" />
+            {name !== undefined && (
+              <span className="auth-tag-name">
+                <span>This belongs to</span>
+                <b>{name.trim() || " "}</b>
+              </span>
+            )}
+            <span className="auth-tag-mark" />
+          </div>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type AuthMode = "login" | "register" | "forgot";
 const AUTH_COPY: Record<
   AuthMode,
-  { title: string; action: string; path: string }
+  { title: string; intro: string; action: string; path: string }
 > = {
-  login: { title: "Log in", action: "Log in", path: "/login" },
+  login: {
+    title: "Log in",
+    intro: "Your orders, saved pieces and addresses are kept here.",
+    action: "Log in",
+    path: "/login",
+  },
   register: {
     title: "Create an account",
+    intro: "Your orders, saved pieces and addresses, kept in one place.",
     action: "Create account",
     path: "/register",
   },
   forgot: {
     title: "Reset your password",
+    intro:
+      "Enter the email address you use with CREW and we’ll send you a link to choose a new password.",
     action: "Email me a reset link",
     path: "/forgot-password",
   },
@@ -135,12 +196,24 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const [written, setWritten] = useState("");
   const copy = AUTH_COPY[mode];
   useSeo({
     title: `${copy.title} — CREW`,
     description: `${copy.title} at CREW.`,
     path: copy.path,
   });
+
+  // The tag is filled in as the form is: a name to register, else the email.
+  const write = (event: FormEvent<HTMLFormElement>) => {
+    const data = new FormData(event.currentTarget);
+    const given = (field: string) => String(data.get(field) ?? "").trim();
+    setWritten(
+      mode === "register"
+        ? `${given("firstName")} ${given("lastName")}`
+        : given("email"),
+    );
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -210,145 +283,133 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
   if (sentTo)
     return (
-      <div className="page auth">
-        <div className="auth-panel paper-panel" role="status">
-          <h1>Check your email</h1>
-          <p>
-            If <strong>{sentTo}</strong> has a CREW account, a link to choose a
-            new password is on its way. The link works for one hour.
-          </p>
-          <p className="field-hint">
-            Nothing after a few minutes? Check your spam folder, or ask for
-            another link.
-          </p>
-          <p className="auth-links">
-            <button
-              type="button"
-              className="link"
-              onClick={() => setSentTo("")}
-            >
-              Send another link
-            </button>
-            <Link className="link" to="/login">
-              Back to log in
-            </Link>
-          </p>
-        </div>
-      </div>
+      <AuthScene title="Check your email" name={sentTo} status>
+        <p>
+          If <strong>{sentTo}</strong> has a CREW account, a link to choose a
+          new password is on its way. The link works for one hour.
+        </p>
+        <p className="field-hint">
+          Nothing after a few minutes? Check your spam folder, or ask for
+          another link.
+        </p>
+        <p className="auth-links">
+          <button type="button" className="link" onClick={() => setSentTo("")}>
+            Send another link
+          </button>
+          <Link className="link" to="/login">
+            Back to log in
+          </Link>
+        </p>
+      </AuthScene>
     );
 
   return (
-    <div className="page auth">
-      <div className="auth-panel paper-panel">
-        <h1>{copy.title}</h1>
-        {mode === "forgot" && (
-          <p>
-            Enter the email address you use with CREW and we’ll send you a link
-            to choose a new password.
-          </p>
-        )}
-        {!API_MODE && (
-          <p className="notice">
-            Preview build: accounts are kept in this browser only.
-          </p>
-        )}
-        <form className="stack" onSubmit={(event) => void submit(event)}>
-          {mode === "register" && (
-            <div className="field-grid">
-              <div className="field">
-                <label htmlFor="a-first">First name</label>
-                <input
-                  id="a-first"
-                  name="firstName"
-                  autoComplete="given-name"
-                  required
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="a-last">Last name</label>
-                <input
-                  id="a-last"
-                  name="lastName"
-                  autoComplete="family-name"
-                  required
-                />
-              </div>
-            </div>
-          )}
-          <div className="field">
-            <label htmlFor="a-email">Email</label>
-            <input
-              id="a-email"
-              type="email"
-              name="email"
-              autoComplete="email"
-              required
-            />
-          </div>
-          {mode !== "forgot" && (
+    <AuthScene title={copy.title} intro={copy.intro} name={written}>
+      {!API_MODE && (
+        <p className="notice">
+          Preview build: accounts are kept in this browser only.
+        </p>
+      )}
+      <form
+        className="stack"
+        onSubmit={(event) => void submit(event)}
+        onInput={write}
+      >
+        {mode === "register" && (
+          <div className="field-grid">
             <div className="field">
-              <label htmlFor="a-password">Password</label>
+              <label htmlFor="a-first">First name</label>
               <input
-                id="a-password"
-                type="password"
-                name="password"
-                autoComplete={
-                  mode === "register" ? "new-password" : "current-password"
-                }
-                minLength={API_MODE ? 12 : 8}
-                aria-describedby={
-                  mode === "register" ? "a-password-hint" : undefined
-                }
+                id="a-first"
+                name="firstName"
+                autoComplete="given-name"
                 required
               />
-              {mode === "register" && (
-                <p id="a-password-hint" className="field-hint">
-                  At least {API_MODE ? 12 : 8} characters.
-                </p>
-              )}
             </div>
-          )}
-          {message && (
-            <p
-              className={message.error ? "form-error" : "form-note"}
-              role={message.error ? "alert" : "status"}
-            >
-              {message.text}
-            </p>
-          )}
-          <button
-            className="btn btn--dark btn--wide"
-            type="submit"
-            disabled={busy}
-          >
-            {busy ? "One moment…" : copy.action}
-          </button>
-        </form>
-        {mode !== "forgot" && <SocialSignIn />}
-        <p className="auth-links">
-          {mode !== "login" && (
-            <Link className="link" to="/login">
-              Log in
-            </Link>
-          )}
-          {mode !== "register" && (
-            <Link className="link" to="/register">
-              Create an account
-            </Link>
-          )}
-          {mode === "login" && (
-            <Link className="link" to="/forgot-password">
-              Forgot password?
-            </Link>
-          )}
-        </p>
+            <div className="field">
+              <label htmlFor="a-last">Last name</label>
+              <input
+                id="a-last"
+                name="lastName"
+                autoComplete="family-name"
+                required
+              />
+            </div>
+          </div>
+        )}
+        <div className="field">
+          <label htmlFor="a-email">Email</label>
+          <input
+            id="a-email"
+            type="email"
+            name="email"
+            autoComplete="email"
+            required
+          />
+        </div>
         {mode !== "forgot" && (
-          <p className="field-hint">
-            No account needed to order: checkout works as a guest.
+          <div className="field">
+            <label htmlFor="a-password">Password</label>
+            <input
+              id="a-password"
+              type="password"
+              name="password"
+              autoComplete={
+                mode === "register" ? "new-password" : "current-password"
+              }
+              minLength={API_MODE ? 12 : 8}
+              aria-describedby={
+                mode === "register" ? "a-password-hint" : undefined
+              }
+              required
+            />
+            {mode === "register" && (
+              <p id="a-password-hint" className="field-hint">
+                At least {API_MODE ? 12 : 8} characters.
+              </p>
+            )}
+          </div>
+        )}
+        {message && (
+          <p
+            className={message.error ? "form-error" : "form-note"}
+            role={message.error ? "alert" : "status"}
+          >
+            {message.text}
           </p>
         )}
-      </div>
-    </div>
+        <button
+          className="btn btn--dark btn--wide"
+          type="submit"
+          disabled={busy}
+        >
+          {busy ? "One moment…" : copy.action}
+        </button>
+      </form>
+      {mode !== "forgot" && <SocialSignIn />}
+      <p className="auth-links">
+        {mode !== "login" && (
+          <Link className="link" to="/login">
+            Log in
+          </Link>
+        )}
+        {mode !== "register" && (
+          <Link className="link" to="/register">
+            Create an account
+          </Link>
+        )}
+        {mode === "login" && (
+          <Link className="link" to="/forgot-password">
+            Forgot password?
+          </Link>
+        )}
+      </p>
+      {mode !== "forgot" && (
+        <p className="field-hint">
+          No account needed to order: checkout works as a guest.
+        </p>
+      )}
+    </AuthScene>
   );
 }
 
@@ -430,106 +491,95 @@ export function ResetPasswordPage() {
 
   if (!token || !API_MODE)
     return (
-      <div className="page auth">
-        <div className="auth-panel paper-panel">
-          <h1>This link is incomplete</h1>
-          <p>Open the link from the email again, or ask for a new one.</p>
-          <p className="auth-links">
-            <Link className="btn btn--dark" to="/forgot-password">
-              Send a new link
-            </Link>
-          </p>
-        </div>
-      </div>
+      <AuthScene title="This link is incomplete">
+        <p>Open the link from the email again, or ask for a new one.</p>
+        <p className="auth-links">
+          <Link className="btn btn--dark" to="/forgot-password">
+            Send a new link
+          </Link>
+        </p>
+      </AuthScene>
     );
 
   if (done)
     return (
-      <div className="page auth">
-        <div className="auth-panel paper-panel" role="status">
-          <h1>Password changed</h1>
-          <p>
-            You’ve been signed out everywhere. Log in with your new password.
-          </p>
-          <p className="auth-links">
-            <Link className="btn btn--dark" to="/login">
-              Log in
-            </Link>
-          </p>
-        </div>
-      </div>
+      <AuthScene title="Password changed" status>
+        <p>You’ve been signed out everywhere. Log in with your new password.</p>
+        <p className="auth-links">
+          <Link className="btn btn--dark" to="/login">
+            Log in
+          </Link>
+        </p>
+      </AuthScene>
     );
 
   return (
-    <div className="page auth">
-      <div className="auth-panel paper-panel">
-        <h1>Choose a new password</h1>
-        <form
-          className="stack"
-          onSubmit={(event) => void submit(event)}
-          noValidate
-        >
-          <div className={`field${errors.password ? " field--error" : ""}`}>
-            <label htmlFor="r-password">New password</label>
-            <input
-              id="r-password"
-              type="password"
-              name="password"
-              autoComplete="new-password"
-              minLength={12}
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={
-                errors.password ? "r-password-error" : "r-password-hint"
-              }
-              required
-            />
-            {errors.password ? (
-              <p id="r-password-error" className="field-error">
-                {errors.password}
-              </p>
-            ) : (
-              <p id="r-password-hint" className="field-hint">
-                At least 12 characters.
-              </p>
-            )}
-          </div>
-          <div className={`field${errors.confirm ? " field--error" : ""}`}>
-            <label htmlFor="r-confirm">Type it again</label>
-            <input
-              id="r-confirm"
-              type="password"
-              name="confirm"
-              autoComplete="new-password"
-              aria-invalid={Boolean(errors.confirm)}
-              aria-describedby={errors.confirm ? "r-confirm-error" : undefined}
-              required
-            />
-            {errors.confirm && (
-              <p id="r-confirm-error" className="field-error">
-                {errors.confirm}
-              </p>
-            )}
-          </div>
-          {failure && (
-            <p className="form-error" role="alert">
-              {failure.text}{" "}
-              {failure.expired && (
-                <Link className="link" to="/forgot-password">
-                  Send a new link
-                </Link>
-              )}
+    <AuthScene title="Choose a new password">
+      <form
+        className="stack"
+        onSubmit={(event) => void submit(event)}
+        noValidate
+      >
+        <div className={`field${errors.password ? " field--error" : ""}`}>
+          <label htmlFor="r-password">New password</label>
+          <input
+            id="r-password"
+            type="password"
+            name="password"
+            autoComplete="new-password"
+            minLength={12}
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={
+              errors.password ? "r-password-error" : "r-password-hint"
+            }
+            required
+          />
+          {errors.password ? (
+            <p id="r-password-error" className="field-error">
+              {errors.password}
+            </p>
+          ) : (
+            <p id="r-password-hint" className="field-hint">
+              At least 12 characters.
             </p>
           )}
-          <button
-            className="btn btn--dark btn--wide"
-            type="submit"
-            disabled={busy}
-          >
-            {busy ? "Saving…" : "Save new password"}
-          </button>
-        </form>
-      </div>
-    </div>
+        </div>
+        <div className={`field${errors.confirm ? " field--error" : ""}`}>
+          <label htmlFor="r-confirm">Type it again</label>
+          <input
+            id="r-confirm"
+            type="password"
+            name="confirm"
+            autoComplete="new-password"
+            aria-invalid={Boolean(errors.confirm)}
+            aria-describedby={errors.confirm ? "r-confirm-error" : undefined}
+            required
+          />
+          {errors.confirm && (
+            <p id="r-confirm-error" className="field-error">
+              {errors.confirm}
+            </p>
+          )}
+        </div>
+        {failure && (
+          <p className="form-error" role="alert">
+            {failure.text}{" "}
+            {failure.expired && (
+              <Link className="link" to="/forgot-password">
+                Send a new link
+              </Link>
+            )}
+          </p>
+        )}
+        <button
+          className="btn btn--dark btn--wide"
+          type="submit"
+          disabled={busy}
+        >
+          {busy ? "Saving…" : "Save new password"}
+        </button>
+      </form>
+    </AuthScene>
   );
 }
 
@@ -578,19 +628,16 @@ export function OAuthCallbackPage() {
   }, [navigate]);
 
   return (
-    <div className="page auth">
-      <div className="auth-panel paper-panel">
-        <h1>{failed ? "Sign-in didn’t finish" : "One moment"}</h1>
-        <p role={failed ? "alert" : "status"}>{message}</p>
-        {failed && (
-          <p className="auth-links">
-            <Link className="link" to="/login">
-              Back to log in
-            </Link>
-          </p>
-        )}
-      </div>
-    </div>
+    <AuthScene title={failed ? "Sign-in didn’t finish" : "One moment"}>
+      <p role={failed ? "alert" : "status"}>{message}</p>
+      {failed && (
+        <p className="auth-links">
+          <Link className="link" to="/login">
+            Back to log in
+          </Link>
+        </p>
+      )}
+    </AuthScene>
   );
 }
 
@@ -1450,6 +1497,7 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
     return (
       <div className="page">
         <div className="state state--page">
+          <EmptyHole />
           <h1>Your account</h1>
           <p>Log in to see your orders, addresses and saved pieces.</p>
           <div className="row row--centre">

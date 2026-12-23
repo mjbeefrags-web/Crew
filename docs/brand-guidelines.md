@@ -152,6 +152,9 @@ The one sanctioned "effect" is the black hole bending the wordmark into an Einst
 - No drop-shadow cards.
 - One soft shadow is allowed on objects in flight (the photo flying into the cart).
 - Separation comes from the two materials and from hairlines.
+- **Words over a scene** get a pool of `--space` behind them that fades out at its edges (hero copy, flight captions, the world's bar). It is there to be read against, never as decoration: no visible edge, no colour of its own.
+- **The hang tag:** log in, register and reset sit on a paper hang tag (punched hole, "This belongs to" line, ink badge). The line shows only what the person has typed. It makes no promise of membership or perks.
+- **Paper buttons:** the main action on paper is the ink button (`.btn--dark`); disk yellow is the main action on space.
 
 ## 5. Motion
 
@@ -201,6 +204,8 @@ The one sanctioned "effect" is the black hole bending the wordmark into an Einst
 
 - Each page gets one featured moment (Home: the black hole and the flight; About and Contact: their scene). Everything else moves only in answer to the shopper.
 - Decorative scenes (solar system, Earth and Moon, marquee) hold still while off screen (`useScenePause` sets `data-paused`).
+- Quiet pages (cart, account, orders, saved, help, legal) sit on the shop's stars painted once and left still (`ui/QuietSky.tsx`). Forms and long reads never sit on something that moves.
+- The five worlds are one journey: falling through the hole at the end of one opens the next print's. The dots at the top left go to any of them, and the button always belongs to the piece being shown.
 - The flight is a choice, never a toll: its rail names the five stops, jumps to any of them, and "Skip the flight" lands past it.
 
 ## 6. Voice
@@ -243,7 +248,9 @@ The one sanctioned "effect" is the black hole bending the wordmark into an Einst
 ## 7. Imagery
 
 - **The garment back, front and centre.** Each piece is photographed from the back so the print reads, on a plain light wall. Square or 4:5, never cropped through the print.
-- **Artwork plates** are shown whole on paper-coloured plates.
+- **Artwork plates** are shown whole on paper-coloured plates, in the artwork's own shape, thumbnails included.
+- **The loupe** (`ui/PrintLoupe.tsx`) enlarges the real print file, so what it shows is detail that is on the garment.
+- **The whole drop in one colour** (`ui/DropInColour.tsx`) uses the studio set only, never the AI model shots, so all five are framed alike.
 - **Interim studio set (December 2026, until the owner's shoot):** every supplied colourway photo is cut from its wall and set on one paper seamless (#F3EEE5 to #E2DACC) with the same light, the same soft floor shadow and the same hanger-to-hem framing, at 4:5 (`public/images/drops/studio/`, made by `.claude/studio.py`). The garment pixels are the supplied photographs, retouched: nothing is AI-generated, and no fit, fabric or colour is changed. Baked-in colour labels are painted out with the wall around them. Each image ships at 480, 800 and 1200 px wide (`photoSrcSet`), and its box shows paper while it loads.
 - **When the shoot lands:** replace the files in `public/images/drops/studio/` under the same names (`mind-0N-<colour>.webp` plus `-480` and `-800`), or point `PHOTOS` in `src/crew/data/editorial.ts` at the new folder. On-body shots go in through the admin's gallery images.
 - **Baked-in labels** on older photos are cropped out (`.photo--crop-label`) wherever an older photo is still used.

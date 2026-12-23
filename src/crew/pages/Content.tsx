@@ -18,6 +18,8 @@ import { EarthMoon } from "../ui/EarthMoon";
 import { SolarSystem } from "../ui/SpaceCrew";
 import { Marquee, TiltPlate, useCursorPreview, Wobble } from "../ui/tricks";
 import { ProductCard } from "../ui/ProductCard";
+import { EmptyHole } from "../ui/EmptyHole";
+import { HelpLinks } from "../ui/HelpLinks";
 import { ShopSky } from "../ui/ShopSky";
 import { worldOf } from "../world/scene";
 import "../styles/content.css";
@@ -914,8 +916,11 @@ export function PolicyPage({ kind }: { kind: PolicyKind }) {
       <header className="page-head">
         <h1>{policy.title}</h1>
       </header>
-      <div className="prose">
-        <Body />
+      <div className="help-split">
+        <div className="prose">
+          <Body />
+        </div>
+        <HelpLinks />
       </div>
     </div>
   );
@@ -945,6 +950,7 @@ export function SavedPage() {
         <p role="status">Loading your saved pieces…</p>
       ) : saved.length === 0 ? (
         <div className="state">
+          <EmptyHole />
           <h2>Nothing saved yet</h2>
           <p>Save a piece from its page to find it here later.</p>
           <Link className="btn btn--light" to="/shop">
@@ -990,6 +996,7 @@ export function UnsubscribePage() {
   return (
     <div className="page">
       <div className="state state--page">
+        <EmptyHole />
         {state === "done" ? (
           <div role="status">
             <h1>You’re unsubscribed</h1>
@@ -1041,7 +1048,7 @@ export function NotFoundPage() {
       <Horizon
         className="lost-hole"
         backdrop={{ kind: "mark" }}
-        placement={{ wide: [0.5, 0.42], narrow: [0.5, 0.36], size: 0.34 }}
+        placement={{ wide: [0.5, 0.55], narrow: [0.5, 0.55], size: 0.34 }}
         pointer
       />
       <WorldSky />

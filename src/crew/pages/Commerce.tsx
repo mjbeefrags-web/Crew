@@ -46,6 +46,7 @@ import { formatMinor, formatPrice } from "../lib/money";
 import { AddressFields } from "../ui/AddressFields";
 import { RestOfTheDrop } from "../shell/CartDrawer";
 import { CartLines, Totals, useCartView, type Quote } from "../shell/CartLines";
+import { HelpLinks } from "../ui/HelpLinks";
 import { Steps } from "../ui/Steps";
 import "../styles/commerce.css";
 
@@ -862,7 +863,7 @@ function FindOrder({ reference = "" }: { reference?: string }) {
           {error}
         </p>
       )}
-      <button className="btn btn--light" type="submit" disabled={busy}>
+      <button className="btn btn--dark" type="submit" disabled={busy}>
         {busy ? "Looking…" : "Find my order"}
       </button>
     </form>
@@ -883,7 +884,10 @@ export function FindOrderPage() {
           Enter your order reference and the mobile number you ordered with.
         </p>
       </header>
-      <FindOrder />
+      <div className="help-split">
+        <FindOrder />
+        <HelpLinks />
+      </div>
     </div>
   );
 }

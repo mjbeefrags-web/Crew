@@ -1,4 +1,7 @@
-﻿import { lazy } from "react";
+﻿// First: it declares the order of the style layers. A stylesheet that loads
+// before it would drop its whole layer to the bottom of the cascade.
+import "../crew/crew.css";
+import { lazy } from "react";
 import {
   Navigate,
   Route,

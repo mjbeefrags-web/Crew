@@ -1,0 +1,236 @@
+/* The print under a loupe (ui/PrintLoupe.tsx) and the whole drop in one
+   colour (ui/DropInColour.tsx). Layers are declared in crew.css. */
+
+@layer s09-home-the-event {
+  .loupe {
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+    margin: 0;
+  }
+
+  .loupe figcaption {
+    color: var(--ink-dim);
+    font-size: var(--fs-md);
+  }
+
+  .loupe-plate {
+    --lx: 0.5;
+    --ly: 0.46;
+    --glass: clamp(148px, 17vw, 232px);
+    position: relative;
+    width: min(100%, 520px, 62svh);
+    container-type: inline-size;
+    cursor: none;
+    touch-action: pan-y;
+  }
+
+  .loupe-plate > img {
+    width: 100%;
+    border-radius: var(--r-plate);
+    box-shadow:
+      0 0 0 1px rgb(var(--rgb-ink) / 0.1),
+      0 40px 70px -40px rgb(var(--rgb-ink) / 0.55);
+  }
+
+  /* The glass moves by percentages of the plate; the print inside it moves
+     the other way, so what is under its middle stays under its middle. */
+  .loupe-glass {
+    position: absolute;
+    left: calc(var(--lx) * 100%);
+    top: calc(var(--ly) * 100%);
+    width: var(--glass);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--field);
+    box-shadow:
+      0 0 0 5px var(--ink),
+      0 0 0 6px rgb(var(--rgb-white) / 0.5),
+      0 26px 40px -12px rgb(var(--rgb-ink) / 0.6);
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  .loupe-glass img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(100cqw * var(--zoom));
+    max-width: none;
+    height: auto;
+    aspect-ratio: 664 / 900;
+    translate: calc(var(--lx) * -100%) calc(var(--ly) * -100%);
+  }
+
+  /* The whole drop in one colour. */
+
+  .hue {
+    width: 100%;
+    max-width: var(--wide);
+    margin: 0 auto;
+    display: grid;
+    gap: clamp(24px, 4vh, 40px);
+  }
+
+  .hue-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 40px;
+    align-items: end;
+    justify-content: space-between;
+  }
+
+  .hue-head h2,
+  .hue-head h3 {
+    max-width: 14ch;
+    font-size: var(--t-1);
+    line-height: 0.95;
+  }
+
+  .hue-colours {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .hue-colours legend {
+    margin-bottom: 10px;
+    padding: 0;
+    font-size: var(--fs-md);
+    font-weight: 700;
+  }
+
+  .hue-colours legend span {
+    margin-left: 8px;
+    color: var(--star-dim);
+    font-weight: 400;
+  }
+
+  .hue .quick-swatches {
+    min-height: 44px;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .hue .quick-swatch > span:first-of-type {
+    width: 32px;
+    height: 32px;
+  }
+
+  .hue .quick-swatch::before {
+    inset: -7px;
+  }
+
+  .hue .quick-swatch input:checked + span {
+    box-shadow:
+      0 0 0 3px var(--space),
+      0 0 0 5px var(--star);
+  }
+
+  .hue .quick-swatch input:focus-visible + span {
+    box-shadow:
+      0 0 0 3px var(--space),
+      0 0 0 5px var(--disk);
+  }
+
+  .hue-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(6px, 0.8vw, 12px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hue-row a {
+    /* Holds the hidden colour name inside the swiping row. */
+    position: relative;
+    display: grid;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .hue-photo {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--r-plate);
+    background: var(--paper);
+  }
+
+  .hue-photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .hue-dye {
+    clip-path: inset(100% 0 0);
+  }
+
+  .hue-dye[data-ready] {
+    animation: hue-rise 720ms cubic-bezier(0.645, 0.045, 0.355, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  @keyframes hue-rise {
+    from {
+      clip-path: inset(100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  .hue-name {
+    font-size: var(--fs-body);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .hue-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    align-items: center;
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hue-row a:hover .hue-name {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  /* Phones: the row swipes, two and a bit at a time. */
+  @media (max-width: 759px) {
+    .hue-row {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 44vw;
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      overflow-x: auto;
+      scroll-padding-inline: var(--gutter);
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+    .hue-row li {
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hue-dye,
+    .hue-dye[data-ready] {
+      animation: none;
+    }
+  }
+}

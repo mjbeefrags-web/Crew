@@ -15,9 +15,9 @@ import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { PageCurtain } from "./PageCurtain";
 import { OrbitLoader } from "../ui/OrbitLoader";
+import { QuietSky } from "../ui/QuietSky";
 import { useBackup } from "../../services/backupCatalog";
 import { ErrorBoundary } from "./ErrorBoundary";
-import "../crew.css";
 
 function Toast() {
   const notice = useUiStore((state) => state.notice);
@@ -87,6 +87,9 @@ function useSessionBootstrap() {
   }, [setInitialized]);
 }
 
+/** Pages with a sky of their own; every other page gets the still one. */
+const SKIES = ["/", "/shop", "/about", "/contact"];
+
 /** Long reads get a thin progress line under the header (where supported). */
 const READING = ["/about", "/delivery", "/returns", "/privacy", "/terms"];
 
@@ -140,6 +143,7 @@ export function CrewLayout() {
       {reading && <div className="read-progress" aria-hidden="true" />}
       <PageCurtain />
       <main id="main" ref={main} tabIndex={-1}>
+        {!SKIES.includes(location.pathname) && <QuietSky />}
         <ErrorBoundary>
           <Suspense fallback={<PageFallback />}>
             <Outlet />

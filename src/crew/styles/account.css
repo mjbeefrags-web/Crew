@@ -39,10 +39,145 @@
 }
 
 @layer s14-account-and-auth {
+  /* The hole and the badge, over the title and beside the tag. Its edges
+     melt into the page's own stars. */
+  .auth-hole {
+    z-index: -1;
+    inset: calc(var(--header) * -1) auto auto calc(50% - 50vw);
+    width: 58vw;
+    height: 66svh;
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      rgb(var(--rgb-black)) 72%,
+      transparent
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      rgb(var(--rgb-black)) 72%,
+      transparent
+    );
+  }
+
+  /* Without the shader the hole is drawn alone on black: a tighter edge. */
+  .auth-hole:not([data-mode="webgl"]) {
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      rgb(var(--rgb-black)) 34%,
+      transparent 84%
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      rgb(var(--rgb-black)) 34%,
+      transparent 84%
+    );
+  }
+
+  .auth-scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    gap: 32px clamp(32px, 6vw, 96px);
+    align-items: end;
+    width: 100%;
+    max-width: 1240px;
+  }
+
+  .auth-head {
+    display: grid;
+    gap: 14px;
+    align-self: start;
+    /* Under the badge, wherever the screen's height puts it. */
+    margin-top: calc(65svh - var(--header) - 40px);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .auth-head h1 {
+    font-size: var(--t-1);
+    text-wrap: balance;
+  }
+
+  .auth-head p {
+    max-width: 34ch;
+    font-size: var(--t-5);
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+
   .auth-panel {
     display: grid;
     gap: 20px;
-    width: min(480px, 100%);
+    align-self: start;
+    width: 100%;
+    padding-top: 22px;
+  }
+
+  /* The top of the tag: a punched hole, the name line, the badge. */
+  .auth-tag {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    min-height: 56px;
+    padding-bottom: 18px;
+    border-bottom: 1.5px dashed var(--ink-line);
+  }
+
+  .auth-tag-hole {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--space);
+    box-shadow:
+      inset 0 2px 3px rgb(var(--rgb-black) / 0.8),
+      0 0 0 4px var(--paper-2);
+  }
+
+  .auth-tag-name {
+    display: grid;
+    gap: 2px;
+    color: var(--ink-dim);
+    font-size: var(--fs-sm);
+  }
+
+  .auth-tag-name b {
+    overflow: hidden;
+    min-height: 1.4em;
+    border-bottom: 1.5px solid var(--ink-line);
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: var(--fs-lg);
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .auth-tag-mark {
+    grid-column: 3;
+    width: 74px;
+    aspect-ratio: 480 / 284;
+    background: var(--ink);
+    -webkit-mask: url("/images/brand/crew-logo-white.webp") center / contain
+      no-repeat;
+    mask: url("/images/brand/crew-logo-white.webp") center / contain no-repeat;
+  }
+
+  @media (max-width: 899px) {
+    .auth-scene {
+      grid-template-columns: minmax(0, 480px);
+      justify-content: center;
+      gap: 20px;
+    }
+    .auth-hole {
+      width: 100vw;
+      height: 36svh;
+    }
+    .auth-head {
+      gap: 8px;
+      margin-top: calc(33svh - var(--header) - 40px);
+    }
+    .auth-head p {
+      font-size: var(--fs-base);
+    }
   }
 
   .auth-links {

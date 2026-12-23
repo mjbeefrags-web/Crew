@@ -46,6 +46,12 @@ export type Scene = {
 
 /** How far the journey goes, in print units. The hole is just past it. */
 export const JOURNEY = 12;
+/** How much further the fall into the hole goes, before the next world. */
+export const FALL = 1.2;
+/** The hole's radius on screen, in print units: it comes up as you near it,
+ *  and by the end of the fall it is wider than any screen. */
+export const holeRadius = (travel: number) =>
+  0.32 / Math.max(JOURNEY + 1.25 - travel, 0.05) + 0.012;
 /** Where the first glide stops: through the picture, inside the world. */
 export const INSIDE = 2.1;
 

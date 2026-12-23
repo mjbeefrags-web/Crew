@@ -1,6 +1,6 @@
 import {
   centring,
-  JOURNEY,
+  holeRadius,
   opening,
   presence,
   project,
@@ -237,7 +237,7 @@ export async function createArtWorld(
     gl.uniform1f(uniforms.travel, travel);
     gl.uniform1f(uniforms.time, time % 600);
     gl.uniform1f(uniforms.open, open);
-    gl.uniform1f(uniforms.hole, 0.32 / (JOURNEY + 1.25 - travel) + 0.012);
+    gl.uniform1f(uniforms.hole, holeRadius(travel));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     let n = 0;

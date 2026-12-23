@@ -10,6 +10,8 @@ import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
 import { photoFor } from "../data/editorial";
 import { psychedelicThumb } from "../../data/psychedelic";
+import { DropInColour } from "../ui/DropInColour";
+import { PrintLoupe } from "../ui/PrintLoupe";
 import { worldOf } from "../world/scene";
 
 /** Two cut-outs from each print that jump out of its cover when you point
@@ -349,14 +351,16 @@ export function HomePage() {
             About CREW
           </Link>
         </div>
+        <PrintLoupe editorial={editorials[1] ?? editorials[0]!} />
       </section>
 
-      <section className="closing" aria-labelledby="closing-title">
-        <h2 id="closing-title">All five, in every colour</h2>
-        <Link className="btn btn--light" to="/shop">
-          Shop the collection
-        </Link>
-      </section>
+      <div className="closing">
+        <DropInColour title="All five, in every colour">
+          <Link className="btn btn--light" to="/shop">
+            Shop the collection
+          </Link>
+        </DropInColour>
+      </div>
     </>
   );
 }

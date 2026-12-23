@@ -11,6 +11,7 @@ import {
   useProductList,
 } from "../lib/catalog";
 import { ProductCard } from "../ui/ProductCard";
+import { DropInColour } from "../ui/DropInColour";
 import { ShopSky } from "../ui/ShopSky";
 import { FeaturePlate, LineUp, PieceRail } from "../ui/ShopStage";
 import "../styles/shop.css";
@@ -437,12 +438,14 @@ export function ShopPage() {
               <FeaturePlate key={product.id} product={product} index={index} />
             ))}
             <footer className="shop-end">
-              <Link className="btn btn--line" to="/looks">
-                See all five side by side
-              </Link>
-              <p>
-                Model photos are AI-generated. The print is the real artwork.
-              </p>
+              <DropInColour title="Now pick one colour for all five">
+                <Link className="btn btn--line" to="/looks">
+                  See all five side by side
+                </Link>
+                <p>
+                  Model photos are AI-generated. The print is the real artwork.
+                </p>
+              </DropInColour>
             </footer>
           </div>
         ) : (

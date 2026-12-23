@@ -641,9 +641,10 @@
     gap: 16px clamp(20px, 4vw, 56px);
     align-items: end;
     padding: 72px var(--gutter) clamp(20px, 4vh, 36px);
+    /* Dark right behind the words: any of the prints can be under them. */
     background: linear-gradient(
       to top,
-      rgb(var(--rgb-space) / 0.88),
+      rgb(var(--rgb-space) / 0.94) 45%,
       rgb(var(--rgb-space) / 0)
     );
     pointer-events: none;
@@ -652,6 +653,103 @@
   .world-journey,
   .world-copy .btn {
     pointer-events: auto;
+  }
+
+  /* One dot for each world, top left: where you are, and a way to any. */
+  .world-rail {
+    position: absolute;
+    z-index: 2;
+    top: 14px;
+    left: calc(var(--gutter) - 14px);
+  }
+
+  .world-rail ol {
+    display: flex;
+    margin: 0;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: rgb(var(--rgb-space) / 0.72);
+    list-style: none;
+  }
+
+  .world-rail button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+
+  .world-rail button::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--star);
+    transition: scale 200ms ease-out;
+  }
+
+  .world-rail button[aria-current]::before {
+    background: var(--disk);
+    box-shadow: none;
+    scale: 1.3;
+  }
+
+  .world-rail button:focus-visible {
+    outline: 2px solid var(--disk);
+    outline-offset: -6px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .world-rail button:not([aria-current]):hover::before {
+      background: var(--star);
+      scale: 1.3;
+    }
+  }
+
+  /* In the dark of the hole, once you reach it: where it leads. The hole is
+     centred 44% down and 0.228 of the height across (artWorld.ts). */
+  .world-next {
+    position: absolute;
+    z-index: 1;
+    top: 44%;
+    left: 50%;
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    width: min(80vw, 32svh);
+    translate: -50% -50%;
+    text-align: center;
+    pointer-events: none;
+    animation: world-next-in 420ms 260ms ease-out both;
+  }
+
+  .world-next p {
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+  }
+
+  .world-next strong {
+    font-family: var(--display);
+    font-size: var(--fs-2xl);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .world-next .btn {
+    margin-top: 10px;
+    pointer-events: auto;
+  }
+
+  @keyframes world-next-in {
+    from {
+      opacity: 0;
+      scale: 0.94;
+    }
   }
 
   .world-words {
@@ -709,8 +807,12 @@
 
   @media (prefers-reduced-motion: reduce) {
     .world-room,
-    .world-journey span {
+    .world-journey span,
+    .world-rail button::before {
       transition: none;
+    }
+    .world-next {
+      animation: none;
     }
   }
 }

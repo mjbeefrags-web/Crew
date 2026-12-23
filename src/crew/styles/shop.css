@@ -941,13 +941,7 @@
   }
 
   .shop-end {
-    display: grid;
-    gap: 20px;
-    justify-items: center;
     padding: clamp(40px, 8vh, 96px) 0;
-    color: var(--star-dim);
-    font-size: var(--fs-md);
-    text-align: center;
   }
 
   /* Loading: the shapes of what is coming, breathing. */

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import cut from "./scenes.json";
 import {
+  FALL,
+  holeRadius,
   JOURNEY,
   opening,
   presence,
@@ -35,6 +37,18 @@ describe("a print's world", () => {
       expect(
         pieces.filter((p) => presence(p.z, travel) > 0.5).length,
       ).toBeGreaterThan(5);
+  });
+
+  it("closes over the whole screen by the end of the fall", () => {
+    let last = 0;
+    for (let travel = 0; travel <= JOURNEY + FALL; travel += 0.1) {
+      expect(holeRadius(travel)).toBeGreaterThan(last);
+      last = holeRadius(travel);
+    }
+    // At the hole there is room round it; at the end, none on any screen.
+    expect(holeRadius(JOURNEY)).toBeLessThan(0.3);
+    expect(holeRadius(JOURNEY + FALL)).toBeGreaterThan(4);
+    expect(Number.isFinite(holeRadius(JOURNEY + 5))).toBe(true);
   });
 
   it("holds the way in still, dead ahead, once inside", () => {
