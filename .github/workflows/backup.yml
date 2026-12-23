@@ -1,22 +1,25 @@
 name: Database backup
 
-# Weekly database backup to Cloudflare R2 (free 10 GB). Runs every Sunday at
-# 03:00 Cairo (01:00 UTC). A monthly test restore job is a separate workflow
-# you can trigger manually when you want to verify the backups are restorable.
+# A copy of the production database every night (03:00 Cairo in winter), kept
+# in Cloudflare R2 (free up to 10 GB). Every copy is restored into a throwaway
+# database before it is uploaded, so a green run means a copy that works.
 #
-# Requires:
+# Kept: 14 nightly copies, and Sunday's copy for 12 weeks.
+#
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   DATABASE_URL           Neon direct (unpooled) URL
 #   R2_ACCOUNT_ID          Cloudflare account ID
-#   R2_ACCESS_KEY_ID       R2 API token with Object Read/Write
-#   R2_SECRET_ACCESS_KEY   R2 API token secret
-#   R2_BUCKET              Bucket name (e.g. crewww-backups)
-#   DATABASE_URL           Neon direct URL (DATABASE_URL_UNPOOLED) or pooled URL
-#   PGPASSWORD             If DATABASE_URL doesn't include the password
+#   R2_ACCESS_KEY_ID       R2 API token with Object Read & Write on the bucket
+#   R2_SECRET_ACCESS_KEY   its secret
+#   R2_BUCKET              private bucket, e.g. crewww-backups
+#   BACKUP_PASSPHRASE      optional: encrypts the copies. Keep it somewhere
+#                          else too; without it they cannot be opened.
 #
-# All secrets go in Settings > Secrets and variables > Actions.
+# Setting it up and restoring a copy: docs/orders-go-live.md.
 
 on:
   schedule:
-    - cron: "0 1 * * 0"  # 03:00 Cairo (01:00 UTC) every Sunday
+    - cron: "0 1 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,19 +29,17 @@ concurrency:
   group: backup
   cancel-in-progress: false
 
-env:
-  R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-  R2_BUCKET: ${{ secrets.R2_BUCKET }}
-  DATABASE_URL: ${{ secrets.DATABASE_URL }}
-  PGPASSWORD: ${{ secrets.PGPASSWORD }}
-
 jobs:
   backup:
     name: Backup to R2
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
     steps:
       # Without these there is no backup at all, so this stays red until they
       # are set: a green run here must mean a copy exists.
@@ -53,44 +54,75 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v5
-      - name: Install pg_dump and rclone
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -qq -y postgresql-client rclone
-      - name: Configure rclone for R2
-        run: |
-          mkdir -p ~/.config/rclone
-          cat > ~/.config/rclone/rclone.conf <<EOF
-          [r2]
-          type = s3
-          provider = Cloudflare
-          env_auth = false
-          access_key_id = ${R2_ACCESS_KEY_ID}
-          secret_access_key = ${R2_SECRET_ACCESS_KEY}
-          endpoint = https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com
-          acl = private
-          EOF
-      - name: Dump database
+      - name: Install the matching Postgres tools
         run: |
           set -euo pipefail
-          TS=$(date -u +%Y%m%d-%H%M%S)
-          FILE="crewww-backup-${TS}.sql.gz"
-          pg_dump "${DATABASE_URL}" --no-owner --no-privileges --clean --if-exists | gzip -c > "${FILE}"
-          echo "FILE=${FILE}" >> $GITHUB_ENV
-          echo "SIZE=$(stat -c%s "${FILE}")" >> $GITHUB_ENV
-      - name: Upload to R2
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y postgresql-client postgresql-common rclone
+          # The app's URL names its Python driver; the Postgres tools don't know it.
+          url="${DATABASE_URL/postgresql+asyncpg:/postgresql:}"
+          echo "::add-mask::$url"
+          echo "SOURCE_URL=$url" >> "$GITHUB_ENV"
+          # pg_dump refuses a server newer than itself.
+          major=$(( $(psql "$url" -Atqc "show server_version_num") / 10000 ))
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -qq -y "postgresql-client-$major"
+          echo "PG_MAJOR=$major" >> "$GITHUB_ENV"
+          echo "/usr/lib/postgresql/$major/bin" >> "$GITHUB_PATH"
+      - name: Dump the database
         run: |
-          rclone copy "${FILE}" "r2:${R2_BUCKET}/weekly/" --progress
-          echo "Uploaded ${FILE} ($(numfmt --to=iec ${SIZE}))"
-      - name: Prune old backups (keep 12 weeks)
+          set -euo pipefail
+          {
+            echo "ORDERS=$(psql "$SOURCE_URL" -Atqc 'select count(*) from orders')"
+            echo "PRODUCTS=$(psql "$SOURCE_URL" -Atqc 'select count(*) from products')"
+            echo "FILE=crewww-$(date -u +%Y%m%d-%H%M%S).dump"
+          } >> "$GITHUB_ENV"
+          pg_dump "$SOURCE_URL" --format=custom --schema=public --no-owner --no-privileges --file=copy.dump
+      - name: Restore it into a throwaway database
         run: |
-          rclone delete "r2:${R2_BUCKET}/weekly/" --min-age 12w --progress
+          set -euo pipefail
+          docker run -d --name restore-check -e POSTGRES_PASSWORD=throwaway \
+            -p 127.0.0.1:5499:5432 "postgres:$PG_MAJOR-alpine" > /dev/null
+          target=postgresql://postgres:throwaway@127.0.0.1:5499/postgres
+          for _ in $(seq 60); do psql "$target" -Atqc "select 1" > /dev/null 2>&1 && break; sleep 1; done
+          bash scripts/verify-dump.sh copy.dump "$target" "$ORDERS" "$PRODUCTS"
+          docker rm -f restore-check > /dev/null
+      - name: Encrypt it
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::notice::BACKUP_PASSPHRASE is not set: the copy is protected by the bucket's own access only."
+            mv copy.dump "$FILE"
+            exit 0
+          fi
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            --output "$FILE.gpg" copy.dump 3<<< "$BACKUP_PASSPHRASE"
+          rm copy.dump
+          echo "FILE=$FILE.gpg" >> "$GITHUB_ENV"
+      - name: Upload, then clear old copies
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          # The token may write files but not create buckets.
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+        run: |
+          set -euo pipefail
+          rclone copy "$FILE" "r2:$R2_BUCKET/daily/"
+          rclone check . "r2:$R2_BUCKET/daily/" --one-way --include "/$FILE"
+          if [ "$(date -u +%u)" = 7 ]; then rclone copy "$FILE" "r2:$R2_BUCKET/weekly/"; fi
+          rclone delete "r2:$R2_BUCKET/daily/" --min-age 14d
+          rclone delete "r2:$R2_BUCKET/weekly/" --min-age 12w
+          echo "Saved $FILE ($(du -h "$FILE" | cut -f1)): $ORDERS orders, $PRODUCTS products." >> "$GITHUB_STEP_SUMMARY"
       - name: Notify on failure
         if: failure()
         env:
           HOOK: ${{ secrets.DISCORD_DEVOPS_WEBHOOK_URL || secrets.DISCORD_WEBHOOK_URL }}
         run: |
           [ -z "$HOOK" ] && exit 0
-          jq -n --arg sha "${GITHUB_SHA::7}" \
-            '{username:"CREW DevOps", content:("Backup failed at commit " + $sha), allowed_mentions:{parse:[]}}' \
-            | curl -s -H "Content-Type: application/json" -d @- "$HOOK"
+          jq -n '{username:"CREW DevOps", content:"Last night\u2019s database backup failed. Open the Database backup run on GitHub to see why.", allowed_mentions:{parse:[]}}' \
+            | curl -sf -H "Content-Type: application/json" -d @- "$HOOK"
