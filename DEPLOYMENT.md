@@ -90,10 +90,11 @@ pipeline.
 
 - No production database reset or wipe. Before each new API version goes live,
   Railway runs `python -m app.predeploy` (the service's _Pre-deploy command_ in Railway → crewww-api → Settings → Deploy; `backend/railway.json` mirrors it):
-  `alembic upgrade head`, then `app.seed`, which adds missing products and
-  variants and syncs existing ones (names, copy, images, currency, prices) with
-  `backend/app/seed.py`. Orders and customers are never touched. **Change a
-  price in `seed.py`, push, and it is live.**
+  `alembic upgrade head`, then `app.seed`, which only creates catalogue
+  products the database does not have. Existing products, prices, stock,
+  orders and customers are never touched. **Change a live price in the owner
+  console, not in `seed.py`.** (`python -m app.seed --reset` restores the
+  starting catalogue and refuses to run in staging or production.)
 - No secrets in the repository; every credential comes from GitHub secrets or
   the Railway environment.
 - No deploy from a pull request or from any branch other than `main`.

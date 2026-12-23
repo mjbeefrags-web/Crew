@@ -105,6 +105,9 @@ Copy `.env.example` to `.env`. Important values:
 | `VITE_FULFILLMENT_ENDPOINT` | Optional external order hook | empty by default |
 | `APP_ENV`, `DEBUG` | Runtime mode | `docker` locally, `production` live with debug off |
 | `PAYMENT_MODE`, `EMAIL_MODE`, `AI_PROVIDER` | Mocked integrations | `mock`, `console`, `local` |
+| `OWNER_ALERT_EMAIL` | Where "New order" emails go | empty: the shop's own address |
+| `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | S3-compatible bucket for product photos | empty: local disk, wiped by every Railway deploy |
+| `MAINTENANCE_SCHEDULE` | Daily clean-up in staging/production | `dry-run` (only counts), `on`, `off` |
 | `WEB_CONCURRENCY`, `ENABLE_METRICS`, `TRUST_PROXY_HEADERS` | Uvicorn workers, metrics, proxy headers | 2, 0, true in Compose |
 | `OAUTH_REDIRECT_BASE`, `OAUTH_SUCCESS_ORIGIN` | Public API origin and storefront return origin for social sign-in | empty locally; required (`https`) in production once a provider is set |
 | `GOOGLE_/FACEBOOK_/INSTAGRAM_OAUTH_CLIENT_ID` + `_SECRET` | Social sign-in provider keys | empty; a provider is only offered when both values are set |
@@ -187,10 +190,10 @@ while `railway run` executes so a stale local setting cannot break migrations.
   `e7f8a9b0c1d2_profile_addresses` →
   `f8a1b2c3d4e5_admin_audit_log` →
   `b2c3d4e5f6a7_social_accounts`. Use migrations, never `create_all`.
-- **Backups**: RPO 24 h, RTO 4 h; retention 7 daily / 4 weekly / 2 monthly;
-  `pg_dump --format=custom`, verified with `pg_restore --list`; off-host copy
-  via `rclone sync ./backups remote:crewww-backups --checksum`; quarterly
-  restore drill. **WAL archiving / point-in-time recovery is not configured.**
+- **Backups**: `.github/workflows/backup.yml`, nightly to Cloudflare R2 once its
+  secrets exist (it fails loudly until then); every copy is restored into a
+  throwaway database first; 14 nightly and 12 weekly copies. RPO 24 h, RTO
+  4 h. **WAL archiving / point-in-time recovery is not configured.**
 - **Monitoring**: uptime (storefront, health, readiness, TLS expiry), Cloudflare
   Web Analytics for real LCP/INP, optional Sentry for errors, synthetic
   Playwright journeys and `npm run perf:check`. Alerts: two consecutive uptime
@@ -240,7 +243,8 @@ docker compose exec -T db pg_dump -U crewww crewww > crewww-backup.sql
 Get-Content .\crewww-backup.sql | docker compose exec -T db psql -U crewww -d crewww
 ```
 
-No backup is created automatically. Keep dump files private and outside the
+The nightly job is the automatic backup; setting it up and restoring one of
+its copies is in [orders-go-live.md](orders-go-live.md). Keep dump files private and outside the
 git workspace. The local live mirror setup is described in the "Local
 development without Docker" section above.
 

@@ -33,6 +33,7 @@ const commerce = <T,>(
 const CartPage = lazy(() => commerce((m) => m.CartPage));
 const CheckoutPage = lazy(() => commerce((m) => m.CheckoutPage));
 const OrderPage = lazy(() => commerce((m) => m.OrderPage));
+const FindOrderPage = lazy(() => commerce((m) => m.FindOrderPage));
 
 const account = <T,>(pick: (m: typeof import("../crew/pages/Account")) => T) =>
   import("../crew/pages/Account").then((m) => ({ default: pick(m) }));
@@ -47,6 +48,7 @@ const AboutPage = lazy(() => content((m) => m.AboutPage));
 const ContactPage = lazy(() => content((m) => m.ContactPage));
 const PolicyPage = lazy(() => content((m) => m.PolicyPage));
 const SavedPage = lazy(() => content((m) => m.SavedPage));
+const UnsubscribePage = lazy(() => content((m) => m.UnsubscribePage));
 const NotFoundPage = lazy(() => content((m) => m.NotFoundPage));
 
 const AdminConsole = lazy(() => import("../crew/admin/AdminConsole"));
@@ -99,6 +101,8 @@ export function App() {
         <Route path="cart" element={<CartPage />} />
         <Route path="checkout" element={<CheckoutPage />} />
         <Route path="order/:orderId" element={<OrderPage />} />
+        <Route path="find-order" element={<FindOrderPage />} />
+        <Route path="unsubscribe" element={<UnsubscribePage />} />
         <Route path="saved" element={<SavedPage />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />

@@ -144,3 +144,20 @@ __all__ = [
     "optional_user",
     "require_permission",
 ]
+
+
+async def shopper(
+    request: Request,
+    user: Annotated[User | None, Depends(optional_user)],
+) -> User | None:
+    """The signed-in customer, or None for a guest.
+
+    An expired sign-in is neither: treating it as a guest would put a
+    customer's cart or order outside their account. It answers 401, and the
+    storefront renews the session and repeats the request.
+    """
+    if user is None and request.headers.get("authorization"):
+        raise api_error(
+            status.HTTP_401_UNAUTHORIZED, "invalid_token", "Your session is invalid or expired."
+        )
+    return user

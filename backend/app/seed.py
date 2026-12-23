@@ -1,3 +1,16 @@
+"""The starting catalogue: ``python -m app.seed``.
+
+By default this only fills gaps: a product in ``PRODUCTS`` that the database
+does not have yet is created, and nothing that exists is touched. Prices,
+names, photos and stock belong to the owner once they are in the database,
+and this runs before every deploy (app/predeploy.py).
+
+``python -m app.seed --reset`` puts the five pieces back to the values below
+and archives everything else. It is for a local or test database and refuses
+to run in staging or production.
+"""
+
+import argparse
 import asyncio
 import re
 from dataclasses import dataclass
@@ -133,7 +146,9 @@ PRODUCTS = [*BASE_PRODUCTS, *PSYCHEDELIC_PRODUCTS]
 SIZES = ["S", "M", "L", "XL"]
 
 
-async def seed() -> None:
+async def seed(*, reset: bool = False) -> None:
+    if reset and get_settings().app_env in {"staging", "production"}:
+        raise RuntimeError("Refusing to reset the catalogue outside a local database.")
     async with SessionFactory() as session:
         category = await session.scalar(select(Category).where(Category.slug == "hoodies"))
         if category is None:
@@ -158,19 +173,22 @@ async def seed() -> None:
                 session.add(Category(name=name.replace("-", " ").title(), slug=name))
         await session.flush()
 
-        # Retire anything outside the psychedelic edit without breaking order
+        # Reset only: retire anything outside the psychedelic edit without breaking order
         # history: archived products leave the public catalogue but their
         # variants and past order items stay intact.
-        kept_slugs = {product_seed.slug for product_seed in PRODUCTS}
-        for product in (await session.scalars(select(Product))).all():
-            if product.slug not in kept_slugs and product.status != "archived":
-                product.status = "archived"
-                product.featured = False
-                product.is_new = False
-                product.best_seller = False
+        if reset:
+            kept_slugs = {product_seed.slug for product_seed in PRODUCTS}
+            for product in (await session.scalars(select(Product))).all():
+                if product.slug not in kept_slugs and product.status != "archived":
+                    product.status = "archived"
+                    product.featured = False
+                    product.is_new = False
+                    product.best_seller = False
 
         for index, product_seed in enumerate(PRODUCTS):
             product = await session.scalar(select(Product).where(Product.slug == product_seed.slug))
+            if product is not None and not reset:
+                continue  # The owner's now: never overwrite it.
             collection = await session.scalar(
                 select(Collection).where(Collection.name == product_seed.collection)
             )
@@ -288,4 +306,10 @@ async def seed() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(seed())
+    parser = argparse.ArgumentParser(description="Create missing catalogue products.")
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="overwrite the catalogue with the starting values (local databases only)",
+    )
+    asyncio.run(seed(reset=parser.parse_args().reset))

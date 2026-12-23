@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from redis.asyncio import Redis
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -45,6 +46,7 @@ from app.models import (
     AnalyticsEvent,
     Cart,
     ContactMessage,
+    EmailOutbox,
     InventoryReservation,
     ProductVariant,
     RefreshSession,
@@ -191,6 +193,15 @@ async def run(
                 None,
             ),
         ),
+        (
+            "email_outbox",
+            (
+                EmailOutbox,
+                EmailOutbox.created_at,
+                now - timedelta(days=settings.outbox_retention_days),
+                EmailOutbox.status != "pending",
+            ),
+        ),
     ]
 
     results: list[PurgeResult] = []
@@ -232,6 +243,7 @@ async def run(
             "guest_cart_retention_days": settings.guest_cart_retention_days,
             "contact_retention_days": settings.contact_retention_days,
             "audit_log_retention_days": settings.audit_log_retention_days,
+            "outbox_retention_days": settings.outbox_retention_days,
             "batch_size": settings.maintenance_batch_size,
             "max_batches": settings.maintenance_max_batches,
         },
@@ -256,6 +268,61 @@ async def run(
         ),
     )
     return summary
+
+
+class DailyCleanup:
+    """Runs the retention job once a day inside the API.
+
+    MAINTENANCE_SCHEDULE decides what it does: ``dry-run`` (the default) only
+    counts and logs, ``on`` deletes. With Redis, a day's run is claimed first,
+    so restarts and extra instances never repeat it.
+    """
+
+    KEY = "maintenance:claimed"
+
+    def __init__(
+        self,
+        settings: Settings,
+        sessions: async_sessionmaker[AsyncSession],
+        redis: Redis | None,
+        *,
+        first_after: float = 600,
+        every: float = 86400,
+    ) -> None:
+        self._settings, self._sessions, self._redis = settings, sessions, redis
+        self._first_after, self._every = first_after, every
+        self._task: asyncio.Task[None] | None = None
+
+    def start(self) -> None:
+        if self._settings.maintenance_schedule != "off":
+            self._task = asyncio.create_task(self._loop())
+
+    async def stop(self) -> None:
+        if self._task is not None:
+            self._task.cancel()
+            await asyncio.gather(self._task, return_exceptions=True)
+            self._task = None
+
+    async def once(self) -> dict[str, Any] | None:
+        """One run, or None when today's was already claimed."""
+        if self._redis is not None and not await self._redis.set(
+            self.KEY, datetime.now(UTC).isoformat(), nx=True, ex=int(self._every * 0.95)
+        ):
+            return None
+        return await run(
+            self._settings,
+            dry_run=self._settings.maintenance_schedule != "on",
+            session_factory=self._sessions,
+        )
+
+    async def _loop(self) -> None:
+        await asyncio.sleep(self._first_after)
+        while True:
+            try:
+                await self.once()
+            except Exception:
+                logger.exception("scheduled_cleanup_failed")
+            await asyncio.sleep(self._every)
 
 
 def main(argv: list[str] | None = None) -> int:

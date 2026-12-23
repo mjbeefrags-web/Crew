@@ -6,11 +6,16 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly code = "api_error",
+    /** Everything the API said about it, e.g. the new total. */
+    readonly detail: Readonly<Record<string, unknown>> = {},
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
+
+/** No answer at all (offline, DNS, a dropped connection). Status 0. */
+export const OFFLINE = "offline";
 
 let refreshFlight: Promise<boolean> | null = null;
 
@@ -52,17 +57,33 @@ export async function apiRequest<T>(
     headers.set("Content-Type", "application/json");
   const token = useAuthStore.getState().accessToken;
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers,
+      credentials: "include",
+    });
+  } catch (cause) {
+    // The browser's own words ("Failed to fetch") mean nothing to a shopper.
+    if (cause instanceof DOMException && cause.name === "AbortError")
+      throw cause;
+    throw new ApiError(
+      "We couldn’t reach the shop. Check your connection and try again.",
+      0,
+      OFFLINE,
+    );
+  }
   if (response.status === 401 && retry && !path.includes("/auth/")) {
-    if (await refreshSession()) return apiRequest<T>(path, init, false);
+    // Once more with a renewed session, or as a guest if it has ended (pages
+    // that need an account answer 401 again).
+    if ((await refreshSession()) || token)
+      return apiRequest<T>(path, init, false);
   }
   if (!response.ok) {
     let message = "The request could not be completed.";
     let code = "api_error";
+    let detail: Record<string, unknown> = {};
     try {
       const body = (await response.json()) as { detail?: unknown };
       if (
@@ -70,6 +91,7 @@ export async function apiRequest<T>(
         body.detail &&
         "message" in body.detail
       ) {
+        detail = body.detail as Record<string, unknown>;
         message = String(body.detail.message);
         code = "code" in body.detail ? String(body.detail.code) : code;
       } else if (typeof body.detail === "string") {
@@ -81,7 +103,7 @@ export async function apiRequest<T>(
     } catch {
       /* retain generic response */
     }
-    throw new ApiError(message, response.status, code);
+    throw new ApiError(message, response.status, code, detail);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;

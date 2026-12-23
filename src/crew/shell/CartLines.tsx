@@ -280,15 +280,27 @@ export function CartLines({
   );
 }
 
+/** The shop's own figures, when they differ from the ones on the page. */
+export type Quote = {
+  subtotalMinor: number;
+  deliveryMinor: number;
+  totalMinor: number;
+  currency: string;
+};
+
 export function Totals({
   method,
   showDelivery = true,
+  quote,
 }: {
   method: DeliveryMethod;
   showDelivery?: boolean;
+  quote?: Quote | null;
 }) {
-  const { summary } = useCartView();
-  const delivery = deliveryMinor(summary.subtotalMinor, method);
+  const view = useCartView();
+  const summary = quote ?? view.summary;
+  const delivery =
+    quote?.deliveryMinor ?? deliveryMinor(summary.subtotalMinor, method);
   return (
     <dl className="totals">
       <div>

@@ -221,3 +221,57 @@ async def test_job_is_idempotent(factory):
     await run(settings(), session_factory=factory)
     second = await run(settings(), session_factory=factory)
     assert second["total_deleted"] == 0
+
+
+class ClaimingRedis:
+    def __init__(self) -> None:
+        self.keys: dict[str, str] = {}
+
+    async def set(self, key, value, nx=False, ex=None):
+        assert nx and ex
+        if key in self.keys:
+            return None
+        self.keys[key] = value
+        return True
+
+
+async def test_the_daily_cleanup_only_counts_until_it_is_switched_on(factory):
+    from app.maintenance import DailyCleanup
+
+    await seed(factory)
+    counted = await DailyCleanup(settings(), factory, None).once()
+    assert counted is not None and counted["dry_run"] is True
+    assert await count(factory, AnalyticsEvent) == 2
+    live = settings().model_copy(update={"maintenance_schedule": "on"})
+    deleted = await DailyCleanup(live, factory, None).once()
+    assert deleted is not None and deleted["dry_run"] is False
+    assert await count(factory, AnalyticsEvent) == 1
+
+
+async def test_the_daily_cleanup_runs_once_a_day_across_restarts(factory):
+    from app.maintenance import DailyCleanup
+
+    redis = ClaimingRedis()
+    assert await DailyCleanup(settings(), factory, redis).once() is not None
+    assert await DailyCleanup(settings(), factory, redis).once() is None
+
+
+async def test_old_emails_are_cleaned_up_but_never_unsent_ones(factory):
+    from app.models import EmailOutbox
+
+    old = datetime.now(UTC) - timedelta(days=45)
+    async with factory() as session:
+        for status in ("sent", "pending"):
+            session.add(
+                EmailOutbox(
+                    event="x",
+                    recipient="a@example.com",
+                    status=status,
+                    created_at=old,
+                    next_attempt_at=old,
+                )
+            )
+        await session.commit()
+    await run(settings(), session_factory=factory, only={"email_outbox"})
+    async with factory() as session:
+        assert (await session.scalars(select(EmailOutbox.status))).all() == ["pending"]

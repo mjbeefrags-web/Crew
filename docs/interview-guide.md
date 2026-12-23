@@ -73,7 +73,7 @@ address makes those cookies first-party, so they work.
 | `integrations/` | Bosta, Discord, email |
 | `analytics/` | Batched event queue and business metrics |
 | `ai/` | The owners' advisor (retrieval over a corpus) |
-| `predeploy.py`, `seed.py` | Migrations + catalogue sync before each deploy |
+| `predeploy.py`, `seed.py` | Migrations + missing products before each deploy |
 
 **Layering:** route → dependency injection (`Depends(get_session)`,
 `Depends(current_user)`, `Depends(get_settings)`) → SQLAlchemy → Postgres.
@@ -98,7 +98,7 @@ secret, `DEBUG=true`, wildcard origins).
 `total_minor`): 1,000 EGP is `100000`. Never floats, so no rounding errors.
 
 Schema changes go through **Alembic** migrations; Railway runs
-`python -m app.predeploy` (migrate, then sync the catalogue) **before** the
+`python -m app.predeploy` (migrate, then add missing products) **before** the
 new version takes traffic. If it fails, the old version keeps serving.
 
 ### 3.3 Authentication

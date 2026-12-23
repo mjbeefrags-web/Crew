@@ -10,6 +10,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.core.rbac import Permission
 from app.db.session import get_session
+from app.integrations import outbox
 from app.models import User
 
 router = APIRouter(tags=["system"])
@@ -58,7 +59,7 @@ async def system_status(
     _: User = Depends(require_permission(Permission.OPS_VIEW)),
 ) -> dict[str, object]:
     checked_at = datetime.now(UTC).isoformat()
-    states: dict[str, dict[str, str]] = {}
+    states: dict[str, dict[str, object]] = {}
     warnings: list[dict[str, str]] = []
     try:
         await session.execute(text("SELECT 1"))
@@ -89,7 +90,20 @@ async def system_status(
             warnings.append(
                 {"code": "REDIS_UNAVAILABLE", "message": "Redis connection check failed."}
             )
-    states["storage"] = {"status": "not_configured", "mode": "bundled_static_assets"}
+    in_bucket = request.app.state.storage.mode == "bucket"
+    states["storage"] = (
+        {"status": "healthy", "mode": "bucket"}
+        if in_bucket
+        else {"status": "not_configured", "mode": "bundled_static_assets"}
+    )
+    if not in_bucket and settings.app_env in {"staging", "production"}:
+        warnings.append(
+            {
+                "code": "UPLOADS_TEMPORARY",
+                "message": "Uploaded product photos are lost on the next deploy: no storage "
+                "bucket is connected.",
+            }
+        )
     batcher = getattr(request.app.state, "analytics", None)
     analytics_state: dict[str, object] = {"status": "not_configured"}
     if batcher is not None:
@@ -101,7 +115,23 @@ async def system_status(
             analytics_state["status"] = "draining"
     states["worker"] = analytics_state
     states["payment"] = {"status": "degraded", "mode": settings.payment_mode}
-    states["email"] = {"status": "degraded", "mode": settings.email_mode}
+    mail: dict[str, object] = {"status": "degraded", "mode": settings.email_mode}
+    try:
+        counts = await outbox.summary(session)
+        mail.update(counts)
+        if settings.email_mode == "smtp" and not counts["failed"]:
+            mail["status"] = "healthy"
+        if counts["failed"]:
+            warnings.append(
+                {
+                    "code": "EMAIL_FAILED",
+                    "message": f"{counts['failed']} email(s) could not be delivered after a day "
+                    "of retries.",
+                }
+            )
+    except Exception:
+        await session.rollback()
+    states["email"] = mail
     if settings.payment_mode == "mock":
         warnings.append(
             {

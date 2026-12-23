@@ -324,7 +324,8 @@ class CartItemOut(BaseModel):
 
 
 class CartOut(BaseModel):
-    id: UUID
+    # None until something is added: looking at the shop stores nothing.
+    id: UUID | None
     items: list[CartItemOut]
     subtotal_minor: int
     currency: str
@@ -400,6 +401,10 @@ class CheckoutIn(BaseModel):
     shipping: ShippingIn
     delivery_method: Literal["standard", "express"] = "standard"
     payment_method: Literal["cash-on-delivery"] = "cash-on-delivery"
+    # The total the customer was shown. When it no longer matches, the order is
+    # not placed and the answer carries the new amounts. Optional, so older
+    # clients keep working.
+    expected_total_minor: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def unique_variants(self) -> "CheckoutIn":
@@ -436,6 +441,22 @@ class OrderOut(BaseModel):
     # Courier tracking number and latest courier state, once shipped.
     courier_tracking: str = ""
     courier_state: str = ""
+    # True when checkout answers with an order an earlier try already placed.
+    already_placed: bool = False
+
+
+class OrderFindIn(BaseModel):
+    reference: str = Field(min_length=1, max_length=60)
+    phone: str = Field(min_length=1, max_length=40)
+
+
+class OrderFoundOut(BaseModel):
+    id: UUID
+    key: str
+
+
+class UnsubscribeIn(BaseModel):
+    token: str = Field(min_length=1, max_length=120)
 
 
 class AdminOrderStatusIn(BaseModel):

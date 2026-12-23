@@ -19,7 +19,14 @@ from collections.abc import Iterable
 from html import escape
 from typing import Protocol
 
-from app.integrations.email import EmailMessage, EmailProvider, mask
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import egypt
+from app.core.config import Settings
+from app.core.security import link_key
+from app.integrations import outbox
+from app.integrations.email import EmailMessage
+from app.models import EmailOutbox, Order
 
 logger = logging.getLogger("crewww.email")
 
@@ -81,11 +88,20 @@ def _pieces(order: _Order) -> list[str]:
     ]
 
 
-def order_message(event: str, order: _Order, site: str) -> EmailMessage:
+def order_url(order: _Order, settings: Settings) -> str:
+    """The order page, with the code that opens it on any device.
+
+    The code sits after the ``#``: browsers keep that part to themselves, so it
+    never reaches a server log, an analytics event or a Referer header.
+    """
+    key = link_key(settings, "order", str(order.id))
+    return f"{settings.post_login_origin}/order/{order.id}#key={key}"
+
+
+def order_message(event: str, order: _Order, url: str) -> EmailMessage:
     ref = reference(order)
     total = money(order.total_minor, order.currency)
     name = order.first_name or "there"
-    url = f"{site}/order/{order.id}"
     subject, lead, after = {
         "order_received": (
             f"We've got your order {ref}",
@@ -149,12 +165,46 @@ def order_message(event: str, order: _Order, site: str) -> EmailMessage:
     return EmailMessage(subject=subject, text=text, html=html, action_url=url)
 
 
-async def send_order_email(provider: EmailProvider, order: _Order, email: str, site: str) -> None:
-    """Send the email for the order's current step; a failure is logged, never raised."""
-    event = EVENT_FOR_STATUS.get(getattr(order, "status", ""))
+def owner_message(order: Order, site: str) -> EmailMessage:
+    """What the owner needs to confirm and pack a new order."""
+    ref = reference(order)
+    address = order.shipping_address or {}
+    lines = [
+        f"New order {ref}",
+        *_pieces(order),
+        f"Total: {money(order.total_minor, order.currency)}, cash on delivery",
+        "",
+        f"{order.first_name} {order.last_name}",
+        order.phone,
+        order.email,
+        *_address(order),
+    ]
+    if address.get("latitude") is not None and address.get("longitude") is not None:
+        lines.append(
+            "Pin: " + egypt.map_link(float(address["latitude"]), float(address["longitude"]))
+        )
+    lines += ["", f"Confirm it in the console: {site}/admin", ""]
+    return EmailMessage(subject=f"New order {ref}", text="\n".join(lines))
+
+
+def queue_order_emails(
+    session: AsyncSession, order: Order, settings: Settings, *, placed: bool = False
+) -> list[EmailOutbox]:
+    """Put the email for the order's current step in the caller's transaction.
+
+    ``placed`` adds the owner's copy for a new order. A mistake in the wording
+    must never cost an order, so nothing here raises.
+    """
+    event = EVENT_FOR_STATUS.get(order.status)
     if event is None:
-        return
+        return []
     try:
-        await provider.send(event, email, order_message(event, order, site))
+        customer = order_message(event, order, order_url(order, settings))
+        owner = owner_message(order, settings.post_login_origin)
     except Exception:
-        logger.warning("order_email_failed event=%s recipient=%s", event, mask(email))
+        logger.exception("order_email_not_written event=%s", event)
+        return []
+    rows = [outbox.queue(session, event, order.email, customer)]
+    if placed and settings.owner_email:
+        rows.append(outbox.queue(session, "owner_new_order", settings.owner_email, owner))
+    return rows

@@ -108,6 +108,14 @@ const signalApiFailure = (error: unknown) =>
       },
     }),
   );
+// Cart changes go one at a time, in order. The first one gives this browser
+// its cart, so two quick adds side by side would make two carts and lose one.
+let lastChange: Promise<unknown> = Promise.resolve();
+const inOrder = (change: () => Promise<CartLine[]>): Promise<CartLine[]> => {
+  const next = lastChange.then(change, change);
+  lastChange = next;
+  return next;
+};
 const setRemoteBag = (
   lines: CartLine[],
   set: (next: Partial<CommerceState>) => void,
@@ -133,8 +141,7 @@ export const useCommerceStore = create<CommerceState>((set, get) => ({
       window.dispatchEvent(new CustomEvent("crew:add-to-cart"));
     }
     if (API_MODE) {
-      void apiCommerceService
-        .addCartLine(line)
+      void inOrder(() => apiCommerceService.addCartLine(line))
         .then((lines) => setRemoteBag(lines, set))
         .catch(signalApiFailure);
     }
@@ -150,8 +157,12 @@ export const useCommerceStore = create<CommerceState>((set, get) => ({
     if (API_MODE) {
       const line = get().cartLines[index];
       if (!line) return;
-      void apiCommerceService
-        .setCartLineQuantity(line, Math.max(1, Math.floor(quantity)))
+      void inOrder(() =>
+        apiCommerceService.setCartLineQuantity(
+          line,
+          Math.max(1, Math.floor(quantity)),
+        ),
+      )
         .then((lines) => setRemoteBag(lines, set))
         .catch(signalApiFailure);
     }
@@ -164,8 +175,7 @@ export const useCommerceStore = create<CommerceState>((set, get) => ({
     if (API_MODE) {
       const line = removedLine;
       if (!line) return;
-      void apiCommerceService
-        .removeCartLine(line)
+      void inOrder(() => apiCommerceService.removeCartLine(line))
         .then((lines) => setRemoteBag(lines, set))
         .catch(signalApiFailure);
     }
@@ -174,8 +184,7 @@ export const useCommerceStore = create<CommerceState>((set, get) => ({
     persistCart([]);
     set({ cartLines: [] });
     if (API_MODE) {
-      void apiCommerceService
-        .clearCart()
+      void inOrder(() => apiCommerceService.clearCart())
         .then((lines) => setRemoteBag(lines, set))
         .catch(signalApiFailure);
     }

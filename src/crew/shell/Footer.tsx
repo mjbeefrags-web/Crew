@@ -26,6 +26,7 @@ export function Footer() {
         </nav>
         <nav aria-label="Help">
           <h2>Help</h2>
+          <Link to="/find-order">Find my order</Link>
           <Link to="/delivery">Delivery</Link>
           <Link to="/returns">Returns</Link>
           <Link to="/contact">Contact us</Link>

@@ -47,8 +47,8 @@ Not yet exposed as explicit HIGH/BALANCED/LITE presets:
 - Public catalog GETs are cached in nginx for 30 s and in Redis for 300 s with
   pub/sub invalidation and a stampede lock.
 - Private responses (cart, orders, account, admin) are never cached publicly.
-- `backend/app/seed.py` archives products outside the psychedelic edit so
-  order history remains intact.
+- `backend/app/seed.py` only creates missing products. With `--reset` (local
+  databases only) it restores the starting values and archives the rest.
 
 ## Known constraints
 

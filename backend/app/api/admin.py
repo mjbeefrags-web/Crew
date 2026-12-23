@@ -1,11 +1,10 @@
 import asyncio
 import base64
-import os
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -20,8 +19,10 @@ from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.core.rbac import Permission, can_assign_role, is_owner, normalize_role
 from app.db.session import get_session
+from app.integrations import outbox
 from app.integrations.email import EmailProvider, get_email_provider
-from app.integrations.order_email import send_order_email
+from app.integrations.order_email import queue_order_emails
+from app.integrations.storage import StorageError
 from app.models import (
     ContactMessage,
     InventoryAdjustment,
@@ -136,10 +137,13 @@ async def upload_image(
         raise api_error(422, "invalid_image", "Invalid base64 image.") from exc
     if not content or len(content) > 5_000_000:
         raise api_error(413, "image_too_large", "Images must be under 5 MB.")
-    directory = Path(os.getenv("UPLOAD_DIR", "uploads"))
-    directory.mkdir(parents=True, exist_ok=True)
     name = f"{uuid4().hex}{suffix}"
-    (directory / name).write_bytes(content)
+    try:
+        await request.app.state.storage.save(name, content, allowed[suffix])
+    except StorageError as exc:
+        raise api_error(
+            503, "upload_failed", "The photo could not be saved. Try again in a minute."
+        ) from exc
     await record_audit(
         session,
         actor=actor,
@@ -350,6 +354,7 @@ async def update_order_status(
     order_id: UUID,
     payload: AdminOrderStatusIn,
     request: Request,
+    background: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
     actor: User = Depends(require_permission(Permission.ORDERS_UPDATE)),
     settings: Settings = Depends(get_settings),
@@ -419,9 +424,10 @@ async def update_order_status(
         request_id=request_id_from(request.headers.get("x-request-id")),
         metadata={"status_before": before_status, "status_after": payload.status},
     )
+    # The customer hears about each step (once the change is saved).
+    emails = queue_order_emails(session, order, settings)
     await session.commit()
-    # The customer hears about each step (after the change is saved).
-    await send_order_email(mailer, order, order.email, settings.post_login_origin)
+    background.add_task(outbox.deliver, request.app, emails, mailer, settings)
     return order_payload(order)
 
 

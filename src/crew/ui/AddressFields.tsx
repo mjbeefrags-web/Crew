@@ -73,9 +73,12 @@ function Problem({ id, text }: { id: string; text?: string }) {
 export function AddressFields({
   saved,
   errors,
+  onEdit,
 }: {
   saved?: Saved;
   errors: Errors;
+  /** After any change here, including the ones a map pin makes. */
+  onEdit?: () => void;
 }) {
   const savedSpot =
     saved?.latitude != null && saved?.longitude != null
@@ -150,6 +153,16 @@ export function AddressFields({
     };
     // savedSpot is fixed for this form's life.
   }, [spot]);
+
+  const edited = useRef(onEdit);
+  useEffect(() => {
+    edited.current = onEdit;
+  });
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else edited.current?.();
+  }, [spot, governorate, city, otherCity, street, postcode]);
 
   // The map echoes every pin it places; only a real move counts.
   const movePin = (next: Spot) =>

@@ -1,30 +1,41 @@
+import re
 import secrets
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 from redis.asyncio import Redis
-from sqlalchemy import select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
-from app.api.deps import current_user, get_redis, optional_user
+from app.api.deps import current_user, get_redis, shopper
 from app.core import egypt
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.core.ratelimit import limit_form
-from app.core.security import digest_token
+from app.core.security import digest_token, link_key, valid_link_key
 from app.db.session import get_session
-from app.integrations import bosta, discord
-from app.integrations.email import EmailProvider, get_email_provider
-from app.integrations.order_email import send_order_email
+from app.integrations import bosta, discord, outbox
+from app.integrations.email import EmailMessage, EmailProvider, get_email_provider
+from app.integrations.order_email import queue_order_emails, reference
 from app.models import (
     Cart,
     CartItem,
     ContactMessage,
     InventoryAdjustment,
     InventoryReservation,
+    NewsletterSubscription,
     Order,
     OrderItem,
     Payment,
@@ -41,7 +52,10 @@ from app.schemas import (
     CheckoutIn,
     ContactIn,
     NewsletterIn,
+    OrderFindIn,
+    OrderFoundOut,
     OrderOut,
+    UnsubscribeIn,
 )
 
 router = APIRouter(tags=["commerce"])
@@ -60,6 +74,43 @@ def product_filter(product_id: str):
         return Product.slug == product_id
 
 
+def set_guest_cookie(response: Response, token: str, settings: Settings) -> None:
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        max_age=60 * 60 * 24 * 30,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path="/api/v1",
+    )
+
+
+def guest_token(request: Request) -> str:
+    """This browser's guest token: the one it has, or a new one.
+
+    A token outlives its cart (carts are cleaned up after a month, or join an
+    account at sign-in), and past orders are tied to it, so it is kept.
+    """
+    token = request.cookies.get(COOKIE_NAME, "")
+    return token if len(token) >= 32 else secrets.token_urlsafe(32)
+
+
+def guest_hash(request: Request) -> str | None:
+    token = request.cookies.get(COOKIE_NAME)
+    return digest_token(token) if token else None
+
+
+async def find_cart(request: Request, session: AsyncSession, user: User | None) -> Cart | None:
+    if user:
+        owner = Cart.user_id == user.id
+    elif token_hash := guest_hash(request):
+        owner = Cart.guest_token_hash == token_hash
+    else:
+        return None
+    return await session.scalar(select(Cart).where(owner))
+
+
 async def get_or_create_cart(
     request: Request,
     response: Response,
@@ -67,64 +118,26 @@ async def get_or_create_cart(
     user: User | None,
     settings: Settings,
 ) -> Cart:
-    if user:
-        cart = await session.scalar(
-            select(Cart)
-            .where(Cart.user_id == user.id)
-            .options(
-                selectinload(Cart.items)
-                .joinedload(CartItem.variant)
-                .joinedload(ProductVariant.product)
-            )
-        )
-        if cart is None:
-            cart = Cart(user_id=user.id)
-            try:
-                session.add(cart)
-                await session.commit()
-                await session.refresh(cart)
-            except IntegrityError:
-                # Another concurrent request created the cart first.
-                await session.rollback()
-                cart = await session.scalar(select(Cart).where(Cart.user_id == user.id))
-                if cart is None:
-                    raise
+    """Only for adding: reading or emptying a cart must not store one."""
+    cart = await find_cart(request, session, user)
+    if cart is not None:
         return cart
-    token = request.cookies.get(COOKIE_NAME)
-    cart = None
-    if token:
-        cart = await session.scalar(
-            select(Cart)
-            .where(Cart.guest_token_hash == digest_token(token))
-            .options(
-                selectinload(Cart.items)
-                .joinedload(CartItem.variant)
-                .joinedload(ProductVariant.product)
-            )
-        )
-    if cart is None:
-        token = secrets.token_urlsafe(32)
-        cart = Cart(guest_token_hash=digest_token(token))
-        try:
-            session.add(cart)
-            await session.commit()
-            await session.refresh(cart)
-        except IntegrityError:
-            await session.rollback()
-            cart = await session.scalar(
-                select(Cart).where(Cart.guest_token_hash == digest_token(token))
-            )
-            if cart is None:
-                raise
-        response.set_cookie(
-            COOKIE_NAME,
-            token,
-            max_age=60 * 60 * 24 * 30,
-            httponly=True,
-            secure=settings.cookie_secure,
-            samesite="lax",
-            path="/api/v1",
-        )
+    token = "" if user else guest_token(request)
+    cart = Cart(user_id=user.id) if user else Cart(guest_token_hash=digest_token(token))
+    user_id = user.id if user else None
+    try:
+        session.add(cart)
+        await session.commit()
+        await session.refresh(cart)
+    except IntegrityError:
+        # Another request from the same shopper created the cart first.
+        await session.rollback()
+        owner = Cart.user_id == user_id if user_id else Cart.guest_token_hash == digest_token(token)
+        cart = await session.scalar(select(Cart).where(owner))
+        if cart is None:
+            raise
+    if user_id is None:
+        set_guest_cookie(response, token, settings)
     return cart
 
 
@@ -140,7 +153,7 @@ async def get_cart_items(session: AsyncSession, cart_id: UUID) -> list[CartItem]
     )
 
 
-def cart_payload(cart: Cart, items: list[CartItem]) -> CartOut:
+def cart_payload(cart: Cart | None, items: list[CartItem]) -> CartOut:
     currency = items[0].variant.product.currency if items else "EGP"
     rows = []
     subtotal = 0
@@ -163,33 +176,32 @@ def cart_payload(cart: Cart, items: list[CartItem]) -> CartOut:
                 "currency": product.currency,
             }
         )
-    return CartOut(id=cart.id, items=rows, subtotal_minor=subtotal, currency=currency)
+    return CartOut(
+        id=cart.id if cart else None, items=rows, subtotal_minor=subtotal, currency=currency
+    )
 
 
 @router.get("/cart", response_model=CartOut)
 async def read_cart(
     request: Request,
-    response: Response,
     session: AsyncSession = Depends(get_session),
-    user: User | None = Depends(optional_user),
-    settings: Settings = Depends(get_settings),
+    user: User | None = Depends(shopper),
 ) -> CartOut:
-    cart = await get_or_create_cart(request, response, session, user, settings)
-    return cart_payload(cart, await get_cart_items(session, cart.id))
+    cart = await find_cart(request, session, user)
+    return cart_payload(cart, await get_cart_items(session, cart.id) if cart else [])
 
 
 @router.delete("/cart", response_model=CartOut)
 async def empty_cart(
     request: Request,
-    response: Response,
     session: AsyncSession = Depends(get_session),
-    user: User | None = Depends(optional_user),
-    settings: Settings = Depends(get_settings),
+    user: User | None = Depends(shopper),
 ) -> CartOut:
-    cart = await get_or_create_cart(request, response, session, user, settings)
-    for item in await get_cart_items(session, cart.id):
-        await session.delete(item)
-    await session.commit()
+    cart = await find_cart(request, session, user)
+    if cart:
+        for item in await get_cart_items(session, cart.id):
+            await session.delete(item)
+        await session.commit()
     return cart_payload(cart, [])
 
 
@@ -199,7 +211,7 @@ async def add_cart_item(
     request: Request,
     response: Response,
     session: AsyncSession = Depends(get_session),
-    user: User | None = Depends(optional_user),
+    user: User | None = Depends(shopper),
     settings: Settings = Depends(get_settings),
 ) -> CartOut:
     cart = await get_or_create_cart(request, response, session, user, settings)
@@ -241,12 +253,12 @@ async def update_cart_item(
     item_id: UUID,
     payload: CartQuantityIn,
     request: Request,
-    response: Response,
     session: AsyncSession = Depends(get_session),
-    user: User | None = Depends(optional_user),
-    settings: Settings = Depends(get_settings),
+    user: User | None = Depends(shopper),
 ) -> CartOut:
-    cart = await get_or_create_cart(request, response, session, user, settings)
+    cart = await find_cart(request, session, user)
+    if cart is None:
+        raise api_error(404, "cart_item_not_found", "Cart item not found.")
     item = await session.scalar(
         select(CartItem)
         .where(CartItem.id == item_id, CartItem.cart_id == cart.id)
@@ -265,12 +277,12 @@ async def update_cart_item(
 async def remove_cart_item(
     item_id: UUID,
     request: Request,
-    response: Response,
     session: AsyncSession = Depends(get_session),
-    user: User | None = Depends(optional_user),
-    settings: Settings = Depends(get_settings),
+    user: User | None = Depends(shopper),
 ) -> CartOut:
-    cart = await get_or_create_cart(request, response, session, user, settings)
+    cart = await find_cart(request, session, user)
+    if cart is None:
+        return cart_payload(None, [])
     item = await session.scalar(
         select(CartItem).where(CartItem.id == item_id, CartItem.cart_id == cart.id)
     )
@@ -366,31 +378,75 @@ def order_payload(order: Order) -> OrderOut:
     )
 
 
+async def placed_order(
+    session: AsyncSession, key: str, request: Request, user_id: UUID | None
+) -> Order | None:
+    """The order an earlier try with this key placed, for the shopper who placed it.
+
+    A guest usually proves it with the cookie. When the first answer was lost
+    on the way, the browser never got one: then the key itself is the proof,
+    if it is long enough that nobody could guess it.
+    """
+    order = await session.scalar(
+        select(Order)
+        .where(Order.idempotency_key == key)
+        .options(selectinload(Order.items), selectinload(Order.payments))
+    )
+    if order is None:
+        return None
+    cookie = guest_hash(request)
+    same_guest = order.guest_token_hash == cookie if cookie else len(key) >= 32
+    if order.user_id != user_id or (user_id is None and not same_guest):
+        raise api_error(409, "idempotency_conflict", "This checkout key was already used.")
+    return order
+
+
+async def replay(
+    order: Order, request: Request, response: Response, session: AsyncSession, settings: Settings
+) -> OrderOut:
+    """Answer with an order that already exists."""
+    if order.user_id is None and guest_hash(request) is None:
+        token = guest_token(request)
+        order.guest_token_hash = digest_token(token)
+        await session.commit()
+        set_guest_cookie(response, token, settings)
+    return order_payload(order).model_copy(update={"already_placed": True})
+
+
+@router.get("/checkout/attempt", response_model=OrderOut)
+async def checkout_attempt(
+    request: Request,
+    response: Response,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=12, max_length=100),
+    session: AsyncSession = Depends(get_session),
+    user: User | None = Depends(shopper),
+    settings: Settings = Depends(get_settings),
+) -> OrderOut:
+    """Did a checkout whose answer never arrived go through? 404 when it did not."""
+    order = await placed_order(session, idempotency_key, request, user.id if user else None)
+    if order is None:
+        raise api_error(404, "order_not_found", "No order was placed.")
+    return await replay(order, request, response, session, settings)
+
+
 @router.post("/checkout", response_model=OrderOut, status_code=201)
 async def checkout(
     payload: CheckoutIn,
     request: Request,
+    response: Response,
+    background: BackgroundTasks,
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=12, max_length=100),
     session: AsyncSession = Depends(get_session),
-    user: User | None = Depends(optional_user),
+    user: User | None = Depends(shopper),
     settings: Settings = Depends(get_settings),
     mailer: EmailProvider = Depends(get_email_provider),
 ) -> OrderOut:
     owner_id = user.id if user else None
-    existing = await session.scalar(
-        select(Order)
-        .where(Order.idempotency_key == idempotency_key)
-        .options(selectinload(Order.items), selectinload(Order.payments))
-    )
+    existing = await placed_order(session, idempotency_key, request, owner_id)
     if existing:
-        request_guest_hash = (
-            digest_token(request.cookies[COOKIE_NAME]) if request.cookies.get(COOKIE_NAME) else None
-        )
-        if existing.user_id != owner_id or (
-            owner_id is None and existing.guest_token_hash != request_guest_hash
-        ):
-            raise api_error(409, "idempotency_conflict", "This checkout key was already used.")
-        return order_payload(existing)
+        return await replay(existing, request, response, session, settings)
+    # Every guest order is tied to a token, so its page opens again later.
+    token = None if user else guest_token(request)
     await session.rollback()
     try:
         async with session.begin():
@@ -432,12 +488,22 @@ async def checkout(
             delivery = (
                 1600 if payload.delivery_method == "express" else (0 if subtotal >= 10000 else 700)
             )
-            guest_token = request.cookies.get(COOKIE_NAME)
+            total = subtotal + delivery
+            if payload.expected_total_minor not in (None, total):
+                raise HTTPException(
+                    409,
+                    detail={
+                        "code": "price_changed",
+                        "message": "The price changed while you were checking out.",
+                        "subtotal_minor": subtotal,
+                        "delivery_minor": delivery,
+                        "total_minor": total,
+                        "currency": currency,
+                    },
+                )
             order = Order(
                 user_id=owner_id,
-                guest_token_hash=digest_token(guest_token)
-                if guest_token and user is None
-                else None,
+                guest_token_hash=digest_token(token) if token else None,
                 idempotency_key=idempotency_key,
                 email=payload.shipping.email.lower(),
                 first_name=payload.shipping.first_name,
@@ -449,7 +515,7 @@ async def checkout(
                 currency=currency,
                 subtotal_minor=subtotal,
                 delivery_minor=delivery,
-                total_minor=subtotal + delivery,
+                total_minor=total,
                 status="pending_payment",
                 items=[],
                 payments=[],
@@ -486,15 +552,13 @@ async def checkout(
                         quantity=quantity,
                     )
                 )
-            guest_token = request.cookies.get(COOKIE_NAME)
-            if owner_id:
-                cart_id = await session.scalar(select(Cart.id).where(Cart.user_id == owner_id))
-            elif guest_token:
-                cart_id = await session.scalar(
-                    select(Cart.id).where(Cart.guest_token_hash == digest_token(guest_token))
+            cart_id = await session.scalar(
+                select(Cart.id).where(
+                    Cart.guest_token_hash == digest_token(token)
+                    if token
+                    else Cart.user_id == owner_id
                 )
-            else:
-                cart_id = None
+            )
             if cart_id:
                 for cart_item in (
                     await session.scalars(select(CartItem).where(CartItem.cart_id == cart_id))
@@ -512,31 +576,22 @@ async def checkout(
                 )
             )
             order.status = "confirmed"
+            emails = queue_order_emails(session, order, settings, placed=True)
             await session.flush()
-    except IntegrityError as exc:
+    except (IntegrityError, HTTPException):
+        # A double tap: the other request may have won while this one waited
+        # (and may even have taken the last piece). Then this is its order.
         await session.rollback()
-        existing = await session.scalar(
-            select(Order)
-            .where(Order.idempotency_key == idempotency_key)
-            .options(selectinload(Order.items), selectinload(Order.payments))
-        )
-        if existing:
-            request_guest_hash = (
-                digest_token(request.cookies[COOKIE_NAME])
-                if request.cookies.get(COOKIE_NAME)
-                else None
-            )
-            if existing.user_id != owner_id or (
-                owner_id is None and existing.guest_token_hash != request_guest_hash
-            ):
-                raise api_error(
-                    409, "idempotency_conflict", "This checkout key was already used."
-                ) from exc
-            return order_payload(existing)
-        raise
+        existing = await placed_order(session, idempotency_key, request, owner_id)
+        if existing is None:
+            raise
+        return await replay(existing, request, response, session, settings)
+    if token:
+        set_guest_cookie(response, token, settings)
     await session.refresh(order, attribute_names=["items", "payments"])
-    await send_order_email(mailer, order, order.email, settings.post_login_origin)
-    # After the customer has their answer: tell the crew, hand to the courier.
+    # After the customer has their answer: send the emails, tell the crew, hand
+    # to the courier.
+    background.add_task(outbox.deliver, request.app, emails, mailer, settings)
     address = order.shipping_address or {}
     discord.notify(
         settings,
@@ -557,8 +612,26 @@ async def checkout(
     return order_payload(order)
 
 
+def belongs_to(user: User, request: Request):
+    """Orders this customer may see: their own, and guest orders that are theirs.
+
+    An email address alone proves nothing (anyone can register with it), so a
+    guest order counts only when the account's address is confirmed or the
+    order was placed in this same browser.
+    """
+    same_email = and_(Order.user_id.is_(None), func.lower(Order.email) == user.email.lower())
+    if not user.email_verified:
+        same_email = and_(
+            same_email,
+            Order.guest_token_hash.is_not(None),
+            Order.guest_token_hash == guest_hash(request),
+        )
+    return or_(Order.user_id == user.id, same_email)
+
+
 @router.get("/orders", response_model=list[OrderOut])
 async def list_orders(
+    request: Request,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
     limit: int = Query(default=50, ge=1, le=100),
@@ -569,7 +642,7 @@ async def list_orders(
     rows = (
         await session.scalars(
             select(Order)
-            .where(Order.user_id == user.id)
+            .where(belongs_to(user, request))
             .options(selectinload(Order.items), selectinload(Order.payments))
             .order_by(Order.created_at.desc())
             .limit(limit)
@@ -579,28 +652,71 @@ async def list_orders(
     return [order_payload(order) for order in rows]
 
 
+@router.post("/orders/find", response_model=OrderFoundOut)
+async def find_order(
+    payload: OrderFindIn,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    redis: Redis | None = Depends(get_redis),
+) -> OrderFoundOut:
+    """Find an order by its short reference and the phone it was placed with.
+
+    One answer for every miss, so it never says which half was wrong.
+    """
+    await limit_form(request, redis, settings, "order-find")
+    missing = api_error(
+        404, "order_not_found", "We couldn't find an order with that reference and phone number."
+    )
+    given = re.sub(r"[^0-9a-f]", "", payload.reference.lower())
+    if len(given) not in (8, 32):
+        raise missing
+    try:
+        phone = egypt.national_phone(payload.phone)
+    except ValueError:
+        raise missing from None
+    # The reference is the start of the id, so it is a range of ids.
+    orders = await session.scalars(
+        select(Order)
+        .where(Order.id.between(UUID(given.ljust(32, "0")), UUID(given.ljust(32, "f"))))
+        .limit(20)
+    )
+    for order in orders:
+        try:
+            matches = egypt.national_phone(order.phone or "") == phone
+        except ValueError:
+            continue
+        if matches and reference(order) == given[:8].upper():
+            return OrderFoundOut(id=order.id, key=link_key(settings, "order", str(order.id)))
+    raise missing
+
+
 @router.get("/orders/{order_id}", response_model=OrderOut)
 async def get_order(
     order_id: UUID,
     request: Request,
+    key: str = Header(default="", alias="X-Order-Key", max_length=64),
     session: AsyncSession = Depends(get_session),
-    user: User | None = Depends(optional_user),
+    user: User | None = Depends(shopper),
+    settings: Settings = Depends(get_settings),
 ) -> OrderOut:
-    order = await session.scalar(
-        select(Order)
-        .where(Order.id == order_id)
-        .options(selectinload(Order.items), selectinload(Order.payments))
-    )
-    guest_token = request.cookies.get(COOKIE_NAME)
-    authorized = order is not None and (
-        (user is not None and order.user_id == user.id)
-        or (
-            user is None
-            and guest_token is not None
-            and order.guest_token_hash == digest_token(guest_token)
+    # Open to the account it belongs to, to the browser that placed it (signed
+    # in since or not), and to whoever holds the link from the order's email.
+    allowed = [and_(Order.user_id.is_(None), Order.guest_token_hash == guest_hash(request))]
+    if guest_hash(request) is None:
+        allowed = []
+    if user:
+        allowed.append(belongs_to(user, request))
+    if key and valid_link_key(settings, "order", str(order_id), key):
+        allowed.append(Order.id == order_id)
+    order = None
+    if allowed:
+        order = await session.scalar(
+            select(Order)
+            .where(Order.id == order_id, or_(*allowed))
+            .options(selectinload(Order.items), selectinload(Order.payments))
         )
-    )
-    if not authorized:
+    if order is None:
         raise api_error(404, "order_not_found", "Order not found.")
     return order_payload(order)
 
@@ -609,44 +725,77 @@ async def get_order(
 async def newsletter(
     payload: NewsletterIn,
     request: Request,
+    background: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
     redis: Redis | None = Depends(get_redis),
     mailer: EmailProvider = Depends(get_email_provider),
 ) -> dict[str, bool]:
     await limit_form(request, redis, settings, "newsletter")
-    from app.integrations.email import EmailMessage
-    from app.models import NewsletterSubscription
-
-    existing = await session.scalar(
-        select(NewsletterSubscription).where(NewsletterSubscription.email == payload.email.lower())
+    email = payload.email.lower()
+    known = await session.scalar(
+        select(NewsletterSubscription.id).where(NewsletterSubscription.email == email)
     )
-    if existing is None:
-        session.add(NewsletterSubscription(email=payload.email.lower()))
+    if known is not None:
+        # Same answer, but one welcome per address.
+        return {"accepted": True}
+    subscription = NewsletterSubscription(email=email)
+    session.add(subscription)
+    try:
+        await session.flush()
+        token = f"{subscription.id.hex}.{link_key(settings, 'newsletter', subscription.id.hex)}"
+        welcome = outbox.queue(
+            session,
+            "newsletter_subscription",
+            email,
+            EmailMessage(
+                subject="Welcome to CREW",
+                text=(
+                    "Thanks for signing up. You'll hear about drops first.\n\n— CREW\n\n"
+                    "Don't want these emails? Unsubscribe: "
+                    f"{settings.post_login_origin}/unsubscribe#{token}\n"
+                ),
+            ),
+        )
         await session.commit()
-    await mailer.send(
-        "newsletter_subscription",
-        payload.email,
-        EmailMessage(
-            subject="Welcome to CREW",
-            text="Thanks for signing up. You'll hear about drops first.\n\n— CREW",
-        ),
-    )
+    except IntegrityError:
+        # Joined twice at once: the other request sends the welcome.
+        await session.rollback()
+        return {"accepted": True}
+    background.add_task(outbox.deliver, request.app, [welcome], mailer, settings)
     return {"accepted": True}
+
+
+@router.post("/newsletter/unsubscribe", status_code=204)
+async def unsubscribe(
+    payload: UnsubscribeIn,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    redis: Redis | None = Depends(get_redis),
+) -> None:
+    await limit_form(request, redis, settings, "unsubscribe", limit=20)
+    value, _, key = payload.token.partition(".")
+    if not valid_link_key(settings, "newsletter", value, key):
+        raise api_error(404, "link_not_valid", "This unsubscribe link doesn't work.")
+    # Already gone is fine: the link did what it says.
+    await session.execute(
+        delete(NewsletterSubscription).where(NewsletterSubscription.id == UUID(value))
+    )
+    await session.commit()
 
 
 @router.post("/contact", status_code=202)
 async def contact(
     payload: ContactIn,
     request: Request,
+    background: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
     redis: Redis | None = Depends(get_redis),
     mailer: EmailProvider = Depends(get_email_provider),
 ) -> dict[str, bool]:
     await limit_form(request, redis, settings, "contact")
-    from app.integrations.email import EmailMessage
-
     session.add(
         ContactMessage(
             name=payload.name,
@@ -655,34 +804,40 @@ async def contact(
             message=payload.message,
         )
     )
-    await session.commit()
-    # Confirm to the customer
-    await mailer.send(
-        "contact_message",
-        payload.email,
-        EmailMessage(
-            subject="We received your message",
-            text=(
-                f"Hi {payload.name},\n\n"
-                f"Thanks for reaching out. We got your message about "
-                f"{payload.topic.lower()} and will get back to you soon.\n\n"
-                f"— CREW"
-            ),
-        ),
-    )
-    # Notify the owner
-    if settings.email_sender:
-        await mailer.send(
+    emails = [
+        outbox.queue(
+            session,
             "contact_message",
-            settings.email_sender,
+            payload.email,
             EmailMessage(
-                subject=f"Contact: {payload.topic}",
+                subject="We received your message",
                 text=(
-                    f"Name: {payload.name}\n"
-                    f"Email: {payload.email}\n"
-                    f"Topic: {payload.topic}\n\n"
-                    f"{payload.message}"
+                    f"Hi {payload.name},\n\n"
+                    f"Thanks for reaching out. We got your message about "
+                    f"{payload.topic.lower()} and will get back to you soon.\n\n"
+                    f"— CREW"
                 ),
             ),
         )
+    ]
+    if settings.owner_email:
+        emails.append(
+            outbox.queue(
+                session,
+                "contact_message",
+                settings.owner_email,
+                EmailMessage(
+                    # A header can't hold a line break; the topic is free text.
+                    subject=" ".join(f"Contact: {payload.topic}".split()),
+                    text=(
+                        f"Name: {payload.name}\n"
+                        f"Email: {payload.email}\n"
+                        f"Topic: {payload.topic}\n\n"
+                        f"{payload.message}"
+                    ),
+                ),
+            )
+        )
+    await session.commit()
+    background.add_task(outbox.deliver, request.app, emails, mailer, settings)
     return {"accepted": True}

@@ -4,10 +4,9 @@ Runs inside the new API image, on Railway's private network, before the new
 version takes traffic:
 
 1. ``alembic upgrade head`` brings the schema up to date.
-2. ``app.seed`` syncs the catalogue with the code: missing products and
-   variants are added, existing ones get their names, copy, images, currency
-   and prices from ``app/seed.py``. Orders, customers and stock already sold
-   are never touched.
+2. ``app.seed`` adds catalogue products the database does not have yet.
+   Existing products, prices and stock are the owner's and are never touched,
+   so a change made in the console survives every deploy.
 
 If either step fails the deploy stops and the previous version keeps serving.
 """

@@ -27,6 +27,7 @@ async def client() -> AsyncIterator[AsyncClient]:
     )
     app = create_app(settings)
     app.state.test_sessions = sessions
+    app.state.session_factory = sessions
 
     async def override_session():
         async with sessions() as session:

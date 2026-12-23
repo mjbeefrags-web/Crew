@@ -30,6 +30,8 @@ export type DemoOrder = {
   address?: readonly string[];
   /** The courier's tracking number, once the order is with Bosta. */
   courierTracking?: string;
+  /** Checkout answered with an order an earlier try had already placed. */
+  alreadyPlaced?: boolean;
 };
 
 export type ContactSubmission = {

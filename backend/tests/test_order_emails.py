@@ -45,7 +45,7 @@ async def test_checkout_sends_order_received(client, mailbox):
     assert "waiting for us to confirm" in message.text
     assert "12 Test Road" in message.text and "Cairo" in message.text
     assert "cash on delivery" in message.text
-    assert message.action_url and message.action_url.endswith(f"/order/{order['id']}")
+    assert message.action_url and f"/order/{order['id']}#key=" in message.action_url
 
 
 async def test_each_fulfilment_step_sends_its_email(client, mailbox):

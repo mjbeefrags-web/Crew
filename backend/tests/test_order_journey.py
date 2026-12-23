@@ -189,8 +189,10 @@ async def test_an_order_from_checkout_to_the_door(client, outside, monkeypatch):
     reference = order["id"].replace("-", "")[:8].upper()
 
     # The customer has the first email; the courier has the parcel.
-    assert [m["Subject"] for m in inbox] == [f"We've got your order {reference}"]
-    assert inbox[0]["To"] == SHIPPING["email"]
+    assert [(m["To"], m["Subject"]) for m in inbox] == [
+        (SHIPPING["email"], f"We've got your order {reference}"),
+        ("shop@crew.test", f"New order {reference}"),
+    ]
     await asyncio.gather(*bosta._pending)
     ((problem, parcel),) = outside.courier.seen
     assert problem is None
@@ -223,7 +225,7 @@ async def test_an_order_from_checkout_to_the_door(client, outside, monkeypatch):
     # The customer's own page agrees, and so does their inbox.
     tracked = (await client.get(f"/api/v1/orders/{order['id']}")).json()
     assert tracked["status"] == "delivered"
-    assert [m["Subject"] for m in inbox] == [
+    assert [m["Subject"] for m in inbox if m["To"] == SHIPPING["email"]] == [
         f"We've got your order {reference}",
         f"Your order {reference} is confirmed",
         f"Your order {reference} is out for delivery",

@@ -149,6 +149,25 @@
     font-size: var(--t-2);
   }
 
+  .order-note {
+    max-width: 60ch;
+    margin: 12px 0 0;
+    color: var(--star-dim);
+  }
+
+  .find-order {
+    max-width: 640px;
+  }
+
+  .find-order .btn {
+    margin-top: 20px;
+  }
+
+  .find-order-help {
+    margin-top: 24px;
+    color: var(--star-dim);
+  }
+
   .order-courier {
     margin: -4px 0 20px;
     color: var(--star-dim);

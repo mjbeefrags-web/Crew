@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { commerceService } from "../../app/services";
 import { API_MODE } from "../../config/runtime";
 import { useSeo } from "../../lib/useSeo";
+import { apiCommerceService } from "../../services/apiCommerceService";
 import { useCommerceStore } from "../../state/commerceStore";
 import { psychedelicThumb } from "../../data/psychedelic";
 import { ABOUT_OWNER_CONTENT } from "../data/about";
@@ -410,8 +411,10 @@ export function ContactPage() {
             <div>
               <dt>About an order</dt>
               <dd>
-                Add your order reference. It’s on your confirmation page and
-                under Orders in your account.
+                <Link className="link" to="/find-order">
+                  Find your order
+                </Link>{" "}
+                to see where it is. If you write to us, add its reference.
               </dd>
             </div>
             <div>
@@ -957,6 +960,70 @@ export function SavedPage() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Where the link in a drop email lands. The address is in the link. */
+export function UnsubscribePage() {
+  const [token] = useState(() =>
+    typeof window === "undefined" ? "" : window.location.hash.slice(1),
+  );
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [error, setError] = useState("");
+  useSeo({
+    title: "Unsubscribe — CREW",
+    description: "Stop emails about CREW drops.",
+    path: "/unsubscribe",
+  });
+  const stop = async () => {
+    setState("busy");
+    setError("");
+    try {
+      await apiCommerceService.unsubscribe(token);
+      setState("done");
+    } catch (cause) {
+      setState("idle");
+      setError(cause instanceof Error ? cause.message : "Try again.");
+    }
+  };
+  return (
+    <div className="page">
+      <div className="state state--page">
+        {state === "done" ? (
+          <div role="status">
+            <h1>You’re unsubscribed</h1>
+            <p>
+              We won’t email you about drops any more. Emails about your orders
+              still arrive.
+            </p>
+          </div>
+        ) : (
+          <>
+            <h1>Stop drop emails?</h1>
+            <p>
+              {token
+                ? "You won’t hear about new drops. Emails about your orders still arrive."
+                : "Open this page from the link at the bottom of a CREW email."}
+            </p>
+            {token && (
+              <button
+                type="button"
+                className="btn btn--light"
+                disabled={state === "busy"}
+                onClick={() => void stop()}
+              >
+                {state === "busy" ? "Unsubscribing…" : "Unsubscribe"}
+              </button>
+            )}
+            {error && (
+              <p className="field-error" role="alert">
+                {error}
+              </p>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

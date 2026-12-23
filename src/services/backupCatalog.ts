@@ -27,7 +27,7 @@ const load = () =>
 
 /** Down, as opposed to a normal answer such as 404 or 422. */
 export const unreachable = (error: unknown) =>
-  !(error instanceof ApiError) || error.status >= 500;
+  !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
 
 /** Answer from the backup copy, or rethrow when there is none to give. */
 export async function fromBackup<T>(

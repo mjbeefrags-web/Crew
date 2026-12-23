@@ -4,7 +4,6 @@ import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from pathlib import Path
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Request
@@ -25,10 +24,15 @@ from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.db.session import SessionFactory
 from app.integrations import discord
+from app.integrations.email import build_email_provider
+from app.integrations.outbox import OutboxWorker
+from app.integrations.storage import LocalStorage, StorageError, build_storage
+from app.maintenance import DailyCleanup
 
 # A request this slow is worth a DevOps note even when it succeeds.
 SLOW_ALERT_MS = 3000
 # Ids in paths are folded, so /orders/<uuid> alerts once, not per order.
+UPLOADED = re.compile(r"[0-9a-f]{32}\.(jpg|jpeg|png|webp)")
 ID_IN_PATH = re.compile(r"/[0-9a-fA-F-]{8,}(?=/|$)")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -64,10 +68,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 logger.info("catalog_warm_complete")
             except Exception:
                 logger.warning("catalog_warm_failed", exc_info=True)
+        live = config.app_env in {"staging", "production"}
+        if config.email_mode == "smtp":
+            app.state.outbox = OutboxWorker(
+                app.state.session_factory, build_email_provider(config), config
+            )
+            app.state.outbox.start()
+        elif live:
+            logger.warning("email_is_off: no order, contact or reset email is being delivered")
+        if live and isinstance(app.state.storage, LocalStorage):
+            logger.warning("uploads_are_temporary: new product photos are lost on the next deploy")
+        cleanup = DailyCleanup(config, app.state.session_factory, app.state.redis)
+        if live:
+            cleanup.start()
         logger.info(
             "application_start env=%s redis_configured=%s", config.app_env, bool(config.redis_url)
         )
         yield
+        await cleanup.stop()
+        if app.state.outbox is not None:
+            await app.state.outbox.stop()
         await app.state.analytics.stop()
         await app.state.catalog_cache.close()
         if app.state.redis is not None:
@@ -87,6 +107,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if hide_docs else "/openapi.json",
     )
     app.state.redis = None
+    app.state.session_factory = SessionFactory
+    app.state.outbox = None
+    app.state.storage = build_storage(config)
     app.state.catalog_cache = ResponseCache(None)
     app.state.analytics = AnalyticsBatcher(None, SessionFactory)
     app.dependency_overrides[get_settings] = lambda: config
@@ -96,7 +119,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=config.allowed_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Idempotency-Key",
+            "X-Order-Key",
+            "X-Request-ID",
+        ],
     )
 
     def _devops_alert(request: Request, what: str, request_id: str, colour: int) -> None:
@@ -190,10 +219,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ]
         return JSONResponse(status_code=422, content={"detail": errors})
 
-    # Default to a project-local directory; Docker sets UPLOAD_DIR=/app/uploads.
-    upload_dir = Path(os.getenv("UPLOAD_DIR", "uploads"))
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    app.mount("/api/uploads", StaticFiles(directory=upload_dir), name="uploads")
+    if isinstance(app.state.storage, LocalStorage):
+        upload_dir = app.state.storage.directory
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        app.mount("/api/uploads", StaticFiles(directory=upload_dir), name="uploads")
+    else:
+
+        @app.get("/api/uploads/{name}", include_in_schema=False)
+        async def uploaded_photo(name: str) -> Response:
+            # Only names the upload endpoint makes: never a way into the bucket.
+            if not UPLOADED.fullmatch(name):
+                raise api_error(404, "photo_not_found", "Photo not found.")
+            try:
+                content = await app.state.storage.read(name)
+            except StorageError as exc:
+                raise api_error(502, "photo_unavailable", "Photo unavailable.") from exc
+            if content is None:
+                raise api_error(404, "photo_not_found", "Photo not found.")
+            media = {"png": "image/png", "webp": "image/webp"}.get(
+                name.rsplit(".", 1)[1], "image/jpeg"
+            )
+            # Every upload gets a new name, so a copy never goes stale.
+            return Response(
+                content,
+                media_type=media,
+                headers={"Cache-Control": "public, max-age=31536000, immutable"},
+            )
 
     app.include_router(system.router, prefix="/api")
     app.include_router(system.admin, dependencies=[])

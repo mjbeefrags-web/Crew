@@ -1,19 +1,36 @@
 import { OrderProgress } from "../ui/OrderProgress";
 import { Receipt } from "../ui/Receipt";
 import { EmptyHole } from "../ui/EmptyHole";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { commerceService } from "../../app/services";
 import { API_MODE } from "../../config/runtime";
-import type { DemoOrder, OrderLine } from "../../domain/commerce";
+import type { CartLine, DemoOrder, OrderLine } from "../../domain/commerce";
 import { useSeo } from "../../lib/useSeo";
 import { apiAuthService } from "../../services/apiAuthService";
+import { ApiError } from "../../services/apiClient";
 import { apiCommerceService } from "../../services/apiCommerceService";
 import { useAuthStore } from "../../state/authStore";
 import { useCommerceStore } from "../../state/commerceStore";
 import { productTitle } from "../data/editorial";
-import { useAllProducts } from "../lib/catalog";
+import { catalogKeys, useAllProducts } from "../lib/catalog";
+import {
+  beginAttempt,
+  clearDraft,
+  endAttempt,
+  readAttempt,
+  readDraft,
+  samePieces,
+  saveDraft,
+  settleAttempt,
+} from "../lib/checkoutAttempt";
 import {
   deliveryMinor,
   FREE_STANDARD_FROM_MINOR,
@@ -28,7 +45,7 @@ import {
 import { formatMinor, formatPrice } from "../lib/money";
 import { AddressFields } from "../ui/AddressFields";
 import { RestOfTheDrop } from "../shell/CartDrawer";
-import { CartLines, Totals, useCartView } from "../shell/CartLines";
+import { CartLines, Totals, useCartView, type Quote } from "../shell/CartLines";
 import { Steps } from "../ui/Steps";
 import "../styles/commerce.css";
 
@@ -223,9 +240,39 @@ function Field({
   );
 }
 
+/** A kept draft in the shape the address fields start from. */
+function savedDraft(draft: ReturnType<typeof readDraft>) {
+  const number = (value?: string) => {
+    const parsed = Number.parseFloat(value ?? "");
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  return {
+    line1: draft.address,
+    line2: draft.address2,
+    city: draft.city,
+    region: draft.region,
+    postal_code: draft.postcode,
+    latitude: number(draft.latitude),
+    longitude: number(draft.longitude),
+  };
+}
+
+/** The new amounts in a "price_changed" answer. */
+function newQuote(error: ApiError): Quote | null {
+  const amount = (key: string) => Number(error.detail[key]);
+  const quote = {
+    subtotalMinor: amount("subtotal_minor"),
+    deliveryMinor: amount("delivery_minor"),
+    totalMinor: amount("total_minor"),
+    currency: String(error.detail.currency ?? ""),
+  };
+  return Number.isFinite(quote.totalMinor) && quote.currency ? quote : null;
+}
+
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { lines, summary, loading } = useCartView();
+  const client = useQueryClient();
+  const { lines, summary, loading, error: noPrices } = useCartView();
   const clearCart = useCommerceStore((state) => state.clearCart);
   const user = useAuthStore((state) => state.user);
   // Signed-in customers get the phone from their profile.
@@ -248,13 +295,84 @@ export function CheckoutPage() {
   const savedPhone = chosen?.phone || profile.data?.phone || "";
   // One way to deliver: standard (express was retired).
   const method = "standard" as const;
-  const [phone, setPhone] = useState("");
+  // What this tab typed before a reload or a lost connection.
+  const [draft] = useState(readDraft);
+  const [phone, setPhone] = useState(() =>
+    formatMobileInput(draft.phone ?? ""),
+  );
   const phoneValue =
     phone || formatMobileInput(egyptianMobile(savedPhone) ?? "");
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const keepDraft = useCallback(() => {
+    if (formRef.current) saveDraft(formRef.current);
+  }, []);
+  // The price moved since the page loaded: the shop's figures, to agree to.
+  const [quote, setQuote] = useState<Quote | null>(null);
+  useEffect(() => setQuote(null), [lines]);
+  const totalMinor =
+    quote?.totalMinor ??
+    summary.subtotalMinor + deliveryMinor(summary.subtotalMinor, method);
+  const total = formatMinor(totalMinor, quote?.currency ?? summary.currency);
+
+  /** The order exists: remember it here, empty the cart, show it. */
+  const finish = useCallback(
+    (order: DemoOrder, cart: readonly CartLine[]) => {
+      try {
+        window.sessionStorage.setItem(
+          `crewww-order-${order.id}`,
+          JSON.stringify(order),
+        );
+      } catch {
+        /* route state still carries the order */
+      }
+      endAttempt();
+      clearDraft();
+      // An earlier try went through and the cart was edited since: those
+      // pieces were not ordered, so they stay.
+      const kept =
+        order.alreadyPlaced === true &&
+        cart.length > 0 &&
+        !samePieces(order.lines, cart);
+      if (!kept) clearCart();
+      navigate(`/order/${order.id}`, {
+        state: { order, kept, justPlaced: true },
+        replace: order.alreadyPlaced === true,
+      });
+    },
+    [clearCart, navigate],
+  );
+
+  // A try left and never got its answer (the page was reloaded, or the
+  // connection dropped): ask what became of it before anything else.
+  const signInKnown = useAuthStore((state) => state.initialized);
+  const [checking, setChecking] = useState(
+    () => API_MODE && readAttempt()?.unsure === true,
+  );
+  useEffect(() => {
+    if (!checking || !signInKnown) return undefined;
+    let alive = true;
+    const attempt = readAttempt();
+    void (async () => {
+      try {
+        const order = attempt
+          ? await apiCommerceService.findAttempt(attempt.key)
+          : null;
+        if (!alive) return;
+        if (order) return finish(order, useCommerceStore.getState().cartLines);
+        settleAttempt();
+      } catch {
+        /* still unknown: the next try carries the same key */
+      }
+      if (alive) setChecking(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [checking, signInKnown, finish]);
+
   useSeo({
     title: "Checkout — CREW",
     description: "Checkout.",
@@ -262,6 +380,7 @@ export function CheckoutPage() {
   });
 
   const onBlur = (event: React.FocusEvent<HTMLFormElement>) => {
+    keepDraft();
     const target = event.target as EventTarget as HTMLInputElement;
     if (
       !(target.name in REQUIRED || target.name === "postcode") ||
@@ -287,6 +406,12 @@ export function CheckoutPage() {
     if (first) {
       setError("Check the highlighted fields.");
       form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    if (noPrices) {
+      setError(
+        "We couldn’t load the current prices. Check your connection and reload the page. Your details are kept.",
+      );
       return;
     }
     if (summary.missing > 0) {
@@ -323,6 +448,8 @@ export function CheckoutPage() {
             },
             method,
             "cash-on-delivery",
+            beginAttempt(),
+            totalMinor,
           )
         : await commerceService.createDemoOrder({
             email: value("email"),
@@ -334,14 +461,6 @@ export function CheckoutPage() {
             currency: summary.currency,
             paymentMethod: "cash-on-delivery",
           });
-      try {
-        window.sessionStorage.setItem(
-          `crewww-order-${order.id}`,
-          JSON.stringify(order),
-        );
-      } catch {
-        /* route state still carries the order */
-      }
       // Signed in with a new address: keep it for next time (never blocks).
       if (API_MODE && user && !chosen && keepAddress)
         void apiAuthService
@@ -359,14 +478,37 @@ export function CheckoutPage() {
             is_default_billing: false,
           })
           .catch(() => undefined);
-      clearCart();
-      navigate(`/order/${order.id}`, { state: { order } });
+      finish(order, lines);
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Your order could not be placed. Try again.",
-      );
+      if (
+        !(cause instanceof ApiError) ||
+        cause.status === 0 ||
+        cause.status >= 500
+      ) {
+        setError(
+          "We lost the connection before the shop answered. Your details are kept. Press Place order again: if the first try went through, you’ll get that same order, not a second one.",
+        );
+        return;
+      }
+      if (cause.code === "idempotency_conflict") {
+        // Signed in or out between two tries: the order may be on the other side.
+        endAttempt();
+        setError(
+          "An earlier try may already have gone through. Look for it under Find my order or in your account before ordering again.",
+        );
+        return;
+      }
+      settleAttempt();
+      const changed = cause.code === "price_changed" ? newQuote(cause) : null;
+      if (changed) {
+        setQuote(changed);
+        setError(
+          `The price changed while you were checking out. The total was ${total} and is now ${formatMinor(changed.totalMinor, changed.currency)}. Nothing has been ordered yet.`,
+        );
+        void client.invalidateQueries({ queryKey: catalogKeys.all });
+        return;
+      }
+      setError(cause.message);
     } finally {
       setBusy(false);
     }
@@ -377,8 +519,12 @@ export function CheckoutPage() {
       <div className="page">
         <div className="state state--page">
           <EmptyHole />
-          <h1>Nothing to check out</h1>
-          <p>Your cart is empty.</p>
+          <h1>{checking ? "Checking your order" : "Nothing to check out"}</h1>
+          <p role="status">
+            {checking
+              ? "Your last try lost its connection. We’re asking the shop if it went through."
+              : "Your cart is empty."}
+          </p>
           <Link className="btn btn--light" to="/shop">
             Shop the collection
           </Link>
@@ -403,6 +549,7 @@ export function CheckoutPage() {
         ref={formRef}
         onSubmit={(event) => void submit(event)}
         onBlur={onBlur}
+        onInput={keepDraft}
         noValidate
       >
         <div className="checkout-main">
@@ -415,16 +562,10 @@ export function CheckoutPage() {
                   {summary.count} {summary.count === 1 ? "piece" : "pieces"}
                 </span>
               </span>
-              <strong>
-                {formatMinor(
-                  summary.subtotalMinor +
-                    deliveryMinor(summary.subtotalMinor, method),
-                  summary.currency,
-                )}
-              </strong>
+              <strong>{total}</strong>
             </summary>
             <CartLines editable={false} />
-            <Totals method={method} />
+            <Totals method={method} quote={quote} />
           </details>
           <fieldset className="block">
             <legend>Contact</legend>
@@ -433,7 +574,7 @@ export function CheckoutPage() {
                 name="firstName"
                 label="First name"
                 autoComplete="given-name"
-                defaultValue={user?.first_name}
+                defaultValue={draft.firstName ?? user?.first_name}
                 error={errors.firstName}
                 required
               />
@@ -441,7 +582,7 @@ export function CheckoutPage() {
                 name="lastName"
                 label="Last name"
                 autoComplete="family-name"
-                defaultValue={user?.last_name}
+                defaultValue={draft.lastName ?? user?.last_name}
                 error={errors.lastName}
                 required
               />
@@ -450,7 +591,7 @@ export function CheckoutPage() {
                 label="Email"
                 type="email"
                 autoComplete="email"
-                defaultValue={user?.email}
+                defaultValue={draft.email ?? user?.email}
                 error={errors.email}
                 required
               />
@@ -514,6 +655,8 @@ export function CheckoutPage() {
             >
               {chosen === undefined && (
                 <AddressFields
+                  saved={savedDraft(draft)}
+                  onEdit={keepDraft}
                   errors={{
                     address: errors.address,
                     city: errors.city,
@@ -572,7 +715,7 @@ export function CheckoutPage() {
         <section className="summary paper-panel" aria-label="Order summary">
           <h2>Your order</h2>
           <CartLines editable={false} />
-          <Totals method={method} />
+          <Totals method={method} quote={quote} />
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -581,18 +724,18 @@ export function CheckoutPage() {
           <button
             className="btn btn--dark btn--wide"
             type="submit"
-            disabled={busy || loading}
+            disabled={busy || loading || checking}
           >
-            {busy ? "Placing order…" : "Place order"}
+            {busy
+              ? "Placing order…"
+              : checking
+                ? "Checking your last try…"
+                : quote
+                  ? `Place order for ${total}`
+                  : "Place order"}
           </button>
           <p className="summary-note">
-            By placing the order you agree to pay{" "}
-            {formatMinor(
-              summary.subtotalMinor +
-                deliveryMinor(summary.subtotalMinor, method),
-              summary.currency,
-            )}{" "}
-            in cash on delivery.
+            By placing the order you agree to pay {total} in cash on delivery.
           </p>
         </section>
       </form>
@@ -630,33 +773,170 @@ function readCachedOrder(orderId: string): DemoOrder | null {
   return null;
 }
 
+/** Reference and phone: opens an order on any device, without an account. */
+function FindOrder({ reference = "" }: { reference?: string }) {
+  const navigate = useNavigate();
+  const [phone, setPhone] = useState("");
+  const [errors, setErrors] = useState<{ reference?: string; phone?: string }>(
+    {},
+  );
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const given = String(new FormData(form).get("reference") ?? "").trim();
+    const mobile = egyptianMobile(phone);
+    const found = {
+      reference:
+        given.replace(/[^0-9a-f]/gi, "").length >= 8
+          ? undefined
+          : "Enter the 8 letters and numbers of your order reference.",
+      phone: mobile
+        ? undefined
+        : "Enter the Egyptian mobile number you ordered with.",
+    };
+    setErrors(found);
+    setError("");
+    const first = found.reference ? "reference" : found.phone ? "phone" : "";
+    if (first || !mobile) {
+      form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    if (!API_MODE) {
+      setError("Order lookup needs the store connection, which is off here.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const order = await apiCommerceService.findOrder(
+        given,
+        internationalMobile(mobile),
+      );
+      if (order) navigate(`/order/${order.id}#key=${order.key}`);
+      else
+        setError(
+          "We couldn’t find an order with that reference and phone number. Check both and try again.",
+        );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="block find-order"
+      onSubmit={(event) => void submit(event)}
+      noValidate
+    >
+      <div className="field-grid">
+        <Field
+          name="reference"
+          label="Order reference"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="e.g. 0A1B2C3D"
+          defaultValue={reference}
+          maxLength={40}
+          error={errors.reference}
+          required
+        />
+        <Field
+          name="phone"
+          label="Mobile number"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel"
+          prefix="+20"
+          placeholder="010 1234 5678"
+          value={phone}
+          onChange={(event) => setPhone(formatMobileInput(event.target.value))}
+          error={errors.phone}
+          required
+        />
+      </div>
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="btn btn--light" type="submit" disabled={busy}>
+        {busy ? "Looking…" : "Find my order"}
+      </button>
+    </form>
+  );
+}
+
+export function FindOrderPage() {
+  useSeo({
+    title: "Find my order — CREW",
+    description: "See where your CREW order is.",
+    path: "/find-order",
+  });
+  return (
+    <div className="page">
+      <header className="page-head">
+        <h1>Find my order</h1>
+        <p>
+          Enter your order reference and the mobile number you ordered with.
+        </p>
+      </header>
+      <FindOrder />
+    </div>
+  );
+}
+
+/** The page's title says where the order is, not where it was. */
+const ORDER_HEADING: Record<string, string> = {
+  processing: "Your order is confirmed.",
+  shipped: "Your order is out for delivery.",
+  delivered: "Your order was delivered.",
+  cancelled: "Your order was cancelled.",
+};
+const CLOSED = ["delivered", "cancelled"];
+
+type OrderState = { order?: DemoOrder; kept?: boolean; justPlaced?: boolean };
+
 export function OrderPage() {
   const { orderId = "" } = useParams();
   const location = useLocation();
-  const routeOrder = (location.state as { order?: DemoOrder } | null)?.order;
+  const route = location.state as OrderState | null;
+  // The code from the order's email, after the #: it never reaches a server log.
+  const key = new URLSearchParams(location.hash.slice(1)).get("key") ?? "";
+  // The copy this browser kept shows at once; the shop's answer replaces it.
   const cached =
-    routeOrder?.id === orderId
-      ? routeOrder
+    route?.order?.id === orderId
+      ? route.order
       : typeof window === "undefined"
         ? null
         : readCachedOrder(orderId);
+  // A signed-in customer's order needs their session, restored after a reload.
+  const signInKnown = useAuthStore((state) => state.initialized);
   const query = useQuery({
-    queryKey: ["crew", "order", orderId],
+    queryKey: ["crew", "order", orderId, key],
     queryFn: () =>
       API_MODE
-        ? apiCommerceService.getOrder(orderId)
+        ? apiCommerceService.getOrder(orderId, key)
         : commerceService.getDemoOrder(orderId),
-    enabled: !cached && Boolean(orderId),
+    enabled: Boolean(orderId) && (!API_MODE || signInKnown),
     retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: API_MODE,
     // While it is on its way, check for courier updates every minute.
     refetchInterval: (state) =>
       API_MODE &&
       state.state.data?.serverStatus &&
-      !["delivered", "cancelled"].includes(state.state.data.serverStatus)
+      !CLOSED.includes(state.state.data.serverStatus)
         ? 60_000
         : false,
   });
-  const order = cached ?? query.data ?? null;
+  const order = query.data ?? cached ?? null;
+  const unchecked = API_MODE && query.isFetched && !query.data;
+  const status = order?.serverStatus ?? "";
+  const closed = CLOSED.includes(status);
+  const title = ORDER_HEADING[status] ?? "Thank you. Your order is placed.";
   const heading = useRef<HTMLHeadingElement | null>(null);
   const lineName = useLineName();
   const signedIn = useAuthStore((state) => Boolean(state.user));
@@ -672,46 +952,95 @@ export function OrderPage() {
     }
   };
   useSeo({
-    title: "Order placed — CREW",
+    title: `${order ? title.replace(/\.$/, "") : "Your order"} — CREW`,
     description: "Your CREW order.",
     path: `/order/${orderId}`,
   });
-  useEffect(() => heading.current?.focus(), [order]);
+  // Once, when the order first shows: a refresh must not move the reader.
+  const shown = order !== null;
+  useEffect(() => {
+    if (shown) heading.current?.focus();
+  }, [orderId, shown]);
 
-  if (!order)
+  if (!order) {
+    if (query.isPending)
+      return (
+        <div className="page">
+          <div className="state state--page" role="status">
+            <h1>Finding your order</h1>
+          </div>
+        </div>
+      );
+    if (query.isError)
+      return (
+        <div className="page">
+          <div className="state state--page" role="alert">
+            <h1>We couldn’t load your order</h1>
+            <p>The shop didn’t answer. Your order is safe.</p>
+            <button
+              type="button"
+              className="btn btn--light"
+              onClick={() => void query.refetch()}
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      );
     return (
       <div className="page">
-        <div
-          className="state state--page"
-          role={query.isError ? "alert" : "status"}
-        >
-          <h1>
-            {query.isPending && !query.isError
-              ? "Finding your order"
-              : "We couldn’t find that order"}
-          </h1>
-          {!query.isPending && (
-            <>
-              <p>
-                Open the confirmation from the same browser, or contact us with
-                your order reference.
-              </p>
-              <Link className="btn btn--light" to="/contact">
-                Contact us
-              </Link>
-            </>
-          )}
-        </div>
+        <header className="page-head" role="status">
+          <h1>We couldn’t open that order here</h1>
+          <p>
+            Find it with your order reference and the mobile number you ordered
+            with.
+          </p>
+        </header>
+        <FindOrder
+          reference={
+            /^[0-9a-f-]{36}$/i.test(orderId)
+              ? orderId.slice(0, 8).toUpperCase()
+              : ""
+          }
+        />
+        <p className="find-order-help">
+          Still can’t find it?{" "}
+          <Link className="link" to="/contact">
+            Contact us
+          </Link>
+        </p>
       </div>
     );
+  }
 
   return (
     <div className="page order">
       <header className="page-head">
         <h1 ref={heading} tabIndex={-1}>
-          Thank you. Your order is placed.
+          {title}
         </h1>
-        <Steps current="placed" />
+        {!ORDER_HEADING[status] && <Steps current="placed" />}
+        {route?.justPlaced && route.order?.alreadyPlaced && (
+          <p className="order-note" role="status">
+            Your first try had already gone through, so this is that order.
+            Nothing was ordered twice.
+            {route.kept &&
+              " Your cart has changed since then, so we left it as it is."}
+          </p>
+        )}
+        {unchecked && (
+          <p className="order-note" role="status">
+            This is the copy saved when you ordered. We couldn’t check for
+            updates.{" "}
+            <button
+              type="button"
+              className="link"
+              onClick={() => void query.refetch()}
+            >
+              Check again
+            </button>
+          </p>
+        )}
         <div className="order-ref-row">
           <p>
             Order reference{" "}
@@ -733,36 +1062,40 @@ export function OrderPage() {
         </div>
       </header>
       <section className="order-next" aria-labelledby="order-next-title">
-        <h2 id="order-next-title">What happens next</h2>
+        <h2 id="order-next-title">
+          {closed ? "Where it is" : "What happens next"}
+        </h2>
         <OrderProgress status={order.serverStatus} />
         {order.courierTracking && (
           <p className="order-courier">
             With Bosta. Tracking number <strong>{order.courierTracking}</strong>
           </p>
         )}
-        <ol>
-          <li>
-            <strong>Keep your reference.</strong> Quote it if you contact us
-            about this order.
-          </li>
-          <li>
-            <strong>The courier calls before delivery.</strong>{" "}
-            {order.phone
-              ? `Keep ${order.phone} close.`
-              : "Keep the phone you gave at checkout close."}
-          </li>
-          <li>
-            <strong>
-              Pay {formatPrice(order.total, order.currency)} in cash
-            </strong>{" "}
-            when the order arrives. No card needed.
-          </li>
-        </ol>
+        {!closed && (
+          <ol>
+            <li>
+              <strong>Keep your reference.</strong> Quote it if you contact us
+              about this order.
+            </li>
+            <li>
+              <strong>The courier calls before delivery.</strong>{" "}
+              {order.phone
+                ? `Keep ${order.phone} close.`
+                : "Keep the phone you gave at checkout close."}
+            </li>
+            <li>
+              <strong>
+                Pay {formatPrice(order.total, order.currency)} in cash
+              </strong>{" "}
+              when the order arrives. No card needed.
+            </li>
+          </ol>
+        )}
       </section>
       <div className="cart-layout">
         <Receipt order={order} lineName={lineName} />
         <section className="summary paper-panel">
-          <h2>Payment on delivery</h2>
+          <h2>{closed ? "Order total" : "Payment on delivery"}</h2>
           <dl className="totals">
             <div>
               <dt>Subtotal</dt>
@@ -777,7 +1110,7 @@ export function OrderPage() {
               </dd>
             </div>
             <div className="totals-grand">
-              <dt>To pay in cash</dt>
+              <dt>{closed ? "Total" : "To pay in cash"}</dt>
               <dd>{formatPrice(order.total, order.currency)}</dd>
             </div>
           </dl>

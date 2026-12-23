@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     guest_cart_retention_days: int = Field(default=30, ge=1)
     contact_retention_days: int = Field(default=365, ge=1)
     audit_log_retention_days: int = Field(default=730, ge=30)
+    outbox_retention_days: int = Field(default=30, ge=1)
+    # The daily clean-up inside the API (staging and production only):
+    # `dry-run` counts and logs what it would delete, `on` deletes it.
+    maintenance_schedule: Literal["off", "dry-run", "on"] = "dry-run"
     maintenance_batch_size: int = Field(default=2000, ge=100, le=50000)
     maintenance_max_batches: int = Field(default=50, ge=1, le=1000)
     # Batched analytics ingestion over a bounded Redis list. See
@@ -79,6 +83,9 @@ class Settings(BaseSettings):
     smtp_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
     email_from: str = ""
     email_from_name: str = "CREW"
+    # Who hears about new orders and contact messages by email. Empty: the
+    # shop's own sending address.
+    owner_alert_email: str = ""
     # Lifetime of a password reset link.
     password_reset_minutes: int = Field(default=60, ge=10, le=24 * 60)
     # Protect Prometheus /metrics when ENABLE_METRICS=1. Required: without it
@@ -100,6 +107,14 @@ class Settings(BaseSettings):
     facebook_oauth_client_secret: SecretStr | None = None
     instagram_oauth_client_id: str = ""
     instagram_oauth_client_secret: SecretStr | None = None
+    # Uploaded product photos (integrations/storage.py). Set all of them to keep
+    # photos in a private S3-compatible bucket; without them they are written to
+    # UPLOAD_DIR, which does not survive a deploy on Railway.
+    storage_endpoint: str = ""
+    storage_bucket: str = ""
+    storage_region: str = "auto"
+    storage_access_key_id: str = ""
+    storage_secret_access_key: SecretStr | None = None
     # Discord (integrations/discord.py): business and DevOps channels; the
     # plain URL is the fallback for both. Each can be a Discord channel
     # webhook or the monitoring bot server's ingest URL (same message format).
@@ -166,6 +181,11 @@ class Settings(BaseSettings):
         return self.email_from or self.smtp_username
 
     @property
+    def owner_email(self) -> str:
+        """Where the owner's own alerts go; empty when mail is not set up."""
+        return self.owner_alert_email or self.email_sender
+
+    @property
     def migration_database_url(self) -> str:
         """Use Neon's direct URL for DDL; fall back to the pooled URL."""
         return self.database_url_unpooled or self.database_url
@@ -219,6 +239,17 @@ class Settings(BaseSettings):
         ):
             raise ValueError(
                 "SMTP_USERNAME and SMTP_PASSWORD are required when EMAIL_MODE is 'smtp'"
+            )
+        storage = (
+            self.storage_endpoint,
+            self.storage_bucket,
+            self.storage_access_key_id,
+            self.storage_secret_access_key and self.storage_secret_access_key.get_secret_value(),
+        )
+        if any(storage) and not all(storage):
+            raise ValueError(
+                "Set STORAGE_ENDPOINT, STORAGE_BUCKET, STORAGE_ACCESS_KEY_ID and "
+                "STORAGE_SECRET_ACCESS_KEY together, or none of them"
             )
         if self.ai_provider == "openai" and (
             not self.ai_api_url or self.ai_api_key is None or not self.ai_api_key.get_secret_value()

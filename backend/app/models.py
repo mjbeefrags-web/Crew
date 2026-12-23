@@ -393,6 +393,27 @@ class NewsletterSubscription(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class EmailOutbox(Base):
+    """Outgoing mail, kept until it is delivered (integrations/outbox.py)."""
+
+    __tablename__ = "email_outbox"
+    __table_args__ = (Index("ix_email_outbox_status_next", "status", "next_attempt_at"),)
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
+    event: Mapped[str] = mapped_column(String(40))
+    recipient: Mapped[str] = mapped_column(String(320))
+    # Subject, text, html and link; emptied once sent.
+    payload: Mapped[dict[str, str | None] | None] = mapped_column(JSON(none_as_null=True))
+    # pending -> sent, skipped (EMAIL_MODE=console delivers nothing) or failed.
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class ContactMessage(Base):
     __tablename__ = "contact_messages"
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)

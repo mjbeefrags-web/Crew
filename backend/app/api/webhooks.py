@@ -3,7 +3,7 @@
 import hmac
 import logging
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,9 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.db.session import get_session
-from app.integrations import bosta, discord
+from app.integrations import bosta, discord, outbox
 from app.integrations.email import EmailProvider, get_email_provider
-from app.integrations.order_email import send_order_email
+from app.integrations.order_email import queue_order_emails
 from app.models import Order
 
 logger = logging.getLogger("crewww.webhooks")
@@ -32,6 +32,7 @@ class BostaUpdate(BaseModel):
 async def bosta_update(
     payload: BostaUpdate,
     request: Request,
+    background: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
     mailer: EmailProvider = Depends(get_email_provider),
@@ -57,9 +58,10 @@ async def bosta_update(
     target = bosta.next_status(order.status, state, payload.type or "")
     if target:
         order.status = target
+    emails = queue_order_emails(session, order, settings) if target else []
     await session.commit()
     if target:
-        await send_order_email(mailer, order, order.email, settings.post_login_origin)
+        background.add_task(outbox.deliver, request.app, emails, mailer, settings)
     else:
         discord.notify(
             settings,

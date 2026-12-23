@@ -36,7 +36,7 @@ test("guest journey: home → shop → product → size → cart → checkout �
   // The shop shows the five pieces, each as a feature.
   await expect(page.locator(".feature")).toHaveCount(5);
 
-  await page.getByRole("link", { name: /Life in Scroll/ }).first().click();
+  await page.getByRole("link", { name: /View piece.*Life in Scroll/ }).click();
   await expect(page).toHaveURL(/\/shop\/mind-02-psychedelic-hoodie$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Life in Scroll/i);
 
