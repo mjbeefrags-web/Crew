@@ -1,17 +1,23 @@
+import { Orbiting } from "./Orbiting";
+
 /**
- * The empty cart: a small black hole with nothing in orbit. A tilted disk
- * of light turns round the shadow, lensed over its top; a dashed orbit
- * waits for pieces, and a single speck of light drifts in and is pulled
- * under. Pure CSS (crew.css, s33); still for reduced motion.
+ * An empty page's black hole: a tilted disk of light turning round the
+ * shadow, lensed over its top, with things out of the prints in orbit where
+ * the pieces would be. Touch one and it falls in (ui/Orbiting.tsx). The hole
+ * is pure CSS (crew.css, s33); all of it is still for reduced motion.
  */
-export function EmptyHole() {
+export function EmptyHole({
+  things = ["cassette", "eye", "clock", "keyhole", "tv-bars"],
+}: {
+  things?: readonly string[];
+}) {
   return (
-    <span className="empty-hole" aria-hidden="true">
-      <span className="empty-hole-orbit" />
-      <span className="empty-hole-disk" />
-      <span className="empty-hole-shadow" />
-      <span className="empty-hole-lens" />
-      <span className="empty-hole-speck" />
-    </span>
+    <Orbiting className="empty-hole" things={things} catchable>
+      <span className="empty-hole-core">
+        <span className="empty-hole-disk" />
+        <span className="empty-hole-shadow" />
+        <span className="empty-hole-lens" />
+      </span>
+    </Orbiting>
   );
 }

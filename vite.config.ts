@@ -2,6 +2,8 @@ import type { PluginOption } from 'vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+const OLDEST = ['chrome99', 'edge99', 'firefox97', 'safari15.4', 'ios15.4'];
+
 export default defineConfig(async ({ mode }) => {
   // The storefront uses handwritten CSS in src/styles; no Tailwind utilities
   // are used, so the Tailwind Vite plugin is deliberately not loaded.
@@ -31,7 +33,15 @@ export default defineConfig(async ({ mode }) => {
     plugins,
     // The prerender reads the manifest to link each page's own stylesheet
     // into its static HTML (scripts/prerender.mjs), then deletes it.
-    build: { manifest: true },
+    // The oldest browsers the shop must work in: iPhones that stop at iOS 15
+    // (6s, 7, first SE) and phones nobody updates. Without this the build
+    // writes media queries as `(width <= 759px)`, which Safari before 16.4
+    // ignores: those phones got the desktop layout.
+    build: {
+      manifest: true,
+      target: OLDEST,
+      cssTarget: OLDEST,
+    },
     // With a Worker script (worker/index.js) the Cloudflare plugin would put
     // the site in dist/client; the prerender, catalogue snapshot and deploy
     // checks all expect dist/, so the site stays there and the Worker builds

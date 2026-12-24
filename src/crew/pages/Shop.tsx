@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { ProductSort } from "../../domain/service";
 import { trackEvent } from "../../lib/insights";
+import { useHydrated } from "../../lib/useHydrated";
 import { useSeo } from "../../lib/useSeo";
 import { productTitle } from "../data/editorial";
 import {
@@ -24,11 +25,18 @@ const SORTS: readonly { value: ProductSort; label: string }[] = [
   { value: "name", label: "Name" },
 ];
 
+const NO_PARAMS = new URLSearchParams();
+
 const isSort = (value: string | null): value is ProductSort =>
   SORTS.some((item) => item.value === value);
 
 export function ShopPage() {
-  const [params, setParams] = useSearchParams();
+  const [address, setParams] = useSearchParams();
+  // The static page was built without filters: hydrate the same, then apply
+  // the address's. Otherwise a shared filter link threw the page away and
+  // drew it again (React error 418).
+  const hydrated = useHydrated();
+  const params = hydrated ? address : NO_PARAMS;
   const term = params.get("q") ?? "";
   const sort = isSort(params.get("sort"))
     ? (params.get("sort") as ProductSort)
@@ -42,6 +50,10 @@ export function ShopPage() {
   const [panelOpen, setPanelOpen] = useState(
     activeFilters > 0 || Boolean(term),
   );
+  useEffect(() => {
+    if (activeFilters > 0 || term) setPanelOpen(true);
+    // Only for the address the page was opened on.
+  }, [hydrated]);
   // The panel stays in the page while its exit plays, then is hidden.
   const [panelClosing, setPanelClosing] = useState(false);
   const togglePanel = () => {

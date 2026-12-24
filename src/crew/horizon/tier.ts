@@ -1,4 +1,4 @@
-import { isSoftwareRenderer } from "../../lib/deviceTier";
+import { isSoftwareRenderer, noteRenderer } from "../../lib/deviceTier";
 
 /**
  * Whether this device can run the ray-traced black holes, and if not, why.
@@ -15,13 +15,15 @@ import { isSoftwareRenderer } from "../../lib/deviceTier";
  */
 export type RayTier = "live" | "software" | "small" | "save-data";
 
-export function rayTier(): RayTier {
+export function rayTier(
+  /** The context the scene will draw with, when there is one to ask. */
+  context?: () => WebGLRenderingContext | null,
+): RayTier {
   if (typeof window === "undefined") return "software";
   const nav = navigator as Navigator & {
     deviceMemory?: number;
     connection?: { saveData?: boolean };
   };
-  if (isSoftwareRenderer()) return "software";
   const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
   if (
     coarse &&
@@ -30,5 +32,12 @@ export function rayTier(): RayTier {
   )
     return "small";
   if (nav.connection?.saveData === true) return "save-data";
-  return "live";
+  // Asked last: it needs a WebGL context, which small phones and data saver
+  // never have to open.
+  if (context) {
+    const gl = context();
+    if (!gl) return "software";
+    noteRenderer(gl);
+  }
+  return isSoftwareRenderer() ? "software" : "live";
 }

@@ -19,6 +19,8 @@ import { SolarSystem } from "../ui/SpaceCrew";
 import { Marquee, TiltPlate, useCursorPreview, Wobble } from "../ui/tricks";
 import { ProductCard } from "../ui/ProductCard";
 import { EmptyHole } from "../ui/EmptyHole";
+import { PageThing } from "../ui/PageThing";
+import { WorldDoors } from "../ui/WorldDoors";
 import { HelpLinks } from "../ui/HelpLinks";
 import { ShopSky } from "../ui/ShopSky";
 import { worldOf } from "../world/scene";
@@ -267,6 +269,7 @@ export function AboutPage() {
               Contact us
             </Link>
           </div>
+          <WorldDoors />
         </section>
       </div>
     </>
@@ -286,6 +289,15 @@ const TOPICS = [
   { value: "general", label: "Something else" },
 ] as const;
 type Topic = (typeof TOPICS)[number]["value"];
+
+/** What looks over the top of the form for each. */
+const TOPIC_THINGS: Record<Topic, string> = {
+  order: "planet",
+  sizing: "eye",
+  returns: "vinyl",
+  collaboration: "cassette",
+  general: "bubble",
+};
 const NEEDS_REFERENCE: readonly Topic[] = ["order", "returns"];
 const MESSAGE_MAX = 4000;
 
@@ -467,6 +479,7 @@ export function ContactPage() {
                 pathLength={1}
               />
             </svg>
+            <PageThing className="contact-thing" name="bubble" />
             <h2 ref={doneRef} tabIndex={-1}>
               Message sent
             </h2>
@@ -491,6 +504,11 @@ export function ContactPage() {
             noValidate
             aria-busy={status === "sending"}
           >
+            <PageThing
+              key={topic}
+              className="contact-thing"
+              name={TOPIC_THINGS[topic]}
+            />
             <fieldset className="topics">
               <legend>What’s it about?</legend>
               <div className="topic-options">
@@ -728,8 +746,8 @@ type ContactRoute =
 const CONTACT_ROUTES: readonly ContactRoute[] = [
   {
     title: "Track an order",
-    text: "Status and details, under Orders in your account.",
-    to: "/account/orders",
+    text: "Your reference and mobile number show where it is.",
+    to: "/find-order",
   },
   {
     title: "Ask about sizing",
@@ -837,39 +855,94 @@ const POLICIES: Record<
     ),
   },
   privacy: {
-    title: "Privacy",
-    description: "What CREW stores about you and why.",
+    title: "Privacy & cookies",
+    description: "What CREW stores about you, the cookies it uses, and why.",
     body: () => (
       <>
-        <p>This is what the CREW website stores and why.</p>
-        <h2>When you order</h2>
         <p>
-          Your name, email address and delivery address, and the pieces you
-          ordered. We use them to deliver your order and to contact you about
-          it.
+          What the CREW website stores about you, why, who it’s shared with and
+          how long it’s kept. Last updated 24 December 2026.
         </p>
-        <h2>When you make an account</h2>
+        <h2>What we collect and why</h2>
         <p>
-          Your name, email address and password (stored only as a secure hash),
-          plus any addresses and phone number you save. If you sign in with a
-          social provider, that provider shares your name and email with us.
+          <strong>When you order:</strong> your name, email, delivery address
+          and phone, and the pieces you ordered — to deliver your order and
+          contact you about it.
         </p>
-        <h2>When you write to us or join the list</h2>
         <p>
-          The message and email address you send, so we can reply or tell you
-          about the next drop.
+          <strong>When you make an account:</strong> your name, email, password
+          (kept only as a secure hash), and any addresses or phone you save. If
+          you use social sign-in, that provider shares your name and email.
         </p>
-        <h2>In your browser</h2>
         <p>
-          A session cookie keeps you signed in and keeps your cart. Your cart
-          and saved pieces are also kept in your browser’s storage.
+          <strong>When you write to us or join the drop list:</strong> your
+          message and email, so we can reply or tell you about the next drop.
         </p>
+        <h2>Cookies this site uses</h2>
+        <p>
+          All first-party. We set no advertising or third-party tracking
+          cookies. Each is HttpOnly and sent only over HTTPS.
+        </p>
+        <table className="table">
+          <caption className="visually-hidden">Cookies this site uses</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cookie</th>
+              <th scope="col">What it’s for</th>
+              <th scope="col">Kept</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Sign-in</th>
+              <td>keeps you signed in</td>
+              <td>up to 14 days</td>
+            </tr>
+            <tr>
+              <th scope="row">Cart</th>
+              <td>
+                remembers a guest cart and links your past orders to this
+                browser
+              </td>
+              <td>30 days</td>
+            </tr>
+            <tr>
+              <th scope="row">Sign-in handoff</th>
+              <td>only during social sign-in, to keep it secure</td>
+              <td>10 minutes</td>
+            </tr>
+          </tbody>
+        </table>
+        <h2>Your browser’s storage</h2>
+        <p>
+          We also keep a few things in your browser’s own storage: your cart and
+          saved pieces, your display-quality preference, and a first-party count
+          of visits CREW uses for its own insights. None of it is shared, and
+          there are no third-party trackers.
+        </p>
+        <h2>Who we share it with</h2>
+        <p>
+          To run the shop we use a courier (Bosta) to deliver — it receives your
+          name, address and phone; a mail service to send order, reply and
+          password emails; and hosting providers that run the site and store its
+          data. The checkout map uses OpenStreetMap for map tiles and to find an
+          address from a pin you drop. We don’t sell your data.
+        </p>
+        <h2>How long we keep it</h2>
+        <p>
+          Orders and their payment records are kept as business records. Guest
+          carts are cleared after 30 days, contact messages after a year, and
+          our own visit insights after 180 days.
+        </p>
+        <h2>Your choices</h2>
         <p>
           To see, correct or delete what we hold about you,{" "}
           <Link className="link" to="/contact">
             contact us
           </Link>
-          .
+          . You can clear these cookies and storage in your browser any time —
+          the site still works, but you’ll be signed out and your guest cart
+          forgotten.
         </p>
       </>
     ),
@@ -950,7 +1023,7 @@ export function SavedPage() {
         <p role="status">Loading your saved pieces…</p>
       ) : saved.length === 0 ? (
         <div className="state">
-          <EmptyHole />
+          <EmptyHole things={["vinyl", "paris", "disco", "eye", "cd"]} />
           <h2>Nothing saved yet</h2>
           <p>Save a piece from its page to find it here later.</p>
           <Link className="btn btn--light" to="/shop">
@@ -996,7 +1069,7 @@ export function UnsubscribePage() {
   return (
     <div className="page">
       <div className="state state--page">
-        <EmptyHole />
+        <EmptyHole things={["bubble", "tv-camera", "dreamer"]} />
         {state === "done" ? (
           <div role="status">
             <h1>You’re unsubscribed</h1>
@@ -1064,6 +1137,10 @@ export function NotFoundPage() {
           </Link>
         </div>
       </div>
+      <section className="lost-doors" aria-labelledby="lost-doors-title">
+        <h2 id="lost-doors-title">These five doors do lead somewhere</h2>
+        <WorldDoors />
+      </section>
     </div>
   );
 }

@@ -854,6 +854,18 @@ test.describe("alive pass", () => {
     await expect(page.locator(".looks-count")).toContainText("Look 01 / 05");
     await page.getByRole("button", { name: "Next look" }).tap();
     await expect(page).toHaveURL(/\/looks\/mind-02-psychedelic-hoodie$/);
+    // Swipe once the row itself has glided to the second look and stopped.
+    let last = 0;
+    await expect
+      .poll(async () => {
+        const left = await page
+          .locator(".looks-row")
+          .evaluate((row) => row.scrollLeft);
+        const still = left > 0 && left === last;
+        last = left;
+        return still;
+      })
+      .toBe(true);
     await page
       .locator(".looks-row")
       .evaluate((row) => row.scrollBy({ left: row.clientWidth * 0.64 }));

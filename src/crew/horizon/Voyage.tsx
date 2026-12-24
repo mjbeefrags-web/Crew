@@ -10,6 +10,7 @@ import { photoFor, productTitle } from "../data/editorial";
 import { drawDust } from "./dust";
 import { warmPaint } from "./warmPaint";
 import { openShutter, turnBetween, type Shot } from "./trail";
+import { createFlares } from "./flare";
 import { rayTier } from "./tier";
 import {
   aim,
@@ -546,6 +547,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         if (out > 0.98 && !leaving && !flashed.has(index)) {
           flashed.add(index);
           flash = 1;
+          flares.strike(time);
           if (haptic) navigator.vibrate?.(12);
           soundRef.current?.chime(index);
         } else if (out < 0.3) flashed.delete(index);
@@ -668,6 +670,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       dirty = true;
     });
     const flashed = new Set<number>();
+    const flares = createFlares(9);
     let flash = 0;
     let tension = 0;
     const haptic =
@@ -732,6 +735,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         },
         tension,
         flash,
+        flare: flares.at(time),
         turn: turnBetween(then, view, stretch),
         motion: motionAt(shown, steer),
       });
@@ -1135,6 +1139,14 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
                       ? "Past this line nothing comes back. Choose the world you fall into."
                       : caption.text}
                 </p>
+                {piece && (
+                  <Link
+                    className="link voyage-enter"
+                    to={`/shop/${piece.editorial.slug}#world`}
+                  >
+                    Enter its world
+                  </Link>
+                )}
                 {choices.length > 0 && (
                   <ul className="voyage-fall">
                     {choices.map((choice) => (

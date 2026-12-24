@@ -1,4 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import { useSeo } from "../../lib/useSeo";
@@ -61,29 +68,57 @@ function PiecePrice({ product }: { product?: Product }) {
  * Buying happens on the plates that come out of the black hole and in the
  * shop, so the first screen carries one action (Shop the collection).
  */
-function Orbit({ pieces }: { pieces: Piece[] }) {
+function Orbit({
+  pieces,
+  feed,
+}: {
+  pieces: Piece[];
+  feed: RefObject<string | null>;
+}) {
   return (
     <ol className="orbit" aria-label="The five pieces">
       {pieces.map((piece, index) => (
-        <OrbitCard key={piece.editorial.slug} piece={piece} index={index} />
+        <OrbitCard
+          key={piece.editorial.slug}
+          piece={piece}
+          index={index}
+          feed={feed}
+        />
       ))}
     </ol>
   );
 }
 
-function OrbitCard({ piece, index }: { piece: Piece; index: number }) {
+function OrbitCard({
+  piece,
+  index,
+  feed,
+}: {
+  piece: Piece;
+  index: number;
+  feed: RefObject<string | null>;
+}) {
   const { editorial, product } = piece;
   const world = worldOf(editorial.slug);
   // The cut-outs are fetched the first time someone points at the cover or
   // tabs to it, not with the page: most visitors never ask for them.
   const [awake, setAwake] = useState(false);
-  const wake = () => setAwake(true);
+  const wake = () => {
+    setAwake(true);
+    // The hole above takes on this print's colours while you are on it.
+    feed.current = editorial.tint;
+  };
+  const rest = () => {
+    if (feed.current === editorial.tint) feed.current = null;
+  };
   return (
     <li
       className="orbit-card"
       style={{ "--tint": editorial.tint, "--i": index } as React.CSSProperties}
       onPointerEnter={wake}
       onFocus={wake}
+      onPointerLeave={rest}
+      onBlur={rest}
     >
       <Link className="orbit-item" to={`/shop/${editorial.slug}`}>
         <span className="orbit-media">
@@ -251,6 +286,7 @@ function ChapterIndex({ pieces }: { pieces: Piece[] }) {
 
 export function HomePage() {
   const { pieces, error } = usePieces();
+  const feed = useRef<string | null>(null);
   useSeo({
     title: "CREW — psychedelic streetwear",
     description:
@@ -267,6 +303,7 @@ export function HomePage() {
           backdrop={{ kind: "mark" }}
           placement={{ wide: [0.66, 0.4], narrow: [0.5, 0.22], size: 0.62 }}
           pointer
+          feed={feed}
         />
         <div className="hz-copy">
           <p className="hz-kicker">
@@ -292,7 +329,7 @@ export function HomePage() {
             </a>
           </div>
         </div>
-        <Orbit pieces={pieces} />
+        <Orbit pieces={pieces} feed={feed} />
         {FEATURES.voyage && (
           <a className="hz-scroll" href="#voyage">
             <span>Scroll to fly in</span>

@@ -3,7 +3,10 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../../state/authStore";
 import { useCommerceStore } from "../../state/commerceStore";
+import { useHydrated } from "../../lib/useHydrated";
 import { useAllProducts } from "../lib/catalog";
+import { psychedelicThumb } from "../../data/psychedelic";
+import { editorials } from "../data/editorial";
 import { useCrewUi } from "../state/ui";
 import { Dialog } from "../ui/Dialog";
 
@@ -15,9 +18,13 @@ export const PRIMARY_NAV = [
 ] as const;
 
 export function useBagCount() {
-  return useCommerceStore((state) =>
+  const count = useCommerceStore((state) =>
     state.cartLines.reduce((total, line) => total + line.quantity, 0),
   );
+  // The static pages were built with nobody's cart, so take them over saying
+  // "00" too. Any other number and React threw the page away to redraw it,
+  // for everyone who came back with something in their cart.
+  return useHydrated() ? count : 0;
 }
 
 /** Counts read as two digits ("05", "00") in fixed-width figures. */
@@ -39,12 +46,15 @@ const within = (path: string, roots: readonly string[]) =>
 
 /** The count gives a short bump when it rises (a piece was added). */
 function useBump(count: number) {
-  const last = useRef(count);
+  const hydrated = useHydrated();
+  const last = useRef(hydrated ? count : Number.POSITIVE_INFINITY);
   const [bump, setBump] = useState(0);
   useEffect(() => {
+    // What was already in the cart when the page opened isn't news.
+    if (!hydrated) return;
     if (count > last.current) setBump((value) => value + 1);
     last.current = count;
-  }, [count]);
+  }, [count, hydrated]);
   return bump;
 }
 
@@ -283,6 +293,28 @@ export function Header({ overlay }: { overlay: boolean }) {
           >
             {user ? "ACCOUNT" : "LOG IN"}
           </Link>
+        </nav>
+        {/* Straight to any piece, by its print. */}
+        <nav className="sheet-drop" aria-label="The five pieces">
+          {editorials.map((piece, index) => (
+            <Link
+              key={piece.slug}
+              to={`/shop/${piece.slug}`}
+              aria-label={piece.title}
+              onClick={() => setMenu(false)}
+              style={
+                { "--i": index, "--tint": piece.tint } as React.CSSProperties
+              }
+            >
+              <img
+                src={psychedelicThumb(piece.artwork)}
+                alt=""
+                width={120}
+                height={162}
+                decoding="async"
+              />
+            </Link>
+          ))}
         </nav>
       </Dialog>
     </header>

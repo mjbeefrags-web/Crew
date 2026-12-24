@@ -1,15 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 import { createResolutionControl } from "./adapt";
 import { registerStill } from "../lib/still";
 import { getSceneBudget, startAmbientLoop } from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
 import { createCanvasHole } from "./canvas2d";
+import { contextFor } from "./fullscreenGl";
+import { createFlares } from "./flare";
 import { rayTier } from "./tier";
 import { paintBackdrop, type Backdrop } from "./texture";
 import {
   createGlAsync,
   disposeGl,
   drawGl,
+  HERO_POWER,
   uploadBackdrop,
   type GlState,
   type HoleColours,
@@ -45,9 +54,34 @@ export function coloursFor(tint?: string): HoleColours {
   };
 }
 
-function canUseWebGl() {
-  if (typeof window === "undefined") return false;
-  return !prefersReducedMotion() && rayTier() === "live";
+/** Runs `start` once the page has been painted at least once: opening WebGL
+ *  blocks, and on a first visit the words must not wait for the hole. */
+function afterFirstPaint(start: () => void): () => void {
+  if (
+    typeof performance.getEntriesByName !== "function" ||
+    performance.getEntriesByName("first-contentful-paint").length > 0
+  ) {
+    start();
+    return () => undefined;
+  }
+  let timer = 0;
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    start();
+  };
+  const frame = requestAnimationFrame(() => {
+    timer = window.setTimeout(go, 0);
+  });
+  // A page opened in a background tab has no frames.
+  const late = window.setTimeout(go, 600);
+  return () => {
+    done = true;
+    cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+    window.clearTimeout(late);
+  };
 }
 
 /** Dynamic resolution: lowest render-buffer scale, in CSS pixels (0.8 = 80%
@@ -75,12 +109,16 @@ export function Horizon({
   tint,
   className = "",
   pointer = false,
+  feed,
 }: {
   backdrop: Backdrop;
   placement: Placement;
   tint?: string;
   className?: string;
   pointer?: boolean;
+  /** A tint the disk is taking on for now, such as the print being pointed
+   *  at; null for its own colours. Read every frame, so nothing re-renders. */
+  feed?: RefObject<string | null>;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   // Set once the shader proved too slow here: the 2D hole takes over (on a
@@ -92,10 +130,9 @@ export function Horizon({
   const glFailed = useRef(false);
   const backdropKey = backdrop.kind === "mark" ? "mark" : backdrop.src;
 
-  useEffect(() => {
+  const scene = () => {
     const canvas = ref.current;
     if (!canvas) return undefined;
-    const colours = coloursFor(tint);
     const wide = () => canvas.clientWidth >= 760;
     const centre = () => (wide() ? placement.wide : placement.narrow);
     let disposed = false;
@@ -107,6 +144,18 @@ export function Horizon({
     let pointerY = 0;
     let easedX = 0;
     let easedY = 0;
+    const flares = createFlares();
+    const own = coloursFor(tint);
+    // What the disk is burning now, on its way to what it is being fed.
+    const burning = { hot: [...own.hot], warm: [...own.warm] } as HoleColours;
+    const burn = (dt: number) => {
+      const to = feed?.current ? coloursFor(feed.current) : own;
+      const step = 1 - Math.exp(-dt * 3.2);
+      for (const tone of ["hot", "warm"] as const)
+        for (let i = 0; i < 3; i += 1)
+          burning[tone][i]! += (to[tone][i]! - burning[tone][i]!) * step;
+      return burning;
+    };
 
     // The black hole is a focal scene, not wallpaper: it takes the viewer
     // budget (a steady 30 fps, evenly paced on 60 Hz screens) instead of the
@@ -126,7 +175,17 @@ export function Horizon({
     // ---------- WebGL path ----------
     // The shader compiles off the main thread (createGlAsync); everything
     // below runs unchanged once it is ready.
-    if (!flat && !glFailed.current && canUseWebGl()) {
+    const tier =
+      flat || glFailed.current || prefersReducedMotion()
+        ? null
+        : rayTier(() => contextFor(canvas, HERO_POWER));
+    if (tier === "software") {
+      // The canvas has given its context away: the 2D hole needs a new one.
+      glFailed.current = true;
+      setFlat(true);
+      return undefined;
+    }
+    if (tier === "live") {
       canvas.dataset.mode = "webgl";
       let gl: GlState | null = null;
       let lost = false;
@@ -194,14 +253,18 @@ export function Horizon({
             // A black hole's size doesn't pulse; the disk's brightness flickers instead (shader).
             radius: short * placement.size * 0.17 * HOLE_SCALE,
             time,
-            tilt: 0.2,
+            // You drift a little above and below the disk's plane, and the
+            // pointer takes you further: its far side opens and closes.
+            tilt: 0.2 + 0.03 * Math.sin(time * 0.17) - easedY * 0.14,
+            flare: flares.at(time),
             // A slow drift of the sky behind it, plus the pointer where allowed.
             shift: [
               Math.sin(time * 0.11) * 1.4 + easedX * 4,
               Math.cos(time * 0.083) * 0.9 - easedY * 3,
             ],
-            colours,
+            colours: burn(dt),
           });
+          if (canvas.dataset.lit === undefined) canvas.dataset.lit = "";
         };
         sizeGl();
         void repaint();
@@ -227,8 +290,23 @@ export function Horizon({
           pointerX = event.clientX / window.innerWidth - 0.5;
           pointerY = event.clientY / window.innerHeight - 0.5;
         };
-        if (pointer)
+        // A touch on the hole (not on anything over it) throws something in.
+        const onDown = (event: PointerEvent) => {
+          const target = event.target as Element | null;
+          if (!animate() || target?.closest("a, button, input, label")) return;
+          const box = canvas.getBoundingClientRect();
+          const [cx, cy] = centre();
+          const away = Math.hypot(
+            event.clientX - box.left - cx * box.width,
+            event.clientY - box.top - cy * box.height,
+          );
+          if (away < Math.min(box.width, box.height) * placement.size * 0.55)
+            flares.strike(time);
+        };
+        if (pointer) {
           window.addEventListener("pointermove", onMove, { passive: true });
+          window.addEventListener("pointerdown", onDown, { passive: true });
+        }
         const onLost = (event: Event) => {
           event.preventDefault();
           lost = true;
@@ -252,6 +330,7 @@ export function Horizon({
           observer.disconnect();
           window.clearTimeout(paintTimer);
           window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerdown", onDown);
           canvas.removeEventListener("webglcontextlost", onLost);
           canvas.removeEventListener("webglcontextrestored", onRestored);
           disposeGl(gl);
@@ -311,6 +390,7 @@ export function Horizon({
     };
     size2d();
     hole.draw(0);
+    canvas.dataset.lit = "";
     void repaint2d();
     stopLoop = startAmbientLoop(
       (now) => {
@@ -350,15 +430,45 @@ export function Horizon({
       window.clearTimeout(retryTimer);
       document.removeEventListener("visibilitychange", retry);
     };
+  };
+
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    const cancel = afterFirstPaint(() => {
+      stop = scene();
+    });
+    return () => {
+      cancel();
+      stop?.();
+    };
     // The placement object is static per call site.
   }, [backdropKey, tint, pointer, flat]);
 
   return (
-    <canvas
-      key={flat ? "flat" : "gl"}
-      ref={ref}
-      className={`horizon ${className}`}
-      aria-hidden="true"
-    />
+    <>
+      <canvas
+        key={flat ? "flat" : "gl"}
+        ref={ref}
+        className={`horizon ${className}`}
+        aria-hidden="true"
+      />
+      {/* The hole before the hole: drawn by CSS, so it is in the page's first
+          paint while the graphics driver spends a second on the shader. The
+          canvas takes over once it has drawn (crew.css, .horizon-first). */}
+      <span
+        className={`horizon-first ${className}`}
+        aria-hidden="true"
+        style={
+          {
+            "--wide-x": placement.wide[0],
+            "--wide-y": placement.wide[1],
+            "--narrow-x": placement.narrow[0],
+            "--narrow-y": placement.narrow[1],
+            "--size": placement.size,
+            ...(tint ? { "--burn": tint } : {}),
+          } as CSSProperties
+        }
+      />
+    </>
   );
 }

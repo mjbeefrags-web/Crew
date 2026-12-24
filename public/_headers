@@ -18,7 +18,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Or2ytlv9DOIY1+KrhYjI+T2ktrxuHH3JPdGpfaLjDDs=' 'sha256-EXv19P8NeWwJ+LVNJCsBm2QmvYS6UVhJpCduSVPIDTo=' 'sha256-5V1et8cWwBe82Hej41enwV/7/MoHRzm77a/bp4pwKKE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; media-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-RmyBq5LZFGBr71ZdRmRy9gLsMw82wYOuJPCPVGtLreQ=' 'sha256-Or2ytlv9DOIY1+KrhYjI+T2ktrxuHH3JPdGpfaLjDDs=' 'sha256-EXv19P8NeWwJ+LVNJCsBm2QmvYS6UVhJpCduSVPIDTo=' 'sha256-5V1et8cWwBe82Hej41enwV/7/MoHRzm77a/bp4pwKKE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; media-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 
 # HTML must never be served from a stale edge/browser copy: it names hashed
 # bundles that disappear on the next deploy, which breaks lazy route chunks.

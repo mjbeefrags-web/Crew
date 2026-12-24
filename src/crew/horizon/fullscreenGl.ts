@@ -15,7 +15,8 @@ export type FullscreenGl = {
   uniforms: Record<string, WebGLUniformLocation | null>;
 };
 
-function contextFor(
+/** The canvas's WebGL context; asking again gives the same one. */
+export function contextFor(
   canvas: HTMLCanvasElement,
   powerPreference: WebGLPowerPreference,
 ) {

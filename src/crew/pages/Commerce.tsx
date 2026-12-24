@@ -1,6 +1,8 @@
 import { OrderProgress } from "../ui/OrderProgress";
 import { Receipt } from "../ui/Receipt";
+import { useWorldsOf } from "../lib/worldsOf";
 import { EmptyHole } from "../ui/EmptyHole";
+import { WorldDoors } from "../ui/WorldDoors";
 import {
   useCallback,
   useEffect,
@@ -310,6 +312,21 @@ export function CheckoutPage() {
   const keepDraft = useCallback(() => {
     if (formRef.current) saveDraft(formRef.current);
   }, []);
+  // Which parts are filled in and right, ticked off as they become so.
+  const [ready, setReady] = useState({ contact: false, address: false });
+  const checkReady = () => {
+    if (!formRef.current) return;
+    const wrong = validate(new FormData(formRef.current), chosen !== undefined);
+    const bad = Object.keys(wrong) as (keyof Errors)[];
+    const contact = bad.every((key) => ADDRESS_FIELDS.has(key));
+    const address = !bad.some((key) => ADDRESS_FIELDS.has(key));
+    setReady((was) =>
+      was.contact === contact && was.address === address
+        ? was
+        : { contact, address },
+    );
+  };
+  useEffect(checkReady);
   // The price moved since the page loaded: the shop's figures, to agree to.
   const [quote, setQuote] = useState<Quote | null>(null);
   useEffect(() => setQuote(null), [lines]);
@@ -519,7 +536,9 @@ export function CheckoutPage() {
     return (
       <div className="page">
         <div className="state state--page">
-          <EmptyHole />
+          <EmptyHole
+            things={["hourglass", "loading", "calendar", "clock", "todo"]}
+          />
           <h1>{checking ? "Checking your order" : "Nothing to check out"}</h1>
           <p role="status">
             {checking
@@ -550,7 +569,10 @@ export function CheckoutPage() {
         ref={formRef}
         onSubmit={(event) => void submit(event)}
         onBlur={onBlur}
-        onInput={keepDraft}
+        onInput={() => {
+          keepDraft();
+          checkReady();
+        }}
         noValidate
       >
         <div className="checkout-main">
@@ -569,7 +591,7 @@ export function CheckoutPage() {
             <Totals method={method} quote={quote} />
           </details>
           <fieldset className="block">
-            <legend>Contact</legend>
+            <legend data-ready={ready.contact ? "" : undefined}>Contact</legend>
             <div className="field-grid">
               <Field
                 name="firstName"
@@ -615,7 +637,9 @@ export function CheckoutPage() {
             </div>
           </fieldset>
           <fieldset className="block">
-            <legend>Delivery address</legend>
+            <legend data-ready={ready.address ? "" : undefined}>
+              Delivery address
+            </legend>
             {addresses.length > 0 && (
               <div className="saved-addresses">
                 {addresses.map((address) => (
@@ -943,6 +967,7 @@ export function OrderPage() {
   const title = ORDER_HEADING[status] ?? "Thank you. Your order is placed.";
   const heading = useRef<HTMLHeadingElement | null>(null);
   const lineName = useLineName();
+  const ordered = useWorldsOf(order ? [order] : []);
   const signedIn = useAuthStore((state) => Boolean(state.user));
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -1132,6 +1157,19 @@ export function OrderPage() {
           )}
         </section>
       </div>
+      {ordered.length > 0 && status !== "cancelled" && (
+        <section className="order-worlds" aria-labelledby="order-worlds-title">
+          <h2 id="order-worlds-title">
+            {closed ? "Where it comes from" : "While you wait"}
+          </h2>
+          <p>
+            {ordered.length === 1
+              ? "Your print is a place. Its door is open."
+              : "Your prints are places. Their doors are open."}
+          </p>
+          <WorldDoors only={ordered} />
+        </section>
+      )}
     </div>
   );
 }

@@ -134,6 +134,22 @@ if (
   !(await readFile(path.join(outDir, "_headers"), "utf8")).includes(startHash)
 )
   throw new Error(`public/_headers must allow 'sha256-${startHash}'`);
+
+/**
+ * Cloudflare answers every address without a file of its own (the cart, an
+ * order link, log in) with the home page's. Until the app has started, those
+ * visitors saw the home page's hero, then the page they asked for. This hides
+ * it (crew.css, .elsewhere) and leaves the header; src/main.tsx takes it off.
+ */
+const ELSEWHERE = `if(location.pathname!=="/")document.documentElement.classList.add("elsewhere")`;
+const elsewhereHash = createHash("sha256").update(ELSEWHERE).digest("base64");
+if (
+  !(await readFile(path.join(outDir, "_headers"), "utf8")).includes(
+    elsewhereHash,
+  )
+)
+  throw new Error(`public/_headers must allow 'sha256-${elsewhereHash}'`);
+
 function photoFirst(html) {
   const app = [];
   const rest = html.replace(
@@ -281,6 +297,9 @@ try {
         marker,
         () =>
           `<div id="root" data-prerendered="true" data-route="${route}">${html}</div>`,
+      )
+      .replace("</head>", (end) =>
+        route === "/" ? `<script>${ELSEWHERE}</script>${end}` : end,
       );
     const file =
       route === "/"

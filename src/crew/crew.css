@@ -59,6 +59,85 @@
     font-display: swap;
   }
 
+  /* Stand-ins until the brand faces arrive: the phone's own Arial or Roboto,
+     stretched to the brand face's average width and line, so the words keep
+     their lines and nothing below them jumps when the real ones land. */
+  @font-face {
+    font-family: "Nutmeg stand-in";
+    src:
+      local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular");
+    font-weight: 400;
+    font-style: normal;
+    size-adjust: 119.3%;
+    ascent-override: 83.8%;
+    descent-override: 33.5%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "Nutmeg stand-in";
+    src:
+      local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular");
+    font-weight: 500;
+    font-style: normal;
+    size-adjust: 119.2%;
+    ascent-override: 83.9%;
+    descent-override: 33.6%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "Nutmeg stand-in";
+    src:
+      local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"),
+      local("Roboto-Bold");
+    font-weight: 700;
+    font-style: normal;
+    size-adjust: 111.5%;
+    ascent-override: 89.7%;
+    descent-override: 35.9%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "Headline stand-in";
+    src:
+      local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"),
+      local("Roboto-Bold");
+    font-weight: 800;
+    font-style: normal;
+    size-adjust: 116.2%;
+    ascent-override: 86.1%;
+    descent-override: 34.4%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "Headline stand-in";
+    src:
+      local("Arial Bold Italic"), local("Arial-BoldItalicMT"),
+      local("Roboto Bold Italic"), local("Roboto-BoldItalic");
+    font-weight: 700;
+    font-style: italic;
+    size-adjust: 114.7%;
+    ascent-override: 87.2%;
+    descent-override: 34.9%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "Retroovy stand-in";
+    src:
+      local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"),
+      local("Roboto-Bold");
+    font-weight: 400;
+    font-style: normal;
+    size-adjust: 81.9%;
+    ascent-override: 97.6%;
+    descent-override: 24.4%;
+    line-gap-override: 24.4%;
+  }
+
   :root {
     --space: #0b0812;
     --space-2: #161020;
@@ -78,15 +157,21 @@
     --error-wash: #f7d9d3;
     --error-star: #ff9b8a;
     --error-ink: #a4261a;
-    --display: "Nutmeg Headline", "Arial Black", system-ui, sans-serif;
+    --display:
+      "Nutmeg Headline", "Headline stand-in", "Arial Black", system-ui,
+      sans-serif;
     /* Brand type roles, from the CREW guide: the bubble face of the logo
      shouts one title per page; the headline italic carries slogans and
      labels; Nutmeg does the reading. */
-    --shout: "Retroovy Vibes", var(--display);
-    --slogan: "Nutmeg Headline", "Arial Black", system-ui, sans-serif;
+    --shout: "Retroovy Vibes", "Retroovy stand-in", var(--display);
+    --slogan:
+      "Nutmeg Headline", "Headline stand-in", "Arial Black", system-ui,
+      sans-serif;
     /* The badge's colour: brand gold, from the purple and gold palette. */
     --logo: #fec452;
-    --text: "Nutmeg", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --text:
+      "Nutmeg", "Nutmeg stand-in", system-ui, -apple-system, "Segoe UI",
+      sans-serif;
     --gutter: clamp(16px, 4vw, 48px);
     --wide: 1440px;
     --header: 72px;
@@ -628,6 +713,39 @@
     color: var(--disk);
   }
 
+  .sheet-drop {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 var(--gutter) 32px;
+  }
+
+  .sheet-drop a {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--r-plate);
+    animation: hd-link 380ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+    animation-delay: calc(320ms + var(--i, 0) * 45ms);
+  }
+
+  .sheet-drop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sheet-drop a:active {
+    outline: 2px solid var(--tint);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet-drop a {
+      animation: none;
+    }
+  }
+
   .sheet-account {
     margin-top: 12px;
     font-size: var(--fs-xl) !important;
@@ -1090,7 +1208,7 @@
 
   .ft-cols {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 32px;
     padding: 40px 0;
   }
@@ -1262,6 +1380,36 @@
     max-width: 1080px;
   }
 
+  /* An object out of the prints beside the words (ui/PageThing.tsx). */
+  .page-thing {
+    display: block;
+    width: 148px;
+    margin-bottom: 18px;
+  }
+
+  .page-thing img {
+    width: 100%;
+    height: auto;
+    cursor: grab;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .page-thing {
+      animation: page-thing 5.5s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes page-thing {
+    from {
+      transform: translateY(-4px) rotate(-5deg);
+    }
+    to {
+      transform: translateY(6px) rotate(5deg);
+    }
+  }
+
   .help-links {
     display: grid;
     gap: 8px;
@@ -1297,10 +1445,19 @@
     }
   }
 
+  /* A screen tall, so the footer waits below it instead of jumping down when
+     the page arrives. */
   .page-loading {
     display: grid;
     place-items: center;
-    min-height: 70vh;
+    min-height: 100vh;
+  }
+
+  /* An address served with the home page's HTML: only its header is true
+     until the app starts (scripts/prerender.mjs, ELSEWHERE). */
+  .elsewhere #root main,
+  .elsewhere #root footer {
+    display: none;
   }
 
   /* Shown only if the wait is long enough to notice. */
@@ -1412,7 +1569,88 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    opacity: 0;
   }
+
+  /* It has drawn: until then .horizon-first is the hole, and it fades off
+     the top of the live one. */
+  .horizon[data-lit] {
+    opacity: 1;
+  }
+
+  .horizon[data-lit] + .horizon-first {
+    opacity: 0;
+    transition: opacity 700ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .horizon[data-lit] + .horizon-first {
+      transition: none;
+    }
+  }
+
+  /* css-lint: illustration (the black hole before its shader is ready) */
+
+  .horizon-first {
+    --x: var(--wide-x);
+    --y: var(--wide-y);
+    /* The shadow's radius, as the shader draws it. */
+    --r: calc(var(--size) * 17.3vmin);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Measured from its own box, as the shader does; the window is the
+     nearest older browsers can get. */
+  @supports (width: 1cqmin) {
+    .horizon-first {
+      --r: calc(var(--size) * 17.3cqmin);
+      container-type: size;
+    }
+  }
+
+  .horizon-first::before,
+  .horizon-first::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--x) * 100%);
+    top: calc(var(--y) * 100%);
+    translate: -50% -50%;
+    border-radius: 50%;
+  }
+
+  .horizon-first::before {
+    width: calc(var(--r) * 5.4);
+    height: calc(var(--r) * 5.4);
+    background: radial-gradient(
+      closest-side,
+      transparent 36%,
+      var(--burn, var(--disk)) 40%,
+      transparent 74%
+    );
+    opacity: 0.55;
+    transform: scaleY(0.62);
+  }
+
+  .horizon-first::after {
+    width: calc(var(--r) * 2);
+    height: calc(var(--r) * 2);
+    background: #000;
+    box-shadow:
+      0 0 0 1.5px rgb(var(--rgb-star) / 0.85),
+      0 0 calc(var(--r) * 0.5) var(--burn, var(--disk));
+  }
+
+  @media (max-width: 759px) {
+    .horizon-first {
+      --x: var(--narrow-x);
+      --y: var(--narrow-y);
+    }
+  }
+
+  /* css-lint: end */
 
   .hz {
     position: relative;
@@ -3838,6 +4076,14 @@
     text-shadow: 0 2px 24px rgb(var(--rgb-black) / 0.9);
   }
 
+  .voyage-enter {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 44px;
+    text-shadow: 0 1px 16px rgb(var(--rgb-black) / 0.95);
+  }
+
   .voyage-caption p {
     color: var(--star);
     font-size: var(--t-5);
@@ -4769,8 +5015,16 @@
       min-width: 32px;
       min-height: 44px;
     }
-    .voyage-rail-name {
-      display: none;
+    /* Dots only, though still named for a screen reader. */
+    .voyage-rail-name,
+    .voyage-rail a[aria-current] .voyage-rail-name,
+    .voyage-rail a:focus-visible .voyage-rail-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .voyage-skip {
       min-height: 44px;
@@ -5669,25 +5923,47 @@
   /* css-lint: illustration (the empty cart's black hole, not UI colour) */
 
   /* The empty cart: a black hole with nothing in orbit (ui/EmptyHole). */
-  .empty-hole {
+  .orbiting {
     position: relative;
+    isolation: isolate;
     display: grid;
     place-items: center;
-    width: 168px;
-    height: 104px;
   }
 
-  .empty-hole > * {
+  .orbiting > * {
+    grid-area: 1 / 1;
+  }
+
+  .orbiting > img {
+    width: 21%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  .orbiting--catch > img {
+    cursor: grab;
+    touch-action: manipulation;
+  }
+
+  .empty-hole {
+    width: min(100%, 340px);
+    height: 196px;
+  }
+
+  .empty-hole-core {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    scale: 1.7;
+    pointer-events: none;
+  }
+
+  .empty-hole-core > * {
     grid-area: 1 / 1;
     border-radius: 50%;
-  }
-
-  /* Where the pieces would circle: empty. */
-  .empty-hole-orbit {
-    width: 160px;
-    height: 46px;
-    border: 1px dashed rgb(var(--rgb-ink) / 0.35);
-    rotate: -8deg;
   }
 
   /* The disk, edge-on and turning: a ring of light squashed flat. */
@@ -5738,18 +6014,6 @@
     rotate: -8deg;
   }
 
-  /* One speck drifting in, spiralling under, gone; again. */
-  .empty-hole-speck {
-    width: 4px;
-    height: 4px;
-    background: rgba(255, 244, 222, 1);
-    box-shadow: 0 0 6px 1px rgb(var(--rgb-disk) / 0.8);
-    offset-path: path(
-      "M 80 -2 C 60 -30, -30 -20, -36 4 C -40 20, 10 22, 18 6 C 22 -2, 6 -6, 0 0"
-    );
-    animation: empty-speck 3.6s cubic-bezier(0.55, 0, 0.9, 0.6) infinite;
-  }
-
   /* css-lint: end */
 
   /* The disk's light flows round; the disk itself stays put. */
@@ -5765,28 +6029,8 @@
     }
   }
 
-  @keyframes empty-speck {
-    0% {
-      offset-distance: 0%;
-      opacity: 0;
-      scale: 1;
-    }
-    12% {
-      opacity: 1;
-    }
-    85% {
-      opacity: 1;
-      scale: 0.7;
-    }
-    100% {
-      offset-distance: 100%;
-      opacity: 0;
-      scale: 0.2;
-    }
-  }
-
   .drawer-empty .empty-hole {
-    margin: 8px 0 4px -12px;
+    margin: 0 auto;
   }
 
   .state .empty-hole {
@@ -5794,12 +6038,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .empty-hole-disk,
-    .empty-hole-speck {
+    .empty-hole-disk {
       animation: none;
-    }
-    .empty-hole-speck {
-      display: none;
     }
   }
 }

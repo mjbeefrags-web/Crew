@@ -11,12 +11,9 @@ function webglRendererName(): string {
     const gl = (canvas.getContext("webgl2") ??
       canvas.getContext("webgl")) as WebGLRenderingContext | null;
     if (!gl) return "";
-    const debug = gl.getExtension("WEBGL_debug_renderer_info");
-    const name = debug
-      ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) ?? "")
-      : String(gl.getParameter(gl.RENDERER) ?? "");
+    const name = rendererOf(gl);
     gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return name.toLowerCase();
+    return name;
   } catch {
     return "";
   }
@@ -29,6 +26,23 @@ function softwareRenderer(name: string): boolean {
 }
 
 let cachedSoftware: boolean | null = null;
+
+function rendererOf(gl: WebGLRenderingContext): string {
+  const debug = gl.getExtension("WEBGL_debug_renderer_info");
+  return String(
+    gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "",
+  ).toLowerCase();
+}
+
+/**
+ * Asks a context that is going to be drawn with anyway, so the answer costs
+ * no second one: opening a context can block the page for a quarter of a
+ * second on a laptop with two graphics chips.
+ */
+export function noteRenderer(gl: WebGLRenderingContext): void {
+  if (cachedSoftware === null)
+    cachedSoftware = softwareRenderer(rendererOf(gl));
+}
 
 /**
  * True when WebGL is drawn on the CPU (SwiftShader, llvmpipe, very old mobile
@@ -60,7 +74,6 @@ export function getDeviceTier(): DeviceTier {
   const coarse =
     (window.matchMedia?.("(pointer: coarse)").matches ?? false) ||
     nav.maxTouchPoints > 0;
-  const software = isSoftwareRenderer();
   const reduced =
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -70,8 +83,10 @@ export function getDeviceTier(): DeviceTier {
     coarse ||
     cores <= 4 ||
     memory <= 4 ||
-    software ||
-    window.innerWidth < 640
+    window.innerWidth < 640 ||
+    // Last: the only question here that has to open a WebGL context, and on
+    // a phone the answer is already "low" without it.
+    isSoftwareRenderer()
   ) {
     tier = "low";
   } else if (cores <= 6 || memory <= 6) {

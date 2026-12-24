@@ -11,9 +11,10 @@ import {
   photoSrcSet,
   productTitle,
 } from "../data/editorial";
+import { thing, THINGS } from "../data/things";
 import { isSoldOut, unitPrice } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
-import { worldOf } from "../world/scene";
+import { worldOf } from "../world/laws";
 import { Price } from "./Price";
 import { Picture } from "./Picture";
 import { leadColour } from "./ProductCard";
@@ -64,6 +65,23 @@ function goToPiece(event: React.MouseEvent, slug: string) {
     ?.focus({ preventScroll: true });
 }
 
+/** Two things out of the print that jump into its strip when it is pointed
+ *  at. Backgrounds, so nothing is fetched until then. */
+function StripThings({ slug }: { slug: string }) {
+  const world = worldOf(slug);
+  if (!world) return null;
+  return THINGS[world]
+    .slice(0, 2)
+    .map((name) => (
+      <span
+        key={name}
+        className="lineup-thing"
+        aria-hidden="true"
+        style={{ "--thing": `url("${thing(name)}")` } as React.CSSProperties}
+      />
+    ));
+}
+
 /**
  * Every piece on the first screen. With no items yet it shows the pieces the
  * site knows about, so the photos are in the static HTML and start loading
@@ -108,6 +126,7 @@ export function LineUp({ items }: { items: readonly Product[] }) {
                   decoding="async"
                 />
               </Picture>
+              <StripThings slug={slug} />
               <span className="lineup-label">
                 <span className="lineup-name">{name}</span>
                 {product ? (
@@ -198,12 +217,19 @@ function afterLine(description: string, line: string | undefined) {
       .replace(/[^a-z0-9]+/g, " ")
       .trim();
   const words = clean(line);
-  const sentences = description.split(/(?<=[.!?])\s+/);
+  // Not split(/(?<=…)/): a lookbehind is a syntax error in Safari before 16.4,
+  // and takes the whole shop with it on an iPhone 6s or 7.
+  const sentences = description.match(/[^.!?]+[.!?]*(?=\s|$)|\S+/g) ?? [];
   let taken = "";
   for (let index = 0; index < sentences.length; index += 1) {
     taken = clean(sentences.slice(0, index + 1).join(" "));
     if (taken === words)
-      return sentences.slice(index + 1).join(" ") || description;
+      return (
+        sentences
+          .slice(index + 1)
+          .join("")
+          .trim() || description
+      );
     if (!words.startsWith(taken)) break;
   }
   return description;
@@ -393,6 +419,17 @@ export function FeaturePlate({
               View piece
               <span className="visually-hidden">: {title}</span>
             </Link>
+            {editorial && (
+              <Link
+                className="link feature-enter"
+                to={`${href}#world`}
+                onPointerEnter={go.onPointerEnter}
+                onFocus={go.onFocus}
+              >
+                Enter its world
+                <span className="visually-hidden">: {editorial.world}</span>
+              </Link>
+            )}
           </QuickBuy>
         </div>
       </div>

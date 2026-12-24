@@ -66,6 +66,8 @@ const canHydrate =
 if (canHydrate) hydrateRoot(container, app);
 else {
   container.replaceChildren();
+  // The borrowed home page is gone (scripts/prerender.mjs, ELSEWHERE).
+  document.documentElement.classList.remove("elsewhere");
   ReactDOM.createRoot(container).render(app);
 }
 

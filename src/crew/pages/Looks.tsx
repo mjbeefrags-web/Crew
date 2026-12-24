@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import { useSeo } from "../../lib/useSeo";
@@ -9,10 +15,12 @@ import {
   photoSrcSet,
   type Editorial,
 } from "../data/editorial";
+import { thing, THINGS } from "../data/things";
 import { colourInStock, unitPrice, useAllProducts } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
+import { worldOf } from "../world/laws";
 import { Picture } from "../ui/Picture";
 import "../styles/looks.css";
 
@@ -21,11 +29,13 @@ type Look = { editorial: Editorial; product?: Product };
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
- * The lineup: all five pieces stand side by side. Picking one steps it
- * forward while the others fall back, and the panel below says which look it
- * is ("Look 02 / 05"), what it costs and where to go next. Each look has its
- * own address (/looks/:slug), changed in place so Back leaves the lineup
- * rather than walking through every look you tried.
+ * The lineup: all five pieces stand in a ring, seen from inside its near
+ * edge. Picking one turns the ring until that piece is in front, with things
+ * out of its print round it, and the panel below says which look it is
+ * ("Look 02 / 05"), what it costs and where to go next. On phones the ring is
+ * a row that swipes. Each look has its own address (/looks/:slug), changed in
+ * place so Back leaves the lineup rather than walking through every look you
+ * tried.
  *
  * Today the figures are the product photos. When on-model photography
  * arrives, only the image sources change.
@@ -51,6 +61,12 @@ export function LooksPage() {
     "Black";
   const colour = colourOf(current);
   const href = `/shop/${editorial.slug}`;
+  const worldId = worldOf(editorial.slug);
+  // Where each stands in the ring: 0 in front, then one and two to each side.
+  const placeOf = (index: number) => {
+    const half = Math.floor(looks.length / 2);
+    return ((index - at + looks.length + half) % looks.length) - half;
+  };
 
   useSeo({
     title: "The lineup",
@@ -138,10 +154,14 @@ export function LooksPage() {
   };
 
   return (
-    <article className="looks" aria-labelledby="looks-title">
+    <article
+      className="looks"
+      aria-labelledby="looks-title"
+      style={{ "--tint": editorial.tint } as CSSProperties}
+    >
       <header className="looks-head">
         <h1 id="looks-title">The lineup</h1>
-        <p>All five pieces, side by side. Pick one to bring it forward.</p>
+        <p>All five pieces, side by side. Pick one to bring it to the front.</p>
       </header>
 
       <ol className="looks-row" aria-label="Looks" onKeyDown={onKey} ref={row}>
@@ -153,7 +173,25 @@ export function LooksPage() {
             look.product?.imageUrl ?? "",
           );
           return (
-            <li key={look.editorial.slug} data-chosen={chosen ? "" : undefined}>
+            <li
+              key={look.editorial.slug}
+              data-chosen={chosen ? "" : undefined}
+              data-place={placeOf(index)}
+            >
+              {chosen && worldId && (
+                <span className="look-things" aria-hidden="true">
+                  {THINGS[worldId].slice(0, 3).map((name) => (
+                    <img
+                      key={name}
+                      src={thing(name)}
+                      alt=""
+                      width={160}
+                      height={160}
+                      decoding="async"
+                    />
+                  ))}
+                </span>
+              )}
               <button
                 ref={(element) => {
                   buttons.current[index] = element;
@@ -211,7 +249,9 @@ export function LooksPage() {
           </span>
         </p>
         <div className="looks-info">
-          <p className="looks-world">{editorial.world}</p>
+          <Link className="link looks-world" to={`${href}#world`}>
+            Enter {editorial.world}
+          </Link>
           <h2 className="looks-title">{editorial.title}</h2>
           {product && (
             <Price

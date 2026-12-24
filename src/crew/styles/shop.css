@@ -116,7 +116,44 @@
     outline-offset: -4px;
   }
 
+  .lineup-thing {
+    display: none;
+  }
+
   @media (hover: hover) and (pointer: fine) and (min-width: 760px) {
+    .lineup-thing {
+      position: absolute;
+      z-index: 1;
+      top: 9%;
+      left: 5%;
+      display: block;
+      width: 27%;
+      aspect-ratio: 1;
+      background: center / contain no-repeat;
+      opacity: 0;
+      transform: translateY(30%) rotate(-30deg) scale(0.4);
+      transition:
+        transform 420ms cubic-bezier(0.2, 1.4, 0.4, 1),
+        opacity 160ms ease-out;
+    }
+    .lineup-thing + .lineup-thing {
+      top: auto;
+      right: 5%;
+      bottom: 25%;
+      left: auto;
+      transition-delay: 60ms;
+    }
+    .lineup-piece:hover .lineup-thing,
+    .lineup-piece:focus-visible .lineup-thing {
+      background-image: var(--thing);
+      opacity: 1;
+      transform: rotate(-8deg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .lineup-thing {
+        transition: none;
+      }
+    }
     .lineup > li {
       transition: flex-grow 520ms var(--ease-out, ease-out);
     }
@@ -829,7 +866,8 @@
     overflow: hidden;
   }
 
-  .feature-cta {
+  .feature-cta,
+  .feature-enter {
     display: inline-flex;
     align-items: center;
     min-height: 44px;

@@ -31,6 +31,7 @@ import {
   disposeFullscreenGl,
   type FullscreenGl,
 } from "./fullscreenGl";
+import { FLARE_GLSL, type Flare } from "./flare";
 import { SKY_GLSL, STARS_EXTENSION } from "./stars";
 const FRAGMENT = `${STARS_EXTENSION}
 precision highp float;
@@ -205,6 +206,7 @@ float gas(float rh, float phi, float t) {
   return mix(gasAt(rh, phi, t1), gasAt(rh, phi, t2), 1.0 - w);
 }
 
+${FLARE_GLSL}
 // Light from far away arriving shifted by g (observed over emitted
 // frequency): its colour temperature goes as g, so it turns blue-white and
 // brightens ahead, red and dim behind. Held gentle: at g = 1 nothing changes.
@@ -314,7 +316,8 @@ void main() {
         float omega = pow(rh, -1.5);
         float g = sqrt(1.0 - 3.0 / rh) / (1.0 - omega * lambda) * gLight;
         float F = flux(rh);
-        float density = gas(rh, atan(hit.y, hit.x), t);
+        float phi = atan(hit.y, hit.x);
+        float density = gas(rh, phi, t) + flareAt(rh, phi, omega, TIME_SCALE);
         float g2 = g * g;
         // Observed intensity ∝ g⁴ × emitted; colour temperature ∝ g·T(r).
         float level = pow(F * g2 * g2 * density, 0.7);
@@ -413,6 +416,7 @@ const UNIFORMS = [
   "uAim",
   "uVel",
   "uRain",
+  "uFlare",
 ];
 
 export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
@@ -490,6 +494,7 @@ export type SkyWords = {
 export type Vec3 = readonly [number, number, number];
 
 const STILL: Vec3 = [0, 0, 0];
+const NO_FLARE: Flare = [0, 8, 0, 0];
 
 export function drawVoyage(
   state: VoyageGl,
@@ -519,6 +524,8 @@ export function drawVoyage(
     words?: SkyWords;
     tension?: number;
     flash?: number;
+    /** A knot of hot gas going round (flare.ts). */
+    flare?: Flare;
     /** The camera's turn under the shutter (trail.ts): the stars trail. */
     turn?: { orbit: Vec3; aim: Vec3 };
     /** The camera's own motion (motionAt). */
@@ -562,6 +569,7 @@ export function drawVoyage(
   }
   gl.uniform1f(u.uTension, frame.tension ?? 0);
   gl.uniform1f(u.uFlash, frame.flash ?? 0);
+  gl.uniform4fv(u.uFlare, frame.flare ?? NO_FLARE);
   gl.uniform3fv(u.uOrbit, frame.turn?.orbit ?? STILL);
   gl.uniform3fv(u.uAim, frame.turn?.aim ?? STILL);
   gl.uniform3fv(u.uVel, frame.motion?.velocity ?? STILL);

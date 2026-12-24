@@ -5,6 +5,7 @@ import { Horizon } from "../horizon/Horizon";
 import { Dialog } from "../ui/Dialog";
 import { WorldSky } from "../ui/WorldSky";
 import { preloadArt } from "../world/artWorld";
+import { HINTS, LAWS } from "../world/laws";
 import { JOURNEY, worldOf } from "../world/scene";
 import { WorldCanvas, type Journey } from "../world/WorldCanvas";
 
@@ -41,6 +42,8 @@ export function World({
   const next = editorials[(at + 1) % editorials.length] ?? home;
   const id = worldOf(editorial.slug);
   const [flat, setFlat] = useState(!id);
+  // Off every time: a shop never starts making noise by itself.
+  const [sound, setSound] = useState(false);
   const [place, setPlace] = useState<Place>("print");
   const journey = useRef<Journey | null>(null);
   const slider = useRef<HTMLInputElement | null>(null);
@@ -94,6 +97,7 @@ export function World({
             key={id}
             id={id}
             journey={journey}
+            sound={sound}
             onTravel={onTravel}
             onThrough={() => visit(next.slug)}
             onFail={() => setFlat(true)}
@@ -117,6 +121,21 @@ export function World({
             ))}
           </ol>
         </nav>
+        {!flat && (
+          <button
+            type="button"
+            className="world-sound"
+            aria-pressed={sound}
+            onClick={() => setSound((on) => !on)}
+          >
+            <span className="world-bars" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            Sound {sound ? "on" : "off"}
+          </button>
+        )}
         {!flat && place === "hole" && (
           <div className="world-next">
             <p>Next world</p>
@@ -139,7 +158,11 @@ export function World({
           </div>
           {!flat && (
             <label className="world-journey">
-              <span>Scroll or drag to travel</span>
+              <span>
+                {place === "inside" && id
+                  ? HINTS[LAWS[id]]
+                  : "Scroll or drag to travel"}
+              </span>
               <input
                 ref={slider}
                 type="range"

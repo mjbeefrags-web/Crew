@@ -5,8 +5,27 @@ import type { WorldId } from "./scene";
  * own ground carried on into depth, in its own flat inks: the ripple and the
  * checkerboard behind the hourglass, the spiral, the rainbow rings over the
  * zebra floor, the grooves of the record, the bright clouds of colour behind
- * the doors. At the far end of all five: the CREW black hole.
+ * the doors. At the far end of all five: the CREW black hole, which bends
+ * whatever is behind it and wears a disk of that world's own colours.
  */
+
+/**
+ * The edge of the opening burnt through the print: not a perfect circle, and
+ * never still. The space and the cutouts both cut along it (uTime in both).
+ */
+export const BURN = `
+float burn(float a) {
+  return 1.0 + 0.05 * sin(a * 5.0 + uTime * 0.9) + 0.03 * sin(a * 11.0 - uTime * 1.4) + 0.015 * sin(a * 23.0 + uTime * 2.3);
+}`;
+
+/** Two inks from each print, for its hole's disk and the glow behind it. */
+const INKS: Record<WorldId, readonly [string, string]> = {
+  "mind-01": ["PINK", "ORANGE"],
+  "mind-02": ["LIME", "TEAL"],
+  "mind-03": ["PURPLE", "TEAL"],
+  "mind-04": ["PINK", "TEAL"],
+  "mind-05": ["PURPLE", "PINK"],
+};
 
 const SHARED = `
 #extension GL_OES_standard_derivatives : enable
@@ -17,6 +36,12 @@ uniform float uTravel;
 uniform float uTime;
 uniform float uOpen;    // radius of the opening in the print
 uniform float uHole;    // radius of the hole at the end
+uniform vec2 uMid;      // the middle of the print, in pixels
+uniform vec3 uTap;      // last touch: where, in print units, and how long ago
+uniform float uBeat;    // the Signal Sea's beat
+uniform float uTear;    // how badly the picture tears, as a channel changes
+uniform float uStop;    // 1 while time is held still
+uniform float uRoll;    // how far the world has turned over
 #define PI 3.14159265
 const vec3 INK = vec3(0.055, 0.04, 0.07);
 const vec3 CREAM = vec3(0.96, 0.925, 0.83);
@@ -81,7 +106,7 @@ vec3 space(vec2 p, float r, float a, float a2) {
   if (below > 0.0) {
     vec2 g = ground(vec2(p.x, -below), 0.42);
     col = mix(INK, checks(g * 2.2, INK, CREAM), 0.25 + 0.75 * smoothstep(0.0, 0.22, below));
-    float run = g.x + 0.12 * sin(g.y * 1.7);
+    float run = g.x + 0.12 * sin(g.y * 1.7 + uTime * 0.8);
     vec3 pour = stripes(run * 16.0 + 2.5, fwidth(g.x * 16.0), PINK, ORANGE, YELLOW, LIME, PURPLE);
     col = mix(col, pour, 1.0 - smoothstep(0.155, 0.16 + fwidth(g.x), abs(run)));
   }
@@ -114,7 +139,7 @@ vec3 space(vec2 p, float r, float a, float a2) {
   // Rainbow rings you fly along, over the pink and black zebra floor.
   "mind-03": `
 vec3 space(vec2 p, float r, float a, float a2) {
-  float deep = 0.75 / r;
+  float deep = 0.75 / r + uTear * 0.6 * (hash(floor(p.y * 16.0) + floor(uTime * 20.0)) - 0.5);
   float x = deep * 2.1 + 0.5 * sin(a * 3.0 + deep * 0.7 + uTime * 0.2) + 0.3 * sin(a * 5.0 - deep * 1.1) + uTravel * 2.4;
   vec3 col = stripes(x, fwidth(deep * 2.1) * 1.25, PINK, YELLOW, PURPLE, TEAL, PURPLE * vec3(1.15, 1.0, 1.0));
   float below = -0.16 - p.y;
@@ -132,7 +157,8 @@ vec3 space(vec2 p, float r, float a, float a2) {
   float deep = 1.5 / r + uTravel * 2.0;
   float w = fwidth(1.5 / r);
   float ring = floor(deep);
-  float f = fract(deep);
+  // The grooves carry the sound: they shiver on the beat.
+  float f = fract(deep + (0.05 + 0.22 * uBeat) * sin(a * 48.0 + ring * 2.0 + uTime * 9.0) * smoothstep(0.1, 0.5, r));
   float turn = (hash(ring) - 0.5) * 0.35 * uTime + hash(ring + 7.0) * 6.28;
   float arcs = 2.0 + floor(hash(ring + 3.0) * 4.0);
   float around = sin((a + turn) * arcs) - 0.45 + 0.9 * hash(ring + 11.0);
@@ -148,6 +174,7 @@ vec3 space(vec2 p, float r, float a, float a2) {
   col = mix(col, PINK, 1.0 - smoothstep(2.9, 2.9 + lw, lab));
   col = mix(col, INK, 1.0 - smoothstep(2.45, 2.45 + lw, lab));
   col = mix(col, YELLOW, 1.0 - smoothstep(2.35, 2.35 + lw, lab));
+  col = mix(col, INK * 0.8, 1.0 - smoothstep(1.95, 1.95 + lw, lab));
   return col;
 }`,
   // Through the arch: night and its stars, then the print's clouds of colour.
@@ -181,37 +208,111 @@ vec3 space(vec2 p, float r, float a, float a2) {
 };
 
 const MAIN = `
+/**
+ * The hole's disk, seen from a little above. For a point q on the screen (in
+ * shadow radii) this finds which part of the disk its light left from: the
+ * bending formula of Beloborodov (2002), turned round by a few steps of
+ * iteration. That is what lifts the far side of the disk up over the hole.
+ * Lengths are in Schwarzschild radii; the shadow is 2.598 of them.
+ */
+vec4 disk(vec2 q) {
+  const float ST = 0.42;
+  const float CT = 0.9075;
+  float l = max(length(q), 1e-3);
+  float b = l * 2.598;
+  vec2 e = q / l;
+  float n = sqrt(ST * ST + e.y * e.y * CT * CT);
+  float cp = -e.y * CT / n;
+  float sp = ST / n;
+  float R = b + 0.6;
+  for (int i = 0; i < 6; i++) {
+    float u = 1.0 / R;
+    float ca = 1.0 - (1.0 - cp) * (1.0 - u);
+    R = clamp(R * b / (R * sqrt(max(1.0 - ca * ca, 1e-3) / (1.0 - u))), 1.5, 40.0);
+  }
+  float lit = smoothstep(2.7, 3.3, R) * (1.0 - smoothstep(4.6, 8.6, R));
+  if (lit <= 0.0) return vec4(0.0);
+  vec2 at = vec2(sp * e.x, cp * CT - sp * e.y * ST);
+  float az = atan(at.y, at.x);
+  // Matter nearer in goes round faster. Two copies fade in and out in turn,
+  // so the streaks never wind up into noise.
+  float swirl = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float ph = fract(uTime / 7.0 + 0.5 * float(i));
+    float go = az - (ph - 0.5) * 7.0 * 5.5 / (R * sqrt(R));
+    float s = 0.5 * sin(go * 2.0 + R * 3.1) + 0.32 * sin(go * 5.0 - R * 6.7 + 1.0) + 0.3 * sin(R * 17.0 + 1.6 * sin(go * 3.0));
+    swirl += s * (1.0 - abs(ph * 2.0 - 1.0));
+  }
+  // The side coming towards you is brighter.
+  float toward = 1.0 / (1.0 - 0.5 * CT * cos(az) * sqrt(3.0 / R));
+  float power = lit * (0.72 + 0.5 * swirl) * pow(3.4 / R, 1.2) * toward * toward;
+  vec3 ink = mix(INK_A, INK_B, 0.5 + 0.5 * sin(R * 5.0 + swirl * 3.0));
+  vec3 c = mix(vec3(1.0, 0.72, 0.3), ink, smoothstep(3.9, 6.2, R));
+  c = mix(c, vec3(1.0, 0.95, 0.84), clamp(power * 0.75 - 0.25, 0.0, 0.92));
+  float alpha = clamp(power * 1.5, 0.0, 1.0);
+  return vec4(c * min(power * 1.35, 1.25), alpha);
+}
+
 void main() {
   vec2 p = (gl_FragCoord.xy - uCentre) / uUnit;
   float r = max(length(p), 1e-4);
   float a = atan(p.y, p.x);
-  float a2 = atan(-p.y, -p.x);
   float px = 1.0 / uUnit;
-  // Before the print opens: the dark it hangs in, with a few stars.
+  // Before the print opens: the dark it hangs in, with a few stars, and a
+  // little of its own colour behind it.
   vec2 cell = floor(gl_FragCoord.xy * px / 0.035);
   vec2 at = fract(gl_FragCoord.xy * px / 0.035) - 0.5;
   vec2 off = 0.6 * (vec2(hash2(cell + 3.0), hash2(cell + 9.0)) - 0.5);
   float s = hash2(cell);
   vec3 dark = vec3(0.043, 0.031, 0.07);
-  dark += CREAM * step(0.93, s) * (1.0 - smoothstep(0.02, 0.09, length(at - off))) * (0.35 + 0.65 * hash(s * 91.0));
-  vec3 world = space(p, r, a, a2);
+  dark += CREAM * step(0.93, s) * (1.0 - smoothstep(0.02, 0.09, length(at - off))) * (0.35 + 0.65 * hash(s * 91.0)) * (0.8 + 0.2 * sin(uTime * 1.3 + s * 300.0));
+  vec2 back = (gl_FragCoord.xy - uMid) / uUnit;
+  float halo = exp(-dot(back, back) * 2.6);
+  dark += mix(INK_B, INK_A, 0.5 + 0.5 * sin(atan(back.y, back.x) * 2.0 + uTime * 0.3)) * halo * 0.26;
+
+  // The hole bends the light that passes it: what you see at r left from
+  // nearer the line behind it, and inside the ring, from the other side.
+  float hr = r / max(uHole, 1e-4);
+  vec2 q = p * (1.0 - 2.1 / max(hr * hr, 0.6));
+  // A touch sends a ring out through everything.
+  if (uTap.z < 1.6) {
+    vec2 from = q - uTap.xy;
+    float d = max(length(from), 1e-3);
+    float ring = d - uTap.z * 1.5;
+    q += from / d * sin(ring * 26.0) * exp(-abs(ring) * 9.0 - uTap.z * 2.4) * 0.05;
+  }
+  float cr = cos(uRoll);
+  float sr = sin(uRoll);
+  q = vec2(q.x * cr + q.y * sr, q.y * cr - q.x * sr);
+  float qr = max(length(q), 1e-4);
+  vec3 world = space(q, qr, atan(q.y, q.x), atan(-q.y, -q.x));
   // It falls away into the dark round the hole, and at the corners.
-  world *= mix(0.12, 1.0, smoothstep(uHole * 1.1, uHole * 2.6 + 0.16, r));
+  world *= mix(0.16, 1.0, smoothstep(uHole * 1.05, uHole * 3.4 + 0.1, r));
   world *= 1.0 - 0.28 * smoothstep(0.55, 1.25, r);
-  vec3 col = mix(world, dark, smoothstep(uOpen - 2.0 * px, uOpen + 2.0 * px, r));
+  // Held still, the colour drains out of it.
+  world = mix(world, vec3(dot(world, vec3(0.3, 0.55, 0.15))) * vec3(0.92, 0.9, 1.0), uStop * 0.85);
+  float hem = uOpen * burn(a);
+  vec3 col = mix(world, dark, smoothstep(hem - 2.0 * px, hem + 2.0 * px, r));
   // The burning rim of the opening.
-  float rim = abs(r - uOpen);
+  float rim = abs(r - hem);
   col += vec3(1.0, 0.8, 0.45) * (exp(-rim * 60.0) + 0.25 * exp(-rim * 12.0)) * step(1e-4, uOpen) * (1.0 - smoothstep(0.7, 1.5, uOpen));
-  // The hole, and the light that rings it.
+
+  // The hole itself: its shadow, the thin ring of light that went right
+  // round it, and the disk across the front and up over the back.
   float lit = smoothstep(uHole * 0.6, uHole * 1.4, uOpen);
-  float near = (r - uHole) / uHole;
-  vec3 gold = mix(vec3(1.0, 0.66, 0.2), vec3(1.0, 0.96, 0.86), exp(-abs(near) * 9.0));
-  float streak = 0.82 + 0.18 * sin(a * 3.0 + uTime * 0.7 + 4.0 * uHole / r);
-  float glow = near > 0.0 ? exp(-near * 9.0) * 1.25 + 0.22 * exp(-near * 2.2) : 0.0;
-  float disc = 1.0 - smoothstep(uHole - 2.0 * px, uHole + 2.0 * px, r);
-  col = mix(col, vec3(0.0), disc * lit);
-  col += gold * glow * streak * lit * (1.0 - disc);
+  if (hr < 4.2 && lit > 0.0) {
+    float edge = px / uHole;
+    col = mix(col, vec3(0.0), (1.0 - smoothstep(1.0 - edge, 1.0 + edge, hr)) * lit);
+    float ring = abs(hr - 1.025);
+    col += vec3(1.0, 0.86, 0.6) * (0.85 * exp(-ring * 60.0) + 0.16 * exp(-ring * 7.0) * step(1.0, hr)) * lit;
+    vec4 d = disk(p / uHole);
+    col = col * (1.0 - d.a * lit) + d.rgb * lit;
+  }
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export const spaceShader = (id: WorldId) => SHARED + SPACES[id] + MAIN;
+export const spaceShader = (id: WorldId) =>
+  SHARED +
+  BURN +
+  SPACES[id] +
+  MAIN.replace(/INK_A/g, INKS[id][0]).replace(/INK_B/g, INKS[id][1]);

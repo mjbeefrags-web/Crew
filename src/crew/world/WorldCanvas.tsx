@@ -1,6 +1,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { createArtWorld, type ArtWorld } from "./artWorld";
+import { LAWS, pace } from "./laws";
 import { FALL, INSIDE, JOURNEY, type WorldId } from "./scene";
+import { createWorldSound, type WorldSound } from "./worldSound";
 
 /** What the slider and the button in the hole drive. */
 export type Journey = { go: (travel: number) => void; fall: () => void };
@@ -12,12 +14,17 @@ const FALLING = 0.95;
 const PUSH = 1.4;
 const SETTLE = 500;
 
+/** A press this long, without moving, is a hold. */
+const HOLD = 180;
+
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 
 /**
  * The world itself and the ways to move through it: scroll, drag up, arrow
- * keys, or the slider; the pointer (or a sideways drag) looks around.
+ * keys, or the slider; the pointer, a sideways drag, or tilting the phone
+ * looks around. A tap touches what is there, and in the hourglass a hold
+ * stops time (laws.ts).
  *
  * On opening it glides through the picture once and stops inside; the first
  * touch of any control takes over. At the end, pushing on falls through the
@@ -27,11 +34,13 @@ const clamp = (value: number, low: number, high: number) =>
 export function WorldCanvas({
   id,
   journey,
+  sound,
   onTravel,
   onThrough,
   onFail,
 }: {
   id: WorldId;
+  sound: boolean;
   journey: RefObject<Journey | null>;
   onTravel: (travel: number) => void;
   onThrough: () => void;
@@ -43,6 +52,17 @@ export function WorldCanvas({
     tell.current = { onTravel, onThrough, onFail };
   });
 
+  const audio = useRef<WorldSound | null>(null);
+  useEffect(() => {
+    if (!sound) return undefined;
+    const made = createWorldSound(LAWS[id]);
+    audio.current = made;
+    return () => {
+      audio.current = null;
+      made?.dispose();
+    };
+  }, [id, sound]);
+
   useEffect(() => {
     const canvas = ref.current;
     const stage = canvas?.closest<HTMLElement>("[role=dialog]");
@@ -50,10 +70,18 @@ export function WorldCanvas({
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const off = new AbortController();
     const { signal } = off;
+    const law = LAWS[id];
     let world: ArtWorld | null = null;
     let frame = 0;
     let last = 0;
+    // The world's own time, the visitor's, and how nearly the first has been
+    // brought to a stop.
     let clock = 0;
+    let since = 0;
+    let stop = 0;
+    let holding = false;
+    let holdTimer = 0;
+    let pointer: { x: number; y: number } | null = null;
     let travel = 0;
     let target = 0;
     let gliding = !still;
@@ -62,10 +90,21 @@ export function WorldCanvas({
     let falling = 0;
     let arrived = 0;
     let pushed = 0;
-    let from: { x: number; y: number; at: number; look: number } | null = null;
+    let from: {
+      x: number;
+      y: number;
+      at: number;
+      look: number;
+      when: number;
+      moved: boolean;
+    } | null = null;
     const lean = { x: 0, y: 0 };
     const look = { x: 0, y: 0 };
 
+    const inCanvas = (event: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      return { x: event.clientX - box.left, y: event.clientY - box.top };
+    };
     const wake = () => {
       if (!frame && world && !document.hidden)
         frame = requestAnimationFrame(tick);
@@ -97,7 +136,10 @@ export function WorldCanvas({
       frame = 0;
       const step = Math.min(0.05, (now - last) / 1000 || 0);
       last = now;
-      if (!still) clock += step;
+      stop += ((holding ? 1 : 0) - stop) * (1 - Math.exp(-step * 7));
+      since += step;
+      const rate = pace(law, since) * (1 - stop);
+      if (!still) clock += step * rate;
       if (falling) {
         falling = Math.min(1, falling + step / FALLING);
         travel = Math.max(travel, JOURNEY + FALL * falling ** 3);
@@ -115,7 +157,11 @@ export function WorldCanvas({
       lean.y += (look.y - lean.y) * follow;
       if (travel < JOURNEY - 0.12) arrived = 0;
       else arrived ||= now;
-      world?.draw({ travel, leanX: lean.x, leanY: lean.y }, clock);
+      world?.draw(
+        { travel, leanX: lean.x, leanY: lean.y },
+        { time: clock, now: since, stop, pointer },
+      );
+      audio.current?.update(travel / JOURNEY, clock, rate);
       tell.current.onTravel(travel);
       // All dark: the next world opens out of it.
       if (falling >= 1) return tell.current.onThrough();
@@ -145,6 +191,8 @@ export function WorldCanvas({
       "visibilitychange",
       () => {
         last = performance.now();
+        if (document.hidden) audio.current?.pause();
+        else audio.current?.resume();
         wake();
       },
       { signal },
@@ -168,15 +216,32 @@ export function WorldCanvas({
       (event) => {
         if (event.button) return;
         canvas.setPointerCapture(event.pointerId);
-        from = { x: event.clientX, y: event.clientY, at: target, look: look.x };
+        from = {
+          x: event.clientX,
+          y: event.clientY,
+          at: target,
+          look: look.x,
+          when: performance.now(),
+          moved: false,
+        };
+        pointer = inCanvas(event);
+        if (law === "time" && !still)
+          holdTimer = window.setTimeout(() => {
+            if (from && !from.moved) holding = true;
+          }, HOLD);
+        wake();
       },
       { signal },
     );
     stage.addEventListener(
       "pointermove",
       (event) => {
+        if (event.pointerType === "mouse" || from) pointer = inCanvas(event);
         if (from) {
           const up = from.y - event.clientY;
+          if (Math.hypot(up, event.clientX - from.x) > 6) from.moved = true;
+          // Still on the spot: not a drag yet, whatever it turns out to be.
+          if (!from.moved) return;
           const to = from.at + up * 0.011;
           // Started at the hole and dragged on past it: in you go.
           if (from.at > JOURNEY - 0.12 && to > JOURNEY + PUSH) return fall();
@@ -188,6 +253,10 @@ export function WorldCanvas({
           );
           wake();
         } else if (event.pointerType === "mouse" && !still) {
+          if (event.target === canvas && pointer)
+            canvas.style.cursor = world?.over(pointer.x, pointer.y)
+              ? "pointer"
+              : "";
           look.x = (event.clientX / window.innerWidth - 0.5) * 0.2;
           look.y = (0.5 - event.clientY / window.innerHeight) * 0.14;
         }
@@ -196,8 +265,60 @@ export function WorldCanvas({
     );
     const drop = () => {
       from = null;
+      holding = false;
+      window.clearTimeout(holdTimer);
     };
-    canvas.addEventListener("pointerup", drop, { signal });
+    canvas.addEventListener(
+      "pointerup",
+      (event) => {
+        const tapped =
+          from && !from.moved && performance.now() - from.when < 400;
+        drop();
+        if (tapped && world) {
+          const { x, y } = inCanvas(event);
+          const hit = world.tap(x, y);
+          audio.current?.touch(hit.side, hit.height);
+        }
+        // A finger that has left points nowhere.
+        if (event.pointerType !== "mouse") pointer = null;
+        wake();
+      },
+      { signal },
+    );
+    stage.addEventListener(
+      "pointerleave",
+      () => {
+        pointer = null;
+      },
+      { signal },
+    );
+    // Tilting a phone looks around it, from however it was being held. Not on
+    // an iPhone: Safari puts a permission question in front of it, and a shop
+    // shouldn't ask for that.
+    const Tilt = window.DeviceOrientationEvent as
+      | (typeof DeviceOrientationEvent & { requestPermission?: unknown })
+      | undefined;
+    if (
+      Tilt &&
+      !Tilt.requestPermission &&
+      !still &&
+      window.matchMedia("(pointer: coarse)").matches
+    ) {
+      let rest: { side: number; up: number } | null = null;
+      window.addEventListener(
+        "deviceorientation",
+        ({ beta, gamma }) => {
+          if (beta === null || gamma === null || from) return;
+          rest ??= { side: gamma, up: beta };
+          // Slowly takes the way it is held now as level.
+          rest.side += (gamma - rest.side) * 0.004;
+          rest.up += (beta - rest.up) * 0.004;
+          look.x = clamp((gamma - rest.side) * 0.006, -0.16, 0.16);
+          look.y = clamp((rest.up - beta) * 0.005, -0.1, 0.1);
+        },
+        { signal },
+      );
+    }
     canvas.addEventListener("pointercancel", drop, { signal });
     stage.addEventListener(
       "keydown",
@@ -219,6 +340,7 @@ export function WorldCanvas({
 
     return () => {
       off.abort();
+      window.clearTimeout(holdTimer);
       sizes.disconnect();
       cancelAnimationFrame(frame);
       journey.current = null;
