@@ -26,7 +26,6 @@
  */
 
 import {
-  createFullscreenGl,
   createFullscreenGlAsync,
   disposeFullscreenGl,
   type FullscreenGl,
@@ -418,16 +417,6 @@ const UNIFORMS = [
   "uRain",
   "uFlare",
 ];
-
-export function createVoyageGl(canvas: HTMLCanvasElement): VoyageGl | null {
-  const base = createFullscreenGl(
-    canvas,
-    FRAGMENT,
-    UNIFORMS,
-    "high-performance",
-  );
-  return ready(base);
-}
 
 function ready(base: FullscreenGl | null): VoyageGl | null {
   if (!base) return null;

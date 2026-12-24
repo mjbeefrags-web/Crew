@@ -88,10 +88,13 @@ function afterFirstPaint(start: () => void): () => void {
  *  of the canvas's CSS size). Kept high so people who stay on the page a long
  *  time never see a visibly soft hole; past this it's the 2D fallback + retry. */
 const MIN_SCALE = 0.8;
-/** After falling back to the 2D hole, try the shader again this much later
- *  (then twice as long), at most this many times per visit to the page. */
+/** After falling back to the 2D hole, try the shader again this much later,
+ *  then twice as long each time, up to the longest wait. */
 const RETRY_MS = 30_000;
-const RETRIES = 3;
+const RETRY_MAX_MS = 300_000;
+/** A lost graphics context usually comes back at once. After this long
+ *  without it, the 2D hole takes over (and tries the shader again later). */
+const LOST_MS = 4_000;
 
 /**
  * The black hole. Any device with hardware WebGL gets the lensing shader,
@@ -190,6 +193,7 @@ export function Horizon({
       let gl: GlState | null = null;
       let lost = false;
       let teardown: (() => void) | null = null;
+      let lostTimer = 0;
       const begin = () => {
         const coarse =
           window.matchMedia?.("(pointer: coarse)").matches ?? false;
@@ -310,6 +314,11 @@ export function Horizon({
         const onLost = (event: Event) => {
           event.preventDefault();
           lost = true;
+          // Nothing is drawn any more: back to the hole made of CSS, instead
+          // of an empty space, until the context returns.
+          delete canvas.dataset.lit;
+          window.clearTimeout(lostTimer);
+          lostTimer = window.setTimeout(() => setFlat(true), LOST_MS);
         };
         const onRestored = () => {
           void createGlAsync(canvas).then((restored) => {
@@ -317,6 +326,7 @@ export function Horizon({
             lost = false;
             gl = restored;
             if (gl) {
+              window.clearTimeout(lostTimer);
               sizeGl();
               void repaint();
             }
@@ -329,6 +339,7 @@ export function Horizon({
           unregisterStill();
           observer.disconnect();
           window.clearTimeout(paintTimer);
+          window.clearTimeout(lostTimer);
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerdown", onDown);
           canvas.removeEventListener("webglcontextlost", onLost);
@@ -340,8 +351,10 @@ export function Horizon({
       void createGlAsync(canvas).then((ready) => {
         if (disposed) return disposeGl(ready);
         if (!ready) {
-          // No working WebGL after all: the 2D hole, on a fresh canvas.
-          glFailed.current = true;
+          // No working WebGL after all: the 2D hole, on a fresh canvas. For
+          // good, unless the context was only lost on the way.
+          glFailed.current =
+            contextFor(canvas, HERO_POWER)?.isContextLost() !== true;
           setFlat(true);
           return;
         }
@@ -420,8 +433,11 @@ export function Horizon({
       retries.current += 1;
       setFlat(false);
     };
-    if (flat && retries.current < RETRIES)
-      retryTimer = window.setTimeout(retry, RETRY_MS * 2 ** retries.current);
+    if (flat && !glFailed.current)
+      retryTimer = window.setTimeout(
+        retry,
+        Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** retries.current),
+      );
     return () => {
       disposed = true;
       stopLoop?.();
