@@ -837,39 +837,94 @@ const POLICIES: Record<
     ),
   },
   privacy: {
-    title: "Privacy",
-    description: "What CREW stores about you and why.",
+    title: "Privacy & cookies",
+    description: "What CREW stores about you, the cookies it uses, and why.",
     body: () => (
       <>
-        <p>This is what the CREW website stores and why.</p>
-        <h2>When you order</h2>
         <p>
-          Your name, email address and delivery address, and the pieces you
-          ordered. We use them to deliver your order and to contact you about
-          it.
+          What the CREW website stores about you, why, who it’s shared with and
+          how long it’s kept. Last updated 24 December 2026.
         </p>
-        <h2>When you make an account</h2>
+        <h2>What we collect and why</h2>
         <p>
-          Your name, email address and password (stored only as a secure hash),
-          plus any addresses and phone number you save. If you sign in with a
-          social provider, that provider shares your name and email with us.
+          <strong>When you order:</strong> your name, email, delivery address
+          and phone, and the pieces you ordered — to deliver your order and
+          contact you about it.
         </p>
-        <h2>When you write to us or join the list</h2>
         <p>
-          The message and email address you send, so we can reply or tell you
-          about the next drop.
+          <strong>When you make an account:</strong> your name, email, password
+          (kept only as a secure hash), and any addresses or phone you save. If
+          you use social sign-in, that provider shares your name and email.
         </p>
-        <h2>In your browser</h2>
         <p>
-          A session cookie keeps you signed in and keeps your cart. Your cart
-          and saved pieces are also kept in your browser’s storage.
+          <strong>When you write to us or join the drop list:</strong> your
+          message and email, so we can reply or tell you about the next drop.
         </p>
+        <h2>Cookies this site uses</h2>
+        <p>
+          All first-party. We set no advertising or third-party tracking
+          cookies. Each is HttpOnly and sent only over HTTPS.
+        </p>
+        <table className="table">
+          <caption className="visually-hidden">Cookies this site uses</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cookie</th>
+              <th scope="col">What it’s for</th>
+              <th scope="col">Kept</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Sign-in</th>
+              <td>keeps you signed in</td>
+              <td>up to 14 days</td>
+            </tr>
+            <tr>
+              <th scope="row">Cart</th>
+              <td>
+                remembers a guest cart and links your past orders to this
+                browser
+              </td>
+              <td>30 days</td>
+            </tr>
+            <tr>
+              <th scope="row">Sign-in handoff</th>
+              <td>only during social sign-in, to keep it secure</td>
+              <td>10 minutes</td>
+            </tr>
+          </tbody>
+        </table>
+        <h2>Your browser’s storage</h2>
+        <p>
+          We also keep a few things in your browser’s own storage: your cart and
+          saved pieces, your display-quality preference, and a first-party count
+          of visits CREW uses for its own insights. None of it is shared, and
+          there are no third-party trackers.
+        </p>
+        <h2>Who we share it with</h2>
+        <p>
+          To run the shop we use a courier (Bosta) to deliver — it receives your
+          name, address and phone; a mail service to send order, reply and
+          password emails; and hosting providers that run the site and store its
+          data. The checkout map uses OpenStreetMap for map tiles and to find an
+          address from a pin you drop. We don’t sell your data.
+        </p>
+        <h2>How long we keep it</h2>
+        <p>
+          Orders and their payment records are kept as business records. Guest
+          carts are cleared after 30 days, contact messages after a year, and
+          our own visit insights after 180 days.
+        </p>
+        <h2>Your choices</h2>
         <p>
           To see, correct or delete what we hold about you,{" "}
           <Link className="link" to="/contact">
             contact us
           </Link>
-          .
+          . You can clear these cookies and storage in your browser any time —
+          the site still works, but you’ll be signed out and your guest cart
+          forgotten.
         </p>
       </>
     ),

@@ -23,7 +23,7 @@ from app.api.deps import current_user, get_redis
 from app.core.audit import record_audit, request_id_from
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
-from app.core.ratelimit import client_ip, over_limit
+from app.core.ratelimit import client_ip, limit_form, over_limit
 from app.core.security import (
     create_access_token,
     digest_token,
@@ -164,7 +164,11 @@ async def register(
     response: Response,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
+    redis: Redis | None = Depends(get_redis),
 ) -> AuthOut:
+    # Mass sign-up and account-enumeration guard. Login, reset and the
+    # public forms are already rate-limited; registration was not.
+    await limit_form(request, redis, settings, "register", limit=10, window_seconds=600)
     user = User(
         email=payload.email,
         password_hash=hash_password(payload.password),
