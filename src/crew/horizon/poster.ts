@@ -84,6 +84,23 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
   return lines;
 }
 
+/** roundRect, which Safari only has since 16. */
+function roundedBox(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
 /**
  * Compose the poster. `sky` is the black hole already drawn at 4:5 (a
  * canvas from the renderer), or the URL of a still to fall back on.
@@ -132,7 +149,7 @@ export async function composePoster(
   if (photo) {
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(plateX, plateY, plateW, plateH, 22);
+    roundedBox(ctx, plateX, plateY, plateW, plateH, 22);
     ctx.fillStyle = PAPER;
     ctx.fill();
     ctx.clip();
@@ -141,7 +158,7 @@ export async function composePoster(
     ctx.lineWidth = 3;
     ctx.strokeStyle = piece.tint;
     ctx.beginPath();
-    ctx.roundRect(plateX, plateY, plateW, plateH, 22);
+    roundedBox(ctx, plateX, plateY, plateW, plateH, 22);
     ctx.stroke();
     textRight = plateX - 40;
   }

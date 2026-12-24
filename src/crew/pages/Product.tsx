@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { API_MODE } from "../../config/runtime";
 import type { Product } from "../../domain/product";
 import { trackEvent } from "../../lib/insights";
@@ -36,7 +36,10 @@ import { addPiece } from "../lib/addPiece";
 import { formatMinor } from "../lib/money";
 import { Dialog } from "../ui/Dialog";
 import { Picture } from "../ui/Picture";
+import { THINGS } from "../data/things";
+import { Orbiting } from "../ui/Orbiting";
 import { Price } from "../ui/Price";
+import { HINTS, LAWS, worldOf } from "../world/laws";
 import { leadColour, ProductCard } from "../ui/ProductCard";
 import { DropSignup } from "../ui/DropSignup";
 import { pullPieces } from "../lib/pullIn";
@@ -503,8 +506,21 @@ function Buy({ product }: { product: Product }) {
     pullPieces(main, hole, "in", 420, "world");
     window.setTimeout(() => setWorld(true), 340);
   };
+  // "/shop/<piece>#world" goes straight in: from the flight, or a shared link.
+  const navigate = useNavigate();
+  const straightIn =
+    Boolean(editorialFor(product.slug)) && location.hash === "#world";
+  useEffect(() => {
+    if (straightIn) setWorld(true);
+  }, [straightIn]);
   const leaveWorld = () => {
     setWorld(false);
+    if (location.hash)
+      void navigate(location.pathname + location.search, {
+        replace: true,
+        state: location.state,
+        preventScrollReset: true,
+      });
     const main = document.getElementById("main");
     if (!main) return;
     for (const animation of main.getAnimations({ subtree: true }))
@@ -517,6 +533,7 @@ function Buy({ product }: { product: Product }) {
   const toggleWishlist = useCommerceStore((state) => state.toggleWishlist);
   const user = useAuthStore((state) => state.user);
   const editorial = editorialFor(product.slug);
+  const worldId = worldOf(product.slug);
   const title = productTitle(product.name);
   const saved = wishlist.includes(product.id);
   const stock = size ? stockFor(product, colour, size) : undefined;
@@ -571,7 +588,19 @@ function Buy({ product }: { product: Product }) {
       </div>
       <div className="buy-col">
         <div className="buy-sticky">
-          {editorial && <p className="buy-world">{editorial.world}</p>}
+          {editorial && (
+            <button
+              type="button"
+              className="buy-enter"
+              style={{ "--tint": editorial.tint } as React.CSSProperties}
+              onPointerEnter={() => readyWorld(editorial.slug)}
+              onFocus={() => readyWorld(editorial.slug)}
+              onClick={(event) => enterWorld(event.currentTarget)}
+            >
+              <i aria-hidden="true" />
+              Enter {editorial.world}
+            </button>
+          )}
           <h1 className="buy-title">{title}</h1>
           <Price
             className="buy-price"
@@ -791,27 +820,42 @@ function Buy({ product }: { product: Product }) {
               </Link>
             </details>
           </div>
-
-          {editorial && (
-            <button
-              type="button"
-              className="world-open"
-              style={
-                {
-                  "--tint": editorial.tint,
-                  "--art": `url("${editorial.artwork}")`,
-                } as React.CSSProperties
-              }
-              onPointerEnter={() => readyWorld(editorial.slug)}
-              onFocus={() => readyWorld(editorial.slug)}
-              onClick={(event) => enterWorld(event.currentTarget)}
-            >
-              <span>Enter its world</span>
-              <small>{editorial.world}</small>
-            </button>
-          )}
         </div>
       </div>
+      {editorial && worldId && (
+        <button
+          type="button"
+          className="world-open"
+          style={
+            {
+              "--tint": editorial.tint,
+              "--art": `url("${editorial.artwork}")`,
+            } as React.CSSProperties
+          }
+          onPointerEnter={() => readyWorld(editorial.slug)}
+          onFocus={() => readyWorld(editorial.slug)}
+          onClick={(event) =>
+            enterWorld(
+              event.currentTarget.querySelector<HTMLElement>(".world-hole") ??
+                event.currentTarget,
+            )
+          }
+        >
+          <Orbiting
+            className="world-orbit"
+            things={THINGS[worldId]}
+            shown={4}
+            speed={0.3}
+          >
+            <span className="world-hole" />
+          </Orbiting>
+          <span className="world-pitch">
+            <b>{editorial.world}</b>
+            <span>Step inside the print. {HINTS[LAWS[worldId]]}.</span>
+            <span className="btn btn--line">Enter its world</span>
+          </span>
+        </button>
+      )}
       <div
         className="buy-bar"
         data-show={barVisible ? "" : undefined}
@@ -950,7 +994,16 @@ export function ProductPage() {
           </div>
           <div className="buy-col">
             <div className="buy-sticky">
-              {editorial && <p className="buy-world">{editorial.world}</p>}
+              {editorial && (
+                <a
+                  className="buy-enter"
+                  href="#world"
+                  style={{ "--tint": editorial.tint } as React.CSSProperties}
+                >
+                  <i aria-hidden="true" />
+                  Enter {editorial.world}
+                </a>
+              )}
               <h1 className="buy-title">{editorial?.title ?? "Loading"}</h1>
               <span className="price price--pending" aria-hidden="true" />
               <p role="status" className="visually-hidden">

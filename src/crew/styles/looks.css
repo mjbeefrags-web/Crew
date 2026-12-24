@@ -2,18 +2,22 @@
    declared (and ordered) in src/crew/crew.css. */
 
 @layer s18-the-lineup-looks {
+  .looks {
+    overflow-x: clip;
+  }
+
   .looks-head {
     display: grid;
     grid-template-columns: minmax(0, auto) minmax(0, 34ch);
     align-items: end;
     justify-content: space-between;
     gap: 16px 48px;
-    padding-bottom: clamp(20px, 3vw, 40px);
+    padding-bottom: clamp(16px, 2vw, 28px);
   }
 
   .looks-head h1 {
-    font-size: var(--t-hero);
-    line-height: 0.86;
+    font-size: var(--t-1);
+    line-height: 0.9;
   }
 
   .looks-head p {
@@ -23,30 +27,86 @@
   }
 
   .looks-row {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: end;
-    gap: clamp(10px, 2vw, 24px);
+    --tall: clamp(320px, 48svh, 600px);
+    --wide: min(calc(var(--tall) * 0.8), 32vw);
+    position: relative;
+    height: calc(var(--wide) * 1.25 + 44px);
     margin: 0;
-    padding: 18px 0 8px;
+    padding: 0;
     list-style: none;
+    perspective: 1500px;
   }
 
-  /* Looks that are not chosen fall back: smaller, lower, and (the photo
-   only, so the labels stay readable) blurred and dimmed. */
+  /* The chosen print's own light behind it, and nothing else's. */
+  .looks-row::before {
+    content: "";
+    position: absolute;
+    inset: -8% 12%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--tint, var(--disk)) 26%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
 
+  /* Each stands on the ring: further round, further back and turned away.
+     The photo dims with distance; the labels stay readable. */
   .looks-row li {
-    transform: translateY(14px) scale(0.9);
-    transform-origin: 50% 100%;
-    transition: transform 0.36s cubic-bezier(0.65, 0, 0.35, 1);
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--wide);
+    margin-left: calc(var(--wide) / -2);
+    transform-origin: 50% 46%;
+    transition: transform 0.52s cubic-bezier(0.3, 0.9, 0.3, 1);
   }
 
-  .looks-row li .look-frame {
-    filter: blur(2px) saturate(0.55);
-    opacity: 0.55;
-    transition:
-      filter 0.36s cubic-bezier(0.65, 0, 0.35, 1),
-      opacity 0.36s cubic-bezier(0.65, 0, 0.35, 1);
+  .looks-row li[data-place="0"] {
+    z-index: 3;
+    transform: none;
+  }
+
+  .looks-row li[data-place="1"],
+  .looks-row li[data-place="-1"] {
+    z-index: 2;
+  }
+
+  .looks-row li[data-place="1"] {
+    transform: translateX(86%) rotateY(-16deg) scale(0.8);
+  }
+
+  .looks-row li[data-place="-1"] {
+    transform: translateX(-86%) rotateY(16deg) scale(0.8);
+  }
+
+  .looks-row li[data-place="2"] {
+    z-index: 1;
+    transform: translateX(138%) rotateY(-26deg) scale(0.64);
+  }
+
+  .looks-row li[data-place="-2"] {
+    z-index: 1;
+    transform: translateX(-138%) rotateY(26deg) scale(0.64);
+  }
+
+  /* Dark behind the photo, so dimming it darkens it. */
+  .looks-row .look-frame {
+    background: rgb(var(--rgb-black));
+  }
+
+  .looks-row .look-frame img {
+    transition: opacity 0.4s ease-out;
+  }
+
+  .looks-row li[data-place="1"] .look-frame img,
+  .looks-row li[data-place="-1"] .look-frame img {
+    opacity: 0.72;
+  }
+
+  .looks-row li[data-place="2"] .look-frame img,
+  .looks-row li[data-place="-2"] .look-frame img {
+    opacity: 0.46;
   }
 
   .looks-row li:not([data-chosen]) .look-label {
@@ -57,21 +117,57 @@
     color: inherit;
   }
 
-  .looks-row li[data-chosen] {
-    position: relative;
-    z-index: 1;
-    transform: none;
-  }
-
-  .looks-row li[data-chosen] .look-frame {
-    filter: none;
-    opacity: 1;
-  }
-
   @media (hover: hover) and (pointer: fine) {
-    .looks-row li:not([data-chosen]):hover .look-frame {
-      filter: none;
-      opacity: 0.85;
+    .looks-row li:not([data-chosen]):hover .look-frame img {
+      opacity: 1;
+    }
+  }
+
+  /* Things out of the chosen print, tossed up round it as it arrives. */
+  .look-things img {
+    position: absolute;
+    z-index: 1;
+    width: 25%;
+    height: auto;
+    pointer-events: none;
+  }
+
+  .look-things img:nth-child(1) {
+    top: 7%;
+    left: -13%;
+    rotate: -12deg;
+  }
+
+  .look-things img:nth-child(2) {
+    top: 40%;
+    right: -14%;
+    rotate: 9deg;
+  }
+
+  .look-things img:nth-child(3) {
+    bottom: 17%;
+    left: -10%;
+    width: 21%;
+    rotate: 7deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .look-things img {
+      animation: look-toss 560ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+      animation-delay: 160ms;
+    }
+    .look-things img:nth-child(2) {
+      animation-delay: 230ms;
+    }
+    .look-things img:nth-child(3) {
+      animation-delay: 300ms;
+    }
+  }
+
+  @keyframes look-toss {
+    from {
+      opacity: 0;
+      transform: translateY(40%) rotate(-40deg) scale(0.3);
     }
   }
 
@@ -116,8 +212,8 @@
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 20px clamp(20px, 3vw, 40px);
-    margin-top: clamp(24px, 3vw, 36px);
-    padding-top: 24px;
+    margin-top: 12px;
+    padding-top: 14px;
     border-top: 1px solid var(--star-line);
   }
 
@@ -142,13 +238,16 @@
   }
 
   .looks-world {
-    margin: 0;
-    color: var(--star-dim);
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 44px;
+    color: var(--tint, var(--star-dim));
     font-size: var(--fs-md);
   }
 
   .looks-title {
-    font-size: var(--t-2);
+    font-size: var(--t-4);
     line-height: 1;
   }
 
@@ -211,17 +310,34 @@
       grid-template-columns: 1fr;
     }
     .looks-row {
-      grid-template-columns: none;
+      display: grid;
+      height: auto;
+      padding-block: 18px 8px;
+      perspective: none;
+      gap: 26px;
       grid-auto-flow: column;
-      grid-auto-columns: 64%;
+      grid-auto-columns: 66vw;
       overflow-x: auto;
       margin-inline: calc(var(--gutter) * -1);
-      padding-inline: 18%;
+      padding-inline: 17vw;
       scroll-snap-type: x mandatory;
       overscroll-behavior-x: contain;
     }
-    .looks-row li {
+    .looks-row::before {
+      display: none;
+    }
+    /* A row to swipe: whoever is in the middle is the one in front. */
+    .looks-row li,
+    .looks-row li[data-place] {
+      position: relative;
+      left: auto;
+      width: auto;
+      margin: 0;
       scroll-snap-align: center;
+      transform: scale(0.92);
+    }
+    .looks-row li[data-place="0"] {
+      transform: none;
     }
     .looks-panel {
       grid-template-columns: 1fr;
@@ -233,7 +349,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .looks-row li,
-    .looks-row li .look-frame {
+    .looks-row .look-frame img {
       transition: none;
     }
   }

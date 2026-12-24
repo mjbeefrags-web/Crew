@@ -18,7 +18,10 @@ import { useCommerceStore } from "../../state/commerceStore";
 import type { DemoOrder } from "../../domain/commerce";
 import { useUiStore } from "../../state/uiStore";
 import { Horizon } from "../horizon/Horizon";
+import { editorials } from "../data/editorial";
+import { useWorldsOf } from "../lib/worldsOf";
 import { EmptyHole } from "../ui/EmptyHole";
+import { WorldDoors } from "../ui/WorldDoors";
 import { useLineName } from "./Commerce";
 import { formatPrice } from "../lib/money";
 import "../styles/account.css";
@@ -698,7 +701,7 @@ function OrdersList({ limit }: { limit?: number }) {
       {list.map((order) => (
         <li key={order.id}>
           <Link className="orders-row" to={`/account/orders/${order.id}`}>
-            <span className="orders-id">{order.id}</span>
+            <span className="orders-id">{order.id.slice(0, 8)}</span>
             <span>{dateLabel(order.createdAt)}</span>
             <span>{statusLabel(order.serverStatus)}</span>
             <strong>{formatPrice(order.total, order.currency)}</strong>
@@ -1369,6 +1372,7 @@ function AccountOverview({
   const saved = useCommerceStore((state) => state.wishlist.length);
   const count = orders.data?.length;
   const latest = orders.data?.[0];
+  const yours = useWorldsOf(orders.data ?? []);
   return (
     <div className="acct-overview">
       <article className="acct-pass" aria-label="Your CREW pass">
@@ -1426,7 +1430,7 @@ function AccountOverview({
             </strong>
             <span className="acct-tile-meta">
               {saved === 0
-                ? "Tap the heart on any piece"
+                ? "Save a piece from its page"
                 : "Ready when you are"}
             </span>
             <span className="acct-tile-go" aria-hidden="true">
@@ -1447,6 +1451,23 @@ function AccountOverview({
           </Link>
         </li>
       </ul>
+
+      <section className="acct-worlds" aria-labelledby="acct-worlds">
+        <div className="acct-panel-head">
+          <h2 id="acct-worlds">Worlds you wear</h2>
+          <span className="acct-worlds-count">
+            {yours.length} of {editorials.length}
+          </span>
+        </div>
+        <p>
+          {yours.length === 0
+            ? "Order a piece and its world lights up here. You can look around all five now."
+            : yours.length === editorials.length
+              ? "All five are yours."
+              : "The ones you’ve ordered are lit. The rest are open to look around."}
+        </p>
+        <WorldDoors yours={yours} />
+      </section>
 
       <section className="paper-panel stack" aria-labelledby="acct-recent">
         <div className="acct-panel-head">
@@ -1497,7 +1518,9 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
     return (
       <div className="page">
         <div className="state state--page">
-          <EmptyHole />
+          <EmptyHole
+            things={["porthole", "round-door", "keyhole", "beach-house"]}
+          />
           <h1>Your account</h1>
           <p>Log in to see your orders, addresses and saved pieces.</p>
           <div className="row row--centre">

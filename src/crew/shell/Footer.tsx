@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { useScenePause } from "../lib/useScenePause";
+import { editorials } from "../data/editorial";
 import { DropSignup } from "../ui/DropSignup";
 
 export function Footer() {
@@ -21,8 +22,17 @@ export function Footer() {
         <nav aria-label="Shop">
           <h2>Shop</h2>
           <Link to="/shop">All pieces</Link>
+          <Link to="/looks">The lineup</Link>
           <Link to="/shop?sort=newest">Newest</Link>
           <Link to="/saved">Saved pieces</Link>
+        </nav>
+        <nav aria-label="Worlds">
+          <h2>Worlds</h2>
+          {editorials.map(({ slug, world }) => (
+            <Link key={slug} to={`/shop/${slug}#world`}>
+              {world}
+            </Link>
+          ))}
         </nav>
         <nav aria-label="Help">
           <h2>Help</h2>

@@ -38,6 +38,7 @@ import {
   disposeFullscreenGl,
   type FullscreenGl,
 } from "./fullscreenGl";
+import { FLARE_GLSL, type Flare } from "./flare";
 import { SKY_DRIFT, STARS_EXTENSION, STARS_GLSL } from "./stars";
 
 const FRAGMENT = `${STARS_EXTENSION}
@@ -195,6 +196,7 @@ float gas(float rh, float phi, float t) {
   return mix(gasAt(rh, phi, t1), gasAt(rh, phi, t2), 1.0 - w);
 }
 
+${FLARE_GLSL}
 void main() {
   vec2 p = (gl_FragCoord.xy - uCenter) / uRs;   // shadow radii
   vec2 B = p * B_CRIT;                          // impact parameter, in M
@@ -256,7 +258,7 @@ void main() {
         float phi = atan(dot(hit, e2), dot(hit, e1));
         float F = flux(rh) * flicker;
         float g2 = g * g;
-        float density = gas(rh, phi, t);
+        float density = gas(rh, phi, t) + flareAt(rh, phi, omega, TIME_SCALE);
         // Brightness: the physical g⁴·F times the gas. A display curve (like
         // a camera's) eases the ~30:1 beaming contrast so the receding side
         // still glows; which side is brighter never changes.
@@ -341,11 +343,12 @@ const UNIFORMS = [
   "uHot",
   "uWarm",
   "uPx",
+  "uFlare",
 ] as const;
 
 export function createGl(canvas: HTMLCanvasElement): GlState | null {
   return withTexture(
-    createFullscreenGl(canvas, FRAGMENT, UNIFORMS, "low-power"),
+    createFullscreenGl(canvas, FRAGMENT, UNIFORMS, HERO_POWER),
   );
 }
 
@@ -358,7 +361,7 @@ export async function createGlAsync(
   canvas: HTMLCanvasElement,
 ): Promise<GlState | null> {
   return withTexture(
-    await createFullscreenGlAsync(canvas, FRAGMENT, UNIFORMS, "low-power"),
+    await createFullscreenGlAsync(canvas, FRAGMENT, UNIFORMS, HERO_POWER),
   );
 }
 
@@ -397,6 +400,7 @@ export function drawGl(
     /** Backdrop offset behind the hole, in units of M. */
     shift: readonly [number, number];
     colours: HoleColours;
+    flare: Flare;
   },
 ) {
   const { gl, uniforms } = state;
@@ -413,6 +417,7 @@ export function drawGl(
   gl.uniform1f(uniforms.uTime, frame.time);
   gl.uniform1f(uniforms.uTilt, frame.tilt);
   gl.uniform2f(uniforms.uShift, frame.shift[0], frame.shift[1]);
+  gl.uniform4fv(uniforms.uFlare, frame.flare);
   gl.uniform3fv(uniforms.uHot, frame.colours.hot);
   gl.uniform3fv(uniforms.uWarm, frame.colours.warm);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -421,3 +426,5 @@ export function drawGl(
 export function disposeGl(state: GlState | null) {
   disposeFullscreenGl(state, (gl) => state && gl.deleteTexture(state.texture));
 }
+/** Which graphics chip draws the hero, on machines with two. */
+export const HERO_POWER: WebGLPowerPreference = "low-power";

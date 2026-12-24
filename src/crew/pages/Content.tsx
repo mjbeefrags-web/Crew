@@ -19,6 +19,8 @@ import { SolarSystem } from "../ui/SpaceCrew";
 import { Marquee, TiltPlate, useCursorPreview, Wobble } from "../ui/tricks";
 import { ProductCard } from "../ui/ProductCard";
 import { EmptyHole } from "../ui/EmptyHole";
+import { PageThing } from "../ui/PageThing";
+import { WorldDoors } from "../ui/WorldDoors";
 import { HelpLinks } from "../ui/HelpLinks";
 import { ShopSky } from "../ui/ShopSky";
 import { worldOf } from "../world/scene";
@@ -267,6 +269,7 @@ export function AboutPage() {
               Contact us
             </Link>
           </div>
+          <WorldDoors />
         </section>
       </div>
     </>
@@ -286,6 +289,15 @@ const TOPICS = [
   { value: "general", label: "Something else" },
 ] as const;
 type Topic = (typeof TOPICS)[number]["value"];
+
+/** What looks over the top of the form for each. */
+const TOPIC_THINGS: Record<Topic, string> = {
+  order: "planet",
+  sizing: "eye",
+  returns: "vinyl",
+  collaboration: "cassette",
+  general: "bubble",
+};
 const NEEDS_REFERENCE: readonly Topic[] = ["order", "returns"];
 const MESSAGE_MAX = 4000;
 
@@ -467,6 +479,7 @@ export function ContactPage() {
                 pathLength={1}
               />
             </svg>
+            <PageThing className="contact-thing" name="bubble" />
             <h2 ref={doneRef} tabIndex={-1}>
               Message sent
             </h2>
@@ -491,6 +504,11 @@ export function ContactPage() {
             noValidate
             aria-busy={status === "sending"}
           >
+            <PageThing
+              key={topic}
+              className="contact-thing"
+              name={TOPIC_THINGS[topic]}
+            />
             <fieldset className="topics">
               <legend>What’s it about?</legend>
               <div className="topic-options">
@@ -728,8 +746,8 @@ type ContactRoute =
 const CONTACT_ROUTES: readonly ContactRoute[] = [
   {
     title: "Track an order",
-    text: "Status and details, under Orders in your account.",
-    to: "/account/orders",
+    text: "Your reference and mobile number show where it is.",
+    to: "/find-order",
   },
   {
     title: "Ask about sizing",
@@ -1005,7 +1023,7 @@ export function SavedPage() {
         <p role="status">Loading your saved pieces…</p>
       ) : saved.length === 0 ? (
         <div className="state">
-          <EmptyHole />
+          <EmptyHole things={["vinyl", "paris", "disco", "eye", "cd"]} />
           <h2>Nothing saved yet</h2>
           <p>Save a piece from its page to find it here later.</p>
           <Link className="btn btn--light" to="/shop">
@@ -1051,7 +1069,7 @@ export function UnsubscribePage() {
   return (
     <div className="page">
       <div className="state state--page">
-        <EmptyHole />
+        <EmptyHole things={["bubble", "tv-camera", "dreamer"]} />
         {state === "done" ? (
           <div role="status">
             <h1>You’re unsubscribed</h1>
@@ -1119,6 +1137,10 @@ export function NotFoundPage() {
           </Link>
         </div>
       </div>
+      <section className="lost-doors" aria-labelledby="lost-doors-title">
+        <h2 id="lost-doors-title">These five doors do lead somewhere</h2>
+        <WorldDoors />
+      </section>
     </div>
   );
 }

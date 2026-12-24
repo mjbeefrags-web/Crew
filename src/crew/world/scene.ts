@@ -10,10 +10,7 @@ import cut from "./scenes.json";
  */
 export type WorldId = keyof typeof cut;
 /** The world built for a piece's print, if there is one. */
-export const worldOf = (slug: string): WorldId | null => {
-  const id = slug.slice(0, 7);
-  return id in cut ? (id as WorldId) : null;
-};
+export { worldOf } from "./laws";
 
 type Cutout = { at: number[]; size: number[]; depth: number; uv: number[] };
 type Cut = {
@@ -24,6 +21,8 @@ type Cut = {
 };
 
 export type Piece = {
+  /** What it is: its name in the cut. */
+  name: string;
   /** Position and size in space. */
   x: number;
   y: number;
@@ -34,6 +33,9 @@ export type Piece = {
   /** How much it bobs and turns by itself; 0 for what holds the print up. */
   loose: number;
   phase: number;
+  /** Radians a second round the line to the hole: the nearer the hole, the
+   *  faster, like anything falling into one. 0 for what makes up the print. */
+  orbit: number;
 };
 
 export type Scene = {
@@ -61,6 +63,7 @@ export function sceneFor(id: WorldId): Scene {
   const { width, portal, cutouts, drift } = cut[id] as unknown as Cut;
   const [px, py] = portal;
   const pieces: Piece[] = Object.entries(cutouts).map(([name, c], i) => ({
+    name,
     x: c.at[0] * c.depth,
     y: c.at[1] * c.depth,
     z: c.depth,
@@ -69,13 +72,15 @@ export function sceneFor(id: WorldId): Scene {
     uv: c.uv,
     loose: FIXED.test(name) ? 0 : 1,
     phase: i * 2.4,
+    orbit: 0,
   }));
   // Beyond the print: the same objects again, strung along the way to the
   // hole on a golden-angle spiral, so something always comes past.
   // Every fifth one is a landmark: big, close to the path, gone in a moment.
   const along = 56;
   for (let i = 0; i < along; i += 1) {
-    const c = cutouts[drift[i % drift.length]];
+    const name = drift[i % drift.length];
+    const c = cutouts[name];
     const big = i % 5 === 2;
     const z = 3 + ((JOURNEY - 2.6) * i) / along;
     const angle = i * 2.39996 + 0.7;
@@ -84,6 +89,7 @@ export function sceneFor(id: WorldId): Scene {
     const even = (big ? 0.85 : 0.4) / Math.max(c.size[0], c.size[1]) ** 0.75;
     const scale = even * (0.85 + 0.3 * ((i * 0.37) % 1));
     pieces.push({
+      name,
       x: px * z + Math.cos(angle) * out,
       y: py * z + Math.sin(angle) * out * 0.8,
       z,
@@ -92,6 +98,7 @@ export function sceneFor(id: WorldId): Scene {
       uv: c.uv,
       loose: big ? 0.8 : 1.6,
       phase: i * 1.7,
+      orbit: 0.018 + 0.24 * (z / JOURNEY) ** 3,
     });
   }
   pieces.sort((a, b) => b.z - a.z);
@@ -136,6 +143,26 @@ export function project(
     scale,
   };
 }
+
+/** Where a piece is on its way round the line to the hole at `time`. */
+export function orbiting(
+  scene: Pick<Scene, "portal">,
+  piece: Pick<Piece, "x" | "y" | "z" | "orbit">,
+  time: number,
+): readonly [number, number] {
+  if (!piece.orbit) return [piece.x, piece.y];
+  const cx = scene.portal[0] * piece.z;
+  const cy = scene.portal[1] * piece.z;
+  const c = Math.cos(piece.orbit * time);
+  const s = Math.sin(piece.orbit * time);
+  const dx = piece.x - cx;
+  const dy = piece.y - cy;
+  return [cx + dx * c - dy * s, cy + dx * s + dy * c];
+}
+
+/** How far a piece is drawn out towards the hole: 1 until it is close. */
+export const stretch = (z: number) =>
+  1 + 0.9 * ease((z - (JOURNEY - 4)) / 4) ** 2;
 
 /** How solid a piece is: it fades in from the distance, and out as it passes. */
 export function presence(z: number, travel: number): number {
