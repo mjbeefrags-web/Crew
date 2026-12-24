@@ -18,7 +18,12 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
       // what the visitor is waiting for.
       image.fetchPriority = "low";
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error(`Could not load ${src}`));
+      image.onerror = () => {
+        // Ask again next time: one dropped connection must not leave the
+        // hole without its mark for the rest of the visit.
+        images.delete(src);
+        reject(new Error(`Could not load ${src}`));
+      };
       image.src = src;
     });
     images.set(src, pending);

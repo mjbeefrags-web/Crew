@@ -20,7 +20,7 @@ function webglRendererName(): string {
 }
 
 function softwareRenderer(name: string): boolean {
-  return /(swiftshader|llvmpipe|software|mali-4|adreno \(tm\) 3|powervr sgx)/.test(
+  return /(swiftshader|llvmpipe|software|basic render|mali-4|adreno \(tm\) 3|powervr sgx)/.test(
     name,
   );
 }
@@ -45,7 +45,7 @@ export function noteRenderer(gl: WebGLRenderingContext): void {
 }
 
 /**
- * True when WebGL is drawn on the CPU (SwiftShader, llvmpipe, very old mobile
+ * True when WebGL is drawn on the CPU (SwiftShader, llvmpipe, Windows' Basic Render Driver, very old mobile
  * GPUs): no hardware acceleration, a blocklisted driver, a VM or a CI runner.
  * Full-screen ray-traced shaders run at about 1 fps there and starve the page,
  * so callers should take their 2D or CSS path instead.

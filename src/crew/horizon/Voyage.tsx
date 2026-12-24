@@ -4,6 +4,7 @@ import type { Product } from "../../domain/product";
 import type { Editorial } from "../data/editorial";
 import { getSceneBudget } from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
+import { createResolutionControl } from "./adapt";
 import { drawStop, mix3, stopLooks } from "./look";
 import { composePoster, deliverPoster, POSTER } from "./poster";
 import { photoFor, productTitle } from "../data/editorial";
@@ -16,7 +17,6 @@ import {
   aim,
   cameraAt,
   motionAt,
-  createVoyageGl,
   createVoyageGlAsync,
   type Camera,
   disposeVoyageGl,
@@ -31,6 +31,11 @@ import { holeOnScreen, plunge, voyageChoice, voyageLastChoice } from "./plunge";
 import { paintSkyWords, WORD_ROWS } from "./skyWords";
 import { createVoyageSound, type VoyageSound } from "./voyageSound";
 import { VoyagePlate } from "./VoyagePlate";
+
+/** After switching to the stills for slowness, try the live flight again this
+ *  much later, then twice as long each time, up to the longest wait. */
+const RETRY_MS = 30_000;
+const RETRY_MAX_MS = 300_000;
 
 /**
  * "Fall in": a scroll-driven flight around the black hole (v2).
@@ -331,7 +336,16 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // Start sharp on desktop; never fall below MIN_SCALE (below that the
     // photon ring breaks into visible dots).
     const MIN_SCALE = coarse ? 0.5 : 0.65;
-    let scale = coarse ? 0.7 : 1;
+    // Quick to react: the flight is where a slow frame is felt.
+    const control = createResolutionControl({
+      start: coarse ? 0.85 : 1,
+      ceiling: 1,
+      floor: MIN_SCALE,
+      step: 0.85,
+      downAfterMs: 450,
+      upAfterMs: 900,
+      settleMs: 350,
+    });
     // Tiers. Software WebGL renders this shader at ~1 fps and freezes the
     // page; small phones (little memory or few cores) and data saver get
     // the rendered stills. Everyone else starts on the stills too, while the
@@ -339,10 +353,12 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     const tier = rayTier();
     const live = tier === "live";
     let gl: VoyageGl | null = null;
-    // Set when the device proved too slow even at the lowest resolution:
-    // it stays on the stills, even if the context is later restored.
-    let downgraded = false;
-    let lowest = 0;
+    // The renderer, set aside while the stills stand in for it: the device
+    // proved too slow even at the lowest resolution. It may only have been
+    // busy, so the flight is given another go later.
+    let parked: VoyageGl | null = null;
+    let parkedTimes = 0;
+    let retryTimer = 0;
     host.dataset.mode = "lite";
     // Why the stills are showing, for diagnosis on a real device.
     host.dataset.stills = live ? "warming" : tier;
@@ -370,7 +386,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let skyHeight = 0;
     const sizeSky = () => {
       if (!gl) return;
-      const ratio = MAX_RATIO * scale;
+      const ratio = MAX_RATIO * control.scale;
       canvas.width = Math.max(2, Math.round(skyWidth * ratio));
       canvas.height = Math.max(2, Math.round(skyHeight * ratio));
     };
@@ -487,7 +503,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       }
       // Busy (draw every frame) only while the lag is big enough to see; the
       // slow idle drift trails by a hair and draws at the resting rate.
-      return gap > 0.008 || speed > 0.03;
+      // (That drift alone turns the view at DRIFT, 0.035 radians a second.)
+      return gap > 0.008 || speed > 0.06;
     };
 
     const paint = (progress: number) => {
@@ -681,9 +698,6 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let sinceDraw = 0;
     let refreshMs = 16.7;
     let drewLast = false;
-    let frameMs = 16.7;
-    let calm = 0;
-    let slow = 0;
     let lastChange = 0;
     let dirty = true;
     let raf = 0;
@@ -748,6 +762,42 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           centreY,
           fade: clamp01((shown - 0.94) / 0.015) ** 1.5,
         });
+    };
+
+    /** The stills, until the device has had a rest. */
+    const park = () => {
+      parked = gl;
+      gl = null;
+      host.dataset.stills = "slow";
+      host.dataset.mode = "lite";
+      dirty = true;
+      window.clearTimeout(retryTimer);
+      retryTimer = window.setTimeout(
+        unpark,
+        Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** parkedTimes),
+      );
+      parkedTimes += 1;
+    };
+    const unpark = () => {
+      if (disposed || !parked) return;
+      if (document.hidden) {
+        document.addEventListener("visibilitychange", unpark, { once: true });
+        return;
+      }
+      show(parked);
+      parked = null;
+    };
+    /** Change over from the stills to the live view. */
+    const show = (ready: VoyageGl) => {
+      gl = ready;
+      delete host.dataset.stills;
+      if (words) setSkyWords(gl, words);
+      // Shown first, so layout can size the canvas (it measures it); the
+      // canvas fades in over the stills (crew.css).
+      host.dataset.mode = "webgl";
+      layout();
+      draw();
+      dirty = true;
     };
 
     const tick = (now: number) => {
@@ -832,45 +882,21 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         // Resting: frames aren't back to back, so nothing measures the GPU.
         // Win back sharpness a step at a time; if it is too much, the next
         // flight measures that and steps down again.
-        if (scale < 1 && now - lastChange > 3000) {
-          scale = Math.min(1, scale * 1.15);
+        if (now - lastChange > 3000 && control.raise()) {
           lastChange = now;
           sizeSky();
           dirty = true;
         }
         return;
       }
-      // Dynamic resolution from back-to-back frame times. One long frame
-      // (an image decoding, the page settling) says nothing about the GPU:
-      // samples are capped, and only a sustained slowdown lowers quality.
+      // Dynamic resolution from back-to-back frame times (adapt.ts).
       if (drewLast) {
-        frameMs = frameMs * 0.9 + Math.min(dt * 1000, 40) * 0.1;
-        slow = frameMs > 24 ? slow + 1 : 0;
-        if (slow > 20 && scale <= MIN_SCALE && ++lowest >= 3) {
-          // Still slow at the lowest resolution, three times running: this
-          // device is better served by the stills.
-          downgraded = true;
-          host.dataset.stills = "slow";
-          disposeVoyageGl(gl);
-          gl = null;
-          host.dataset.mode = "lite";
-          slow = 0;
-          dirty = true;
+        const decision = control.observe(rawMs, 1000 / 60);
+        if (decision === "give-up") {
+          park();
           return;
         }
-        if (slow > 20 && scale <= MIN_SCALE) {
-          frameMs = 16.7;
-          slow = 0;
-        } else if (slow > 20 && scale > MIN_SCALE) {
-          scale = Math.max(MIN_SCALE, scale * 0.85);
-          frameMs = 16.7;
-          slow = 0;
-          calm = 0;
-          lastChange = now;
-          sizeSky();
-        } else if (frameMs < 17.5 && scale < 1 && ++calm > 90) {
-          scale = Math.min(1, scale * 1.08);
-          calm = 0;
+        if (decision) {
           lastChange = now;
           sizeSky();
         }
@@ -902,7 +928,10 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
               onscreen = entries.some((entry) => entry.isIntersecting);
               sync();
             },
-            { rootMargin: "200px" },
+            // Really on screen, not just touching it: the flight starts right
+            // under the hero, and drawn there it took most of the GPU from
+            // the hole people were looking at.
+            { rootMargin: "-2px" },
           );
     if (visibility) visibility.observe(host);
     else onscreen = true;
@@ -925,13 +954,20 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // Plates grow when their product data arrives.
     for (const element of pieceRefs.current)
       if (element) resize?.observe(element);
-    const onLost = (event: Event) => event.preventDefault();
-    const onRestored = () => {
-      gl = live && !downgraded ? createVoyageGl(canvas) : null;
-      if (gl && words) setSkyWords(gl, words);
-      host.dataset.mode = gl ? "webgl" : "lite";
-      layout();
+    // The graphics context was taken away (the driver reset, the phone was
+    // short of memory): the stills at once, instead of an empty sky, and
+    // everything built again when it is given back.
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      if (disposed) return;
+      gl = null;
+      parked = null;
+      host.dataset.stills = "lost";
+      host.dataset.mode = "lite";
       dirty = true;
+    };
+    const onRestored = () => {
+      if (!disposed && live) warm();
     };
 
     // Warm-up: compile the shader off the main thread (or in idle time), then
@@ -940,23 +976,15 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let coolPaint = () => {};
     const warm = () => {
       void createVoyageGlAsync(canvas).then((ready) => {
-        if (disposed || downgraded) {
+        if (disposed) {
           disposeVoyageGl(ready);
           return;
         }
         if (!ready) {
-          host.dataset.stills = "no-webgl";
+          if (host.dataset.stills !== "lost") host.dataset.stills = "no-webgl";
           return;
         }
-        gl = ready;
-        delete host.dataset.stills;
-        if (words) setSkyWords(gl, words);
-        // Shown first, so layout can size the canvas (it measures it); the
-        // canvas fades in over the stills (crew.css).
-        host.dataset.mode = "webgl";
-        layout();
-        draw();
-        dirty = true;
+        show(ready);
         // Not once the flight is under way: the cards are painting already.
         if (shown < 0.01) coolPaint = warmPaint(host);
       });
@@ -1057,8 +1085,11 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         window.cancelIdleCallback(idle);
       window.clearTimeout(idle);
       posterJob.current = null;
-      disposeVoyageGl(gl);
+      window.clearTimeout(retryTimer);
+      document.removeEventListener("visibilitychange", unpark);
+      disposeVoyageGl(gl ?? parked);
       gl = null;
+      parked = null;
       flyTo.current = null;
       delete host.dataset.live;
     };
