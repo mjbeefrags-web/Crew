@@ -214,6 +214,27 @@ export function setGraphicsQuality(quality: GraphicsQuality): void {
   apply(true);
 }
 
+/** How many full-screen surfaces are over the page. */
+let covers = 0;
+/**
+ * Something covers the whole page (a world, the guide). Scenes under it stop
+ * drawing until it is gone; what is inside it carries on. Returns the way back.
+ */
+export function coverPage(): () => void {
+  covers += 1;
+  listeners.forEach((listener) => listener());
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    covers -= 1;
+    listeners.forEach((listener) => listener());
+  };
+}
+/** Whether this scene is under one of those. */
+export const isCovered = (element?: Element | null): boolean =>
+  covers > 0 && !element?.closest("[role=dialog]");
+
 export function subscribeGraphics(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -333,7 +354,13 @@ export function startAmbientLoop(
 
   const sync = () => {
     const budget = getSceneBudget(scene);
-    if (stopped || !onscreen || document.hidden || !budget.animate) {
+    if (
+      stopped ||
+      !onscreen ||
+      document.hidden ||
+      !budget.animate ||
+      isCovered(options.element)
+    ) {
       stopLoop();
       // One frame so the surface is never blank, even in "still" mode.
       if (!stopped) drawOnce();

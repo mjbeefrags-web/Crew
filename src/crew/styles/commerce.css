@@ -45,7 +45,31 @@
   }
 
   .cart-empty .state {
-    padding-block: 24px 8px;
+    padding-block: 0 8px;
+  }
+
+  .cart-band .page-head {
+    margin-bottom: 0;
+  }
+
+  /* The hole is what there is to see: the title goes above it. */
+  .cart-band--empty {
+    --sky: 820px;
+    --orbit: 700px;
+    --thing: 88px;
+    --orbit-small: 350px;
+    min-height: 480px;
+    margin-bottom: 0;
+  }
+  .cart-band--empty .hole-band-body {
+    align-content: start;
+  }
+
+  @media (max-width: 899px) {
+    .cart-band--empty {
+      --sky: 620px;
+      min-height: 360px;
+    }
   }
 
   /* Phones: order total at the top of checkout */

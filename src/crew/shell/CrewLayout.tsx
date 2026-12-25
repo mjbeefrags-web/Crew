@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { API_MODE } from "../../config/runtime";
 import { apiAuthService } from "../../services/apiAuthService";
@@ -12,12 +12,30 @@ import { restorePreviewSession } from "../lib/previewSession";
 import { useScrollReveal } from "../lib/reveal";
 import { CartDrawer } from "./CartDrawer";
 import { Footer } from "./Footer";
+import { loadGuide } from "./guideReady";
 import { Header } from "./Header";
+import { HoleRide } from "./HoleRide";
+import { NextStop } from "./NextStop";
 import { PageCurtain } from "./PageCurtain";
 import { OrbitLoader } from "../ui/OrbitLoader";
 import { QuietSky } from "../ui/QuietSky";
 import { useBackup } from "../../services/backupCatalog";
 import { ErrorBoundary } from "./ErrorBoundary";
+
+const Guide = lazy(() => loadGuide().then((m) => ({ default: m.Guide })));
+
+/** The hole's map of the site (shell/Guide.tsx), loaded when it is wanted. */
+function GuideDialog() {
+  const open = useCrewUi((state) => state.guideOpen);
+  if (!open) return null;
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={null}>
+        <Guide />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 
 function Toast() {
   const notice = useUiStore((state) => state.notice);
@@ -108,6 +126,8 @@ export function CrewLayout() {
   const previous = useRef<string | null>(null);
   const closeCart = useCrewUi((state) => state.closeCart);
   const setMenu = useCrewUi((state) => state.setMenu);
+  const setGuide = useCrewUi((state) => state.setGuide);
+  const setRide = useCrewUi((state) => state.setRide);
   useSessionBootstrap();
   useScrollReveal();
 
@@ -123,13 +143,16 @@ export function CrewLayout() {
     previous.current = location.pathname;
     closeCart();
     setMenu(false);
+    setGuide(false);
+    // Back, or a link out of a world: the ride ends with the page.
+    if (last !== null && last !== location.pathname) setRide(null);
     if (last === null || last === location.pathname) return;
     // Stepping between looks changes the address but not the page.
     if (last.startsWith("/looks") && location.pathname.startsWith("/looks"))
       return;
     window.scrollTo({ top: 0, behavior: "auto" });
     main.current?.focus({ preventScroll: true });
-  }, [location.pathname, closeCart, setMenu]);
+  }, [location.pathname, closeCart, setMenu, setGuide, setRide]);
 
   const home = location.pathname === "/";
   const reading = READING.some((path) => location.pathname === path);
@@ -150,8 +173,11 @@ export function CrewLayout() {
           </Suspense>
         </ErrorBoundary>
       </main>
+      <NextStop />
       <Footer />
       <CartDrawer />
+      <GuideDialog />
+      <HoleRide />
       <Toast />
     </div>
   );

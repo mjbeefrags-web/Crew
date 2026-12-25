@@ -8,10 +8,13 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../../domain/product";
+import { isCovered, subscribeGraphics } from "../../lib/graphicsBudget";
 import { useSeo } from "../../lib/useSeo";
 import { editorials, type Editorial } from "../data/editorial";
 import { Horizon } from "../horizon/Horizon";
 import { FEATURES } from "../../config/features";
+import { carryMe, middleOf, readyToCarry } from "../lib/carry";
+import { hear, useSound } from "../sound/sound";
 import { unitPrice, useAllProducts } from "../lib/catalog";
 import { Price } from "../ui/Price";
 import { leadColour } from "../ui/ProductCard";
@@ -284,7 +287,39 @@ function ChapterIndex({ pieces }: { pieces: Piece[] }) {
   );
 }
 
+/** Where the hole sits in the first screen. */
+const HOLE = { wide: [0.66, 0.4], narrow: [0.5, 0.22], size: 0.62 } as const;
+
+/** With sound on, the hole is heard while it is on screen. */
+function useHeard(ref: RefObject<HTMLElement | null>) {
+  const on = useSound((state) => state.on);
+  useEffect(() => {
+    const element = ref.current;
+    if (!on || !element || typeof IntersectionObserver === "undefined")
+      return undefined;
+    let seen = false;
+    const say = () =>
+      hear(
+        "hero",
+        seen && !isCovered() ? { near: 0.4, tension: 0, inside: 0 } : null,
+      );
+    const observer = new IntersectionObserver(([entry]) => {
+      seen = Boolean(entry?.isIntersecting);
+      say();
+    });
+    observer.observe(element);
+    const stop = subscribeGraphics(say);
+    return () => {
+      observer.disconnect();
+      stop();
+      hear("hero", null);
+    };
+  }, [on, ref]);
+}
+
 export function HomePage() {
+  const hole = useRef<HTMLButtonElement | null>(null);
+  useHeard(hole);
   const { pieces, error } = usePieces();
   const feed = useRef<string | null>(null);
   useSeo({
@@ -301,10 +336,31 @@ export function HomePage() {
         <Horizon
           className="hz-canvas"
           backdrop={{ kind: "mark" }}
-          placement={{ wide: [0.66, 0.4], narrow: [0.5, 0.22], size: 0.62 }}
+          placement={HOLE}
           pointer
           feed={feed}
         />
+        {/* The hole is the way in: the button is its shadow. */}
+        <div className="hz-hole">
+          <button
+            ref={hole}
+            type="button"
+            className="hz-carry"
+            onPointerEnter={readyToCarry}
+            onFocus={readyToCarry}
+            onClick={(event) =>
+              carryMe(
+                middleOf(
+                  event.currentTarget.closest(".hz")?.querySelector("canvas"),
+                  HOLE,
+                ),
+              )
+            }
+          >
+            Carry me
+            <span className="visually-hidden"> through the five worlds</span>
+          </button>
+        </div>
         <div className="hz-copy">
           <p className="hz-kicker">
             <span className="hz-kicker-dot" aria-hidden="true" />

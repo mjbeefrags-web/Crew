@@ -9,6 +9,8 @@ import { psychedelicThumb } from "../../data/psychedelic";
 import { editorials } from "../data/editorial";
 import { useCrewUi } from "../state/ui";
 import { Dialog } from "../ui/Dialog";
+import { HoleMark } from "../ui/HoleMark";
+import { readyGuide } from "./guideReady";
 
 export const PRIMARY_NAV = [
   { to: "/", label: "HOME", end: true },
@@ -165,7 +167,7 @@ export function Header({ overlay }: { overlay: boolean }) {
   // Until the session is restored on load, neither label is shown, so a
   // signed-in visitor never sees "LOG IN" flash before "ACCOUNT".
   const known = useAuthStore((state) => state.initialized);
-  const { openCart, menuOpen, setMenu } = useCrewUi();
+  const { openCart, menuOpen, setMenu, guideOpen, setGuide } = useCrewUi();
   const menuButton = useRef<HTMLButtonElement | null>(null);
   const { pathname } = useLocation();
   const inAccount = within(pathname, ACCOUNT_PATHS);
@@ -236,6 +238,20 @@ export function Header({ overlay }: { overlay: boolean }) {
           <span className="logo-glint" aria-hidden="true" />
         </Link>
         <div className="hd-tools">
+          {/* The black hole goes with you: press it to go anywhere. */}
+          <button
+            type="button"
+            className="hd-hole"
+            aria-label="Where to? Let the black hole take you"
+            title="Where to?"
+            aria-haspopup="dialog"
+            aria-expanded={guideOpen}
+            onPointerEnter={readyGuide}
+            onFocus={readyGuide}
+            onClick={() => setGuide(true)}
+          >
+            <HoleMark />
+          </button>
           {/* Link, not NavLink: "current" covers every account page
               (login, register, reset, saved), not only this link's route. */}
           <Link

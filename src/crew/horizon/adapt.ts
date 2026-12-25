@@ -14,9 +14,9 @@
  *   above the ceiling. A laptop that was busy for a few seconds (a video
  *   call, an update, a heavy page change) gets its full black hole back
  *   without a refresh.
- * - Give up (switch to the light version): only after sustained, really low
- *   frame rates at the lowest resolution. A live hole at 25 or 30 frames a
- *   second is far better than a picture of one.
+ * - Give up: only after sustained, really low frame rates at the lowest
+ *   resolution. The black holes then draw less (Horizon.tsx, Voyage.tsx) and
+ *   stay live; they never turn into a picture. The shop's sky stops.
  *
  * One gap of 150 ms or more is a pause (hidden tab, off screen), not
  * slowness; nothing but such gaps is a machine that can't draw this at all.
@@ -29,7 +29,7 @@ const GIVE_UP_AFTER_MS = 4_000;
 const SETTLE_MS = 2_000;
 const PAUSE_MS = 150;
 const STEP = 0.75;
-/** Slower than this (about 24 a second) the light version is better. */
+/** Slower than this (about 24 a second) is not worth its sharpness. */
 const HOPELESS_MS = 42;
 /** Frames must get at least this much faster for fewer pixels to be worth it. */
 const HELPED = 0.88;

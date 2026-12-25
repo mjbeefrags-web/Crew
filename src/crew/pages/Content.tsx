@@ -5,7 +5,6 @@ import { commerceService } from "../../app/services";
 import { API_MODE } from "../../config/runtime";
 import { useSeo } from "../../lib/useSeo";
 import { apiCommerceService } from "../../services/apiCommerceService";
-import { useCommerceStore } from "../../state/commerceStore";
 import { psychedelicThumb } from "../../data/psychedelic";
 import { ABOUT_OWNER_CONTENT } from "../data/about";
 import { editorials } from "../data/editorial";
@@ -17,7 +16,6 @@ import { formatMinor } from "../lib/money";
 import { EarthMoon } from "../ui/EarthMoon";
 import { SolarSystem } from "../ui/SpaceCrew";
 import { Marquee, TiltPlate, useCursorPreview, Wobble } from "../ui/tricks";
-import { ProductCard } from "../ui/ProductCard";
 import { EmptyHole } from "../ui/EmptyHole";
 import { PageThing } from "../ui/PageThing";
 import { WorldDoors } from "../ui/WorldDoors";
@@ -1002,46 +1000,6 @@ export function PolicyPage({ kind }: { kind: PolicyKind }) {
 /* ------------------------------------------------------------------ */
 /* Saved, not found                                                    */
 /* ------------------------------------------------------------------ */
-
-export function SavedPage() {
-  const wishlist = useCommerceStore((state) => state.wishlist);
-  const products = useAllProducts();
-  useSeo({
-    title: "Saved — CREW",
-    description: "Pieces you saved.",
-    path: "/saved",
-  });
-  const saved = (products.data ?? []).filter((product) =>
-    wishlist.includes(product.id),
-  );
-  return (
-    <div className="shop">
-      <header className="shop-head">
-        <h1>Saved</h1>
-      </header>
-      {products.isPending && wishlist.length > 0 ? (
-        <p role="status">Loading your saved pieces…</p>
-      ) : saved.length === 0 ? (
-        <div className="state">
-          <EmptyHole things={["vinyl", "paris", "disco", "eye", "cd"]} />
-          <h2>Nothing saved yet</h2>
-          <p>Save a piece from its page to find it here later.</p>
-          <Link className="btn btn--light" to="/shop">
-            Shop the collection
-          </Link>
-        </div>
-      ) : (
-        <ul className="grid">
-          {saved.map((product) => (
-            <li key={product.id}>
-              <ProductCard product={product} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 /** Where the link in a drop email lands. The address is in the link. */
 export function UnsubscribePage() {

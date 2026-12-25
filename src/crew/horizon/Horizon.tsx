@@ -88,8 +88,13 @@ function afterFirstPaint(start: () => void): () => void {
  *  of the canvas's CSS size). Kept high so people who stay on the page a long
  *  time never see a visibly soft hole; past this it's the 2D fallback + retry. */
 const MIN_SCALE = 0.8;
-/** After falling back to the 2D hole, try the shader again this much later,
- *  then twice as long each time, up to the longest wait. */
+/** Too slow even there: it stays live, as soft as this at most and drawn every
+ *  other time, rather than turning into a different picture. */
+const EASED_SCALE = 0.6;
+const EASED_MS = 30_000;
+/** After falling back to the 2D hole for want of a graphics context, try the
+ *  shader again this much later, then twice as long each time, up to the
+ *  longest wait. */
 const RETRY_MS = 30_000;
 const RETRY_MAX_MS = 300_000;
 /** A lost graphics context usually comes back at once. After this long
@@ -101,7 +106,7 @@ const LOST_MS = 4_000;
  * phones included (see tier.ts): phones start at screen resolution, every
  * device steps its resolution down while frames run late and back up once
  * they are on time again (adapt.ts), and one that stays slow at the floor
- * switches to the 2D simulation, retrying the shader later. Software
+ * is drawn softer and less often, but never swapped for another. Software
  * WebGL, small phones and data saver get the 2D simulation; reduced motion
  * or the "still" graphics budget get one frame. Purely decorative: the
  * surrounding page carries every word and link.
@@ -124,14 +129,14 @@ export function Horizon({
   feed?: RefObject<string | null>;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
-  // Set once the shader proved too slow here: the 2D hole takes over (on a
+  // Set when there is no graphics context here: the 2D hole takes over (on a
   // fresh canvas, since one that has held WebGL can't give a 2D context).
   const [flat, setFlat] = useState(false);
   // How many times the 2D hole has handed back to the shader.
   const retries = useRef(0);
   // Set if this browser can't build the shader at all: 2D from then on.
   const glFailed = useRef(false);
-  const backdropKey = backdrop.kind === "mark" ? "mark" : backdrop.src;
+  const backdropKey = backdrop.kind === "art" ? backdrop.src : backdrop.kind;
 
   const scene = () => {
     const canvas = ref.current;
@@ -203,8 +208,13 @@ export function Horizon({
           start: coarse ? 1 / ratio() : 1,
           floor: MIN_SCALE / ratio(),
         });
+        let eased = false;
+        let easedUntil = 0;
+        let skipped = false;
         const sizeGl = () => {
-          const r = ratio() * control.scale;
+          const r = eased
+            ? Math.min(EASED_SCALE, ratio())
+            : ratio() * control.scale;
           canvas.width = Math.max(2, Math.round(canvas.clientWidth * r));
           canvas.height = Math.max(2, Math.round(canvas.clientHeight * r));
         };
@@ -224,6 +234,8 @@ export function Horizon({
         };
         const frame = (now: number, force = false) => {
           if (!gl || lost) return;
+          skipped = eased && !force && !skipped;
+          if (skipped) return;
           const gapMs = now - lastNow;
           const dt = Math.min(0.1, Math.max(0, gapMs / 1000));
           lastNow = now;
@@ -234,10 +246,15 @@ export function Horizon({
             const target = 1000 / Math.min(60, getSceneBudget(SCENE).fps);
             const decision = control.observe(gapMs, target);
             if (decision === "give-up") {
-              setFlat(true);
-              return;
-            }
-            if (decision) {
+              easedUntil = now + EASED_MS;
+              eased = true;
+              sizeGl();
+              void repaint();
+            } else if (eased && now > easedUntil) {
+              eased = false;
+              sizeGl();
+              void repaint();
+            } else if (decision) {
               sizeGl();
               void repaint();
             }
@@ -421,8 +438,8 @@ export function Horizon({
       }, 160);
     });
     observer.observe(canvas);
-    // Fell back because the shader was too slow: the machine may only have
-    // been busy, so give the shader another go later, while visible.
+    // Fell back because the graphics context went away: give the shader
+    // another go later, while visible.
     let retryTimer = 0;
     const retry = () => {
       if (disposed) return;

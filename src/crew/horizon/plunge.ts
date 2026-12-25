@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from "../../lib/motion";
+import { fall as sayFall } from "../sound/sound";
 
 /** Where the hole is on screen right now (CSS px); the voyage keeps it current. */
 export const holeOnScreen = { x: 0, y: 0 };
@@ -49,6 +50,7 @@ export function plunge(
   document.body.append(disc);
 
   const DURATION = 720;
+  sayFall(DURATION / 1000, true);
   const fall = "cubic-bezier(0.55, 0, 0.9, 0.4)";
   disc.animate(
     [

@@ -6,15 +6,25 @@ import { useAllProducts } from "./catalog";
  *  Cancelled orders don't count. */
 export function worldsOf(
   orders: readonly Pick<DemoOrder, "lines" | "serverStatus">[],
-  products: readonly { id: string; slug: string }[],
+  products: readonly {
+    id: string;
+    slug: string;
+    variants?: readonly { sku: string }[];
+  }[],
 ): string[] {
-  const ids = new Set(
-    orders
-      .filter((order) => order.serverStatus !== "cancelled")
-      .flatMap((order) => order.lines.map((line) => line.productId)),
-  );
+  const lines = orders
+    .filter((order) => order.serverStatus !== "cancelled")
+    .flatMap((order) => order.lines);
+  const ids = new Set(lines.map((line) => line.productId));
+  // The shop's own orders name the piece by its stock code, not its id.
+  const codes = new Set(lines.flatMap((line) => line.sku ?? []));
   const slugs = new Set(
-    products.filter(({ id }) => ids.has(id)).map(({ slug }) => slug),
+    products
+      .filter(
+        ({ id, variants }) =>
+          ids.has(id) || variants?.some(({ sku }) => codes.has(sku)),
+      )
+      .map(({ slug }) => slug),
   );
   return editorials.map(({ slug }) => slug).filter((slug) => slugs.has(slug));
 }

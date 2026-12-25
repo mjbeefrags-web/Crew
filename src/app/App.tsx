@@ -50,7 +50,7 @@ const content = <T,>(pick: (m: typeof import("../crew/pages/Content")) => T) =>
 const AboutPage = lazy(() => content((m) => m.AboutPage));
 const ContactPage = lazy(() => content((m) => m.ContactPage));
 const PolicyPage = lazy(() => content((m) => m.PolicyPage));
-const SavedPage = lazy(() => content((m) => m.SavedPage));
+
 const UnsubscribePage = lazy(() => content((m) => m.UnsubscribePage));
 const NotFoundPage = lazy(() => content((m) => m.NotFoundPage));
 
@@ -106,7 +106,7 @@ export function App() {
         <Route path="order/:orderId" element={<OrderPage />} />
         <Route path="find-order" element={<FindOrderPage />} />
         <Route path="unsubscribe" element={<UnsubscribePage />} />
-        <Route path="saved" element={<SavedPage />} />
+        <Route path="saved" element={<AccountPage section="saved" />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
         <Route path="forgot-password" element={<AuthPage mode="forgot" />} />

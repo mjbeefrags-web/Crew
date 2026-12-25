@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { runPull, type PullRun } from "../lib/pull";
 import { copyCanvas } from "../lib/still";
 import { pullPieces } from "../lib/pullIn";
+import { fall } from "../sound/sound";
 import { OrbitLoader } from "../ui/OrbitLoader";
 import { markPageEnter, settlePageEnter } from "../lib/reveal";
 
@@ -116,8 +117,14 @@ export function skipNextCurtain() {
 const reduced = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
+const inAccount = (path: string) =>
+  path === "/saved" || path === "/account" || path.startsWith("/account/");
+
+/** One page under several addresses: the looks, and the account's sections
+ *  (there the planets swing round instead). */
 const steppingLooks = (from: string, to: string) =>
-  from.startsWith("/looks") && to.startsWith("/looks");
+  (from.startsWith("/looks") && to.startsWith("/looks")) ||
+  (inAccount(from) && inAccount(to));
 
 let loadingTimer = 0;
 let failsafe = 0;
@@ -155,6 +162,7 @@ function cover(
   releaseMain();
   dropGhost(panel);
   if (point) {
+    fall(SWELL_MS / 1000);
     const reach =
       Math.hypot(
         Math.max(point.x, innerWidth - point.x),

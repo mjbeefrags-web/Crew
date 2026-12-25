@@ -1,37 +1,62 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { editorials, type Editorial } from "../data/editorial";
+import { THINGS } from "../data/things";
+import type { Crossing } from "../horizon/crossing";
 import { Horizon } from "../horizon/Horizon";
+import { SPACE_ONLY } from "../horizon/texture";
+import { useSound } from "../sound/sound";
 import { Dialog } from "../ui/Dialog";
+import { Orbiting } from "../ui/Orbiting";
 import { WorldSky } from "../ui/WorldSky";
-import { preloadArt } from "../world/artWorld";
+import { preloadArt } from "../world/art";
 import { HINTS, LAWS } from "../world/laws";
-import { JOURNEY, worldOf } from "../world/scene";
+import { createPassage, type Passage } from "../world/passage";
+import { DWELL } from "../world/ride";
+import { ENTER, JOURNEY, worldOf } from "../world/scene";
 import { WorldCanvas, type Journey } from "../world/WorldCanvas";
+import "../styles/world.css";
 
-type Place = "print" | "inside" | "hole";
+/** Without the live worlds, how long the ride stays with each print. */
+const FLAT_MS = 3500;
+
+type Place = "inside" | "hole";
 const placeAt = (travel: number): Place =>
-  travel < 0.7 ? "print" : travel < JOURNEY - 1.6 ? "inside" : "hole";
+  travel < JOURNEY - 1.6 ? "inside" : "hole";
+/** The slider runs from where you come in to the hole. */
+const LENGTH = JOURNEY - ENTER;
 
 /**
- * A piece's world, built from its own print. It opens on the print as it is
- * on the garment, then goes through it: the objects drawn there stand in
- * depth, and the pattern behind them carries on all the way to the CREW
- * black hole. Falling into the hole comes out in front of the next print, so
- * the five worlds are one journey; the dots at the top go straight to any of
- * them. Opened from the product page, closed with Esc or the close button;
+ * A piece's world, built from its own print. You come in through a tunnel made
+ * of that print's pattern (world/passage.ts) and are inside: the objects drawn
+ * there stand in depth, and the pattern behind them carries on all the way to
+ * the CREW black hole. Near it, things out of the next print come swinging
+ * round, and falling in leads down that print's tunnel, so the five worlds are
+ * one journey; the dots at the top go straight to any of them. Opened from the product page, closed with Esc or the close button;
  * choosing a size (or the piece you have reached) is always one press away.
  *
- * Without WebGL it is the print lensed round the black hole, as before.
+ * "Carry me" goes through all five by itself, each in time with its own world
+ * (world/ride.ts), and stops at the last one's hole. From the home page's hole
+ * it starts carrying, out of the crossing's tunnel (horizon/crossing.ts).
+ *
+ * Without WebGL it is the black hole among the stars, with the print's own
+ * things going round it.
  */
 export function World({
   editorial: home,
+  carry = false,
+  crossing = null,
   onClose,
   onChooseSize,
 }: {
   editorial: Editorial;
+  /** Starts carrying at once. */
+  carry?: boolean;
+  /** The way in from the black hole, still on screen. */
+  crossing?: Crossing | null;
   onClose: () => void;
-  onChooseSize: () => void;
+  /** Opened from its own page, whose sizes are a press away. */
+  onChooseSize?: () => void;
 }) {
   const [slug, setSlug] = useState(home.slug);
   const at = Math.max(
@@ -42,29 +67,112 @@ export function World({
   const next = editorials[(at + 1) % editorials.length] ?? home;
   const id = worldOf(editorial.slug);
   const [flat, setFlat] = useState(!id);
-  // Off every time: a shop never starts making noise by itself.
-  const [sound, setSound] = useState(false);
-  const [place, setPlace] = useState<Place>("print");
+  const sound = useSound((state) => state.on);
+  const toggleSound = useSound((state) => state.toggle);
+  // Carried or not, and the worlds this ride has been through so far.
+  const [carried, setCarried] = useState(carry);
+  const [ridden, setRidden] = useState<readonly string[]>([home.slug]);
+  const allRidden = ridden.length >= editorials.length;
+  // The way in is still in front of it: it waits.
+  const [held, setHeld] = useState(true);
+  const [place, setPlace] = useState<Place>("inside");
+  // The world whose hole is asking "stop here?", before it goes on by itself.
+  const [asked, setAsked] = useState("");
+  const asking = carried && !allRidden && asked === slug;
   const journey = useRef<Journey | null>(null);
   const slider = useRef<HTMLInputElement | null>(null);
 
-  const visit = (to: string) => {
+  const toggleCarry = () => {
+    if (!carried) setRidden([slug]);
+    setAsked("");
+    setCarried(!carried);
+  };
+
+  // What you go through from one art to the next (world/passage.ts).
+  const veil = useRef<HTMLCanvasElement | null>(null);
+  const passage = useRef<Passage | null>(null);
+  useEffect(() => {
+    const made = veil.current && createPassage(veil.current);
+    passage.current = made;
+    // From the home page's hole, the crossing is that tunnel.
+    const first = worldOf(home.slug);
+    if (first && !crossing) void made?.enter(first, true);
+    return () => {
+      made?.dispose();
+      passage.current = null;
+    };
+  }, [home.slug, crossing]);
+
+  useEffect(() => () => crossing?.cancel(), [crossing]);
+  const came = useRef(false);
+  /** The world is on screen behind the way in: that can open now. */
+  const arrived = () => {
+    const first = !came.current;
+    came.current = true;
+    const through =
+      first && crossing ? crossing.arrive() : passage.current?.arrive();
+    if (through) void through.then(() => setHeld(false));
+    else setHeld(false);
+    preloadArt(next.slug);
+  };
+  const landed = useRef(arrived);
+  useEffect(() => {
+    landed.current = arrived;
+  });
+  // Nothing to wait for without the live worlds.
+  useEffect(() => {
+    if (flat) landed.current();
+  }, [flat, slug]);
+
+  /** `through` the hole, or straight there from the dots at the top. */
+  const visit = (to: string, through = false) => {
     // The way in goes away with the hole: keep the keyboard in the dialog.
     if (document.activeElement?.closest(".world-next"))
       slider.current?.focus({ preventScroll: true });
     if (slider.current) slider.current.value = "0";
-    setPlace("print");
+    setPlace("inside");
+    setAsked("");
+    const there = worldOf(to);
+    if (there && passage.current) {
+      void passage.current.enter(there, !through);
+      setHeld(true);
+    }
+    if (carried)
+      setRidden((been) =>
+        been.length >= editorials.length
+          ? [to]
+          : been.includes(to)
+            ? been
+            : [...been, to],
+      );
     setSlug(to);
   };
+  const onwards = useRef(visit);
+  useEffect(() => {
+    onwards.current = visit;
+  });
+  // No live worlds here: the ride turns the prints over instead.
+  useEffect(() => {
+    if (!flat || !carried || allRidden) return undefined;
+    const ask = window.setTimeout(() => setAsked(slug), FLAT_MS);
+    const go = window.setTimeout(
+      () => onwards.current(next.slug),
+      FLAT_MS + DWELL * 1000,
+    );
+    return () => {
+      window.clearTimeout(ask);
+      window.clearTimeout(go);
+    };
+  }, [flat, carried, allRidden, slug, next.slug]);
 
   // Every frame: straight to the slider, through React only on arrival.
   const onTravel = (travel: number) => {
     const input = slider.current;
-    const value = String(Math.min(100, Math.round((travel / JOURNEY) * 100)));
+    const value = String(
+      Math.min(100, Math.max(0, Math.round(((travel - ENTER) / LENGTH) * 100))),
+    );
     if (input && input.value !== value) input.value = value;
-    const now = placeAt(travel);
-    if (now !== place && now === "inside") preloadArt(next.slug);
-    setPlace(now);
+    setPlace(placeAt(travel));
   };
 
   return (
@@ -78,6 +186,7 @@ export function World({
       <div
         className="world"
         data-place={place}
+        data-crossed={crossing ? "" : undefined}
         style={{ ["--tint" as string]: editorial.tint }}
       >
         {flat || !id ? (
@@ -85,12 +194,17 @@ export function World({
             <Horizon
               key={editorial.slug}
               className="world-canvas"
-              backdrop={{ kind: "art", src: editorial.artwork }}
+              backdrop={SPACE_ONLY}
               placement={{ wide: [0.5, 0.5], narrow: [0.5, 0.42], size: 0.5 }}
               tint={editorial.tint}
               pointer
             />
             <WorldSky tint={editorial.tint} />
+            {id && (
+              <Orbiting className="world-things" things={THINGS[id]} shown={4}>
+                <span />
+              </Orbiting>
+            )}
           </>
         ) : (
           <WorldCanvas
@@ -98,11 +212,20 @@ export function World({
             id={id}
             journey={journey}
             sound={sound}
+            carried={carried}
+            last={allRidden}
+            next={worldOf(next.slug) ?? undefined}
+            passage={passage}
+            held={held}
             onTravel={onTravel}
-            onThrough={() => visit(next.slug)}
+            onThrough={() => visit(next.slug, true)}
             onFail={() => setFlat(true)}
+            onReady={arrived}
+            onTaken={() => setCarried(false)}
+            onAsk={() => setAsked(slug)}
           />
         )}
+        <canvas ref={veil} className="world-passage" aria-hidden="true" />
         <nav className="world-rail" aria-label="The five worlds">
           <ol>
             {editorials.map((item) => (
@@ -121,33 +244,81 @@ export function World({
             ))}
           </ol>
         </nav>
-        {!flat && (
+        <div className="world-tools">
           <button
             type="button"
-            className="world-sound"
-            aria-pressed={sound}
-            onClick={() => setSound((on) => !on)}
+            className="world-carry"
+            aria-pressed={carried}
+            onClick={toggleCarry}
           >
-            <span className="world-bars" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            Sound {sound ? "on" : "off"}
+            <span className="world-carry-hole" aria-hidden="true" />
+            {carried ? "Stop" : "Carry me"}
           </button>
-        )}
-        {!flat && place === "hole" && (
-          <div className="world-next">
-            <p>Next world</p>
-            <strong>{next.world}</strong>
+          {!flat && (
             <button
               type="button"
-              className="btn btn--line"
-              onClick={() => journey.current?.fall()}
+              className="world-sound"
+              aria-pressed={sound}
+              onClick={toggleSound}
             >
-              Keep falling
-              <span className="visually-hidden"> into {next.world}</span>
+              <span className="world-bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              Sound {sound ? "on" : "off"}
             </button>
+          )}
+        </div>
+        {asking && (
+          <div className="world-next world-next--ask">
+            <p role="status">Next: {next.world}</p>
+            <button
+              type="button"
+              className="btn btn--light world-stop"
+              style={{ "--ask": `${DWELL}s` } as CSSProperties}
+              onClick={() => {
+                slider.current?.focus({ preventScroll: true });
+                toggleCarry();
+              }}
+            >
+              <span>Stop here?</span>
+            </button>
+          </div>
+        )}
+        {!flat && place === "hole" && (!carried || allRidden) && (
+          <div className="world-next">
+            {carried && allRidden ? (
+              <>
+                <p role="status">That was all five.</p>
+                <button
+                  type="button"
+                  className="btn btn--line"
+                  onClick={() => journey.current?.fall()}
+                >
+                  Ride again
+                </button>
+                <Link className="link" to="/looks" onClick={onClose}>
+                  See them side by side
+                </Link>
+              </>
+            ) : (
+              <>
+                <p>Next world</p>
+                <strong>{next.world}</strong>
+                <button
+                  type="button"
+                  className="btn btn--line"
+                  // Not the second half of a double press on "Stop here?".
+                  onClick={(event) => {
+                    if (event.detail < 2) journey.current?.fall();
+                  }}
+                >
+                  Keep falling
+                  <span className="visually-hidden"> into {next.world}</span>
+                </button>
+              </>
+            )}
           </div>
         )}
         <div className="world-copy">
@@ -159,9 +330,11 @@ export function World({
           {!flat && (
             <label className="world-journey">
               <span>
-                {place === "inside" && id
-                  ? HINTS[LAWS[id]]
-                  : "Scroll or drag to travel"}
+                {carried
+                  ? "Scroll or drag to take over"
+                  : place === "inside" && id
+                    ? HINTS[LAWS[id]]
+                    : "Scroll or drag to travel"}
               </span>
               <input
                 ref={slider}
@@ -172,20 +345,19 @@ export function World({
                 aria-label="Travel through the world"
                 aria-valuetext={
                   {
-                    print: "In front of the print",
                     inside: `Inside ${editorial.world}`,
                     hole: "At the black hole",
                   }[place]
                 }
                 onChange={(event) =>
                   journey.current?.go(
-                    (Number(event.currentTarget.value) / 100) * JOURNEY,
+                    ENTER + (Number(event.currentTarget.value) / 100) * LENGTH,
                   )
                 }
               />
             </label>
           )}
-          {editorial.slug === home.slug ? (
+          {onChooseSize && editorial.slug === home.slug ? (
             <button
               type="button"
               className="btn btn--light"

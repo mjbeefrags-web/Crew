@@ -1,0 +1,430 @@
+/* The prints' worlds (pages/World.tsx): loaded with their chunk, from a
+   product page or from the black hole. Layers are declared (and ordered) in
+   src/crew/crew.css. */
+
+@layer s11-product-page {
+  .world-canvas {
+    z-index: -1;
+  }
+
+  /* The world opens out of the hole the page fell into (Product.tsx
+     enterWorld sets --world-x/y at the button's centre). */
+  @media (prefers-reduced-motion: no-preference) {
+    .dlg--full:has(.world:not([data-crossed])) .dlg-panel {
+      animation: world-open 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+  }
+
+  @keyframes world-open {
+    from {
+      clip-path: circle(0 at var(--world-x, 50%) var(--world-y, 50%));
+      filter: brightness(2.2) saturate(1.6);
+    }
+    to {
+      clip-path: circle(150vmax at var(--world-x, 50%) var(--world-y, 50%));
+      filter: none;
+    }
+  }
+
+  /* The world built from the print (world/WorldCanvas.tsx). */
+  .world-room {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    background: var(--space);
+    opacity: 0;
+    cursor: grab;
+    touch-action: none;
+    transition: opacity 320ms ease-out;
+  }
+
+  /* From one art to the next (world/passage.ts): over the world, under the
+     controls. */
+  .world-passage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Without the live worlds: things from the print round the hole. */
+  .world-things {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(92vw, 760px);
+    aspect-ratio: 2;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  .world-room[data-ready] {
+    opacity: 1;
+  }
+
+  .world-room:active {
+    cursor: grabbing;
+  }
+
+  /* One quiet bar along the bottom, so the art has the rest. The canvas
+     takes the pointer everywhere the bar's own controls don't. */
+  .world-copy {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px) auto;
+    gap: 16px clamp(20px, 4vw, 56px);
+    align-items: end;
+    padding: 72px var(--gutter) clamp(20px, 4vh, 36px);
+    /* Dark right behind the words: any of the prints can be under them. */
+    background: linear-gradient(
+      to top,
+      rgb(var(--rgb-space) / 0.94) 45%,
+      rgb(var(--rgb-space) / 0)
+    );
+    pointer-events: none;
+  }
+
+  .world-journey,
+  .world-copy .btn {
+    pointer-events: auto;
+  }
+
+  /* One dot for each world, top left: where you are, and a way to any. */
+  .world-rail {
+    position: absolute;
+    z-index: 2;
+    top: 14px;
+    left: calc(var(--gutter) - 14px);
+  }
+
+  .world-rail ol {
+    display: flex;
+    margin: 0;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: rgb(var(--rgb-space) / 0.72);
+    list-style: none;
+  }
+
+  .world-rail button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+
+  .world-rail button::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--star);
+    transition: scale 200ms ease-out;
+  }
+
+  .world-rail button[aria-current]::before {
+    background: var(--disk);
+    box-shadow: none;
+    scale: 1.3;
+  }
+
+  .world-rail button:focus-visible {
+    outline: 2px solid var(--disk);
+    outline-offset: -6px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .world-rail button:not([aria-current]):hover::before {
+      background: var(--star);
+      scale: 1.3;
+    }
+  }
+
+  /* Carry me, and sound (both off until asked for): beside the dots. */
+  .world-tools {
+    position: absolute;
+    z-index: 2;
+    top: 14px;
+    left: calc(var(--gutter) + 232px);
+    display: flex;
+    gap: 8px;
+  }
+
+  .world-carry,
+  .world-sound {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(var(--rgb-space) / 0.72);
+    color: var(--star);
+    font-size: var(--fs-md);
+    cursor: pointer;
+  }
+
+  .world-carry:focus-visible,
+  .world-sound:focus-visible {
+    outline: 2px solid var(--disk);
+    outline-offset: -4px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .world-carry:hover,
+    .world-sound:hover {
+      background: var(--space-2);
+    }
+  }
+
+  /* A small hole that starts turning once it has you. */
+  .world-carry-hole {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--void);
+    box-shadow: 0 0 0 2px var(--star);
+  }
+
+  .world-carry-hole::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border: 2px solid transparent;
+    border-top-color: var(--star);
+    border-radius: 50%;
+  }
+
+  .world-carry[aria-pressed="true"] .world-carry-hole {
+    box-shadow: 0 0 0 2px var(--disk);
+  }
+
+  .world-carry[aria-pressed="true"] .world-carry-hole::after {
+    border-top-color: var(--disk);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .world-carry[aria-pressed="true"] .world-carry-hole::after {
+      animation: world-carry 1.1s linear infinite;
+    }
+  }
+
+  @keyframes world-carry {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  .world-bars {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    height: 16px;
+  }
+
+  .world-bars i {
+    width: 3px;
+    height: 16px;
+    border-radius: 2px;
+    background: currentColor;
+    scale: 1 0.25;
+    transition: scale 200ms ease-out;
+  }
+
+  .world-sound[aria-pressed="true"] .world-bars i {
+    background: var(--disk);
+    scale: 1 0.8;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .world-sound[aria-pressed="true"] .world-bars i {
+      animation: world-bar 0.9s ease-in-out infinite alternate;
+    }
+    .world-sound[aria-pressed="true"] .world-bars i:nth-child(2) {
+      animation-delay: -0.5s;
+    }
+    .world-sound[aria-pressed="true"] .world-bars i:nth-child(3) {
+      animation-delay: -0.2s;
+    }
+  }
+
+  @keyframes world-bar {
+    from {
+      scale: 1 0.3;
+    }
+    to {
+      scale: 1 1;
+    }
+  }
+
+  /* No room beside them on a phone: under them. */
+  @media (max-width: 559px) {
+    .world-tools {
+      top: 66px;
+      left: calc(var(--gutter) - 14px);
+    }
+  }
+
+  /* In the dark of the hole, once you reach it: where it leads. The hole is
+     centred 44% down and 0.228 of the height across (artWorld.ts). */
+  .world-next {
+    position: absolute;
+    z-index: 1;
+    top: 44%;
+    left: 50%;
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    width: min(80vw, 30svh);
+    /* Above the band of light that crosses the front of the hole. */
+    translate: -50% -64%;
+    text-align: center;
+    pointer-events: none;
+    animation: world-next-in 420ms 260ms ease-out both;
+  }
+
+  /* On whatever the next art looks like inside the hole. */
+  .world-next p {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgb(var(--rgb-space) / 0.72);
+    color: var(--star);
+    font-size: var(--fs-md);
+  }
+
+  .world-next strong {
+    font-family: var(--display);
+    font-size: var(--fs-xl);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .world-next .btn,
+  .world-next .link {
+    margin-top: 4px;
+    pointer-events: auto;
+  }
+
+  /* Falling: nothing left to press. */
+  .world-room[data-falling] ~ .world-next {
+    visibility: hidden;
+  }
+
+  /* There for a second only: it can't take its time arriving. */
+  .world-next--ask {
+    animation-duration: 140ms;
+    animation-delay: 0ms;
+  }
+
+  /* "Stop here?": the time left to say so runs out across the button. */
+  .world-stop {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-width: 200px;
+    background: var(--star);
+  }
+
+  .world-stop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--disk);
+    transform-origin: 0 50%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .world-stop::before {
+      animation: world-ask var(--ask, 2s) linear both;
+    }
+  }
+
+  @keyframes world-ask {
+    to {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes world-next-in {
+    from {
+      opacity: 0;
+      scale: 0.94;
+    }
+  }
+
+  .world-words {
+    display: grid;
+    gap: 6px;
+    text-shadow: 0 1px 18px rgb(var(--rgb-space) / 0.9);
+  }
+
+  /* Small: the print itself says its title in letters a screen tall. */
+  .world-words h2 {
+    font-size: var(--fs-2xl);
+  }
+
+  .world-line {
+    font-size: var(--fs-lg);
+  }
+
+  .world-journey {
+    display: grid;
+    gap: 4px;
+    font-size: var(--fs-md);
+  }
+
+  .world-journey input {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--tint);
+    cursor: pointer;
+  }
+
+  /* At the end, the hint has done its job. */
+  .world-journey span {
+    transition: opacity 320ms ease-out;
+  }
+
+  .world[data-place="hole"] .world-journey span {
+    opacity: 0;
+  }
+
+  @media (max-width: 899px) {
+    .world-copy {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      background: linear-gradient(
+        to top,
+        rgb(var(--rgb-space) / 0.94) 60%,
+        rgb(var(--rgb-space) / 0)
+      );
+    }
+    .world-line {
+      font-size: var(--fs-body);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .world-room,
+    .world-journey span,
+    .world-rail button::before {
+      transition: none;
+    }
+    .world-next {
+      animation: none;
+    }
+  }
+}

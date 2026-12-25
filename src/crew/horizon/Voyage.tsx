@@ -2,12 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Product } from "../../domain/product";
 import type { Editorial } from "../data/editorial";
-import { getSceneBudget } from "../../lib/graphicsBudget";
+import {
+  getSceneBudget,
+  isCovered,
+  subscribeGraphics,
+} from "../../lib/graphicsBudget";
 import { prefersReducedMotion } from "../../lib/motion";
 import { createResolutionControl } from "./adapt";
 import { drawStop, mix3, stopLooks } from "./look";
 import { composePoster, deliverPoster, POSTER } from "./poster";
 import { photoFor, productTitle } from "../data/editorial";
+import { carryMe, readyToCarry } from "../lib/carry";
+import { bell, hear, useSound } from "../sound/sound";
 import { drawDust } from "./dust";
 import { warmPaint } from "./warmPaint";
 import { openShutter, turnBetween, type Shot } from "./trail";
@@ -27,15 +33,15 @@ import {
   type Vec3,
   type VoyageGl,
 } from "./voyageGl";
+import { createRest, restsOf } from "./rest";
 import { holeOnScreen, plunge, voyageChoice, voyageLastChoice } from "./plunge";
 import { paintSkyWords, WORD_ROWS } from "./skyWords";
-import { createVoyageSound, type VoyageSound } from "./voyageSound";
 import { VoyagePlate } from "./VoyagePlate";
 
-/** After switching to the stills for slowness, try the live flight again this
- *  much later, then twice as long each time, up to the longest wait. */
-const RETRY_MS = 30_000;
-const RETRY_MAX_MS = 300_000;
+/** After easing off for slowness, draw in full again this much later, then
+ *  twice as long each time, up to the longest wait. */
+const RELIEF_MS = 20_000;
+const RELIEF_MAX_MS = 300_000;
 
 /**
  * "Fall in": a scroll-driven flight around the black hole (v2).
@@ -208,7 +214,8 @@ function saveSeen(slugs: readonly string[]) {
 
 export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
   const navigate = useNavigate();
-  const [sound, setSound] = useState(false);
+  const sound = useSound((state) => state.on);
+  const toggleSound = useSound((state) => state.toggle);
   const [seen, setSeen] = useState<readonly string[]>([]);
   // "Save your horizon": the button's state, and the job the flight sets up
   // (it owns the renderer).
@@ -239,21 +246,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       return after;
     });
   });
-  const soundRef = useRef<VoyageSound | null>(null);
   const piecesRef = useRef(pieces);
   piecesRef.current = pieces;
-
-  useEffect(() => () => soundRef.current?.dispose(), []);
-  const toggleSound = () => {
-    if (soundRef.current) {
-      soundRef.current.dispose();
-      soundRef.current = null;
-      setSound(false);
-      return;
-    }
-    soundRef.current = createVoyageSound();
-    setSound(Boolean(soundRef.current));
-  };
 
   // Through the horizon, into the piece's page, in the colour chosen on its
   // plate during the flight (if one was).
@@ -269,7 +263,6 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         return;
       event.preventDefault();
       const colour = voyageChoice.get(slug);
-      soundRef.current?.chime(CAPTIONS.length - 1);
       plunge(
         null,
         {
@@ -353,12 +346,10 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     const tier = rayTier();
     const live = tier === "live";
     let gl: VoyageGl | null = null;
-    // The renderer, set aside while the stills stand in for it: the device
-    // proved too slow even at the lowest resolution. It may only have been
-    // busy, so the flight is given another go later.
-    let parked: VoyageGl | null = null;
-    let parkedTimes = 0;
-    let retryTimer = 0;
+    // How much less each frame is made to cost, 0 to 2 (easeOff, below).
+    let relief = 0;
+    let reliefTimes = 0;
+    let reliefUntil = 0;
     host.dataset.mode = "lite";
     // Why the stills are showing, for diagnosis on a real device.
     host.dataset.stills = live ? "warming" : tier;
@@ -423,8 +414,12 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
 
     // Scroll sets the target; what is shown glides toward it.
     let target = 0;
+    const rest = createRest(restsOf(CAPTIONS));
     const measure = () => {
-      target = clamp01((window.scrollY - top) / travel);
+      target = rest.scrolled(
+        clamp01((window.scrollY - top) / travel),
+        performance.now(),
+      );
     };
     measure();
     let shown = target;
@@ -566,7 +561,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
           flash = 1;
           flares.strike(time);
           if (haptic) navigator.vibrate?.(12);
-          soundRef.current?.chime(index);
+          bell(index, index % 2 ? 0.45 : -0.45);
         } else if (out < 0.3) flashed.delete(index);
         // From the shadow out to its resting place: right of centre on wide
         // screens, just under the header on narrow ones.
@@ -731,7 +726,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         pixel: canvas.height / Math.max(1, vh),
         unit: unitOf(vw, vh) * (canvas.height / Math.max(1, vh)),
         centreY,
-        stepScale: STEP_SCALE,
+        stepScale: Math.min(2, STEP_SCALE * (1 + 0.4 * relief)),
         camera: view,
         time,
         // Through the horizon, then the dark closes as the way out opens.
@@ -764,28 +759,16 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         });
     };
 
-    /** The stills, until the device has had a rest. */
-    const park = () => {
-      parked = gl;
-      gl = null;
-      host.dataset.stills = "slow";
-      host.dataset.mode = "lite";
+    /** Too slow even at the lowest resolution. Someone reading this one stop
+     *  at a time must never see the hole turn into a picture, so it stays
+     *  live and only costs less: longer steps along each ray first, then
+     *  every other frame. Sharp again once the machine has had a rest. */
+    const easeOff = (now: number) => {
+      relief = Math.min(2, relief + 1);
+      reliefTimes += 1;
+      reliefUntil =
+        now + Math.min(RELIEF_MAX_MS, RELIEF_MS * 2 ** (reliefTimes - 1));
       dirty = true;
-      window.clearTimeout(retryTimer);
-      retryTimer = window.setTimeout(
-        unpark,
-        Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** parkedTimes),
-      );
-      parkedTimes += 1;
-    };
-    const unpark = () => {
-      if (disposed || !parked) return;
-      if (document.hidden) {
-        document.addEventListener("visibilitychange", unpark, { once: true });
-        return;
-      }
-      show(parked);
-      parked = null;
     };
     /** Change over from the stills to the live view. */
     const show = (ready: VoyageGl) => {
@@ -823,6 +806,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         } else outFor[index] = 0;
       });
 
+      // Stopped between two arts: carry on to one of them (rest.ts).
+      target = rest.settled(now);
       // Glide: about a sixth of a second to catch up with the wheel.
       shown += (target - shown) * (1 - Math.exp(-dt * 6));
       if (Math.abs(target - shown) < 0.00005) shown = target;
@@ -848,7 +833,11 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         if (budget.animate) steer.yaw += DRIFT * dt;
       } else steering = true;
       flash = flash > 0.002 ? flash * Math.exp(-dt * 3.2) : 0;
-      soundRef.current?.update(shown, tension);
+      hear("flight", {
+        near: 0.38 + 0.62 * shown,
+        tension,
+        inside: Math.max(0, shown - 0.94) * 6,
+      });
       base = cameraAt(shown, steer);
       const trailing = trail(dt);
       view = lagForward === base.forward ? base : aim(base, lagForward);
@@ -872,8 +861,12 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       // fps on a 60 Hz screen would alternate 16 and 33 ms gaps and judder);
       // not at all when nothing changes.
       if (rawMs > 0 && rawMs < 50) refreshMs = refreshMs * 0.95 + rawMs * 0.05;
+      if (relief && now > reliefUntil) {
+        relief = 0;
+        dirty = true;
+      }
       const every = moving
-        ? 1
+        ? Math.max(1, relief)
         : budget.animate
           ? Math.max(1, Math.round(1000 / budget.fps / refreshMs))
           : Number.POSITIVE_INFINITY;
@@ -893,10 +886,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       if (drewLast) {
         const decision = control.observe(rawMs, 1000 / 60);
         if (decision === "give-up") {
-          park();
-          return;
-        }
-        if (decision) {
+          easeOff(now);
+        } else if (decision) {
           lastChange = now;
           sizeSky();
         }
@@ -908,9 +899,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     };
 
     const sync = () => {
-      const run = onscreen && !document.hidden;
-      if (run) soundRef.current?.resume();
-      else soundRef.current?.pause();
+      const run = onscreen && !document.hidden && !isCovered();
+      if (!run) hear("flight", null);
       if (run && !raf) {
         lastNow = performance.now();
         dirty = true;
@@ -942,6 +932,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     const onScroll = () => measure();
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", sync);
+    // Under a world or the guide, it rests.
+    const uncovered = subscribeGraphics(sync);
     const resize =
       typeof ResizeObserver === "undefined"
         ? null
@@ -961,7 +953,6 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       event.preventDefault();
       if (disposed) return;
       gl = null;
-      parked = null;
       host.dataset.stills = "lost";
       host.dataset.mode = "lite";
       dirty = true;
@@ -1072,6 +1063,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       visibility?.disconnect();
       resize?.disconnect();
       window.removeEventListener("scroll", onScroll);
+      hear("flight", null);
+      uncovered();
       document.removeEventListener("visibilitychange", sync);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
@@ -1085,11 +1078,8 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         window.cancelIdleCallback(idle);
       window.clearTimeout(idle);
       posterJob.current = null;
-      window.clearTimeout(retryTimer);
-      document.removeEventListener("visibilitychange", unpark);
-      disposeVoyageGl(gl ?? parked);
+      disposeVoyageGl(gl);
       gl = null;
-      parked = null;
       flyTo.current = null;
       delete host.dataset.live;
     };
@@ -1200,6 +1190,21 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
                       </li>
                     ))}
                   </ul>
+                )}
+                {choices.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn--light voyage-carry"
+                    onPointerEnter={readyToCarry}
+                    onClick={() =>
+                      carryMe({
+                        x: holeOnScreen.x || innerWidth / 2,
+                        y: holeOnScreen.y || innerHeight / 2,
+                      })
+                    }
+                  >
+                    Carry me through all five
+                  </button>
                 )}
                 {choices.length > 0 && seenCount > 0 && (
                   <p className="voyage-seen">

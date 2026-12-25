@@ -1,3 +1,4 @@
+import { worldOf } from "../world/laws";
 import type { WorldId } from "../world/scene";
 
 /**
@@ -15,3 +16,16 @@ export const THINGS: Record<WorldId, readonly string[]> = {
   "mind-04": ["cassette", "disco", "cd", "vinyl"],
   "mind-05": ["keyhole", "loading", "round-door", "porthole"],
 };
+
+/** One from each of these pieces' prints, then a second from each, and so on,
+ *  so every piece is there before any is there twice. */
+export function thingsOf(slugs: readonly string[], most = 8): string[] {
+  const sets = [...new Set(slugs)].flatMap((slug) => {
+    const id = worldOf(slug);
+    return id ? [THINGS[id]] : [];
+  });
+  const all: string[] = [];
+  for (let turn = 0; turn < 4; turn += 1)
+    for (const set of sets) if (set[turn]) all.push(set[turn]!);
+  return all.slice(0, most);
+}

@@ -1,0 +1,86 @@
+/* The live black hole across the top of a quiet page (ui/HoleBand.tsx).
+   Layers are declared (and ordered) in src/crew/crew.css. */
+
+@layer s07-shared-page-furniture {
+  .hole-band {
+    --hx: var(--wide-hx);
+    --hy: var(--wide-hy);
+    --sky: 620px;
+    position: relative;
+    display: grid;
+    min-height: 250px;
+    margin: -40px calc(50% - 50vw) 28px;
+    padding: 40px calc(50vw - 50%) 0;
+  }
+
+  /* Under the header as well, and well down behind the page, where it thins
+     out into the stars that are there already. */
+  .hole-band-sky {
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--header) * -1) 0 auto;
+    height: var(--sky);
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(rgb(var(--rgb-black)) 42%, transparent);
+    mask-image: linear-gradient(rgb(var(--rgb-black)) 42%, transparent);
+  }
+
+  .hole-band-hole {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hole-band-body {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-content: end;
+    pointer-events: none;
+  }
+
+  .hole-band-body > * {
+    pointer-events: auto;
+  }
+
+  @media (max-width: 899px) {
+    .hole-band {
+      --hx: var(--narrow-hx);
+      --hy: var(--narrow-hy);
+      --sky: 460px;
+      min-height: 190px;
+      margin-bottom: 20px;
+    }
+  }
+}
+
+/* After .orbiting (crew.css), whose place and sizes these change. */
+@layer s33-blackhole-motion {
+  .hole-band-things {
+    position: absolute;
+    z-index: 0;
+    top: calc(var(--sky) * var(--hy) - var(--header));
+    left: calc(var(--hx) * 100%);
+    align-content: center;
+    width: min(var(--orbit, 460px), 88vw);
+    height: 0;
+    translate: -50% 0;
+  }
+
+  .hole-band-things > img {
+    width: var(--thing, 58px);
+    max-height: calc(var(--thing, 58px) * 1.15);
+  }
+
+  @media (max-width: 899px) {
+    .hole-band-things {
+      width: min(var(--orbit-small, 250px), 88vw);
+    }
+    .hole-band-things > img {
+      width: 36px;
+      max-height: 42px;
+    }
+  }
+}
