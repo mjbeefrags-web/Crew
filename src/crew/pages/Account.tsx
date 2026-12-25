@@ -1,4 +1,8 @@
-import { OrderProgress, orderStatusLabel } from "../ui/OrderProgress";
+import {
+  OrderProgress,
+  orderStatusLabel,
+  orderStep,
+} from "../ui/OrderProgress";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
@@ -18,11 +22,16 @@ import { useCommerceStore } from "../../state/commerceStore";
 import type { DemoOrder } from "../../domain/commerce";
 import { useUiStore } from "../../state/uiStore";
 import { Horizon } from "../horizon/Horizon";
-import { editorials } from "../data/editorial";
-import { useWorldsOf } from "../lib/worldsOf";
+import { editorialFor, editorials } from "../data/editorial";
+import { thing, thingsOf } from "../data/things";
+import { useAllProducts } from "../lib/catalog";
+import { useWorldsOf, worldsOf } from "../lib/worldsOf";
 import { EmptyHole } from "../ui/EmptyHole";
+import { HoleBand, type BandPlace } from "../ui/HoleBand";
+import { SolarSystem, type Body } from "../ui/SolarSystem";
 import { WorldDoors } from "../ui/WorldDoors";
 import { useLineName } from "./Commerce";
+import { SavedPieces } from "./Saved";
 import { formatPrice } from "../lib/money";
 import "../styles/account.css";
 import {
@@ -114,6 +123,22 @@ function SocialSignIn() {
   );
 }
 
+/** The top of a hoodie's hang tag, with the name written on it as typed. */
+function HangTag({ name }: { name?: string }) {
+  return (
+    <div className="auth-tag" aria-hidden="true">
+      <span className="auth-tag-hole" />
+      {name !== undefined && (
+        <span className="auth-tag-name">
+          <span>This belongs to</span>
+          <b>{name.trim() || "\u00a0"}</b>
+        </span>
+      )}
+      <span className="auth-tag-mark" />
+    </div>
+  );
+}
+
 /**
  * Log in, register and the pages around them: the badge bending round the
  * black hole, the page's title under it, and the form on a hoodie's hang
@@ -148,16 +173,7 @@ function AuthScene({
           {intro && <p>{intro}</p>}
         </header>
         <div className="auth-panel paper-panel">
-          <div className="auth-tag" aria-hidden="true">
-            <span className="auth-tag-hole" />
-            {name !== undefined && (
-              <span className="auth-tag-name">
-                <span>This belongs to</span>
-                <b>{name.trim() || " "}</b>
-              </span>
-            )}
-            <span className="auth-tag-mark" />
-          </div>
+          <HangTag name={name} />
           {children}
         </div>
       </div>
@@ -648,7 +664,8 @@ export function OAuthCallbackPage() {
 /* Account                                                             */
 /* ------------------------------------------------------------------ */
 
-type Section = "overview" | "profile" | "addresses" | "orders" | "order";
+type Section =
+  "overview" | "profile" | "addresses" | "orders" | "order" | "saved";
 
 const statusLabel = orderStatusLabel;
 const dateLabel = (iso: string) =>
@@ -668,6 +685,36 @@ function useOrders(enabled: boolean) {
     ],
     enabled,
   });
+}
+
+/** What is in an order, in its prints' own objects. */
+function OrderThings({ order }: { order: DemoOrder }) {
+  const products = useAllProducts().data ?? [];
+  const slugs = worldsOf([{ lines: order.lines }], products);
+  return (
+    <span className="orders-things" aria-hidden="true">
+      {thingsOf(slugs, Math.min(4, Math.max(1, slugs.length))).map((name) => (
+        <img key={name} src={thing(name)} alt="" width={40} height={40} />
+      ))}
+    </span>
+  );
+}
+
+/** A planet on its way along four stops. The words beside it say which. */
+function OrderPath({ status }: { status?: string }) {
+  const step = orderStep(status);
+  if (step === null) return null;
+  return (
+    <span className="orders-path" aria-hidden="true">
+      {[0, 1, 2, 3].map((stop) =>
+        stop === step ? (
+          <img key={stop} src={thing("planet")} alt="" width={26} height={26} />
+        ) : (
+          <i key={stop} data-done={stop < step ? "" : undefined} />
+        ),
+      )}
+    </span>
+  );
 }
 
 function OrdersList({ limit }: { limit?: number }) {
@@ -701,9 +748,15 @@ function OrdersList({ limit }: { limit?: number }) {
       {list.map((order) => (
         <li key={order.id}>
           <Link className="orders-row" to={`/account/orders/${order.id}`}>
-            <span className="orders-id">{order.id.slice(0, 8)}</span>
-            <span>{dateLabel(order.createdAt)}</span>
-            <span>{statusLabel(order.serverStatus)}</span>
+            <OrderThings order={order} />
+            <span className="orders-what">
+              <span className="orders-id">{order.id.slice(0, 8)}</span>
+              <span className="orders-date">{dateLabel(order.createdAt)}</span>
+            </span>
+            <span className="orders-status">
+              <span>{statusLabel(order.serverStatus)}</span>
+              <OrderPath status={order.serverStatus} />
+            </span>
             <strong>{formatPrice(order.total, order.currency)}</strong>
           </Link>
         </li>
@@ -808,6 +861,7 @@ function useProfile() {
 function ProfilePanel() {
   const { query, saved } = useProfile();
   const [error, setError] = useState("");
+  const [written, setWritten] = useState<string>();
   const mutation = useMutation({
     mutationFn: apiAuthService.updateProfile,
     onSuccess: () => {
@@ -839,6 +893,12 @@ function ProfilePanel() {
   return (
     <form
       className="stack"
+      onInput={(event) => {
+        const data = new FormData(event.currentTarget);
+        setWritten(
+          `${String(data.get("first_name") ?? "")} ${String(data.get("last_name") ?? "")}`,
+        );
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -857,6 +917,7 @@ function ProfilePanel() {
         });
       }}
     >
+      <HangTag name={written ?? `${profile.first_name} ${profile.last_name}`} />
       <h2>Profile</h2>
       <div className="field-grid">
         <div className="field">
@@ -1227,7 +1288,16 @@ function AddressCard({
     );
   }
   return (
-    <li className="address">
+    <li className="address" data-default={isDefault ? "" : undefined}>
+      {isDefault && (
+        <img
+          className="address-house"
+          src={thing("beach-house")}
+          alt=""
+          width={76}
+          height={76}
+        />
+      )}
       <p className="address-label">
         {address.label || "Address"}{" "}
         {isDefault && <span className="tag">Default</span>}
@@ -1317,7 +1387,13 @@ function AddressesPanel() {
         </button>
       </div>
     );
-  const { addresses, default_shipping_address_id } = query.data;
+  const { default_shipping_address_id } = query.data;
+  // Where the next order goes, first.
+  const addresses = [...query.data.addresses].sort(
+    (a, b) =>
+      Number(b.id === default_shipping_address_id) -
+      Number(a.id === default_shipping_address_id),
+  );
   return (
     <div className="stack">
       <h2>Addresses</h2>
@@ -1494,15 +1570,126 @@ function PreviewOnly({ what }: { what: string }) {
   );
 }
 
+/** To the right of the greeting; on a phone, under it. */
+const ACCOUNT_HOLE: BandPlace = {
+  wide: [0.66, 0.38],
+  narrow: [0.5, 0.47],
+  size: 0.5,
+};
+
+const SAVED_HOLE: BandPlace = {
+  wide: [0.6, 0.37],
+  narrow: [0.72, 0.34],
+  size: 0.6,
+};
+const SAVED_THINGS = ["vinyl", "paris", "disco", "eye", "cd"];
+
+/** Your orders, addresses and saved pieces as bodies round the hole. */
+function useSystem(signedIn: boolean, section: Section, owner: boolean) {
+  const orders = useOrders(signedIn);
+  const profile = useQuery({
+    queryKey: ["customer-profile"],
+    queryFn: apiAuthService.getProfile,
+    enabled: signedIn && API_MODE,
+  });
+  const wishlist = useCommerceStore((state) => state.wishlist);
+  const products = useAllProducts().data ?? [];
+  const slugs = [
+    ...new Set([
+      ...worldsOf(orders.data ?? [], products),
+      ...products.filter(({ id }) => wishlist.includes(id)).map((p) => p.slug),
+    ]),
+  ];
+  const bodies: Body[] = [
+    {
+      key: "orders",
+      label: "Orders",
+      thing: "planet",
+      to: "/account/orders",
+      count: orders.data?.length,
+    },
+    {
+      key: "profile",
+      label: "Profile",
+      thing: "dreamer",
+      to: "/account/profile",
+    },
+    {
+      key: "addresses",
+      label: "Addresses",
+      thing: "beach-house",
+      to: "/account/addresses",
+      count: profile.data?.addresses.length,
+    },
+    {
+      key: "saved",
+      label: "Saved",
+      thing: "cassette",
+      to: "/saved",
+      count: wishlist.length,
+    },
+  ];
+  if (owner)
+    bodies.push({
+      key: "owner",
+      label: "Owner console",
+      thing: "keyhole",
+      to: "/admin",
+      away: true,
+    });
+  return {
+    bodies,
+    chosen: section === "order" ? "orders" : section,
+    owned: thingsOf(slugs, 9)
+      .filter((name) => !bodies.some((body) => body.thing === name))
+      .slice(0, 5),
+    tints: slugs.flatMap((slug) => editorialFor(slug)?.tint ?? []),
+  };
+}
+
+/**
+ * The account and the saved pieces: one page under several addresses, so the
+ * black hole and what circles it stay put while the sections change.
+ */
 export function AccountPage({ section = "overview" }: { section?: Section }) {
   const [email, signOut] = useAccountEmail();
   const user = useAuthStore((state) => state.user);
   const initialized = useAuthStore((state) => state.initialized);
-  useSeo({
-    title: "Account — CREW",
-    description: "Your CREW account.",
-    path: "/account",
-  });
+  const owner = API_MODE && isAdminRole(user?.role);
+  const system = useSystem(Boolean(email), section, owner);
+  const saved = section === "saved";
+  useSeo(
+    saved
+      ? {
+          title: "Saved — CREW",
+          description: "Pieces you saved.",
+          path: "/saved",
+        }
+      : {
+          title: "Account — CREW",
+          description: "Your CREW account.",
+          path: "/account",
+        },
+  );
+
+  // Saved pieces are kept for guests too.
+  if (saved && !email)
+    return (
+      <div className="page account">
+        <HoleBand
+          className="saved-band"
+          place={SAVED_HOLE}
+          things={system.owned.length ? system.owned : SAVED_THINGS}
+          shown={5}
+          tints={system.tints}
+        >
+          <div className="page-head">
+            <h1>Saved</h1>
+          </div>
+        </HoleBand>
+        <SavedPieces />
+      </div>
+    );
 
   if (!initialized)
     return (
@@ -1538,11 +1725,24 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
   const name = user?.first_name;
   return (
     <div className="page account">
-      <header className="page-head account-head">
-        <span className="account-kicker">Your account</span>
-        <h1>{name ? `Hello, ${name}` : "Welcome back"}</h1>
-        <p>Orders, saved pieces and delivery details, all in one place.</p>
-      </header>
+      <HoleBand
+        className="account-band"
+        place={ACCOUNT_HOLE}
+        tints={system.tints}
+        orbit={
+          <SolarSystem
+            bodies={system.bodies}
+            chosen={system.chosen}
+            owned={system.owned}
+          />
+        }
+      >
+        <div className="page-head account-head">
+          <span className="account-kicker">Your account</span>
+          <h1>{name ? `Hello, ${name}` : "Welcome back"}</h1>
+          <p>Orders, saved pieces and delivery details, all in one place.</p>
+        </div>
+      </HoleBand>
       <div className="account-layout">
         <nav className="account-nav" aria-label="Account">
           <NavLink end to="/account">
@@ -1552,15 +1752,13 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
           <NavLink to="/account/profile">Profile</NavLink>
           <NavLink to="/account/addresses">Addresses</NavLink>
           <NavLink to="/saved">Saved</NavLink>
-          {API_MODE && isAdminRole(user?.role) && (
-            <NavLink to="/admin">Owner console</NavLink>
-          )}
+          {owner && <NavLink to="/admin">Owner console</NavLink>}
           <button type="button" className="link" onClick={signOut}>
             Log out
           </button>
         </nav>
         <section
-          className={`account-main${section === "overview" ? "" : " paper-panel"}`}
+          className={`account-main${section === "overview" || saved ? "" : " paper-panel"}`}
         >
           {section === "overview" && (
             <AccountOverview name={name} email={email} />
@@ -1576,6 +1774,12 @@ export function AccountPage({ section = "overview" }: { section?: Section }) {
             (API_MODE ? <ProfilePanel /> : <PreviewOnly what="Profile" />)}
           {section === "addresses" &&
             (API_MODE ? <AddressesPanel /> : <PreviewOnly what="Addresses" />)}
+          {saved && (
+            <div className="stack">
+              <h2>Saved</h2>
+              <SavedPieces />
+            </div>
+          )}
         </section>
       </div>
     </div>

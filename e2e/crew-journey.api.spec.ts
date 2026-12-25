@@ -87,7 +87,9 @@ test("guest journey: home → shop → product → size → cart → checkout �
   // The confirmation says what happens next, with the phone the courier calls.
   await expect(page.getByRole("region", { name: "What happens next" })).toContainText("+20 10 0123 4567");
   await expect(page.locator(".totals-grand")).toContainText("1,000");
-  await expect(page.getByText("Life in Scroll", { exact: false })).toBeVisible();
+  await expect(page.locator(".receipt-item")).toContainText("Life in Scroll");
+  // And the way into the world that was just bought.
+  await expect(page.getByRole("link", { name: /Enter The Loop Corridor/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Cart, 0 pieces/ })).toBeVisible();
   await expect(page.getByText(/staging|demo|preview/i)).toHaveCount(0);
 });
@@ -140,6 +142,8 @@ test("account: register, profile, address, orders, log out, log in", async ({ pa
 
   await page.goto("/account/orders");
   await expect(page.locator(".orders-row").first()).toContainText(orderId.slice(0, 8));
+  // In the shop's own words for the piece: an object from its print.
+  await expect(page.locator(".orders-things img").first()).toBeVisible();
   await page.locator(".orders-row").first().click();
   await expect(page.getByRole("heading", { name: new RegExp(`Order ${orderId.slice(0, 8)}`) })).toBeVisible();
   await expect(page.locator(".order-detail")).toContainText("Too Many Tabs");

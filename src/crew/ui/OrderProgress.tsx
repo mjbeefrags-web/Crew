@@ -24,6 +24,10 @@ const STEP_OF: Record<string, number> = {
   delivered: 3,
 };
 
+/** How far along it is: 0 to 3, or null for an order that is going nowhere. */
+export const orderStep = (status?: string): number | null =>
+  status === "cancelled" ? null : (STEP_OF[status ?? ""] ?? 0);
+
 export function orderStatusLabel(status?: string): string {
   if (!status) return STEPS[0];
   if (status === "cancelled") return "Cancelled";

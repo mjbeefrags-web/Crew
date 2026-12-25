@@ -54,8 +54,10 @@ export const FALL = 1.2;
  *  and by the end of the fall it is wider than any screen. */
 export const holeRadius = (travel: number) =>
   0.32 / Math.max(JOURNEY + 1.25 - travel, 0.05) + 0.012;
-/** Where the first glide stops: through the picture, inside the world. */
-export const INSIDE = 2.1;
+/** Where you come in: past the print itself, with its world all around. */
+export const ENTER = 1.5;
+/** Where the first glide stops, well inside. */
+export const INSIDE = 2.7;
 
 const FIXED = /^(title|frame|tag|head|figure|city|loading)/;
 

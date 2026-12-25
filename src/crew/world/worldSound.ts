@@ -1,11 +1,13 @@
+import type { Desk } from "../sound/sound";
 import { TEMPO, type Law } from "./laws";
 
 /**
- * A world's sound, off until the visitor turns it on. All of it is made here
- * with Web Audio; nothing is downloaded.
+ * A world's own sound, over the black hole's (sound/holeVoice.ts), which comes
+ * up as you near the end. Off until the visitor turns sound on. All of it is
+ * made here with Web Audio; nothing is downloaded.
  *
- * Under everything, one low note per world that deepens as you near the hole.
- * Over it, that world's own: the hourglass ticks with its time (and stops,
+ * Under it, one low note per world that gives way to the hole. Over that, that
+ * world's own: the hourglass ticks with its time (and stops,
  * and ticks backwards higher), the corridor hums, the sets crackle, the
  * Signal Sea keeps its beat, the tabs click open. A touch plays a note:
  * further right is brighter, higher up is higher.
@@ -14,35 +16,26 @@ export type WorldSound = {
   /** Every frame: how far in (0 to 1), the world's time, and its pace. */
   update(depth: number, time: number, rate: number): void;
   touch(side: number, height: number): void;
-  pause(): void;
-  resume(): void;
   dispose(): void;
 };
 
+/** All out of the hole's own chord (B flat), so it never grates coming up. */
 const ROOTS: Record<Law, number> = {
-  time: 55,
-  eyes: 61.74,
-  channels: 65.41,
-  beat: 49,
-  tabs: 73.42,
+  time: 58.27,
+  eyes: 69.3,
+  channels: 77.78,
+  beat: 58.27,
+  tabs: 87.31,
 };
 /** A scale with no wrong notes. */
 const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
 
-export function createWorldSound(law: Law): WorldSound | null {
-  const Context =
-    typeof window === "undefined"
-      ? undefined
-      : (window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext);
-  if (!Context) return null;
-  const context = new Context();
+export function createWorldSound(law: Law, { context, out }: Desk): WorldSound {
   const root = ROOTS[law];
   const master = context.createGain();
   master.gain.value = 0;
   master.gain.setTargetAtTime(0.9, context.currentTime, 0.5);
-  master.connect(context.destination);
+  master.connect(out);
 
   const filter = context.createBiquadFilter();
   filter.type = "lowpass";
@@ -54,7 +47,7 @@ export function createWorldSound(law: Law): WorldSound | null {
   bed.connect(master);
   const voices = [1, 1.5, 2.005].map((ratio, i) => {
     const voice = context.createOscillator();
-    voice.type = i === 1 ? "triangle" : "sine";
+    voice.type = i < 2 ? "triangle" : "sine";
     voice.frequency.value = root * ratio;
     voice.connect(filter);
     voice.start();
@@ -137,7 +130,8 @@ export function createWorldSound(law: Law): WorldSound | null {
       const now = context.currentTime;
       const d = Math.min(1, Math.max(0, depth));
       filter.frequency.setTargetAtTime(220 + d * 620, now, 0.2);
-      bed.gain.setTargetAtTime(0.045 + d * 0.05, now, 0.2);
+      // Loud enough for a phone, and out of the hole's way at the end.
+      bed.gain.setTargetAtTime(0.075 * (1 - d * 0.75), now, 0.2);
       voices.forEach((voice, i) =>
         voice.frequency.setTargetAtTime(
           root * [1, 1.5, 2.005][i]! * (1 - d * 0.08) * (0.94 + 0.06 * rate),
@@ -169,16 +163,16 @@ export function createWorldSound(law: Law): WorldSound | null {
       if (law === "channels") crackle(0.14, 0.2, 1800);
       if (law === "tabs") crackle(0.1, 0.03, 2600);
     },
-    pause() {
-      if (context.state === "running") void context.suspend();
-    },
-    resume() {
-      if (context.state === "suspended") void context.resume();
-    },
     dispose() {
-      master.gain.cancelScheduledValues(context.currentTime);
-      master.gain.setTargetAtTime(0, context.currentTime, 0.08);
-      window.setTimeout(() => void context.close(), 400);
+      const now = context.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(0, now, 0.08);
+      for (const voice of voices) voice.stop(now + 0.6);
+      window.setTimeout(() => {
+        master.disconnect();
+        delay.disconnect();
+        back.disconnect();
+      }, 700);
     },
   };
 }

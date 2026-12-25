@@ -4,7 +4,14 @@
  */
 export const SPACE = "#0b0812";
 
-export type Backdrop = { kind: "mark" } | { kind: "art"; src: string };
+export type Backdrop =
+  | { kind: "mark" }
+  | { kind: "art"; src: string }
+  /** Nothing but stars. */
+  | { kind: "space" };
+
+/** One object, so scenes that use it don't start over. */
+export const SPACE_ONLY: Backdrop = { kind: "space" };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
 
@@ -63,6 +70,7 @@ export async function paintBackdrop(
   ctx.fillStyle = haze;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  if (backdrop.kind === "space") return canvas;
   try {
     const src =
       backdrop.kind === "mark"

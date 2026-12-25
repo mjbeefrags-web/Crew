@@ -112,6 +112,19 @@ Delivery, Returns, Privacy, Terms and Find my order each have their own object b
 
 ---
 
+## 16. After v3: the black hole takes you round (25 December 2026)
+
+- **The hole in the header** goes with you on every page. Press it and it opens a map of the site, thrown out of the hole: pick a place and you fall in and come out there. At the end of the pages people browse, a **Next stop** has the next place ready.
+- **Carry me** takes you through all five worlds by itself, each in time with its own animation. Before each new world it asks "Stop here?" for one second. Scrolling or touching takes over at any time. It starts from any world, from the map, or from the hole on the home page.
+- **From art to art you fall through the hole.** On the way, the next art's shapes, colours and objects are already streaming past. The picture of the print with a hole in it is gone. The five worlds are as they were.
+- **The hole has a sound**: a low voice that follows how close you are and swells as you fall. It starts off, and one switch covers the hole and the worlds.
+- **The hole never turns into pictures on a slow machine.** It used to give up after four seconds of slow frames, which slow scrolling was enough to cause. Now it draws a little softer or a little less often, and recovers. Only a device with no graphics support gets the simple one.
+- **Stop anywhere in the flight.** Wherever you stop scrolling, the view glides to the nearest art ahead and rests there whole. The page itself doesn't move.
+- **Cart**: a live hole across the top. The objects round it are from the pieces in the cart, and its light takes their colours in turn. Lines, prices and buttons don't move.
+- **Account**: your own solar system. Orders, Profile, Addresses, Saved and the owner console circle the hole, with a moon for each order, address or saved piece. The one you are in swings to the front. The side menu is still there and does the same.
+- **Orders** show an object from each piece and a planet on its way along the four steps. **Profile** has the hang tag from log in, which writes your name as you type. **Addresses** shows the default one first, with the beach house.
+- **Fixed on the way:** pieces ordered in the live shop were never recognised in the account, so "Worlds you wear" stayed at 0 and the order page offered no world to visit.
+
 ## Speed: before and after
 
 Old version and v3 were measured in turn, three rounds each, on the same computer. The numbers are the middle of the three rounds, v2 → v3. "Jump" is how much the page moves by itself while loading: 0 is perfect, and above 0.1 is noticeable.

@@ -424,10 +424,11 @@ test.describe("the black hole", () => {
     const world = page.getByRole("dialog", { name: /the world of/ });
     await expect(world.locator("canvas.world-room[data-ready]")).toBeVisible();
     const travel = world.getByRole("slider");
+    const start = await travel.inputValue();
     await page.waitForTimeout(1500);
-    await expect(travel).toHaveValue("0");
+    await expect(travel).toHaveValue(start);
     await travel.press("PageUp");
-    await expect(travel).not.toHaveValue("0");
+    await expect(travel).not.toHaveValue(start);
   });
 
   test("falling through the hole leads into the next print's world", async ({

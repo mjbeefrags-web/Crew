@@ -49,7 +49,7 @@ const loadWorld = () => import("./World");
 /** Its code and its art, as soon as someone points at the button. */
 const readyWorld = (slug: string) => {
   void loadWorld();
-  void import("../world/artWorld").then((m) => m.preloadArt(slug));
+  void import("../world/art").then((m) => m.preloadArt(slug));
 };
 const World = lazy(() => loadWorld().then((m) => ({ default: m.World })));
 

@@ -473,15 +473,264 @@
     text-decoration: underline;
   }
 
+  /* The system round the hole (ui/SolarSystem.tsx) */
+
+  .account-band {
+    --sky: 760px;
+    --orbit: 760px;
+    --orbit-small: 352px;
+    min-height: 400px;
+  }
+  .account-band .hole-band-body {
+    align-content: center;
+    max-width: 440px;
+  }
+  .account-band .page-head,
+  .saved-band .page-head {
+    margin-bottom: 0;
+  }
+
+  .solar {
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+  }
+  .solar > * {
+    grid-area: 1 / 1;
+  }
+
+  /* As wide and as deep as SolarSystem.tsx places the bodies. */
+  .solar-path {
+    --across: min(var(--orbit), 88vw);
+    width: calc(var(--across) * 0.84);
+    height: max(var(--across) * 0.3, 156px);
+    margin-block: -300px;
+    border: 1px solid rgb(var(--rgb-star) / 0.09);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .solar-path[data-here] {
+    border-color: rgb(var(--rgb-star) / 0.34);
+  }
+
+  .solar-hole {
+    display: grid;
+    place-items: center;
+    width: 128px;
+    height: 128px;
+    margin-block: -64px;
+    border-radius: 50%;
+    color: var(--star);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .solar-hole span {
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .solar-body {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: max-content;
+    height: 0;
+    color: var(--star);
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+
+  .solar-planet {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin-top: -38px;
+    transition: scale 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .solar-planet img {
+    width: 66px;
+    height: 66px;
+    object-fit: contain;
+  }
+
+  .solar-name {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgb(var(--rgb-space) / 0.82);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .solar-name b {
+    color: var(--star-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .solar-body[data-here] .solar-name {
+    background: var(--disk);
+    color: var(--ink);
+  }
+  .solar-body[data-here] .solar-name b {
+    color: var(--ink);
+  }
+
+  /* One for each order, address or saved piece, up to six. */
+  .solar-moons {
+    position: absolute;
+    inset: 0;
+    animation: solar-moons 16s linear infinite;
+  }
+  .solar-moons i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px;
+    border-radius: 50%;
+    background: var(--star);
+    transform: rotate(var(--at)) translateX(44px);
+  }
+  @keyframes solar-moons {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  .solar > .solar-bit {
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    margin-block: -15px;
+    object-fit: contain;
+    transition: opacity 200ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .solar-hole:hover span {
+      opacity: 1;
+    }
+    .solar-body:hover .solar-planet {
+      scale: 1.12;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .account-band {
+      --sky: 600px;
+      min-height: 385px;
+    }
+    /* The planets say it, and need the room. */
+    .account-band .page-head p {
+      display: none;
+    }
+    .account-band .hole-band-body {
+      align-content: start;
+      pointer-events: none;
+    }
+    .solar-path {
+      --across: min(var(--orbit-small), 88vw);
+    }
+    .solar > .solar-bit {
+      width: 20px;
+      height: 20px;
+      margin-block: -10px;
+    }
+    .solar-hole {
+      width: 92px;
+      height: 92px;
+      margin-block: -46px;
+    }
+    .solar-planet {
+      width: 54px;
+      height: 54px;
+      margin-top: -27px;
+    }
+    .solar-planet img {
+      width: 46px;
+      height: 46px;
+    }
+    .solar-moons i {
+      width: 5px;
+      height: 5px;
+      margin: -2.5px;
+      transform: rotate(var(--at)) translateX(31px);
+    }
+    .solar-name {
+      padding: 3px 9px;
+      font-size: var(--fs-xs);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .solar-moons {
+      animation: none;
+    }
+    .solar-planet,
+    .solar-bit,
+    .solar-hole span {
+      transition: none;
+    }
+  }
+
+  /* Orders: what is in it, what it is called, how far along it is */
+
   .orders-row {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) 1fr 1fr auto;
+    grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1.2fr) auto;
     gap: 16px;
     align-items: center;
     padding: 16px 4px;
     border-bottom: 1px solid var(--ink-line);
     text-decoration: none;
     font-variant-numeric: tabular-nums;
+  }
+
+  .orders-things {
+    display: flex;
+    justify-content: center;
+  }
+  .orders-things img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
+  .orders-things img + img {
+    margin-left: -16px;
+  }
+
+  .orders-what,
+  .orders-status {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .orders-date {
+    color: var(--ink-dim);
+    font-size: var(--fs-sm);
+  }
+
+  .orders-path {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    height: 26px;
+  }
+  .orders-path i {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--ink-dim);
+    border-radius: 50%;
+  }
+  .orders-path i[data-done] {
+    background: var(--ink);
+    border-color: var(--ink);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -511,6 +760,21 @@
     font-weight: 700;
   }
 
+  /* Where the next order goes. */
+  .address[data-default] {
+    position: relative;
+    border-color: var(--ink);
+    background: var(--paper-2);
+  }
+  .address[data-default] address {
+    padding-right: 72px;
+  }
+  .address-house {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+
   @media (max-width: 759px) {
     .account-layout {
       grid-template-columns: 1fr;
@@ -525,10 +789,14 @@
       margin-top: 0;
     }
     .orders-row {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 52px minmax(0, 1fr) auto;
+      gap: 6px 12px;
     }
-    .orders-row > span:nth-child(2) {
-      display: none;
+    .orders-status {
+      grid-column: 2 / -1;
+    }
+    .orders-row strong {
+      grid-area: 1 / 3;
     }
     .acct-pass {
       grid-template-columns: auto minmax(0, 1fr);

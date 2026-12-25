@@ -21,7 +21,8 @@ import { ApiError } from "../../services/apiClient";
 import { apiCommerceService } from "../../services/apiCommerceService";
 import { useAuthStore } from "../../state/authStore";
 import { useCommerceStore } from "../../state/commerceStore";
-import { productTitle } from "../data/editorial";
+import { editorialFor, productTitle } from "../data/editorial";
+import { thingsOf } from "../data/things";
 import { catalogKeys, useAllProducts } from "../lib/catalog";
 import {
   beginAttempt,
@@ -49,11 +50,34 @@ import { AddressFields } from "../ui/AddressFields";
 import { RestOfTheDrop } from "../shell/CartDrawer";
 import { CartLines, Totals, useCartView, type Quote } from "../shell/CartLines";
 import { HelpLinks } from "../ui/HelpLinks";
+import { HoleBand, type BandPlace } from "../ui/HoleBand";
 import { Steps } from "../ui/Steps";
 import "../styles/commerce.css";
 
+/** Beside the title, between it and the steps; on a phone, to its right. */
+const CART_HOLE: BandPlace = {
+  wide: [0.47, 0.35],
+  narrow: [0.74, 0.32],
+  size: 0.62,
+};
+/** An empty cart has nothing else to look at. */
+const EMPTY_HOLE: BandPlace = {
+  wide: [0.5, 0.42],
+  narrow: [0.5, 0.45],
+  size: 0.9,
+};
+const EVERYTHING = ["cassette", "eye", "clock", "keyhole", "tv-bars"];
+
 export function CartPage() {
-  const { lines, summary } = useCartView();
+  const { lines, summary, products } = useCartView();
+  // What is in the cart is what circles the hole, and what colours it.
+  const inCart = lines.flatMap((line) => {
+    const slug = products.find(({ id }) => id === line.productId)?.slug;
+    return slug ? [slug] : [];
+  });
+  const tints = [
+    ...new Set(inCart.flatMap((slug) => editorialFor(slug)?.tint ?? [])),
+  ];
   useSeo({
     title: "Cart — CREW",
     description: "Your CREW cart.",
@@ -62,14 +86,24 @@ export function CartPage() {
   const toFree = FREE_STANDARD_FROM_MINOR - summary.subtotalMinor;
   return (
     <div className="page page--narrow-head">
-      <header className="page-head page-head--steps">
-        <h1>Cart</h1>
-        {lines.length > 0 && <Steps current="cart" />}
-      </header>
+      <HoleBand
+        className={
+          lines.length === 0 ? "cart-band cart-band--empty" : "cart-band"
+        }
+        key={lines.length === 0 ? "empty" : "full"}
+        place={lines.length === 0 ? EMPTY_HOLE : CART_HOLE}
+        things={lines.length === 0 ? EVERYTHING : thingsOf(inCart)}
+        shown={5}
+        tints={tints}
+      >
+        <div className="page-head page-head--steps">
+          <h1>Cart</h1>
+          {lines.length > 0 && <Steps current="cart" />}
+        </div>
+      </HoleBand>
       {lines.length === 0 ? (
         <div className="cart-empty">
           <div className="state">
-            <EmptyHole />
             <h2>Your cart is empty</h2>
             <p>Pick a print below, or see every piece in the shop.</p>
             <Link className="btn btn--light" to="/shop">
