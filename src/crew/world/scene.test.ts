@@ -1,13 +1,25 @@
 import { describe, expect, it } from "vitest";
 import cut from "./scenes.json";
 import {
+  alive,
+  door,
+  ENTER,
   FALL,
+  farHole,
   holeRadius,
+  INSIDE,
   JOURNEY,
-  opening,
+  lift,
   presence,
+  printed,
   project,
   sceneFor,
+  settled,
+  spread,
+  WALK,
+  walk,
+  walkFrom,
+  worldBehind,
   worldOf,
   type WorldId,
 } from "./scene";
@@ -61,15 +73,62 @@ describe("a print's world", () => {
     }
   });
 
-  it("shows the whole print first, and nothing once it is passed", () => {
-    expect(opening(0)).toBe(0);
-    expect(opening(1)).toBeGreaterThan(1);
-    expect(presence(1, 0)).toBe(1);
-    expect(presence(1, 0.95)).toBe(0);
+  it("starts at the whole print, with nothing else to be seen", () => {
+    expect(printed(0)).toBe(1);
+    for (const hidden of [lift, door, worldBehind, alive, farHole])
+      expect(hidden(0)).toBe(0);
+  });
+
+  it("stays asleep until you are at the doorway, and is all awake inside", () => {
+    expect(alive(0.75)).toBe(0);
+    expect(farHole(0.95)).toBe(0);
+    expect(printed(ENTER)).toBe(0);
+    for (const there of [lift, door, worldBehind, alive])
+      expect(there(ENTER)).toBe(1);
+    expect(farHole(INSIDE)).toBe(1);
+    expect(spread(ENTER)).toBe(1);
+  });
+
+  it("never has you walk into an object before the print is behind you", () => {
+    for (let travel = 0; travel < 1; travel += 0.02)
+      expect(1 + 0.4 * spread(travel) - travel).toBeGreaterThan(0.3);
   });
 
   it("knows which pieces have a world", () => {
     expect(worldOf("mind-03-psychedelic-hoodie")).toBe("mind-03");
     expect(worldOf("something-else")).toBeNull();
+  });
+});
+
+describe("walking into it", () => {
+  it("holds still on the whole print, then never steps back", () => {
+    expect(walk(0)).toBe(0);
+    expect(walk(0.4)).toBe(0);
+    let last = 0;
+    for (let t = 0; t <= WALK + 1; t += 1 / 60) {
+      expect(walk(t)).toBeGreaterThanOrEqual(last);
+      // No jump: at 60 frames a second, each is a small step.
+      expect(walk(t) - last).toBeLessThan(0.06);
+      last = walk(t);
+    }
+    expect(last).toBe(INSIDE);
+    expect(WALK).toBeGreaterThan(2.6);
+    expect(WALK).toBeLessThan(3.6);
+  });
+
+  it("carries on from wherever you are", () => {
+    for (const travel of [0.1, 0.4, 0.9, 1.4, 2.5])
+      expect(walk(walkFrom(travel))).toBeCloseTo(travel, 3);
+    expect(walkFrom(0)).toBe(0);
+  });
+
+  it("never leaves you stuck in the doorway", () => {
+    for (let travel = 0; travel <= JOURNEY; travel += 0.05) {
+      const rest = settled(travel);
+      expect(rest <= 0.7 || rest >= 1.3).toBe(true);
+      expect(Math.abs(rest - travel)).toBeLessThan(0.6);
+    }
+    expect(settled(0)).toBe(0);
+    expect(settled(5)).toBe(5);
   });
 });

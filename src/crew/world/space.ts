@@ -9,15 +9,6 @@ import type { WorldId } from "./scene";
  * whatever is behind it and wears a disk of that world's own colours.
  */
 
-/**
- * The edge of the opening burnt through the print: not a perfect circle, and
- * never still. The space and the cutouts both cut along it (uTime in both).
- */
-export const BURN = `
-float burn(float a) {
-  return 1.0 + 0.05 * sin(a * 5.0 + uTime * 0.9) + 0.03 * sin(a * 11.0 - uTime * 1.4) + 0.015 * sin(a * 23.0 + uTime * 2.3);
-}`;
-
 /** Two inks from each print, for its hole's disk and the glow behind it. */
 const INKS: Record<WorldId, readonly [string, string]> = {
   "mind-01": ["PINK", "ORANGE"],
@@ -34,7 +25,8 @@ uniform vec2 uCentre;   // the way in, in pixels
 uniform float uUnit;    // pixels per print unit
 uniform float uTravel;
 uniform float uTime;
-uniform float uOpen;    // radius of the opening in the print
+uniform float uWorld;   // 0 behind the whole print, 1 once its world shows
+uniform float uFar;     // the hole at the end: 0 until you are through
 uniform float uHole;    // radius of the hole at the end
 uniform vec2 uMid;      // the middle of the print, in pixels
 uniform vec3 uTap;      // last touch: where, in print units, and how long ago
@@ -258,7 +250,7 @@ void main() {
   float r = max(length(p), 1e-4);
   float a = atan(p.y, p.x);
   float px = 1.0 / uUnit;
-  // Before the print opens: the dark it hangs in, with a few stars, and a
+  // Behind the whole print: the dark it hangs in, with a few stars, and a
   // little of its own colour behind it.
   vec2 cell = floor(gl_FragCoord.xy * px / 0.035);
   vec2 at = fract(gl_FragCoord.xy * px / 0.035) - 0.5;
@@ -273,7 +265,7 @@ void main() {
   // The hole bends the light that passes it: what you see at r left from
   // nearer the line behind it, and inside the ring, from the other side.
   float hr = r / max(uHole, 1e-4);
-  vec2 q = p * (1.0 - 2.1 / max(hr * hr, 0.6));
+  vec2 q = p * (1.0 - uFar * 2.1 / max(hr * hr, 0.6));
   // A touch sends a ring out through everything.
   if (uTap.z < 1.6) {
     vec2 from = q - uTap.xy;
@@ -287,19 +279,15 @@ void main() {
   float qr = max(length(q), 1e-4);
   vec3 world = space(q, qr, atan(q.y, q.x), atan(-q.y, -q.x));
   // It falls away into the dark round the hole, and at the corners.
-  world *= mix(0.16, 1.0, smoothstep(uHole * 1.05, uHole * 3.4 + 0.1, r));
+  world *= mix(1.0 - 0.84 * uFar, 1.0, smoothstep(uHole * 1.05, uHole * 3.4 + 0.1, r));
   world *= 1.0 - 0.28 * smoothstep(0.55, 1.25, r);
   // Held still, the colour drains out of it.
   world = mix(world, vec3(dot(world, vec3(0.3, 0.55, 0.15))) * vec3(0.92, 0.9, 1.0), uStop * 0.85);
-  float hem = uOpen * burn(a);
-  vec3 col = mix(world, dark, smoothstep(hem - 2.0 * px, hem + 2.0 * px, r));
-  // The burning rim of the opening.
-  float rim = abs(r - hem);
-  col += vec3(1.0, 0.8, 0.45) * (exp(-rim * 60.0) + 0.25 * exp(-rim * 12.0)) * step(1e-4, uOpen) * (1.0 - smoothstep(0.7, 1.5, uOpen));
+  vec3 col = mix(dark, world, uWorld);
 
   // The hole itself: its shadow, the thin ring of light that went right
   // round it, and the disk across the front and up over the back.
-  float lit = smoothstep(uHole * 0.6, uHole * 1.4, uOpen);
+  float lit = uFar;
   if (hr < 4.2 && lit > 0.0) {
     float edge = px / uHole;
     col = mix(col, vec3(0.0), (1.0 - smoothstep(1.0 - edge, 1.0 + edge, hr)) * lit);
@@ -313,6 +301,5 @@ void main() {
 
 export const spaceShader = (id: WorldId) =>
   SHARED +
-  BURN +
   SPACES[id] +
   MAIN.replace(/INK_A/g, INKS[id][0]).replace(/INK_B/g, INKS[id][1]);

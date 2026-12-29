@@ -1,5 +1,5 @@
 import { createResolutionControl } from "../horizon/adapt";
-import { artOf } from "./art";
+import { artOf, liftOf, printOf } from "./art";
 import { dustSeeds, dustShaders } from "./dust";
 import {
   beat,
@@ -13,15 +13,21 @@ import {
 } from "./laws";
 import cut from "./scenes.json";
 import {
+  alive,
   centring,
+  door,
+  farHole,
   holeRadius,
   JOURNEY,
-  opening,
+  lift,
   orbiting,
   presence,
+  printed,
   project,
   sceneFor,
+  spread,
   stretch,
+  worldBehind,
   type Eye,
   type Piece,
   type WorldId,
@@ -31,7 +37,9 @@ import { spaceShader } from "./space";
 /**
  * Draws a print's world: the space beyond (space.ts), the cutouts standing in
  * it, and the dust in the air (dust.ts), all under that world's law (laws.ts).
- * Raw WebGL: three programs, one texture, three draw calls.
+ * On the way in, the print itself hangs in front: whole at first, then without
+ * the objects that have come out of it, then with its doorway open.
+ * Raw WebGL: four programs, three textures.
  */
 
 const SPRITE_VERTEX = `
@@ -84,6 +92,28 @@ const FULL_VERTEX = `
 attribute vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 
+/** The print, less what has been lifted out of it and its open doorway. */
+const PRINT_VERTEX = `
+attribute vec2 aPos;
+uniform vec4 uAt;     // its middle and half its size, across the screen
+varying vec2 vUv;
+void main() {
+  // A hair inside its edges, where the scan has a seam.
+  vUv = vec2(0.005 + 0.99 * (aPos.x * 0.5 + 0.5), 0.5 - aPos.y * 0.5);
+  gl_Position = vec4(uAt.xy + aPos * uAt.zw, 0.0, 1.0);
+}`;
+const PRINT_FRAGMENT = `
+precision highp float;
+uniform sampler2D uPrint;
+uniform sampler2D uParts;
+uniform vec3 uShow;   // lifted out, doorway open, how much is left of it
+varying vec2 vUv;
+void main() {
+  vec4 parts = texture2D(uParts, vUv);
+  float left = (1.0 - parts.r * uShow.x) * (1.0 - parts.g * uShow.y);
+  gl_FragColor = texture2D(uPrint, vUv) * left * uShow.z;
+}`;
+
 /** Floats per corner: position, texture, look, cell, shift. */
 const STRIDE = 13;
 /** Tabs a visitor can open before the oldest closes. */
@@ -133,6 +163,9 @@ export type Moment = {
   stop: number;
   /** The pointer, in CSS pixels on the canvas, if there is one. */
   pointer: { x: number; y: number } | null;
+  /** The print's objects flying into their places, 0 to 1, at the end of the
+   *  tunnel from the last world: at 1 the print is whole. */
+  gather?: number;
 };
 
 /** What a tap landed on, for the sound it makes. */
@@ -165,7 +198,11 @@ export async function createArtWorld(
   canvas: HTMLCanvasElement,
   id: WorldId,
 ): Promise<ArtWorld> {
-  const image = await artOf(id);
+  const [image, print, parts] = await Promise.all([
+    artOf(id),
+    printOf(id),
+    liftOf(id),
+  ]);
   const gl = canvas.getContext("webgl", {
     antialias: false,
     alpha: false,
@@ -185,13 +222,15 @@ export async function createArtWorld(
   const space = link(gl, FULL_VERTEX, spaceShader(id));
   const sprites = link(gl, SPRITE_VERTEX, SPRITE_FRAGMENT);
   const dust = link(gl, ...dustShaders(law));
+  const plate = link(gl, PRINT_VERTEX, PRINT_FRAGMENT);
   const spaceAt = (name: string) => gl.getUniformLocation(space, name);
   const uniforms = {
     centre: spaceAt("uCentre"),
     unit: spaceAt("uUnit"),
     travel: spaceAt("uTravel"),
     time: spaceAt("uTime"),
-    open: spaceAt("uOpen"),
+    world: spaceAt("uWorld"),
+    far: spaceAt("uFar"),
     hole: spaceAt("uHole"),
     mid: spaceAt("uMid"),
     tap: spaceAt("uTap"),
@@ -213,6 +252,13 @@ export async function createArtWorld(
     beat: dustAt("uBeat"),
     stop: dustAt("uStop"),
   };
+  const hung = {
+    at: gl.getUniformLocation(plate, "uAt"),
+    show: gl.getUniformLocation(plate, "uShow"),
+    print: gl.getUniformLocation(plate, "uPrint"),
+    parts: gl.getUniformLocation(plate, "uParts"),
+  };
+  const platePos = gl.getAttribLocation(plate, "aPos");
   const seedPos = gl.getAttribLocation(dust, "aSeed");
   const specks = coarse ? 80 : 150;
   const spacePos = gl.getAttribLocation(space, "aPos");
@@ -236,6 +282,13 @@ export async function createArtWorld(
     new Float32Array([-1, -1, 3, -1, -1, 3]),
     gl.STATIC_DRAW,
   );
+  const sheet = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, sheet);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+    gl.STATIC_DRAW,
+  );
   const seeds = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, seeds);
   gl.bufferData(gl.ARRAY_BUFFER, dustSeeds(specks), gl.STATIC_DRAW);
@@ -248,19 +301,30 @@ export async function createArtWorld(
 
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_MIN_FILTER,
-    gl.LINEAR_MIPMAP_LINEAR,
-  );
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  if (aniso)
-    gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  const [texture, whole, taken] = [image, print, parts].map((picture) => {
+    const made = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, made);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      picture,
+    );
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_MIN_FILTER,
+      gl.LINEAR_MIPMAP_LINEAR,
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // The print's file is squeezed sideways; this keeps it sharp.
+    if (aniso)
+      gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    return made;
+  }) as [WebGLTexture, WebGLTexture, WebGLTexture];
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   // Drawn at most 2x; stepped down while this machine can't keep up, and back
@@ -314,21 +378,36 @@ export async function createArtWorld(
     return null;
   };
 
-  const draw = (eye: Eye, { time, now, stop, pointer }: Moment) => {
+  const draw = (
+    from: Eye,
+    { time, now, stop, pointer, gather = 1 }: Moment,
+  ) => {
     if (gl.isContextLost()) return;
     keepUp(now);
-    const { travel } = eye;
+    const { travel } = from;
+    // The whole print hangs still; looking round begins as you walk in.
+    const turned = Math.min(1, travel / 0.6);
+    const eye = {
+      travel,
+      leanX: from.leanX * turned,
+      leanY: from.leanY * turned,
+    };
+    const awake = alive(travel);
+    const behind = worldBehind(travel);
     const [px, py] = scene.portal;
-    // Pixels per print unit: inside, the world fills the screen.
-    const fit = Math.min(height * 0.74, (width * 0.94) / scene.width);
+    // Pixels per print unit. The print fits whole at first, above the words
+    // (world.css puts the waiting picture in the same place); once inside,
+    // the world fills the screen.
+    const fit = Math.min(height * 0.7, (width * 0.9) / scene.width);
     const turn = centring(travel);
     const unit = fit + (Math.max(fit, height * 0.85) - fit) * turn;
     const midX = width / 2;
-    const midY = height * (0.56 + 0.04 * (1 - turn));
+    // On a phone held upright the words take more of the foot.
+    const rest = height > width ? 0.59 : 0.555;
+    const midY = height * (rest + (0.56 - rest) * turn);
     // The way in, and the hole at its end, which sits still as you lean.
     const centreX = midX + px * (1 - turn) * unit;
     const centreY = midY + py * (1 - turn) * unit;
-    const open = opening(travel);
     // The Open Tabs turn over as you go, like their stairs, and come level
     // again before the hole.
     const inside = Math.min(1, Math.max(0, (travel - 1.4) / 2));
@@ -362,7 +441,8 @@ export async function createArtWorld(
     // Kept above zero: the hourglass's time can run back past its start.
     const clock = (((time + 60) % 600) + 600) % 600;
     gl.uniform1f(uniforms.time, clock);
-    gl.uniform1f(uniforms.open, open);
+    gl.uniform1f(uniforms.world, behind);
+    gl.uniform1f(uniforms.far, farHole(travel));
     gl.uniform1f(uniforms.hole, holeRadius(travel));
     gl.uniform2f(uniforms.mid, midX, midY);
     gl.uniform3f(uniforms.tap, tapAt[0], tapAt[1], now - tapAt[2]);
@@ -427,17 +507,22 @@ export async function createArtWorld(
       }
     };
 
-    const freed = Math.min(1, travel / 0.9);
     seen = [];
+    const apart = spread(travel);
     const place = (piece: Piece) => {
-      const ahead = piece.z - travel;
-      let alpha = presence(piece.z, travel);
+      // Nearer or farther, it still lines up into the print from the start.
+      const near = piece.orbit ? 1 : (1 + (piece.z - 1) * apart) / piece.z;
+      const z = piece.z * near;
+      const ahead = z - travel;
+      let alpha = presence(z, travel);
+      // What is not in the print itself comes up with the world behind it.
+      if (piece.orbit) alpha *= behind;
       if (alpha <= 0.003) return;
-      const free = freed * (piece.loose ? 1 : 0);
-      const loose = piece.loose * freed;
+      const free = awake * (piece.loose ? 1 : 0);
+      const loose = piece.loose * awake;
       const bob = 0.02 * loose * Math.sin(time * 0.7 + piece.phase);
       const [ox, oy] = orbiting(scene, piece, time);
-      const flat = project(scene, eye, ox, oy + bob, piece.z);
+      const flat = project(scene, eye, ox * near, oy * near + bob, z);
       let x = flat.x;
       let y = flat.y;
       if (roll) {
@@ -446,8 +531,8 @@ export async function createArtWorld(
         x = hub.x + dx * rc - dy * rs;
         y = hub.y + dx * rs + dy * rc;
       }
-      let w = piece.w * flat.scale;
-      let h = piece.h * flat.scale;
+      let w = piece.w * near * flat.scale;
+      let h = piece.h * near * flat.scale;
       let uv = piece.uv;
       let angle = 0.14 * loose * Math.sin(time * 0.45 + piece.phase * 1.3);
       let noise = 0;
@@ -458,10 +543,10 @@ export async function createArtWorld(
       if (free && at) {
         const dx = x - at.x;
         const dy = y - at.y;
-        const near = Math.exp(-(dx * dx + dy * dy) * 14) * 0.035 * free;
+        const push = Math.exp(-(dx * dx + dy * dy) * 14) * 0.035 * free;
         const far = Math.hypot(dx, dy) || 1;
-        x += (dx / far) * near;
-        y += (dy / far) * near;
+        x += (dx / far) * push;
+        y += (dy / far) * push;
       }
       const since = now - (touched.get(piece) ?? -9);
       const sprung = spring(since);
@@ -486,15 +571,15 @@ export async function createArtWorld(
           lx = (dx / far) * reach;
           ly = (dy / far) * reach;
         }
-        gazeX = (lx - gx) * freed;
-        gazeY = (ly - gy) * freed;
+        gazeX = (lx - gx) * awake;
+        gazeY = (ly - gy) * awake;
         angle *= 0.3;
         const shut =
           since < 0.3
             ? Math.sin((since / 0.3) * Math.PI)
             : blink(now, piece.phase);
-        h *= 1 - 0.9 * shut * freed;
-      } else if (law === "channels" && freed === 1) {
+        h *= 1 - 0.9 * shut * awake;
+      } else if (law === "channels" && awake === 1) {
         const own = CHANNELS.indexOf(piece.name as (typeof CHANNELS)[number]);
         if (own >= 0) {
           const taps = channel.get(piece) ?? 0;
@@ -527,10 +612,23 @@ export async function createArtWorld(
           size *= pop(1 - open_t * 0.9, 1);
         } else if (piece.orbit) {
           size *= pop(ahead, 7.4);
-          alpha = ahead < 7.4 ? Math.max(alpha, presence(1, 1 - ahead)) : 0;
+          alpha =
+            ahead < 7.4 ? Math.max(alpha, presence(1, 1 - ahead) * behind) : 0;
         }
       }
       if (size <= 0.01) return;
+      if (gather < 1) {
+        // Out of the tunnel, round and in, each to its own place in the print.
+        const own = (piece.phase * 0.618) % 1;
+        const t = Math.min(1, Math.max(0, gather * 1.45 - 0.45 * own));
+        const away = (1 - t) ** 3;
+        const turn = piece.phase + away * 2.2;
+        x += Math.cos(turn) * away * (0.8 + 0.5 * own);
+        y += Math.sin(turn) * away * (0.8 + 0.5 * own);
+        size *= 1 + away * (0.4 + own);
+        angle += away * (own < 0.5 ? -1.6 : 1.6);
+        alpha *= Math.min(1, t * 5);
+      }
       w *= size;
       h *= size;
       const reach = Math.hypot(w, h) * unit;
@@ -541,7 +639,7 @@ export async function createArtWorld(
         return;
       // The farther off, the deeper in the haze.
       const haze =
-        0.62 * freed * Math.min(1, Math.max(0, (ahead - 1.8) / 6)) ** 1.2;
+        0.62 * awake * Math.min(1, Math.max(0, (ahead - 1.8) / 6)) ** 1.2;
       quad(
         x,
         y,
@@ -565,7 +663,19 @@ export async function createArtWorld(
           h: h * unit,
         });
     };
-    for (const piece of pieces) place(piece);
+    // The whole print hides what stands behind it, until that comes out.
+    const out = lift(travel);
+    const formed = gather < 1 ? Math.max(0, gather * 2.5 - 1.5) : 1;
+    const left = printed(travel) * formed;
+    let beyond = 0;
+    if (left <= 0 && gather >= 1) for (const piece of pieces) place(piece);
+    else if (out > 0 || gather < 1) {
+      // Behind the print, what is on the way to the hole; then the print; then
+      // what has come out of it.
+      for (const piece of pieces) if (piece.orbit) place(piece);
+      beyond = n / STRIDE;
+      for (const piece of pieces) if (!piece.orbit) place(piece);
+    }
 
     gl.enable(gl.BLEND);
     gl.useProgram(sprites);
@@ -573,21 +683,52 @@ export async function createArtWorld(
     gl.uniform1f(uniforms.artStop, stop);
     gl.bindBuffer(gl.ARRAY_BUFFER, quads);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, corners.subarray(0, n));
-    for (const [where, size, offset] of layout) {
-      gl.enableVertexAttribArray(where);
-      gl.vertexAttribPointer(
-        where,
-        size,
-        gl.FLOAT,
-        false,
-        STRIDE * 4,
-        offset * 4,
-      );
-    }
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.drawArrays(gl.TRIANGLES, 0, n / STRIDE);
+    const things = (first: number, count: number) => {
+      if (!count) return;
+      gl.useProgram(sprites);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quads);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      for (const [where, size, offset] of layout) {
+        gl.enableVertexAttribArray(where);
+        gl.vertexAttribPointer(
+          where,
+          size,
+          gl.FLOAT,
+          false,
+          STRIDE * 4,
+          offset * 4,
+        );
+      }
+      gl.drawArrays(gl.TRIANGLES, first, count);
+      for (const [where] of layout) gl.disableVertexAttribArray(where);
+    };
+    things(0, beyond);
 
-    for (const [where] of layout) gl.disableVertexAttribArray(where);
+    if (left > 0) {
+      const at = project(scene, eye, 0, 0, 1);
+      gl.useProgram(plate);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sheet);
+      gl.enableVertexAttribArray(platePos);
+      gl.vertexAttribPointer(platePos, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform4f(
+        hung.at,
+        ((midX + at.x * unit) / width) * 2 - 1,
+        ((midY + at.y * unit) / height) * 2 - 1,
+        (scene.width * 0.99 * at.scale * unit) / width,
+        (at.scale * unit) / height,
+      );
+      gl.uniform3f(hung.show, out, door(travel), left);
+      gl.uniform1i(hung.print, 0);
+      gl.uniform1i(hung.parts, 1);
+      gl.bindTexture(gl.TEXTURE_2D, whole);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, taken);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disableVertexAttribArray(platePos);
+    }
+    things(beyond, n / STRIDE - beyond);
+
     gl.useProgram(dust);
     gl.bindBuffer(gl.ARRAY_BUFFER, seeds);
     gl.enableVertexAttribArray(seedPos);
@@ -706,11 +847,13 @@ export async function createArtWorld(
     dispose: () => {
       // Once the closing animation is over: giving a context back can stall.
       window.setTimeout(() => {
-        gl.deleteTexture(texture);
+        for (const made of [texture, whole, taken]) gl.deleteTexture(made);
         gl.deleteBuffer(triangle);
         gl.deleteBuffer(quads);
         gl.deleteProgram(space);
         gl.deleteBuffer(seeds);
+        gl.deleteBuffer(sheet);
+        gl.deleteProgram(plate);
         gl.deleteProgram(sprites);
         gl.deleteProgram(dust);
         gl.getExtension("WEBGL_lose_context")?.loseContext();

@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from urllib.parse import parse_qsl
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
@@ -547,7 +548,9 @@ async def adjust_inventory(
 def _warm_request(app: FastAPI, path: str, query: str) -> Request:
     """Minimal request used only to reuse the public handlers' cache keys."""
     return SimpleNamespace(  # type: ignore[return-value]
-        app=app, url=SimpleNamespace(path=path, query=query)
+        app=app,
+        url=SimpleNamespace(path=path, query=query),
+        query_params=dict(parse_qsl(query)),
     )
 
 

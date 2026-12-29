@@ -56,6 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             SessionFactory,
             batch_size=config.analytics_batch_size,
             flush_interval=config.analytics_flush_interval,
+            write_at=config.analytics_write_at,
+            max_wait=config.analytics_max_wait_seconds,
             queue_max=config.analytics_queue_max,
             dead_letter_max=config.analytics_dead_letter_max,
         )
@@ -63,6 +65,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logging.getLogger().setLevel(config.log_level)
         if app.state.redis is not None:
             try:
+                # A deploy may have added pieces, and its answers may have new
+                # fields: start from the database, not from the old copies.
+                await app.state.catalog_cache.clear_prefix()
                 async with SessionFactory() as session:
                     await catalog.warm_catalog(app, session)
                 logger.info("catalog_warm_complete")

@@ -118,6 +118,23 @@ jobs:
 
       - run: npm i -g @railway/cli
 
+      # The Worker proves to the API which visitor a request is from, so the
+      # rate limits count each visitor and not all of them as one. Both sides
+      # get the same key, made here from a secret only this workflow holds, so
+      # there is nothing to set up. Without it the limits stay shared.
+      - name: Share the visitor-address key (API side)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || exit 0
+          [ -n "${RAILWAY_TOKEN:-}" ] || unset RAILWAY_TOKEN
+          [ -n "${RAILWAY_API_TOKEN:-}" ] || unset RAILWAY_API_TOKEN
+          key=$(printf 'crew-edge-proxy' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | cut -d' ' -f1)
+          echo "::add-mask::$key"
+          printf '%s' "$key" | railway variable set EDGE_PROXY_SECRET --stdin --skip-deploys \
+            --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment production ||
+            echo "::warning::The API has no visitor-address key: rate limits count all visitors together."
+
       # Migrations and the catalogue sync run on Railway, inside the new
       # image, as its pre-deploy step (backend/railway.json ->
       # app/predeploy.py): the database is only reachable on Railway's
@@ -183,6 +200,15 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           wranglerVersion: "4"
           command: deploy
+
+      - name: Share the visitor-address key (Worker side)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          key=$(printf 'crew-edge-proxy' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | cut -d' ' -f1)
+          echo "::add-mask::$key"
+          printf '%s' "$key" | npx --yes wrangler@4 secret put EDGE_PROXY_SECRET ||
+            echo "::warning::The Worker has no visitor-address key: rate limits count all visitors together."
 
       # The five-minute watch (worker/watch.js) posts outages with this. Only
       # when the repository has the secret; nothing is invented here.

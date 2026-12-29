@@ -34,16 +34,18 @@ def client_ip(request: Request, settings: Settings) -> str:
     return request.client.host if request.client else "unknown"
 
 
-async def over_limit(redis: Redis | None, key: str, limit: int, window_seconds: int) -> bool:
-    """Count one hit on `key`; True once it has had more than `limit` in the window.
+async def over_limit(
+    redis: Redis | None, key: str, limit: int, window_seconds: int, hits: int = 1
+) -> bool:
+    """Count `hits` on `key`; True once it has had more than `limit` in the window.
 
     Raises when Redis is configured but failing, so callers decide whether to
     fail open or closed.
     """
     if redis is None:
         return False
-    attempts = await redis.incr(key)
-    if attempts == 1:
+    attempts = await redis.incrby(key, hits)
+    if attempts == hits:
         await redis.expire(key, window_seconds)
     return attempts > limit
 

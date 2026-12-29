@@ -45,7 +45,13 @@ class Settings(BaseSettings):
     # Batched analytics ingestion over a bounded Redis list. See
     # app/analytics/queue.py for the failure and shutdown behaviour.
     analytics_batch_size: int = Field(default=200, ge=1, le=2000)
-    analytics_flush_interval: float = Field(default=2.0, gt=0, le=60)
+    analytics_flush_interval: float = Field(default=5.0, gt=0, le=60)
+    # Events wait in Redis until there are this many, or the first has waited
+    # this long. Every write wakes the database, and Neon's free plan has 400
+    # hours of it a month; a write every few seconds would use them all. The
+    # owner's analytics pages write what is waiting before they read.
+    analytics_write_at: int = Field(default=5000, ge=1)
+    analytics_max_wait_seconds: float = Field(default=900.0, ge=0)
     analytics_queue_max: int = Field(default=20000, ge=100)
     analytics_dead_letter_max: int = Field(default=2000, ge=100)
     redis_url: str = ""

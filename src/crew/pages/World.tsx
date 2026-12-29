@@ -9,30 +9,30 @@ import { useSound } from "../sound/sound";
 import { Dialog } from "../ui/Dialog";
 import { Orbiting } from "../ui/Orbiting";
 import { WorldSky } from "../ui/WorldSky";
-import { preloadArt } from "../world/art";
+import { preloadArt, printSrc } from "../world/art";
 import { HINTS, LAWS } from "../world/laws";
 import { createPassage, type Passage } from "../world/passage";
 import { DWELL } from "../world/ride";
-import { ENTER, JOURNEY, worldOf } from "../world/scene";
+import { JOURNEY, widthOf, worldOf } from "../world/scene";
 import { WorldCanvas, type Journey } from "../world/WorldCanvas";
 import "../styles/world.css";
 
 /** Without the live worlds, how long the ride stays with each print. */
 const FLAT_MS = 3500;
 
-type Place = "inside" | "hole";
+type Place = "print" | "inside" | "hole";
 const placeAt = (travel: number): Place =>
-  travel < JOURNEY - 1.6 ? "inside" : "hole";
-/** The slider runs from where you come in to the hole. */
-const LENGTH = JOURNEY - ENTER;
+  travel < 0.9 ? "print" : travel < JOURNEY - 1.6 ? "inside" : "hole";
 
 /**
- * A piece's world, built from its own print. You come in through a tunnel made
- * of that print's pattern (world/passage.ts) and are inside: the objects drawn
- * there stand in depth, and the pattern behind them carries on all the way to
- * the CREW black hole. Near it, things out of the next print come swinging
- * round, and falling in leads down that print's tunnel, so the five worlds are
- * one journey; the dots at the top go straight to any of them. Opened from the product page, closed with Esc or the close button;
+ * A piece's world, built from its own print. It opens on the whole print, as
+ * it is on the garment, walks up to it and in through a place drawn in it
+ * (world/scene.ts), and there it wakes: the objects drawn there stand in depth,
+ * and the pattern behind them carries on all the way to the CREW black hole.
+ * Near it, things out of the next print come swinging round, and falling in
+ * leads down that print's tunnel (world/passage.ts), where they fly together
+ * into the next whole print: the five worlds are one journey. The dots at the
+ * top go straight to any of them. Opened from the product page, closed with Esc or the close button;
  * choosing a size (or the piece you have reached) is always one press away.
  *
  * "Carry me" goes through all five by itself, each in time with its own world
@@ -75,7 +75,9 @@ export function World({
   const allRidden = ridden.length >= editorials.length;
   // The way in is still in front of it: it waits.
   const [held, setHeld] = useState(true);
-  const [place, setPlace] = useState<Place>("inside");
+  // Coming out of a tunnel, not in from a page.
+  const [tunnel, setTunnel] = useState(Boolean(crossing));
+  const [place, setPlace] = useState<Place>("print");
   // The world whose hole is asking "stop here?", before it goes on by itself.
   const [asked, setAsked] = useState("");
   const asking = carried && !allRidden && asked === slug;
@@ -94,14 +96,11 @@ export function World({
   useEffect(() => {
     const made = veil.current && createPassage(veil.current);
     passage.current = made;
-    // From the home page's hole, the crossing is that tunnel.
-    const first = worldOf(home.slug);
-    if (first && !crossing) void made?.enter(first, true);
     return () => {
       made?.dispose();
       passage.current = null;
     };
-  }, [home.slug, crossing]);
+  }, []);
 
   useEffect(() => () => crossing?.cancel(), [crossing]);
   const came = useRef(false);
@@ -130,12 +129,13 @@ export function World({
     if (document.activeElement?.closest(".world-next"))
       slider.current?.focus({ preventScroll: true });
     if (slider.current) slider.current.value = "0";
-    setPlace("inside");
+    setPlace("print");
     setAsked("");
     const there = worldOf(to);
     if (there && passage.current) {
       void passage.current.enter(there, !through);
       setHeld(true);
+      setTunnel(true);
     }
     if (carried)
       setRidden((been) =>
@@ -169,7 +169,7 @@ export function World({
   const onTravel = (travel: number) => {
     const input = slider.current;
     const value = String(
-      Math.min(100, Math.max(0, Math.round(((travel - ENTER) / LENGTH) * 100))),
+      Math.min(100, Math.max(0, Math.round((travel / JOURNEY) * 100))),
     );
     if (input && input.value !== value) input.value = value;
     setPlace(placeAt(travel));
@@ -207,23 +207,36 @@ export function World({
             )}
           </>
         ) : (
-          <WorldCanvas
-            key={id}
-            id={id}
-            journey={journey}
-            sound={sound}
-            carried={carried}
-            last={allRidden}
-            next={worldOf(next.slug) ?? undefined}
-            passage={passage}
-            held={held}
-            onTravel={onTravel}
-            onThrough={() => visit(next.slug, true)}
-            onFail={() => setFlat(true)}
-            onReady={arrived}
-            onTaken={() => setCarried(false)}
-            onAsk={() => setAsked(slug)}
-          />
+          <>
+            {/* The same picture in the same place while the world is made; out
+                of a tunnel, the tunnel is what is seen meanwhile. */}
+            {!tunnel && (
+              <img
+                className="world-print"
+                src={printSrc(id)}
+                alt=""
+                style={{ "--wide": widthOf(id) } as CSSProperties}
+              />
+            )}
+            <WorldCanvas
+              key={id}
+              id={id}
+              journey={journey}
+              sound={sound}
+              carried={carried}
+              last={allRidden}
+              next={worldOf(next.slug) ?? undefined}
+              passage={passage}
+              held={held}
+              gathers={tunnel}
+              onTravel={onTravel}
+              onThrough={() => visit(next.slug, true)}
+              onFail={() => setFlat(true)}
+              onReady={arrived}
+              onTaken={() => setCarried(false)}
+              onAsk={() => setAsked(slug)}
+            />
+          </>
         )}
         <canvas ref={veil} className="world-passage" aria-hidden="true" />
         <nav className="world-rail" aria-label="The five worlds">
@@ -334,7 +347,9 @@ export function World({
                   ? "Scroll or drag to take over"
                   : place === "inside" && id
                     ? HINTS[LAWS[id]]
-                    : "Scroll or drag to travel"}
+                    : place === "print"
+                      ? "Scroll or drag to walk in"
+                      : "Scroll or drag to travel"}
               </span>
               <input
                 ref={slider}
@@ -345,13 +360,14 @@ export function World({
                 aria-label="Travel through the world"
                 aria-valuetext={
                   {
+                    print: "In front of the print",
                     inside: `Inside ${editorial.world}`,
                     hole: "At the black hole",
                   }[place]
                 }
                 onChange={(event) =>
                   journey.current?.go(
-                    ENTER + (Number(event.currentTarget.value) / 100) * LENGTH,
+                    (Number(event.currentTarget.value) / 100) * JOURNEY,
                   )
                 }
               />

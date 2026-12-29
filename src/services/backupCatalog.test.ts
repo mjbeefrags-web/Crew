@@ -38,6 +38,8 @@ describe("the shop's backup copy", () => {
     const backup = await fresh(snapshot);
     const { ApiError } = backup;
     expect(backup.unreachable(new ApiError("x", 503))).toBe(true);
+    // Cloudflare, over its daily number of requests.
+    expect(backup.unreachable(new ApiError("x", 429))).toBe(true);
     expect(backup.unreachable(new ApiError("x", 404))).toBe(false);
     const notFound = new ApiError("Not found", 404);
     await expect(backup.fromBackup(notFound, (all) => all)).rejects.toBe(

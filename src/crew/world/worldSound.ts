@@ -14,7 +14,8 @@ import { TEMPO, type Law } from "./laws";
  */
 export type WorldSound = {
   /** Every frame: how far in (0 to 1), the world's time, and its pace. */
-  update(depth: number, time: number, rate: number): void;
+  /** `awake`: 0 in front of the print, where nothing is heard, to 1 inside. */
+  update(depth: number, time: number, rate: number, awake?: number): void;
   touch(side: number, height: number): void;
   dispose(): void;
 };
@@ -126,12 +127,12 @@ export function createWorldSound(law: Law, { context, out }: Desk): WorldSound {
 
   let step: number | null = null;
   return {
-    update(depth, time, rate) {
+    update(depth, time, rate, awake = 1) {
       const now = context.currentTime;
       const d = Math.min(1, Math.max(0, depth));
       filter.frequency.setTargetAtTime(220 + d * 620, now, 0.2);
       // Loud enough for a phone, and out of the hole's way at the end.
-      bed.gain.setTargetAtTime(0.075 * (1 - d * 0.75), now, 0.2);
+      bed.gain.setTargetAtTime(0.075 * (1 - d * 0.75) * awake, now, 0.2);
       voices.forEach((voice, i) =>
         voice.frequency.setTargetAtTime(
           root * [1, 1.5, 2.005][i]! * (1 - d * 0.08) * (0.94 + 0.06 * rate),
@@ -141,7 +142,10 @@ export function createWorldSound(law: Law, { context, out }: Desk): WorldSound {
       );
       const beats = Math.floor(time * (law === "beat" ? TEMPO : 1));
       if (step === null) step = beats;
-      if (beats === step) return;
+      if (beats === step || awake < 0.5) {
+        step = beats;
+        return;
+      }
       step = beats;
       if (law === "beat") {
         thump();

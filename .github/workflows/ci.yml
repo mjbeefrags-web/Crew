@@ -140,6 +140,12 @@ jobs:
       - name: Retention job (dry run against the migrated schema)
         working-directory: backend
         run: python -m app.maintenance --dry-run
+      # Row locks only exist on PostgreSQL; the API job's SQLite skips these.
+      - name: Shoppers racing for the same stock
+        working-directory: backend
+        env:
+          TEST_POSTGRES_URL: ${{ env.DATABASE_URL }}
+        run: pytest -q tests/test_stock_locks.py
 
   docker:
     name: Docker images

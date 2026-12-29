@@ -51,28 +51,47 @@ export function readInsightEvents(): AdminEvent[] {
  */
 let lastPageViewKey: string | null = null;
 
-/** Fire-and-forget delivery. Analytics must never block or break commerce. */
+/** Events wait here and leave together: every request counts towards
+ *  Cloudflare's free daily limit, and one per event was half of a visit's. */
+const SEND_AFTER_MS = 30_000;
+const SEND_AT = 20;
+let waiting: AdminEvent[] = [];
+let timer: number | undefined;
+
 function send(event: AdminEvent) {
   if (!API_MODE || typeof window === "undefined") return;
+  waiting.push(event);
+  if (waiting.length >= SEND_AT || document.visibilityState === "hidden")
+    sendWaiting();
+  else timer ??= window.setTimeout(sendWaiting, SEND_AFTER_MS);
+}
+
+/** Fire-and-forget delivery. Analytics must never block or break commerce. */
+export function sendWaiting() {
+  window.clearTimeout(timer);
+  timer = undefined;
+  if (!waiting.length) return;
+  const events = waiting;
+  waiting = [];
   try {
     const body = JSON.stringify({
       session_id: sessionId(),
-      type: event.type,
-      product_id: event.productId ?? null,
-      product_slug: event.productSlug ?? null,
-      sku: event.sku ?? null,
-      drop_slug: event.dropSlug ?? null,
-      destination: event.destination ?? null,
-      query: event.query ?? null,
+      events: events.map((event) => ({
+        type: event.type,
+        product_id: event.productId ?? null,
+        product_slug: event.productSlug ?? null,
+        sku: event.sku ?? null,
+        drop_slug: event.dropSlug ?? null,
+        destination: event.destination ?? null,
+        query: event.query ?? null,
+      })),
     });
+    const url = `${API_BASE_URL}/api/v1/analytics/events/batch`;
     if (navigator.sendBeacon) {
-      navigator.sendBeacon(
-        `${API_BASE_URL}/api/v1/analytics/events`,
-        new Blob([body], { type: "application/json" }),
-      );
+      navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
       return;
     }
-    void fetch(`${API_BASE_URL}/api/v1/analytics/events`, {
+    void fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body,
@@ -122,14 +141,19 @@ export function startHeartbeat() {
     if (document.visibilityState === "visible") trackEvent("heartbeat");
   };
   beat();
-  const timer = window.setInterval(beat, 60_000);
+  const beats = window.setInterval(beat, 60_000);
+  // Leaving (or switching away, which on a phone is often the last thing a
+  // page hears) sends what is waiting.
   const onVisibility = () => {
     if (document.visibilityState === "visible") trackEvent("heartbeat");
+    else sendWaiting();
   };
   document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("pagehide", sendWaiting);
   return () => {
-    window.clearInterval(timer);
+    window.clearInterval(beats);
     document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("pagehide", sendWaiting);
   };
 }
 

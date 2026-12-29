@@ -25,9 +25,13 @@ const load = () =>
     )
     .catch(() => null));
 
-/** Down, as opposed to a normal answer such as 404 or 422. */
+/** Down, as opposed to a normal answer such as 404 or 422. 429 is Cloudflare
+ *  over its daily number of requests: the pages still open, the API doesn't. */
 export const unreachable = (error: unknown) =>
-  !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
+  !(error instanceof ApiError) ||
+  error.status === 0 ||
+  error.status === 429 ||
+  error.status >= 500;
 
 /** Answer from the backup copy, or rethrow when there is none to give. */
 export async function fromBackup<T>(

@@ -4,15 +4,36 @@ import { fall as sayFall, hear, soundDesk } from "../sound/sound";
 import { LAWS, pace } from "./laws";
 import type { Passage } from "./passage";
 import { DWELL, easeIn, gaze, ride } from "./ride";
-import { ENTER, FALL, INSIDE, JOURNEY, type WorldId } from "./scene";
+import {
+  alive,
+  ENTER,
+  FALL,
+  INSIDE,
+  JOURNEY,
+  settled,
+  WALK,
+  walk,
+  walkFrom,
+  type WorldId,
+} from "./scene";
 import { createWorldSound, type WorldSound } from "./worldSound";
 
 /** What the slider and the button in the hole drive. */
 export type Journey = { go: (travel: number) => void; fall: () => void };
 
 /** The ride with reduced motion: still after still, and how long on each. */
-const STILLS = [INSIDE, 7, JOURNEY];
+const STILLS = [0, INSIDE, 7, JOURNEY];
 const STILL_MS = 1600;
+
+/** Seconds the print's objects take to fly into their places. */
+const GATHERING = 0.9;
+/** Carried, the walk into the print is this much quicker. */
+const BRISK = 1.5;
+/** Opened from a page, the picture is there this long before the walk's own
+ *  pause: the page is still falling away. */
+const OPENING = 0.3;
+/** Let go in the doorway, it goes on through (or back out) after this. */
+const LET_GO = 260;
 
 /** Seconds the fall into the hole takes. */
 const FALLING = 0.95;
@@ -37,10 +58,11 @@ const clamp = (value: number, low: number, high: number) =>
  * looks around. A tap touches what is there, and in the hourglass a hold
  * stops time (laws.ts).
  *
- * On opening it glides through the picture once and stops inside; the first
- * touch of any control takes over. At the end, pushing on falls through the
- * hole (onThrough). With reduced motion nothing moves until the shopper
- * moves it.
+ * It opens on the whole print, walks up to it and in through its doorway
+ * (scene.ts), and stops inside; the first touch of any control takes over, and
+ * going back leads out in front of the print again. At the end, pushing on
+ * falls through the hole (onThrough). With reduced motion nothing moves until
+ * the shopper moves it.
  *
  * `carried`, it goes by itself, in time with the world (ride.ts), touching
  * things on the way, and falls on into the next unless this is the `last`.
@@ -53,6 +75,7 @@ export function WorldCanvas({
   carried = false,
   last: lastStop = false,
   held = false,
+  gathers = false,
   next,
   passage,
   onTravel,
@@ -71,6 +94,8 @@ export function WorldCanvas({
   last?: boolean;
   /** Waits: the way in is still in front of it. */
   held?: boolean;
+  /** Out of the tunnel: its objects fly together into the print first. */
+  gathers?: boolean;
   /** Where the hole leads, and what shows it (passage.ts). */
   next?: WorldId;
   passage?: RefObject<Passage | null>;
@@ -93,7 +118,7 @@ export function WorldCanvas({
     onTaken,
     onAsk,
   });
-  const riding = useRef({ carried, last: lastStop, held });
+  const riding = useRef({ carried, last: lastStop, held, gathers });
   const begin = useRef<(() => void) | null>(null);
   const beyond = useRef(next);
   useEffect(() => {
@@ -108,9 +133,9 @@ export function WorldCanvas({
     };
   });
   useEffect(() => {
-    riding.current = { carried, last: lastStop, held };
+    riding.current = { carried, last: lastStop, held, gathers };
     begin.current?.();
-  }, [carried, lastStop, held]);
+  }, [carried, lastStop, held, gathers]);
 
   const audio = useRef<WorldSound | null>(null);
   useEffect(() => {
@@ -143,10 +168,14 @@ export function WorldCanvas({
     let holding = false;
     let holdTimer = 0;
     let pointer: { x: number; y: number } | null = null;
-    let travel = still ? INSIDE : ENTER;
-    let target = travel;
-    let gliding = !still;
-    let glide = 0;
+    let travel = 0;
+    let target = 0;
+    // The walk in, and how many seconds into it; when it was last moved by
+    // hand; and how far the print has come together out of the tunnel.
+    let walking = !still;
+    let gather = !still && riding.current.gathers ? 0 : 1;
+    let walked = gather < 1 ? 0 : -OPENING;
+    let moved = 0;
     // Seconds carried here, what it has touched, how long it has waited at
     // the hole; and, with reduced motion, the timer to the next still.
     let ridden = 0;
@@ -183,14 +212,31 @@ export function WorldCanvas({
     const go = (to: number) => {
       if (falling) return;
       take();
-      gliding = false;
-      target = clamp(to, ENTER, JOURNEY);
+      walking = false;
+      moved = performance.now();
+      target = clamp(to, 0, JOURNEY);
+      if (still) show(target);
       wake();
+    };
+    /** Up to the print and in, from wherever you are in front of it. */
+    const walkIn = () => {
+      if (still) return go(INSIDE);
+      walking = true;
+      walked = walkFrom(travel);
+      wake();
+    };
+    /** Without motion: in front of the print, or inside, and a plain fade
+     *  between the two. */
+    const show = (to: number) => {
+      if (to > 0 && to < ENTER) to = to > travel ? INSIDE : 0;
+      if (to < ENTER !== travel < ENTER)
+        canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 260);
+      target = to;
     };
     const fall = () => {
       if (falling) return;
       if (still) return tell.current.onThrough();
-      gliding = false;
+      walking = false;
       falling = 1e-6;
       from = null;
       sayFall(FALLING, true);
@@ -221,7 +267,7 @@ export function WorldCanvas({
             if (!riding.current.last) tell.current.onThrough();
             return;
           }
-          target = next;
+          show(next);
           wake();
           nextStill();
         },
@@ -245,16 +291,21 @@ export function WorldCanvas({
 
     function tick(now: number) {
       frame = 0;
-      const step = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      const passed = Math.max(0, (now - last) / 1000);
+      const step = Math.min(0.05, passed);
+      // The way in keeps real time however few frames a machine can draw.
+      const real = Math.min(0.25, passed);
       last = now;
       since += step;
       const carry = riding.current.carried && !still;
       // Past the way in, the ride has the wheel (and the hourglass's clock).
-      const drives = carry && !riding.current.held && !falling;
-      if (drives) {
-        gliding = false;
-        ridden += step;
-      }
+      const free = !riding.current.held && !falling;
+      if (free && gather < 1) gather = Math.min(1, gather + real / GATHERING);
+      // It walks in first; the ride begins inside.
+      if (carry && free && !walking && travel < ENTER) walkIn();
+      if (carry && walking && travel >= ENTER) walking = false;
+      const drives = carry && free && !walking;
+      if (drives) ridden += step;
       const way = drives ? ride(law, ridden, clock) : null;
       stop +=
         (Math.max(holding ? 1 : 0, way?.stop ?? 0) - stop) *
@@ -269,7 +320,7 @@ export function WorldCanvas({
         // At the hole it stays put while it asks.
         const push = waited
           ? (JOURNEY - travel) * 4
-          : way.speed * easeIn(travel) * Math.min(1, 0.2 + ridden * 1.6);
+          : way.speed * easeIn(travel);
         travel = clamp(
           travel + push * step * (holding ? 0 : 1),
           ENTER,
@@ -286,15 +337,16 @@ export function WorldCanvas({
           waited += step;
           if (waited > DWELL && !riding.current.last) fall();
         }
-      } else if (gliding) {
-        // Still moving as you come in, then slowing to a stop inside.
-        if (!riding.current.held) glide += step;
-        const t = clamp(glide / 2.6, 0, 1);
-        travel = ENTER + (INSIDE - ENTER) * (1 - (1 - t) ** 3);
+      } else if (walking) {
+        if (free && gather >= 1) walked += real * (carry ? BRISK : 1);
+        travel = walk(walked);
         target = travel;
-        if (t >= 1) gliding = false;
+        if (walked >= WALK) walking = false;
       } else if (still) travel = target;
-      else travel += (target - travel) * (1 - Math.exp(-step * 5));
+      else {
+        if (!from && now - moved > LET_GO) target = settled(target);
+        travel += (target - travel) * (1 - Math.exp(-real * 5));
+      }
       const follow = still ? 1 : 1 - Math.exp(-step * 4);
       const drift = carry && !from ? gaze(law, since) : { x: 0, y: 0 };
       lean.x += (look.x + drift.x - lean.x) * follow;
@@ -303,7 +355,7 @@ export function WorldCanvas({
       else arrived ||= now;
       world?.draw(
         { travel, leanX: lean.x, leanY: lean.y },
-        { time: clock, now: since, stop, pointer },
+        { time: clock, now: since, stop, pointer, gather },
       );
       if (!still && world && passage?.current && beyond.current)
         passage.current.near(
@@ -314,7 +366,7 @@ export function WorldCanvas({
           step,
         );
       const depth = clamp(travel / JOURNEY, 0, 1);
-      audio.current?.update(depth, clock, rate);
+      audio.current?.update(depth, clock, rate, alive(travel));
       hear("world", {
         near: 0.12 + 0.88 * clamp((depth - HEARD) / (1 - HEARD), 0, 1) ** 1.6,
         tension: way && waited ? clamp(waited / DWELL, 0, 1) : 0,
@@ -331,8 +383,13 @@ export function WorldCanvas({
       (made) => {
         if (signal.aborted) return made.dispose();
         world = made;
-        canvas.dataset.ready = "";
+        // Its first picture is there before it is shown.
         last = performance.now();
+        made.draw(
+          { travel, leanX: 0, leanY: 0 },
+          { time: 0, now: 0, stop: 0, pointer: null, gather },
+        );
+        canvas.dataset.ready = "";
         tell.current.onReady?.();
         nextStill();
         wake();
@@ -385,7 +442,7 @@ export function WorldCanvas({
         pointer = inCanvas(event);
         if (law === "time" && !still)
           holdTimer = window.setTimeout(() => {
-            if (from && !from.moved) holding = true;
+            if (from && !from.moved && travel > 1) holding = true;
           }, HOLD);
         wake();
       },
@@ -434,7 +491,9 @@ export function WorldCanvas({
         drop();
         if (tapped && world) {
           const { x, y } = inCanvas(event);
-          touch(x, y);
+          if (travel > 1) touch(x, y);
+          // Touching the print goes into it.
+          else if (!walking && !falling) walkIn();
         }
         // A finger that has left points nowhere.
         if (event.pointerType !== "mouse") pointer = null;

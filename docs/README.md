@@ -9,6 +9,7 @@ artwork and screenshots are kept in their original folders.
 | [frontend.md](frontend.md) | React/Vite app, routes, home hero → shop → room flow, components, 3D assets, styling, state, data modes, performance and tests. |
 | [backend.md](backend.md) | FastAPI service, every API endpoint, auth, data model, seed, Redis, admin, analytics and backend tests. |
 | [devops.md](devops.md) | Local development, Docker Compose, environment variables, production topology, CI/CD, backups, monitoring, scaling, security and troubleshooting. |
+| [scaling.md](scaling.md) | What stops the shop at 10,000, 100,000 and 1,000,000 visitors, what was done about it, and what to pay for when. |
 
 ## Source material kept in this folder
 

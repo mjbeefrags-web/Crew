@@ -125,6 +125,14 @@ Delivery, Returns, Privacy, Terms and Find my order each have their own object b
 - **Orders** show an object from each piece and a planet on its way along the four steps. **Profile** has the hang tag from log in, which writes your name as you type. **Addresses** shows the default one first, with the beach house.
 - **Fixed on the way:** pieces ordered in the live shop were never recognised in the account, so "Worlds you wear" stayed at 0 and the order page offered no world to visit.
 
+## 17. Walk into the art (29 December 2026)
+
+- **Every world opens on its whole art**, lettering and all. You are walked up to it, its objects come out of it, and you go in through a place drawn in it: the neck of the hourglass, the whirlpool, the middle of the televisions, the record, the night arch. Inside, it wakes.
+- **From art to art too.** The objects of the next print fly together out of the tunnel into the whole picture, and then you go in.
+- **You can walk back out.** Scroll back, or press Home, and you stand in front of the print again.
+- Lines printed in black on white paper are shown in the paper's colour here, or they could not be read on the dark.
+- With reduced motion it opens on the still print and waits to be moved.
+
 ## Speed: before and after
 
 Old version and v3 were measured in turn, three rounds each, on the same computer. The numbers are the middle of the three rounds, v2 → v3. "Jump" is how much the page moves by itself while loading: 0 is perfect, and above 0.1 is noticeable.

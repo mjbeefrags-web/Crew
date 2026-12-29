@@ -12,8 +12,8 @@ class CountingRedis:
     def __init__(self) -> None:
         self.counts: dict[str, int] = {}
 
-    async def incr(self, key: str) -> int:
-        self.counts[key] = self.counts.get(key, 0) + 1
+    async def incrby(self, key: str, hits: int) -> int:
+        self.counts[key] = self.counts.get(key, 0) + hits
         return self.counts[key]
 
     async def expire(self, key: str, seconds: int) -> bool:

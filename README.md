@@ -542,8 +542,9 @@ The site is tuned for slow phones and long desktop sessions:
   whole React tree on every scroll event.
 - The full-screen WebGL field uses a lower shader/pixel/frame budget on coarse
   pointers or low-core devices, and pauses its animation loop while scrolling.
-- Catalog responses stay in Redis for five minutes and in the browser for one
-  minute; admin writes invalidate the Redis prefix immediately.
+- Catalog responses stay in Redis until a piece, its stock or the deploy
+  changes (six hours at most), and at Cloudflare and in the browser for one
+  minute. See `docs/scaling.md` for the limits at 10,000 visitors and up.
 
 ## Show it to clients on your Wi-Fi
 
