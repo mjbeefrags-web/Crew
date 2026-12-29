@@ -1,7 +1,10 @@
+import asyncio
 import base64
 import hashlib
 import hmac
 import secrets
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -9,8 +12,30 @@ import jwt
 from pwdlib import PasswordHash
 
 from app.core.config import Settings
+from app.core.errors import api_error
 
 password_hash = PasswordHash.recommended()
+
+# Checking a password is slow and uses about 64 MB on purpose. On the event
+# loop, a few sign-ins at once stopped the whole shop. One thread per process
+# keeps the shop answering, and keeps the memory to one check at a time.
+_password_thread = ThreadPoolExecutor(max_workers=1, thread_name_prefix="passwords")
+# More than this many waiting is over ten seconds: better to say so.
+MAX_WAITING_PASSWORDS = 30
+_waiting = 0
+
+
+async def _in_password_thread[T](work: Callable[..., T], *args: str) -> T:
+    global _waiting
+    if _waiting >= MAX_WAITING_PASSWORDS:
+        raise api_error(
+            503, "sign_in_busy", "A lot of people are signing in right now. Try again in a minute."
+        )
+    _waiting += 1
+    try:
+        return await asyncio.get_running_loop().run_in_executor(_password_thread, work, *args)
+    finally:
+        _waiting -= 1
 
 
 def hash_password(password: str) -> str:
@@ -19,6 +44,14 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, encoded_hash: str) -> bool:
     return password_hash.verify(password, encoded_hash)
+
+
+async def hash_password_async(password: str) -> str:
+    return await _in_password_thread(hash_password, password)
+
+
+async def verify_password_async(password: str, encoded_hash: str) -> bool:
+    return await _in_password_thread(verify_password, password, encoded_hash)
 
 
 def create_access_token(user_id: UUID, role: str, settings: Settings) -> str:

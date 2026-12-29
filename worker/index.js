@@ -30,20 +30,58 @@ function pieceFor(url) {
   return to.href;
 }
 
+// For reads only: a photo upload or a checkout may take its time. Past this
+// the API is stuck, and the shop does better with its backup copy than with a
+// page that waits.
+const READ_TIMEOUT_MS = 20000;
+
+/** The catalogue is the same for everyone, so Cloudflare may keep it for as
+ *  long as the API's own Cache-Control says (a minute). Not for a request that
+ *  carries a session or asks for a fresh copy (the owner's console does). */
+const shared = (request, url) =>
+  request.method === "GET" &&
+  /^\/api\/v1\/(products|categories|collections)(\/|$)/.test(url.pathname) &&
+  !request.headers.has("Authorization") &&
+  !/no-cache|no-store/.test(request.headers.get("Cache-Control") ?? "");
+
+/** An API nobody can reach: a 502 the shop reads as "down", so it switches to
+ *  the backup copy of the catalogue. */
+const unreachable = () =>
+  Response.json(
+    {
+      error: {
+        code: "api_unreachable",
+        message: "The shop is having trouble right now.",
+      },
+    },
+    { status: 502 },
+  );
+
 export default {
-  async scheduled(_event, env, ctx) {
+  async scheduled(event, env, ctx) {
     ctx.waitUntil(
-      watchOf(env).fetch("https://watch/check", { method: "POST" }),
+      watchOf(env).fetch(`https://watch/check?at=${event.scheduledTime}`, {
+        method: "POST",
+      }),
     );
   },
 
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const piece = pieceFor(url);
     if (piece) return Response.redirect(piece, 301);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     if (url.pathname === "/api/edge-status" && request.method === "GET")
       return watchOf(env).fetch("https://watch/status");
+
+    const kept = shared(request, url) ? globalThis.caches?.default : undefined;
+    const copyOf = new Request(url.origin + url.pathname + url.search);
+    const copy = await kept?.match(copyOf).catch(() => undefined);
+    if (copy) {
+      const answer = new Response(copy.body, copy);
+      answer.headers.set("X-Edge-Cache", "hit");
+      return answer;
+    }
 
     const target = new URL(url.pathname + url.search, env.API_ORIGIN);
     const headers = new Headers(request.headers);
@@ -66,27 +104,24 @@ export default {
     headers.set("X-Forwarded-Host", url.host);
     headers.set("X-Forwarded-Proto", "https");
 
+    const reads = ["GET", "HEAD"].includes(request.method);
     try {
-      return await fetch(target, {
+      const answer = await fetch(target, {
         method: request.method,
         headers,
-        body: ["GET", "HEAD"].includes(request.method)
-          ? undefined
-          : request.body,
+        body: reads ? undefined : request.body,
         redirect: "manual",
+        ...(reads ? { signal: AbortSignal.timeout(READ_TIMEOUT_MS) } : {}),
       });
+      // Railway's own "no such app" page, as when the service is stopped. It
+      // is a 404, which the shop would read as "no such piece".
+      if (answer.headers.get("x-railway-fallback") === "true")
+        return unreachable();
+      if (kept && answer.status === 200 && !answer.headers.has("Set-Cookie"))
+        ctx.waitUntil(kept.put(copyOf, answer.clone()).catch(() => undefined));
+      return answer;
     } catch {
-      // Unreachable API: a 502 the shop reads as "down", so it switches to
-      // the backup copy of the catalogue.
-      return Response.json(
-        {
-          error: {
-            code: "api_unreachable",
-            message: "The shop is having trouble right now.",
-          },
-        },
-        { status: 502 },
-      );
+      return unreachable();
     }
   },
 };

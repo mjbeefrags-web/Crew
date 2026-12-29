@@ -16,11 +16,19 @@ from datetime import UTC, datetime, timedelta
 from statistics import median
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
-from app.models import Cart, ContactMessage, NewsletterSubscription, Order, ProductVariant, Wishlist
+from app.models import (
+    Cart,
+    ContactMessage,
+    NewsletterSubscription,
+    Order,
+    OrderItem,
+    Payment,
+    ProductVariant,
+    Wishlist,
+)
 
 FORMULAS = {
     "net_revenue_minor": "Sum of total_minor for paid, non-cancelled orders in the window.",
@@ -39,112 +47,124 @@ FORMULAS = {
 }
 
 
-def _naive(value: datetime | None) -> datetime | None:
-    if value is None:
-        return None
-    return value.replace(tzinfo=None) if value.tzinfo else value
-
-
 def _safe_div(numerator: float, denominator: float) -> float:
     return round(numerator / denominator, 6) if denominator else 0.0
 
 
-def _rows(orders: list[Order]) -> list[dict[str, Any]]:
-    return [
-        {
-            "id": str(order.id),
-            "created_at": (_naive(order.created_at) or datetime.min).isoformat(),
-            "email": order.email,
-            "total_minor": order.total_minor,
-            "items": [
-                {
-                    "sku": item.sku,
-                    "name": item.product_name,
-                    "size": item.size,
-                    "color": item.color,
-                    "quantity": item.quantity,
-                    "revenue_minor": item.unit_price_minor * item.quantity,
-                }
-                for item in order.items
-            ],
-        }
-        for order in orders
-    ]
-
-
-def _is_paid(order: Order) -> bool:
-    # A payment counts as paid when a provider confirms it (`succeeded`) or,
-    # for cash-on-delivery, when the cash has actually been collected.
-    return order.status != "cancelled" and any(
-        payment.status in {"succeeded", "collected", "paid"} for payment in order.payments
+def _breakdown(
+    rows: list[dict[str, Any]], key: str, label_key: str | None = None
+) -> list[dict[str, Any]]:
+    totals: dict[str, dict[str, Any]] = {}
+    for item in rows:
+        field = item.get(key) or "UNMAPPED"
+        row = totals.setdefault(
+            field,
+            {
+                "key": field,
+                "label": item.get(label_key or key, field),
+                "revenue_minor": 0,
+                "units": 0,
+                "count": 0,
+            },
+        )
+        row["revenue_minor"] += item["revenue_minor"]
+        row["units"] += item["units"]
+        row["count"] += item["count"]
+    return sorted(
+        totals.values(), key=lambda row: (-row["revenue_minor"], row["label"], row["key"])
     )
 
 
-def _breakdown(
-    orders: list[dict[str, Any]], key: str, label_key: str | None = None
-) -> list[dict[str, Any]]:
-    totals: dict[str, dict[str, Any]] = {}
-    for order in orders:
-        for item in order["items"]:
-            field = item.get(key) or "UNMAPPED"
-            row = totals.setdefault(
-                field,
-                {
-                    "key": field,
-                    "label": item.get(label_key or key, field),
-                    "revenue_minor": 0,
-                    "units": 0,
-                    "count": 0,
-                },
-            )
-            row["revenue_minor"] += item["revenue_minor"]
-            row["units"] += item["quantity"]
-            row["count"] += 1
-    return sorted(totals.values(), key=lambda row: (-row["revenue_minor"], row["label"]))
+def _paid(since: datetime) -> list[Any]:
+    """Orders that count as sales. A payment counts when a provider confirms it
+    (`succeeded`) or, for cash on delivery, when the cash has been collected."""
+    return [
+        Order.created_at >= since,
+        Order.status != "cancelled",
+        Order.payments.any(Payment.status.in_(["succeeded", "collected", "paid"])),
+    ]
 
 
 async def compute_metrics(
     session: AsyncSession, *, days: int, cogs_ratio: float = 0.45
 ) -> dict[str, Any]:
-    now = _naive(datetime.now(UTC)) or datetime.min
+    # The database adds things up. Loading every order into Python needed more
+    # memory than the server has once there were some tens of thousands.
+    now = datetime.now(UTC)
     start = now - timedelta(days=days)
-    previous_start = start - timedelta(days=days)
+    current = Order.created_at >= start
+    day = func.date(Order.created_at)
 
-    orders = (
-        await session.scalars(
-            select(Order)
-            .where(Order.created_at >= previous_start)
-            .options(selectinload(Order.items), selectinload(Order.payments))
-            .order_by(Order.created_at)
+    per_day = (
+        await session.execute(
+            select(
+                day.label("day"),
+                current.label("current"),
+                func.count().label("orders"),
+                func.sum(Order.total_minor).label("revenue"),
+            )
+            .where(*_paid(start - timedelta(days=days)))
+            .group_by(day, current)
         )
     ).all()
-    paid = [order for order in orders if _is_paid(order)]
-    current_orders = [
-        order for order in paid if (created := _naive(order.created_at)) and created >= start
+    sold = [
+        {
+            "sku": row.sku,
+            "name": row.name,
+            "size": row.size,
+            "color": row.color,
+            "revenue_minor": int(row.revenue),
+            "units": int(row.units),
+            "count": int(row.count),
+        }
+        for row in await session.execute(
+            select(
+                OrderItem.sku,
+                func.max(OrderItem.product_name).label("name"),
+                OrderItem.size,
+                OrderItem.color,
+                func.sum(OrderItem.unit_price_minor * OrderItem.quantity).label("revenue"),
+                func.sum(OrderItem.quantity).label("units"),
+                func.count().label("count"),
+            )
+            .join(Order, Order.id == OrderItem.order_id)
+            .where(*_paid(start))
+            .group_by(OrderItem.sku, OrderItem.size, OrderItem.color)
+        )
     ]
-    previous_orders = [
-        order
-        for order in paid
-        if _naive(order.created_at) and previous_start <= _naive(order.created_at) < start
-    ]
+    units_per_day = {
+        str(row.day): int(row.units)
+        for row in await session.execute(
+            select(day.label("day"), func.sum(OrderItem.quantity).label("units"))
+            .join(Order, Order.id == OrderItem.order_id)
+            .where(*_paid(start))
+            .group_by(day)
+        )
+    }
+    customers = (
+        select(
+            func.count().label("orders"),
+            func.min(Order.created_at).label("first"),
+            func.max(Order.created_at).label("last"),
+        )
+        .where(*_paid(start))
+        .group_by(Order.user_id, case((Order.user_id.is_(None), func.lower(Order.email))))
+        .subquery()
+    )
+    unique_customers = int(await session.scalar(select(func.count()).select_from(customers)) or 0)
+    repeat = (
+        await session.execute(
+            select(customers.c.first, customers.c.last).where(customers.c.orders > 1)
+        )
+    ).all()
 
-    revenue = sum(order.total_minor for order in current_orders)
-    previous_revenue = sum(order.total_minor for order in previous_orders)
-    units = sum(item.quantity for order in current_orders for item in order.items)
-    paid_orders = len(current_orders)
-    customers: dict[str, list[datetime]] = {}
-    for order in current_orders:
-        customer = str(order.user_id or order.email).lower()
-        customers.setdefault(customer, []).append(order.created_at)
-
-    repeat_customers = sum(1 for dates in customers.values() if len(dates) > 1)
-    unique_customers = len(customers)
-    lifespan_days = days
-    if repeat_customers:
-        gaps = [(max(dates) - min(dates)).days for dates in customers.values() if len(dates) > 1]
-        positive = [gap for gap in gaps if gap > 0]
-        if positive:
-            lifespan_days = max(1, int(median(positive)))
+    revenue = sum(int(row.revenue) for row in per_day if row.current)
+    previous_revenue = sum(int(row.revenue) for row in per_day if not row.current)
+    paid_orders = sum(int(row.orders) for row in per_day if row.current)
+    units = sum(item["units"] for item in sold)
+    repeat_customers = len(repeat)
+    gaps = [gap for row in repeat if (gap := (row.last - row.first).days) > 0]
+    lifespan_days = max(1, int(median(gaps))) if gaps else days
 
     aov = _safe_div(revenue, paid_orders)
     purchase_frequency = _safe_div(paid_orders, unique_customers)
@@ -191,14 +211,12 @@ async def compute_metrics(
             "orders": 0,
             "units": 0,
         }
-    for order in current_orders:
-        key = (_naive(order.created_at) or datetime.min).date().isoformat()
-        if key not in series:
-            continue
-        point = series[key]
-        point["revenue_minor"] += order.total_minor
-        point["orders"] += 1
-        point["units"] += sum(item.quantity for item in order.items)
+    for row in per_day:
+        point = series.get(str(row.day))
+        if row.current and point is not None:
+            point["revenue_minor"] += int(row.revenue)
+            point["orders"] += int(row.orders)
+            point["units"] = units_per_day.get(str(row.day), 0)
     trend = list(series.values())
     for index, point in enumerate(trend):
         window = trend[max(0, index - 6) : index + 1]
@@ -209,13 +227,12 @@ async def compute_metrics(
     # Monthly totals over the whole window (both periods), for the
     # month-over-month chart.
     months: dict[str, dict[str, Any]] = {}
-    for order in paid:
-        key = (_naive(order.created_at) or datetime.min).strftime("%Y-%m")
+    for row in per_day:
+        key = str(row.day)[:7]
         month = months.setdefault(key, {"month": key, "revenue_minor": 0, "orders": 0})
-        month["revenue_minor"] += order.total_minor
-        month["orders"] += 1
+        month["revenue_minor"] += int(row.revenue)
+        month["orders"] += int(row.orders)
 
-    rows = _rows(current_orders)
     low_stock = [
         {
             "sku": variant.sku,
@@ -268,10 +285,9 @@ async def compute_metrics(
         "trend": trend,
         "months": [months[key] for key in sorted(months)],
         "breakdowns": {
-            "products": _breakdown(rows, "sku", "name"),
-            "sizes": _breakdown(rows, "size"),
-            "colors": _breakdown(rows, "color"),
+            "products": _breakdown(sold, "sku", "name"),
+            "sizes": _breakdown(sold, "size"),
+            "colors": _breakdown(sold, "color"),
         },
         "low_stock": low_stock,
-        "orders": rows,
     }

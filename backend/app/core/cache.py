@@ -31,9 +31,17 @@ from redis.asyncio import Redis
 CACHE_PREFIX = "catalog:"
 GENERATION_KEY = "catalog:generation"
 INVALIDATION_CHANNEL = "catalog:invalidate"
-# Catalog data changes through admin writes, which retire the generation. A
-# longer TTL keeps repeat visits fast without serving stale data after edits.
-DEFAULT_TTL = 300
+# Every catalogue or stock change retires the generation, and so does a deploy,
+# so entries can live for hours. That lets the free database sleep between
+# orders instead of being woken every five minutes to re-read the same pieces.
+DEFAULT_TTL = 6 * 60 * 60
+# Free-text searches and odd filters: any number of different ones can be
+# asked for, so they leave Redis quickly.
+RARE_TTL = 300
+COMMON_PARAMS = {"sort", "page", "page_size", "featured"}
+# How long a worker trusts its own copy before looking at Redis again, in case
+# it missed an invalidation message.
+MEMORY_TTL = 300
 # Bounds on per-process state. Arbitrary user searches ("?term=…") must not be
 # able to grow either the value cache or the lock registry without limit.
 MAX_MEMORY_ENTRIES = 512
@@ -54,6 +62,8 @@ class ResponseCache:
         self.misses = 0
         self._generation = ""
         self._generation_read_at = 0.0
+        # An invalidation Redis could not take: made good before the next read.
+        self._owes_bump = False
         self._invalidation_task: asyncio.Task[None] | None = None
 
     async def generation(self) -> str:
@@ -64,6 +74,9 @@ class ResponseCache:
         if now - self._generation_read_at < GENERATION_REFRESH_SECONDS:
             return self._generation
         try:
+            if self._owes_bump:
+                await self.redis.incr(GENERATION_KEY)
+                self._owes_bump = False
             value = await self.redis.get(GENERATION_KEY)
         except Exception:
             # Keep the last known generation; an unreachable Redis must not
@@ -87,7 +100,7 @@ class ResponseCache:
         value = payload.encode() if isinstance(payload, str) else payload
         if key not in self.memory and len(self.memory) >= MAX_MEMORY_ENTRIES:
             self._prune()
-        self.memory[key] = (time.time() + ttl, value)
+        self.memory[key] = (time.time() + min(ttl, MEMORY_TTL), value)
 
     def _prune(self) -> None:
         """Drop expired entries, then the soonest-expiring ones, to stay bounded."""
@@ -183,7 +196,7 @@ class ResponseCache:
         try:
             await self.redis.incr(GENERATION_KEY)
         except Exception:
-            pass
+            self._owes_bump = True
         finally:
             # Re-read the new generation on the next request instead of
             # serving this worker's stale copy until the refresh window ends.
@@ -274,7 +287,8 @@ def cached(ttl: int = DEFAULT_TTL):
                     if acquired:
                         await cache.release_stampede_lock(key)
                 payload = json.dumps(jsonable_encoder(value), separators=(",", ":")).encode()
-                await cache.set(key, payload, ttl)
+                common = COMMON_PARAMS.issuperset(request.query_params)
+                await cache.set(key, payload, ttl if common else min(ttl, RARE_TTL))
                 return value
 
         return wrapper

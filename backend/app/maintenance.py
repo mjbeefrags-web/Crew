@@ -122,7 +122,13 @@ async def expire_inventory_holds(session: AsyncSession, *, dry_run: bool) -> Pur
         )
         return PurgeResult(table, count, 0, now.isoformat(), 0)
     reservations = (
-        await session.scalars(select(InventoryReservation).where(predicate).with_for_update())
+        await session.scalars(
+            select(InventoryReservation)
+            .where(predicate)
+            # The stock below is locked in this order: by id, as checkout does.
+            .order_by(InventoryReservation.variant_id)
+            .with_for_update()
+        )
     ).all()
     released = 0
     for reservation in reservations:

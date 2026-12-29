@@ -29,8 +29,17 @@ async function probe(fetcher, accept, wait) {
   return { ok: false, detail };
 }
 
-/** Both halves of the shop: the pages this Worker serves, and the API with its database. */
-export async function checkShop(env, wait = pause) {
+/** Asking the database keeps it awake for five more minutes, and Neon's free
+ *  plan has 400 hours of that a month: asked every five minutes it would never
+ *  sleep, and stop for good around the 17th. So once an hour, or at every
+ *  check while something is wrong. */
+export const asksDatabase = (at, wasOk) =>
+  wasOk === false || new Date(at).getUTCMinutes() < 5;
+
+/** Both halves of the shop: the pages this Worker serves, and the API, with its database when `deep`. */
+export async function checkShop(env, wait = pause, deep = true) {
+  const path = deep ? "/api/ready" : "/api/health";
+  const good = deep ? "ready" : "healthy";
   const [site, api] = await Promise.all([
     probe(
       (signal) =>
@@ -40,9 +49,9 @@ export async function checkShop(env, wait = pause) {
       wait,
     ),
     probe(
-      (signal) => fetch(new URL("/api/ready", env.API_ORIGIN), { signal }),
+      (signal) => fetch(new URL(path, env.API_ORIGIN), { signal }),
       async (response) =>
-        response.ok && (await response.json()).status === "ready",
+        response.ok && (await response.json()).status === good,
       wait,
     ),
   ]);
@@ -66,16 +75,19 @@ export class Watch {
   }
 
   async fetch(request) {
-    if (request.method === "POST") await this.check();
+    if (request.method === "POST")
+      await this.check(
+        Number(new URL(request.url).searchParams.get("at")) || Date.now(),
+      );
     const last = await this.storage.get("last");
     return Response.json(last ?? { checkedAt: null }, {
       headers: { "Cache-Control": "no-store" },
     });
   }
 
-  async check() {
-    const now = await checkShop(this.env);
+  async check(at = Date.now()) {
     const before = await this.storage.get("last");
+    const now = await checkShop(this.env, pause, asksDatabase(at, before?.ok));
     const since = before && before.ok === now.ok ? before.since : Date.now();
     // `told` only moves once Discord has taken the message, so a failed post
     // is tried again at the next check instead of being lost.

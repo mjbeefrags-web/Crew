@@ -40,7 +40,7 @@ from app.core.oauth import (
 from app.core.security import (
     create_access_token,
     digest_token,
-    hash_password,
+    hash_password_async,
     new_refresh_token,
 )
 from app.db.session import get_session
@@ -123,7 +123,7 @@ async def resolve_social_user(
             email=email,
             # Social accounts hold an unusable password hash: sign-in happens
             # through the provider, and no password reset exists yet.
-            password_hash=hash_password(secrets.token_urlsafe(32)),
+            password_hash=await hash_password_async(secrets.token_urlsafe(32)),
             first_name=identity.first_name,
             last_name=identity.last_name,
             email_verified=identity.email_verified,

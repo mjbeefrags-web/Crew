@@ -21,6 +21,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from app.api.deps import current_user, get_redis, shopper
 from app.core import egypt
+from app.core.cache import invalidate_catalog
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.core.ratelimit import limit_form
@@ -62,16 +63,18 @@ router = APIRouter(tags=["commerce"])
 COOKIE_NAME = "crewww_cart"
 
 
-def product_filter(product_id: str):
+def product_filter(product_id: str, product=Product):
     """Accept either a database UUID or a stable catalog slug.
+
+    A condition for a query, or a plain yes or no for one loaded `product`.
 
     The psychedelic room uses canonical slugs from the shared frontend concept
     data, while ProductPage uses the UUID returned by the catalog API.
     """
     try:
-        return Product.id == UUID(product_id)
+        return product.id == UUID(product_id)
     except ValueError:
-        return Product.slug == product_id
+        return product.slug == product_id
 
 
 def set_guest_cookie(response: Response, token: str, settings: Settings) -> None:
@@ -450,27 +453,51 @@ async def checkout(
     await session.rollback()
     try:
         async with session.begin():
-            variants: list[tuple[ProductVariant, Product, int]] = []
-            for line in payload.lines:
-                variant = await session.scalar(
-                    select(ProductVariant)
+            # Everything that locks stock locks it by id, whatever order the
+            # cart lists it in: two orders that each wait for the other's piece
+            # would never finish. Only the stock rows; a lock on the product
+            # would make every size of it wait.
+            stock = (
+                await session.execute(
+                    select(ProductVariant, Product)
                     .join(Product)
                     .where(
-                        product_filter(line.product_id),
                         Product.status.in_(["active", "sample"]),
-                        ProductVariant.size == line.size,
-                        ProductVariant.color == line.color,
+                        or_(
+                            *(
+                                and_(
+                                    product_filter(line.product_id),
+                                    ProductVariant.size == line.size,
+                                    ProductVariant.color == line.color,
+                                )
+                                for line in payload.lines
+                            )
+                        ),
                     )
-                    .with_for_update()
+                    .order_by(ProductVariant.id)
+                    .with_for_update(of=ProductVariant)
                 )
-                if variant is None:
+            ).all()
+            variants: list[tuple[ProductVariant, Product, int]] = []
+            for line in payload.lines:
+                found = next(
+                    (
+                        row
+                        for row in stock
+                        if product_filter(line.product_id, row.Product)
+                        and (row.ProductVariant.size, row.ProductVariant.color)
+                        == (line.size, line.color)
+                    ),
+                    None,
+                )
+                if found is None:
                     raise api_error(
                         409,
                         "variant_unavailable",
                         "A selected product variant is no longer available.",
                     )
-                product = await session.get(Product, variant.product_id)
-                if product is None or variant.stock_quantity < line.quantity:
+                variant, product = found
+                if variant.stock_quantity < line.quantity:
                     raise api_error(
                         409, "insufficient_stock", "A selected product does not have enough stock."
                     )
@@ -586,6 +613,7 @@ async def checkout(
         if existing is None:
             raise
         return await replay(existing, request, response, session, settings)
+    await invalidate_catalog(request)
     if token:
         set_guest_cookie(response, token, settings)
     await session.refresh(order, attribute_names=["items", "payments"])

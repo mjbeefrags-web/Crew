@@ -11,17 +11,17 @@ given so you can open the real code while you read.
 
 CREW is an online store for a psychedelic streetwear brand in Egypt. The
 look of the site is built around a **black hole**: the logo has one, the
-home page shows a real-time, physically accurate black hole, and every
+home page shows a black hole ray traced live from the real equations, and every
 page change is the page being "sucked into" a hole and thrown back out.
 
 Underneath the art it is a complete store:
 
-- catalogue, cart, checkout (cash on delivery), accounts, sign-in with
-  Google/Facebook;
+- catalogue, cart, checkout (cash on delivery) and accounts. Google and
+  Facebook sign-in is written but off until its keys are set;
 - an admin console for the three owners with business charts, orders and
   products;
 - courier hand-over to Bosta;
-- monitoring that posts to two Discord channels;
+- monitoring that can post to two Discord channels;
 - automatic deploys with health checks and automatic rollback.
 
 **Stack in one line:** React 19 + TypeScript + Vite on a Cloudflare Worker
@@ -91,7 +91,7 @@ secret, `DEBUG=true`, wildcard origins).
   `inventory_reservations`
 - **Buying:** `carts`, `cart_items`, `orders`, `order_items`, `payments`,
   `wishlists`
-- **Other:** `analytics_events`, `newsletter_subscriptions`,
+- **Other:** `email_outbox`, `analytics_events`, `newsletter_subscriptions`,
   `contact_messages`, `admin_audit_log`
 
 **Money is stored as integers in minor units** (`price_minor`,
@@ -135,15 +135,27 @@ new version takes traffic. If it fails, the old version keeps serving.
      again (double click, network retry), the same order is returned instead
      of creating a second one. A key reused by someone else is a 409.
   2. **One transaction** (`async with session.begin()`).
-  3. **Row locks:** each variant is read `with_for_update()`, so two
-     shoppers can't both buy the last item.
+  3. **Row locks:** the variants are read `with_for_update()`, in one query
+     and always in the same order, so two shoppers can't both buy the last item.
   4. Stock checked, prices taken **from the database, never from the
      browser**.
   5. Order saved, stock decreased, each change logged in
      `inventory_adjustments`.
   6. Payment is cash on delivery (a `COD-…` payment record).
-  7. After the customer has their answer: email, Discord note, Bosta
-     hand-over. These never block or fail the order.
+  7. The emails are saved in `email_outbox` **in the same transaction** (the
+     outbox pattern), so an order can't exist without its email.
+  8. After the customer has their answer: send the emails, Discord note, Bosta
+     hand-over. These never block or fail the order; a failed email is
+     retried for about a day.
+- **Lost answers:** if the reply never arrives, `GET /checkout/attempt` with
+  the same key says whether the order went through.
+- **Changed prices:** the browser sends the total it showed. If the server's
+  total differs, the answer is a 409 `price_changed` and the customer decides.
+- **No deadlocks:** everything that locks stock (checkout, cancelling an
+  order, the clean-up job) locks it in the same order, by id. Before that, two
+  orders with the same items in opposite order could each wait for the other,
+  and PostgreSQL would cancel one. `tests/test_stock_locks.py` races shoppers
+  against each other on a real PostgreSQL.
 - **Delivery rule:** standard 7 EGP (`700` minor), free from 100 EGP
   (`10000` minor). The storefront offers only standard now; the API still
   accepts "express" for older clients. (The real fees are an owner decision
@@ -166,9 +178,10 @@ new version takes traffic. If it fails, the old version keeps serving.
   (`EDGE_PROXY_SECRET`, compared with `hmac.compare_digest`), so it can't be
   forged.
 - **Analytics queue** (`analytics/queue.py`): page-view beacons go into a
-  capped Redis list and are written in batches, so Postgres sees a few
-  inserts a second instead of one per beacon. If Redis is down it writes
-  directly. Never used for money.
+  capped Redis list and are written in batches, after 15 minutes or 5,000
+  events, so a quiet shop's Postgres can sleep. The owner's analytics pages
+  write what is waiting first. If Redis is down it writes directly. Never
+  used for money.
 - **Request middleware** (`main.py`): every request gets an
   `X-Request-ID`, a structured log line, and a DevOps Discord alert on
   crashes, 5xx or requests slower than 3 s (each alert at most once per
@@ -224,9 +237,11 @@ Component  →  react-query hook  →  service (src/services/api*.ts)
 | Path | What it is |
 |---|---|
 | `app/App.tsx` | Routes (React Router 7) |
-| `crew/pages/` | Home, Shop, Product, Commerce (cart/checkout/order), Account, Content (about, contact, policies), World |
-| `crew/shell/` | Header, Footer, CartDrawer, PageCurtain (page change), layout |
+| `crew/pages/` | Home, Shop, Product, Looks (the lineup), Commerce (cart/checkout/order), Account, Saved, Content (about, contact, policies), World |
+| `crew/shell/` | Header, Footer, CartDrawer, PageCurtain (page change), Guide (the map in the hole), NextStop, layout |
 | `crew/horizon/` | All the black holes (WebGL, 2D canvas, flight) |
+| `crew/world/` | The five worlds inside the prints, and the falls between them |
+| `crew/sound/` | The hole's voice and the one sound switch |
 | `crew/lib/` | Motion helpers, money, Egypt data, delivery rules |
 | `crew/admin/` | Owners' console: metrics, charts, orders, products, AI |
 | `crew/ui/` | Reusable parts: dialog, address fields, map, receipt |
@@ -332,7 +347,10 @@ correct from anywhere, even beside the photon sphere.
   needs no storage.
 - Text on the sky (`skyWords.ts`) is placed on the Einstein ring, whose
   angle is `θE ≈ √(4M/d)`, so it bends like real lensed light.
-- Optional sound (`voyageSound.ts`), off until asked for.
+- **Resting** (`rest.ts`): stop scrolling anywhere and the camera glides on to
+  the art it was heading for. The page's own scroll position isn't touched.
+- Optional sound (`sound/holeVoice.ts`), made with Web Audio, off until asked
+  for.
 
 ### 6.6 Running it on any device
 
@@ -344,17 +362,37 @@ safety:
    - `software`: WebGL drawn on the CPU (~1 fps);
    - `small`: a phone with little memory or few cores;
    - `save-data`: the visitor asked to save data.
-2. **Dynamic resolution** (`Horizon.tsx`): if frames run late (12 slow
-   frames in a row, "slow" = 1.35× over budget), the render buffer scale
-   steps down, to a floor of 0.55. Still too slow, and the **2D canvas**
-   version takes over.
-3. **2D fallback** (`canvas2d.ts`): particles on Kepler orbits with the
-   same flux and redshift formulas, without ray tracing.
+2. **Dynamic resolution** (`horizon/adapt.ts`): if frames run late (over
+   1.35x the target) for 1.5 seconds, the scene is drawn one notch softer.
+   Once frames have been on time for 8 seconds it goes one notch back up. If
+   fewer pixels didn't help, the screen has its own pace (such as a battery
+   saver), so it returns to sharp. Still too slow at the lowest setting: it
+   draws less often for a while and stays live. It never becomes a picture.
+3. **2D version** (`canvas2d.ts`): particles on Kepler orbits with the same
+   flux and redshift formulas, without ray tracing. Only for `software`,
+   `small` and `save-data`, or when there is no WebGL.
 4. **Graphics budget** (`lib/graphicsBudget.ts`): one place decides frame
    rate and pixel ratio for every scene; visitors can choose "Still".
 5. **Pausing:** scenes stop when off screen or when the tab is hidden.
 6. **WebGL context loss** is handled: rebuild on restore.
 7. **Reduced motion** is always respected.
+
+---
+
+### 6.7 The five worlds and the way between them (`crew/world/`)
+
+- Each print opens into a world with its own rule (`laws.ts`): time that
+  stops and runs back, eyes that watch you, TVs that change channel, one beat
+  through everything, tabs that keep opening.
+- **Carry me** (`ride.ts`) is an autopilot that moves in time with that rule.
+  It is a pure function of the world's clock, so it can be tested and can
+  resume from any point. It asks "Stop here?" for a second before the next.
+- **Art to art** (`passage.ts`): near a hole, objects of the *next* print
+  already circle it. You fall through a tunnel made of that print's pattern,
+  which also hides the loading of the next world.
+- **The guide** (`shell/Guide.tsx`): the hole in the header opens a map of the
+  site. The cart and account have a live hole too (`ui/HoleBand.tsx`,
+  `ui/SolarSystem.tsx`).
 
 ---
 
@@ -425,7 +463,7 @@ everything else in the UI uses ease-out.
 - A separate area for the three owners; server-side role checks.
 - **Business metrics** (`backend/app/analytics/metrics.py`), see formulas
   in §9.3.
-- **Charts are hand-made SVG** (`TimeSeriesChart.tsx`, `BarChart.tsx`): no
+- **Charts are hand-made SVG** (`charts.tsx`): no
   chart library, values scaled into a fixed viewBox. Smaller bundle, full
   control of the look.
 - Orders: status changes, courier tracking, "Open the pin in Maps".
@@ -463,7 +501,7 @@ everything else in the UI uses ease-out.
 | `distance ∝ t²` | Falling from rest |
 | angular speed `∝ 1/r` (or faster) | Spiral winding faster inward |
 | `reach = hypot(max(x, W−x), max(y, H−y))` | Radius needed for a circle from the click point to cover the screen |
-| Dynamic resolution | 12 frames > 1.35× budget → scale down, floor 0.55, then 2D |
+| Dynamic resolution | late (> 1.35× target) for 1.5 s → softer; on time for 8 s → sharper; never swapped for pictures |
 
 ### 9.3 Business metrics
 
@@ -514,7 +552,7 @@ everything else in the UI uses ease-out.
 - **One shared refresh promise** prevents a token-refresh stampede.
 - **Degrade, never break:** backup catalogue when the API is down; local
   AI when the remote one fails; direct writes when Redis is down; 2D hole
-  when WebGL is slow.
+  when there is no WebGL.
 - **Keep a theory-tested twin of shader maths** in TypeScript: you can't
   unit-test a shader, but you can test its copy.
 - **Budget the GPU centrally**; decorative graphics shouldn't spin laptop
@@ -554,9 +592,9 @@ everything else in the UI uses ease-out.
 
 | Layer | Tool | What it covers |
 |---|---|---|
-| Unit (frontend) | Vitest + Testing Library | ~150 tests: components, money, Egypt rules, physics twin |
-| End to end | Playwright | ~50 tests on the built site, plus API-mode journeys against a real local API |
-| Backend | pytest | ~160 tests: auth, checkout, validation, rate limits, alerts |
+| Unit (frontend) | Vitest + Testing Library | 276 tests: components, money, Egypt rules, physics twin, world rules |
+| End to end | Playwright | 82 tests in the browser, plus 15 API-mode journeys against a real local API |
+| Backend | pytest | 214 tests: auth, checkout, validation, rate limits, alerts. They run on SQLite, which has no row locks; 5 more race for the same stock on PostgreSQL |
 | Static checks | TypeScript, ESLint, Prettier, Ruff, CSS design-system lint | Every push |
 | Performance | Lighthouse CI, perf scripts | Budgets |
 | Monitoring | Uptime watch, health/synthetic checks, daily report | → Discord |
@@ -581,12 +619,12 @@ read, stored hashed on the server and rotated on use.
 
 **How is the black hole so realistic?**
 It isn't drawn, it's computed: every pixel traces a light ray through
-Schwarzschild spacetime, so the shadow, photon ring, lensed disk and
+Schwarzschild spacetime (a hole that doesn't spin), so the shadow, photon ring, lensed disk and
 brightness asymmetry all come out of the equations.
 
 **What if a phone can't handle it?**
-Tier detection, dynamic resolution, a 2D fallback with the same physics,
-a still option, and reduced-motion support.
+Tier detection, resolution that follows the machine down and back up, a 2D
+version for devices that can't ray trace, and reduced-motion support.
 
 **What happens if the API goes down?**
 The shop shows the backup catalogue with "ordering is paused"; the uptime
@@ -595,7 +633,8 @@ watch posts to DevOps; Railway keeps the last healthy version.
 **What would you do next?**
 Record cost of goods to get real margins; move remaining owner facts
 (delivery fees, contact details) into the data; finish social sign-in
-setup; fix the broken Lighthouse workflow; a custom domain.
+setup; get the nightly backup its storage keys; test on real phones, Safari
+and Firefox; a custom domain.
 
 **What was the hardest bug?**
 The cart (§10.1): it looked like a cart logic bug, but the cause was

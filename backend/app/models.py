@@ -244,7 +244,10 @@ class InventoryReservation(Base):
 
 class Cart(TimestampMixin, Base):
     __tablename__ = "carts"
-    __table_args__ = (UniqueConstraint("user_id", name="uq_cart_user"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", name="uq_cart_user"),
+        Index("ix_carts_updated", "updated_at"),
+    )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     user_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
@@ -299,6 +302,7 @@ class Order(TimestampMixin, Base):
         CheckConstraint("total_minor >= 0", name="ck_order_total_nonnegative"),
         Index("ix_orders_user_created", "user_id", "created_at"),
         Index("ix_orders_status_created", "status", "created_at"),
+        Index("ix_orders_created", "created_at"),
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     user_id: Mapped[UUID | None] = mapped_column(
@@ -367,12 +371,10 @@ class AnalyticsEvent(Base):
         # alone, which the composites below cannot serve.
         Index("ix_analytics_events_created", "created_at"),
         Index("ix_analytics_events_type_created", "type", "created_at"),
-        Index("ix_analytics_events_product_created", "product_id", "created_at"),
-        Index("ix_analytics_events_session_created", "session_id", "created_at"),
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
-    session_id: Mapped[str] = mapped_column(String(64), index=True)
-    type: Mapped[str] = mapped_column(String(48), index=True)
+    session_id: Mapped[str] = mapped_column(String(64))
+    type: Mapped[str] = mapped_column(String(48))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),

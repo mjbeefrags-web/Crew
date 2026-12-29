@@ -15,6 +15,7 @@ from app.api.catalog import product_payload
 from app.api.commerce import order_payload
 from app.api.deps import admin_user, require_permission
 from app.core.audit import record_audit, request_id_from
+from app.core.cache import invalidate_catalog
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.core.rbac import Permission, can_assign_role, is_owner, normalize_role
@@ -360,10 +361,13 @@ async def update_order_status(
     settings: Settings = Depends(get_settings),
     mailer: EmailProvider = Depends(get_email_provider),
 ) -> OrderOut:
+    # Locked: of two people cancelling at once, the second must see it is done,
+    # or the stock comes back twice.
     order = await session.scalar(
         select(Order)
         .where(Order.id == order_id)
         .options(selectinload(Order.items), selectinload(Order.payments))
+        .with_for_update()
     )
     if order is None:
         raise api_error(404, "order_not_found", "Order not found.")
@@ -387,10 +391,18 @@ async def update_order_status(
             409, "invalid_order_transition", "This order status transition is not allowed."
         )
     if payload.status == "cancelled":
-        for item in order.items:
-            variant = await session.scalar(
-                select(ProductVariant).where(ProductVariant.id == item.variant_id).with_for_update()
+        # By id, as checkout does, so the two never wait for each other.
+        stock = {
+            variant.id: variant
+            for variant in await session.scalars(
+                select(ProductVariant)
+                .where(ProductVariant.id.in_([item.variant_id for item in order.items]))
+                .order_by(ProductVariant.id)
+                .with_for_update()
             )
+        }
+        for item in order.items:
+            variant = stock.get(item.variant_id)
             if variant is not None:
                 variant.stock_quantity += item.quantity
                 session.add(
@@ -427,6 +439,8 @@ async def update_order_status(
     # The customer hears about each step (once the change is saved).
     emails = queue_order_emails(session, order, settings)
     await session.commit()
+    if payload.status == "cancelled":
+        await invalidate_catalog(request)
     background.add_task(outbox.deliver, request.app, emails, mailer, settings)
     return order_payload(order)
 

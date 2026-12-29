@@ -27,9 +27,9 @@ from app.core.ratelimit import client_ip, limit_form, over_limit
 from app.core.security import (
     create_access_token,
     digest_token,
-    hash_password,
+    hash_password_async,
     new_refresh_token,
-    verify_password,
+    verify_password_async,
 )
 from app.db.session import get_session
 from app.integrations.email import EmailMessage, EmailProvider, get_email_provider
@@ -171,7 +171,7 @@ async def register(
     await limit_form(request, redis, settings, "register", limit=10, window_seconds=600)
     user = User(
         email=payload.email,
-        password_hash=hash_password(payload.password),
+        password_hash=await hash_password_async(payload.password),
         first_name=payload.first_name.strip(),
         last_name=payload.last_name.strip(),
     )
@@ -210,10 +210,13 @@ async def login(
 ) -> AuthOut:
     await throttle(request, redis, settings, payload.email)
     user = await session.scalar(select(User).where(User.email == payload.email))
+    # Hand the database connection back: checking a password can mean waiting
+    # in a queue, and a crowd signing in must not hold every connection.
+    await session.commit()
     if (
         user is None
         or not user.is_active
-        or not verify_password(payload.password, user.password_hash)
+        or not await verify_password_async(payload.password, user.password_hash)
     ):
         # Audit failed login (no password/email-secret leakage); never block 401.
         try:
@@ -489,7 +492,7 @@ async def confirm_password_reset(
             "invalid_reset_token",
             "This reset link is invalid or has expired. Request a new one.",
         )
-    user.password_hash = hash_password(payload.password)
+    user.password_hash = await hash_password_async(payload.password)
     await session.execute(
         update(PasswordResetToken)
         .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))

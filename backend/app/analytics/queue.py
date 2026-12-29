@@ -4,8 +4,9 @@ One INSERT per page view is the wrong shape for this table: a busy storefront
 produces a beacon every few hundred milliseconds per visitor, and at that rate
 the database spends its time opening single-row transactions and its autovacuum
 falls behind. Events are appended to a capped Redis list here and written by
-the API process in multi-row batches, so the database sees a handful of inserts
-per second instead of one per beacon.
+the API process in multi-row batches. They wait until there are ``write_at`` of
+them or the first has waited ``max_wait`` seconds, so a quiet shop's database can
+sleep in between; ``write_all`` writes them now, for the owner's pages.
 
 The design constraints, in priority order:
 
@@ -29,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 from datetime import datetime
 from typing import Any
 
@@ -63,6 +65,8 @@ class AnalyticsBatcher:
         flush_interval: float = 2.0,
         queue_max: int = 20000,
         dead_letter_max: int = 2000,
+        write_at: int = 1,
+        max_wait: float = 0.0,
     ) -> None:
         self.redis = redis
         self.session_factory = session_factory
@@ -70,6 +74,10 @@ class AnalyticsBatcher:
         self.flush_interval = flush_interval
         self.queue_max = queue_max
         self.dead_letter_max = dead_letter_max
+        self.write_at = write_at
+        self.max_wait = max_wait
+        self._depth = 0
+        self._waiting_since = 0.0
         self.received = 0
         self.written = 0
         self.dropped = 0
@@ -84,26 +92,53 @@ class AnalyticsBatcher:
 
     async def enqueue(self, event: dict[str, Any]) -> bool:
         """Append one event. False means the caller must store it itself."""
+        return await self.enqueue_many([event])
+
+    async def enqueue_many(self, events: list[dict[str, Any]]) -> bool:
+        """Append events in one step. False: the caller must store them itself."""
         if self.redis is None:
             return False
         try:
-            depth = await self.redis.llen(QUEUE_KEY)
-            if depth >= self.queue_max:
-                # Drop the newest, not the oldest: the visitor is still on the
-                # page and will emit more events, while the backlog already
-                # describes what happened.
-                self.dropped += 1
-                await self._bump("dropped")
-                return True
-            encoded = json.dumps(jsonable_encoder(event), separators=(",", ":"))
-            await self.redis.lpush(QUEUE_KEY, encoded)
-            self.received += 1
-            await self._bump("received")
-            return True
+            encoded = [
+                json.dumps(jsonable_encoder(event), separators=(",", ":")) for event in events
+            ]
+            depth = int(await self.redis.lpush(QUEUE_KEY, *encoded))
         except Exception:
             logger.warning("analytics_enqueue_failed", exc_info=True)
-            self.dropped += 1
             return False
+        excess = min(len(events), max(0, depth - self.queue_max))
+        if excess:
+            # Drop the newest, not the oldest: the visitor is still on the
+            # page and will emit more events, while the backlog already
+            # describes what happened.
+            self.dropped += excess
+            try:
+                await self.redis.ltrim(QUEUE_KEY, depth - self.queue_max, -1)
+            except Exception:
+                logger.warning("analytics_trim_failed", exc_info=True)
+            await self._bump("dropped", excess)
+        self.received += len(events) - excess
+        if len(events) > excess:
+            await self._bump("received", len(events) - excess)
+        return True
+
+    async def write_all(self) -> None:
+        """Write everything that waits (bounded), for a page about to read it."""
+        for _ in range(MAX_DRAIN_BATCHES):
+            if await self.flush() < self.batch_size:
+                break
+
+    async def due(self) -> bool:
+        """Is it time to write? Enough events, or the first has waited enough."""
+        if self.redis is None:
+            return False
+        depth = int(await self.redis.llen(QUEUE_KEY))
+        now = time.monotonic()
+        # A shorter queue than last time: another process just wrote it.
+        if self._depth == 0 or depth < self._depth:
+            self._waiting_since = now
+        self._depth = depth
+        return depth > 0 and (depth >= self.write_at or now - self._waiting_since >= self.max_wait)
 
     async def flush(self) -> int:
         """Write one batch. Returns the number of rows stored."""
@@ -209,7 +244,8 @@ class AnalyticsBatcher:
         while True:
             try:
                 await asyncio.sleep(self.flush_interval)
-                await self.flush()
+                if await self.due():
+                    await self.write_all()
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -238,4 +274,6 @@ class AnalyticsBatcher:
             "dead_letter_depth": dead,
             "batch_size": self.batch_size,
             "flush_interval_seconds": self.flush_interval,
+            "write_at": self.write_at,
+            "max_wait_seconds": self.max_wait,
         }

@@ -70,6 +70,7 @@ pytest -q
 | `OAUTH_REDIRECT_BASE` / `OAUTH_SUCCESS_ORIGIN` | empty | Public API origin plus the storefront origin the callback returns to; production requires an `https` redirect base once a provider is configured |
 | `GOOGLE_/FACEBOOK_/INSTAGRAM_OAUTH_CLIENT_ID` + `_SECRET` | empty | Social sign-in. A provider is only advertised when both values exist |
 | `TRUST_PROXY_HEADERS` | false behind Docker | Use forwarded headers for rate limiting only behind a trusted proxy |
+| `ANALYTICS_WRITE_AT` / `ANALYTICS_MAX_WAIT_SECONDS` | 5000 / 900 | Events wait in Redis until there are this many or the first has waited this long |
 | `ENABLE_METRICS` / `WEB_CONCURRENCY` | 0 / 2 | Optional Prometheus metrics and Uvicorn workers |
 
 `Settings.normalize_asyncpg_url` accepts Neon's `postgres://` / `postgresql://`
@@ -155,6 +156,7 @@ payment provider, clears the cart and optionally POSTs to
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/analytics/events` | Accept an anonymous event (202) |
+| POST | `/analytics/events/batch` | Accept up to 50 events of one visit (202) |
 | GET | `/admin/analytics/events` | Raw events (admin) |
 | GET | `/admin/analytics/live` | Live activity summary |
 | GET | `/admin/analytics/products` | Product-level analytics |

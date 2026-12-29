@@ -1,5 +1,6 @@
 """First-party analytics: public event ingestion and owner-only reporting."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -35,17 +36,30 @@ ALLOWED_TYPES = {
 MAX_EVENTS_PER_SESSION_MINUTE = 120
 # A whole household or office shares one address; still far above real use.
 MAX_EVENTS_PER_ADDRESS_MINUTE = 600
+# The site collects events and sends them together; this is far above its size.
+MAX_EVENTS_PER_BATCH = 50
 
 public = APIRouter(prefix="/api/v1/analytics", tags=["analytics"])
+
+
+async def write_waiting_events(request: Request) -> None:
+    """The owner's pages show everything up to now, not up to the last write."""
+    batcher = getattr(request.app.state, "analytics", None)
+    if batcher is not None:
+        await batcher.write_all()
+
+
 admin = APIRouter(
     prefix="/api/v1/admin/analytics",
     tags=["analytics"],
-    dependencies=[Depends(require_permission(Permission.ANALYTICS_VIEW))],
+    dependencies=[
+        Depends(require_permission(Permission.ANALYTICS_VIEW)),
+        Depends(write_waiting_events),
+    ],
 )
 
 
-class AnalyticsEventIn(BaseModel):
-    session_id: str = Field(min_length=6, max_length=64)
+class EventDetails(BaseModel):
     type: str = Field(max_length=48)
     product_id: str | None = Field(default=None, max_length=64)
     product_slug: str | None = Field(default=None, max_length=200)
@@ -53,6 +67,15 @@ class AnalyticsEventIn(BaseModel):
     drop_slug: str | None = Field(default=None, max_length=120)
     destination: str | None = Field(default=None, max_length=120)
     query: str | None = Field(default=None, max_length=200)
+
+
+class AnalyticsEventIn(EventDetails):
+    session_id: str = Field(min_length=6, max_length=64)
+
+
+class AnalyticsBatchIn(BaseModel):
+    session_id: str = Field(min_length=6, max_length=64)
+    events: list[EventDetails] = Field(min_length=1, max_length=MAX_EVENTS_PER_BATCH)
 
 
 @public.post("/events", status_code=202)
@@ -63,20 +86,46 @@ async def ingest_event(
     redis: Redis | None = Depends(get_redis),
 ) -> dict[str, bool]:
     """Store a first-party event. Bounded fields only; no personal data."""
-    if payload.type not in ALLOWED_TYPES:
+    return await _store(payload.session_id, [payload], request, session, redis)
+
+
+@public.post("/events/batch", status_code=202)
+async def ingest_events(
+    payload: AnalyticsBatchIn,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    redis: Redis | None = Depends(get_redis),
+) -> dict[str, bool]:
+    """Several events of one visit in one request."""
+    return await _store(payload.session_id, payload.events, request, session, redis)
+
+
+async def _store(
+    session_id: str,
+    details: Sequence[EventDetails],
+    request: Request,
+    session: AsyncSession,
+    redis: Redis | None,
+) -> dict[str, bool]:
+    if any(item.type not in ALLOWED_TYPES for item in details):
         raise HTTPException(status_code=400, detail="Unknown analytics event type.")
     if redis is not None:
         try:
             # Per session, and per address: the session id comes from the
             # client, so a fresh one per request must not mean no limit.
             per_session = await over_limit(
-                redis, f"analytics:rate:{payload.session_id}", MAX_EVENTS_PER_SESSION_MINUTE, 60
+                redis,
+                f"analytics:rate:{session_id}",
+                MAX_EVENTS_PER_SESSION_MINUTE,
+                60,
+                hits=len(details),
             )
             per_address = await over_limit(
                 redis,
                 f"analytics:ip:{client_ip(request, get_settings())}",
                 MAX_EVENTS_PER_ADDRESS_MINUTE,
                 60,
+                hits=len(details),
             )
             if per_session or per_address:
                 # Accepted but not stored: the browser sends fire-and-forget
@@ -86,18 +135,19 @@ async def ingest_event(
             # Analytics is best effort; an unavailable Redis must not drop the
             # event that the visitor actually generated.
             pass
-    event = payload.model_dump()
-    # Stamp the receipt time so a few seconds of batching cannot distort the
+    # Stamp the receipt time so waiting in the queue cannot distort the
     # dashboard's time series.
-    event["created_at"] = datetime.now(UTC).isoformat()
+    now = datetime.now(UTC)
+    events = [
+        {"session_id": session_id, **item.model_dump(), "created_at": now} for item in details
+    ]
     batcher = getattr(request.app.state, "analytics", None)
-    if batcher is not None and batcher.enabled and await batcher.enqueue(event):
+    if batcher is not None and batcher.enabled and await batcher.enqueue_many(events):
         return {"accepted": True}
     # No queue available (Redis down, or a full queue): fall back to the same
     # synchronous write this endpoint always did. An analytics outage must
     # never cost the visitor a page.
-    event.pop("created_at", None)
-    session.add(AnalyticsEvent(**event))
+    session.add_all(AnalyticsEvent(**event) for event in events)
     # The request's session is rolled back on close, so an uncommitted insert
     # here was silently discarded and the owner dashboard stayed empty.
     await session.commit()

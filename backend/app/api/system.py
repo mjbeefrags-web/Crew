@@ -111,7 +111,8 @@ async def system_status(
             "status": "healthy" if batcher.enabled else "inline",
             **(await batcher.stats()),
         }
-        if batcher.enabled and (analytics_state.get("queue_depth") or 0) > 0:
+        # Events wait on purpose until there are write_at of them.
+        if batcher.enabled and (analytics_state.get("queue_depth") or 0) > batcher.write_at:
             analytics_state["status"] = "draining"
     states["worker"] = analytics_state
     states["payment"] = {"status": "degraded", "mode": settings.payment_mode}
