@@ -40,6 +40,27 @@
     transition: opacity 320ms ease-out;
   }
 
+  /* The whole print while its world is being made, exactly where that will
+     draw it (world/artWorld.ts: "fit" and "midY"). */
+  .world-print {
+    position: absolute;
+    top: 44.5%;
+    left: 50%;
+    z-index: -1;
+    height: min(70%, calc(90vw / var(--wide)));
+    aspect-ratio: var(--wide);
+    max-width: none;
+    clip-path: inset(0 0.5%);
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  @media (orientation: portrait) {
+    .world-print {
+      top: 41%;
+    }
+  }
+
   /* From one art to the next (world/passage.ts): over the world, under the
      controls. */
   .world-passage {

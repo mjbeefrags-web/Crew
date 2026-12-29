@@ -12,6 +12,9 @@ export type WorldId = keyof typeof cut;
 /** The world built for a piece's print, if there is one. */
 export { worldOf } from "./laws";
 
+/** A print's width, where it is one unit tall. */
+export const widthOf = (id: WorldId) => cut[id].width;
+
 type Cutout = { at: number[]; size: number[]; depth: number; uv: number[] };
 type Cut = {
   width: number;
@@ -54,9 +57,9 @@ export const FALL = 1.2;
  *  and by the end of the fall it is wider than any screen. */
 export const holeRadius = (travel: number) =>
   0.32 / Math.max(JOURNEY + 1.25 - travel, 0.05) + 0.012;
-/** Where you come in: past the print itself, with its world all around. */
+/** Through the print, with its world all around: where the ride begins. */
 export const ENTER = 1.5;
-/** Where the first glide stops, well inside. */
+/** Where the walk in stops, well inside. */
 export const INSIDE = 2.7;
 
 const FIXED = /^(title|frame|tag|head|figure|city|loading)/;
@@ -174,6 +177,86 @@ export function presence(z: number, travel: number): number {
   return near * far;
 }
 
-/** Radius of the opening burnt through the print, from the portal. */
-export const opening = (travel: number) =>
-  travel <= 0.04 ? 0 : 2 * ease((travel - 0.04) / 1.1) ** 1.4;
+/**
+ * The walk into the print. You see it whole, go up to it, and in through a
+ * place drawn in it: the glass, the whirlpool, the ring of TVs, the record,
+ * the night behind the arch (DOORS in scripts/cut-worlds.py). Each of these is
+ * 0 to 1 by how far you have come.
+ */
+/** The objects come out of the print, and stand behind it. */
+export const lift = (travel: number) => ease((travel - 0.005) / 0.05);
+/** How far apart the objects stand, of how far they will: close to the print
+ *  while it is still a picture, so each stays by its own place in it. */
+export const spread = (travel: number) => 0.2 + 0.8 * ease(travel / 0.95);
+/** The print's own pattern takes the place of the dark behind it. */
+export const worldBehind = (travel: number) => ease((travel - 0.06) / 0.5);
+/** The inside of the doorway clears. */
+export const door = (travel: number) => ease((travel - 0.26) / 0.36);
+/** What is left of the print, until you have gone through it. */
+export const printed = (travel: number) => 1 - ease((travel - 0.84) / 0.13);
+/** Its world wakes: nothing moves by itself until you are in the doorway. */
+export const alive = (travel: number) => ease((travel - 0.8) / 0.6);
+/** The hole at the far end: not to be seen while the print still is. */
+export const farHole = (travel: number) => ease((travel - 1) / 0.9);
+
+/** Where the walk is, and when: slow up to the print, then in. */
+const STEPS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.45, 0],
+  [1, 0.2],
+  [1.5, 0.5],
+  [1.9, 0.75],
+  [2.2, 0.97],
+  [2.45, 1.5],
+  [2.8, 2.25],
+  [3.2, INSIDE],
+];
+/** Seconds the walk takes. */
+export const WALK = STEPS[STEPS.length - 1]![0];
+
+/** How steeply it passes each step, so it neither jerks nor turns back
+ *  (Fritsch and Carlson's monotone curve). */
+const SLOPES = STEPS.map(([t, at], i) => {
+  const before = STEPS[i - 1];
+  const after = STEPS[i + 1];
+  if (!before || !after) return 0;
+  const a = (at - before[1]) / (t - before[0]);
+  const b = (after[1] - at) / (after[0] - t);
+  return a > 0 && b > 0 ? (2 * a * b) / (a + b) : 0;
+});
+
+/** How far in you are, `seconds` into the walk. */
+export function walk(seconds: number): number {
+  if (seconds <= 0) return 0;
+  if (seconds >= WALK) return INSIDE;
+  const i = STEPS.findIndex(([t]) => t > seconds) - 1;
+  const [t0, from] = STEPS[i]!;
+  const [t1, to] = STEPS[i + 1]!;
+  const long = t1 - t0;
+  const t = (seconds - t0) / long;
+  const back = 1 - t;
+  return (
+    from * (1 + 2 * t) * back * back +
+    SLOPES[i]! * long * t * back * back +
+    to * t * t * (3 - 2 * t) -
+    SLOPES[i + 1]! * long * t * t * back
+  );
+}
+
+/** The moment of the walk that is at `travel`: to carry on from there. */
+export function walkFrom(travel: number): number {
+  if (travel <= 0) return 0;
+  let low = 0;
+  let high = WALK;
+  for (let i = 0; i < 24; i += 1) {
+    const middle = (low + high) / 2;
+    if (walk(middle) < travel) low = middle;
+    else high = middle;
+  }
+  return high;
+}
+
+/** Where to come to rest: in front of the doorway or through it, never in it,
+ *  where the print is too close to see. */
+export const settled = (travel: number) =>
+  travel <= 0.7 || travel >= 1.3 ? travel : travel < 0.9 ? 0.62 : 1.4;

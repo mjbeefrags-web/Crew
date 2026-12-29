@@ -6,7 +6,15 @@ Reads the five supplied prints, writes for each one
 and src/crew/world/scenes.json, which says where each cutout sits in the print
 and how deep. Nothing is drawn or invented here: every pixel is the print's.
 
-  python scripts/cut-worlds.py [preview-dir]
+For the walk into the print it also writes
+  public/images/worlds/<id>-whole.webp   all of the print, its lettering and
+                                         every loose little thing included
+  public/images/worlds/<id>-lift.webp    where the cutouts leave it (red), and
+                                         the inside of the doorway you go in
+                                         through (green)
+With --lift it writes only those two.
+
+  python scripts/cut-worlds.py [--lift] [preview-dir]
 
 Needs opencv-python, numpy and Pillow. Coordinates are the print's own pixels.
 """
@@ -184,6 +192,25 @@ WORLDS = {
 }
 
 
+# The way in: the inside of a place drawn in the print, up to its own edge.
+DOORS = {
+    # The glass.
+    "mind-01": P((335, 186), (265, 190), (196.5, 205), (196.5, 295), (205, 322.5), (222.5, 352.5), (246.5, 380), (271, 401), (292.5, 422.5), (307.5, 447.5), (311, 470), (307.5, 490), (292.5, 510), (267.5, 532.5), (235, 565), (215, 595), (202.5, 630), (197.5, 670), (197.5, 710), (202.5, 740), (220, 752.5), (280, 762.5), (335, 764), (390, 762.5), (450, 752.5), (467.5, 740), (472.5, 710), (472.5, 670), (467.5, 630), (455, 595), (435, 565), (402.5, 532.5), (377.5, 510), (362.5, 490), (359, 470), (362.5, 447.5), (377.5, 422.5), (399, 401), (423.5, 380), (447.5, 352.5), (465, 322.5), (473.5, 295), (473.5, 205), (405, 190)),
+    # The whirlpool.
+    "mind-02": P((325, 199), (285, 195), (255, 210), (215, 240), (185, 287.5), (162.5, 330), (155, 380), (167.5, 440), (190, 490), (245, 545), (300, 545), (350, 557.5), (400, 542.5), (440, 522.5), (472.5, 502.5), (505, 465), (517.5, 430), (520, 380), (515, 335), (492.5, 295), (465, 255), (430, 220), (380, 196), (350, 191)),
+    # The white middle of the ring of TVs.
+    "mind-03": E(336.5, 385, 128),
+    # The record inside the head.
+    "mind-04": WORLDS["mind-04"]["cuts"]["head"][2],
+    # The night behind the arch.
+    "mind-05": P((361, 294), (361, 235), (371, 204), (388, 182), (406, 204), (413, 230), (413, 294)),
+}
+# Sound waves drawn in black on the paper, as parts of the print's size.
+WAVES = {"mind-04": ((0.02, 0.36, 0.205, 0.545), (0.822, 0.36, 0.98, 0.545))}
+# The doorway's own frame: it stays in the print.
+STAYS = {"arch"}
+
+
 # White that is paper showing through (letter holes, gaps), not a drawn colour.
 SEE_THROUGH = {"title": 120, "note": 120, "vinyl": 300, "eye": 1500}
 
@@ -292,7 +319,7 @@ def pack(boxes):
     return spots
 
 
-def build(key, world, preview):
+def build(key, world, preview, only_lift):
     rgb = np.array(Image.open(DROPS / world["art"]).convert("RGB"))[:900]
     h, w = rgb.shape[:2]
     clean = flatten(rgb, world.get("flatten", 16))
@@ -301,9 +328,50 @@ def build(key, world, preview):
 
     paper = mask_of(big, ("F", ((2, 4), (w - 2, 4), (w - 2, h - 4), (2, h - 4)), PAPER), s)
     whole = np.dstack([big, soften(paper, s)])
-    Image.fromarray(whole).resize((1024, 2048), Image.LANCZOS).save(OUT / f"{key}-print.webp", quality=80, method=6, alpha_quality=85)
+    if not only_lift:
+        Image.fromarray(whole).resize((1024, 2048), Image.LANCZOS).save(OUT / f"{key}-print.webp", quality=80, method=6, alpha_quality=85)
+
+    # The same without dropping the small things, which stand on their own.
+    ink = np.linalg.norm(big.astype(np.float32) - np.array(PAPER, np.float32), axis=2) >= 26
+    ground = polygon(big.shape[:2], ((2, 4), (w - 2, 4), (w - 2, h - 4), (2, h - 4)), s)
+    every = np.where(flood(big, ground, ~ink), 0, ground).astype(np.uint8)
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(every, connectivity=8)
+    keep = stats[:, 4] >= 6 * s * s
+    keep[0] = False
+    every = np.where(keep[labels], every, 0).astype(np.uint8)
+    # Paper inside the big letters shows through.
+    lettering = cv2.dilate(mask_of(big, world["cuts"]["title"][0], s), np.ones((5, 5), np.uint8)) > 0
+    white = (~(np.linalg.norm(big.astype(np.float32) - 253, axis=2) >= 40) & (every > 0)).astype(np.uint8)
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(white, connectivity=4)
+    inside = np.bincount(labels.ravel(), weights=lettering.ravel(), minlength=len(stats))
+    gone = inside > 0.15 * stats[:, 4]
+    gone[0] = False
+    every[cv2.dilate(gone[labels].astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 0
+    # What is only black ink on the paper (the line at the foot, the sound
+    # waves) could not be seen on the dark: it is printed in the paper's colour.
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(every, connectivity=8)
+    light = big.min(axis=2) > 200
+    drawn = np.bincount(labels.ravel(), weights=(~light).ravel(), minlength=len(stats))
+    dark = np.bincount(labels.ravel(), weights=(big.max(axis=2) < 110).ravel(), minlength=len(stats))
+    colour = np.bincount(labels.ravel(), weights=((big.max(axis=2).astype(int) - big.min(axis=2)) > 60).ravel(), minlength=len(stats))
+    black = (dark > 0.5 * drawn) & (colour < 0.06 * drawn) & (stats[:, 3] < 0.045 * h * s)
+    black[0] = False
+    black = black[labels]
+    # Those waves touch the headphones: the long black lines beside them.
+    for x0, y0, x1, y1 in WAVES.get(key, ()):
+        box = np.s_[int(y0 * h * s):int(y1 * h * s), int(x0 * w * s):int(x1 * w * s)]
+        _, lines, sizes, _ = cv2.connectedComponentsWithStats((big[box].max(axis=2) < 150).astype(np.uint8), connectivity=8)
+        long = sizes[:, 2] > 0.06 * w * s
+        long[0] = False
+        black[box] |= cv2.dilate(long[lines].astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    shown = soften(every, s)
+    shown[black] = 255 - big.max(axis=2)[black]
+    printed = np.where(black[..., None], np.uint8([243, 234, 215]), big).astype(np.uint8)
+    all_of_it = np.dstack([printed, shown])
+    Image.fromarray(all_of_it).resize((1024, 2048), Image.LANCZOS).save(OUT / f"{key}-whole.webp", quality=80, method=6, alpha_quality=85)
 
     parts = {}
+    lifted = np.zeros(big.shape[:2], np.uint8)
     for name, (shape, depth, *away) in world["cuts"].items():
         m = mask_of(big, shape, s)
         for gone in away:
@@ -314,10 +382,31 @@ def build(key, world, preview):
             _, labels, stats, _ = cv2.connectedComponentsWithStats(white, connectivity=4)
             for i in np.nonzero(stats[1:, 4] >= least)[0] + 1:
                 m[cv2.dilate((labels == i).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 0
+        if name not in STAYS:
+            lifted = np.maximum(lifted, m)
         ys, xs = np.nonzero(m)
         x0, x1, y0, y1 = max(0, xs.min() - 3), min(m.shape[1], xs.max() + 4), max(0, ys.min() - 3), min(m.shape[0], ys.max() + 4)
         cut = np.dstack([big[y0:y1, x0:x1], soften(m, s)[y0:y1, x0:x1]])
         parts[name] = (Image.fromarray(cut), (x0 / s, y0 / s, (x1 - x0) / s, (y1 - y0) / s), depth)
+
+    # The ink round a cutout goes with it, or its outline would stay behind.
+    round_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * s + 3, 2 * s + 3))
+    lifted = cv2.GaussianBlur(cv2.dilate(lifted, round_), (0, 0), s * 0.5)
+    door = cv2.GaussianBlur(mask_of(big, DOORS[key], s) if DOORS[key][0] == "E" else polygon(big.shape[:2], DOORS[key][1], s), (0, 0), s * 0.6)
+    lift = Image.fromarray(np.dstack([lifted, door, np.zeros_like(door)])).resize((512, 1024), Image.LANCZOS)
+    lift.save(OUT / f"{key}-lift.webp", quality=70, method=6)
+    if preview:
+        ground = Image.new("RGBA", (w, h), (30, 60, 90, 255))
+        gone = np.maximum(lifted, door)
+        ground.alpha_composite(Image.fromarray(np.dstack([printed, np.minimum(shown, 255 - gone)])).resize((w, h), Image.LANCZOS))
+        ground.convert("RGB").save(Path(preview) / f"{key}-lift.png")
+        ground = Image.new("RGBA", (w, h), (20, 14, 30, 255))
+        ground.alpha_composite(Image.fromarray(all_of_it).resize((w, h), Image.LANCZOS))
+        ground.convert("RGB").save(Path(preview) / f"{key}-whole.png")
+        Image.fromarray(rgb).save(Path(preview) / f"{key}-given.png")
+    if only_lift:
+        print(key, [round((OUT / f"{key}-{n}.webp").stat().st_size / 1024) for n in ("whole", "lift")], "KB")
+        return None
 
     # Small things are seen from close by, so they keep more pixels.
     shrink = 1.0
@@ -360,7 +449,9 @@ def build(key, world, preview):
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    preview = sys.argv[1] if len(sys.argv) > 1 else None
-    scenes = {key: build(key, world, preview) for key, world in WORLDS.items()}
-    target = ROOT / "src/crew/world/scenes.json"
-    target.write_text(json.dumps(scenes, indent=1) + "\n", encoding="utf-8", newline="\n")
+    only_lift = "--lift" in sys.argv
+    preview = next((arg for arg in sys.argv[1:] if arg != "--lift"), None)
+    scenes = {key: build(key, world, preview, only_lift) for key, world in WORLDS.items()}
+    if not only_lift:
+        target = ROOT / "src/crew/world/scenes.json"
+        target.write_text(json.dumps(scenes, indent=1) + "\n", encoding="utf-8", newline="\n")

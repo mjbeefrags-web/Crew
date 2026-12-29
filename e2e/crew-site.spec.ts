@@ -417,6 +417,69 @@ test.describe("the black hole", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a world opens on its whole print, walks in, and walks back out", async ({
+    page,
+  }) => {
+    await page.goto("/shop/mind-02-psychedelic-hoodie");
+    await page.getByRole("button", { name: /Enter its world/ }).click();
+    const world = page.getByRole("dialog", { name: /the world of/ });
+    await expect(world.locator("canvas.world-room[data-ready]")).toBeVisible();
+    const travel = world.getByRole("slider");
+    // In front of it, then inside, by itself.
+    await expect(travel).toHaveAttribute(
+      "aria-valuetext",
+      "In front of the print",
+    );
+    await expect(travel).toHaveAttribute("aria-valuetext", /^Inside/, {
+      timeout: 15_000,
+    });
+    // Back out, and it stays there.
+    await travel.press("Home");
+    await expect(travel).toHaveAttribute(
+      "aria-valuetext",
+      "In front of the print",
+      { timeout: 15_000 },
+    );
+    await expect(travel).toHaveValue("0");
+    await page.waitForTimeout(1500);
+    await expect(travel).toHaveValue("0");
+    // The next art starts at its whole print too.
+    await world
+      .getByRole("navigation", { name: "The five worlds" })
+      .getByRole("button")
+      .nth(2)
+      .click();
+    await expect(
+      world.getByRole("heading", { name: "Unfinished Evolution" }),
+    ).toBeVisible();
+    await expect(travel).toHaveAttribute(
+      "aria-valuetext",
+      "In front of the print",
+    );
+    await expect(travel).toHaveAttribute("aria-valuetext", /^Inside/, {
+      timeout: 20_000,
+    });
+  });
+
+  test("letting go in the doorway never leaves you standing in it", async ({
+    page,
+  }) => {
+    await page.goto("/shop/mind-03-psychedelic-hoodie");
+    await page.getByRole("button", { name: /Enter its world/ }).click();
+    const world = page.getByRole("dialog", { name: /the world of/ });
+    await expect(world.locator("canvas.world-room[data-ready]")).toBeVisible();
+    const travel = world.getByRole("slider");
+    await travel.press("Home");
+    await expect(travel).toHaveValue("0");
+    for (let press = 0; press < 7; press += 1) await travel.press("ArrowRight");
+    await page.waitForTimeout(2500);
+    const rested = await travel.inputValue();
+    await page.waitForTimeout(800);
+    await expect(travel).toHaveValue(rested);
+    // Of 100, the doorway is from 5 to 9 (scene.ts, "settled").
+    expect(Number(rested) <= 5 || Number(rested) >= 9).toBe(true);
+  });
+
   test("with reduced motion the world waits to be moved", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/shop/mind-04-psychedelic-hoodie");
