@@ -291,13 +291,16 @@ export function WorldCanvas({
 
     function tick(now: number) {
       frame = 0;
-      const step = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      const passed = Math.max(0, (now - last) / 1000);
+      const step = Math.min(0.05, passed);
+      // The way in keeps real time however few frames a machine can draw.
+      const real = Math.min(0.25, passed);
       last = now;
       since += step;
       const carry = riding.current.carried && !still;
       // Past the way in, the ride has the wheel (and the hourglass's clock).
       const free = !riding.current.held && !falling;
-      if (free && gather < 1) gather = Math.min(1, gather + step / GATHERING);
+      if (free && gather < 1) gather = Math.min(1, gather + real / GATHERING);
       // It walks in first; the ride begins inside.
       if (carry && free && !walking && travel < ENTER) walkIn();
       if (carry && walking && travel >= ENTER) walking = false;
@@ -335,14 +338,14 @@ export function WorldCanvas({
           if (waited > DWELL && !riding.current.last) fall();
         }
       } else if (walking) {
-        if (free && gather >= 1) walked += step * (carry ? BRISK : 1);
+        if (free && gather >= 1) walked += real * (carry ? BRISK : 1);
         travel = walk(walked);
         target = travel;
         if (walked >= WALK) walking = false;
       } else if (still) travel = target;
       else {
         if (!from && now - moved > LET_GO) target = settled(target);
-        travel += (target - travel) * (1 - Math.exp(-step * 5));
+        travel += (target - travel) * (1 - Math.exp(-real * 5));
       }
       const follow = still ? 1 : 1 - Math.exp(-step * 4);
       const drift = carry && !from ? gaze(law, since) : { x: 0, y: 0 };

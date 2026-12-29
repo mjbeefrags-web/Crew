@@ -386,6 +386,8 @@ test.describe("the black hole", () => {
   test("every print has a world you can travel with the keyboard", async ({
     page,
   }) => {
+    // Five walks in and five trips to the hole, without a graphics card in CI.
+    test.setTimeout(90_000);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     for (const n of [1, 2, 3, 4, 5]) {
@@ -420,6 +422,7 @@ test.describe("the black hole", () => {
   test("a world opens on its whole print, walks in, and walks back out", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.goto("/shop/mind-02-psychedelic-hoodie");
     await page.getByRole("button", { name: /Enter its world/ }).click();
     const world = page.getByRole("dialog", { name: /the world of/ });
