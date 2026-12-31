@@ -10,7 +10,7 @@ import {
 import { isSoldOut, unitPrice } from "../lib/catalog";
 import { useCrewUi } from "../state/ui";
 import { Price } from "../ui/Price";
-import { leadColour } from "../ui/ProductCard";
+import { leadColour } from "../lib/lead";
 import { Dialog } from "../ui/Dialog";
 import { CartLines, Totals, useCartView } from "./CartLines";
 import { formatMinor } from "../lib/money";

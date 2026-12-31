@@ -9,7 +9,14 @@
  */
 import { createStarField } from "./stars";
 
-type Particle = { r: number; theta: number; size: number; warmth: number };
+type Particle = {
+  r: number;
+  theta: number;
+  size: number;
+  warmth: number;
+  /** Its print's colour, when it came out of one. */
+  own?: readonly [number, number, number];
+};
 
 const TILT = 0.36;
 const SIN_I = Math.sqrt(1 - TILT * TILT);
@@ -43,6 +50,8 @@ export function createCanvasHole(
   ctx: CanvasRenderingContext2D,
   centre: () => readonly [number, number],
   scale: () => number,
+  /** The prints' colours, for the hole that ate them. */
+  eaten?: readonly string[],
 ): Canvas2dHole {
   let particles: Particle[] = [];
   let width = 0;
@@ -58,6 +67,18 @@ export function createCanvasHole(
       size: 0.8 + Math.random() * 1.7,
       warmth: Math.random(),
     }));
+    // A strand per colour, from the inside out, as in the painted disk.
+    if (eaten)
+      for (const particle of particles) {
+        const strand = Math.floor(
+          particle.r * 26 + (particle.theta / (Math.PI * 2)) * eaten.length,
+        );
+        const n = Number.parseInt(
+          eaten[(strand * 3) % eaten.length]!.slice(1),
+          16,
+        );
+        particle.own = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
   };
 
   const stroke = (
@@ -71,7 +92,7 @@ export function createCanvasHole(
     let alpha = Math.min(1, 0.12 + intensity * 0.75);
     const rx = particle.r * radius;
     const ry = rx * TILT;
-    const trail = 0.12;
+    const trail = eaten ? 0.34 : 0.12;
     ctx.lineWidth = particle.size;
     ctx.beginPath();
     if (ghost) {
@@ -92,7 +113,12 @@ export function createCanvasHole(
     const heat = Math.min(1, Math.max(0, (temperature - 0.35) / 1.0));
     const g = Math.round(110 + particle.warmth * 30 + heat * 110);
     const b = Math.round(40 + particle.warmth * 18 + heat * 170);
-    ctx.strokeStyle = `rgba(255, ${Math.min(g, 236)}, ${Math.min(b, 210)}, ${alpha.toFixed(3)})`;
+    const { own } = particle;
+    // Only the hottest goes pale.
+    const pale = Math.max(0, heat - 0.75) * 2;
+    ctx.strokeStyle = own
+      ? `rgba(${own.map((c) => Math.round(c + (255 - c) * pale)).join(", ")}, ${alpha.toFixed(3)})`
+      : `rgba(255, ${Math.min(g, 236)}, ${Math.min(b, 210)}, ${alpha.toFixed(3)})`;
     ctx.stroke();
   };
 
@@ -101,7 +127,7 @@ export function createCanvasHole(
       width = nextWidth;
       height = nextHeight;
       stars.resize(width, height);
-      if (!particles.length) seed(width < 520 ? 170 : 260);
+      if (!particles.length) seed((width < 520 ? 170 : 260) * (eaten ? 3 : 1));
     },
     setBackdrop(image) {
       backdrop = image;
@@ -128,9 +154,11 @@ export function createCanvasHole(
         cy,
         radius * 1.3,
       );
-      glow.addColorStop(0, "rgba(254, 198, 82, 0.22)");
-      glow.addColorStop(0.55, "rgba(255, 120, 60, 0.07)");
-      glow.addColorStop(1, "rgba(255, 120, 60, 0)");
+      const lit = eaten ? "240, 55, 170" : "254, 198, 82";
+      const faint = eaten ? "160, 70, 247" : "255, 120, 60";
+      glow.addColorStop(0, `rgba(${lit}, 0.22)`);
+      glow.addColorStop(0.55, `rgba(${faint}, 0.07)`);
+      glow.addColorStop(1, `rgba(${faint}, 0)`);
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 1.3, 0, Math.PI * 2);

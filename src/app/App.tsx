@@ -47,8 +47,12 @@ const ResetPasswordPage = lazy(() => account((m) => m.ResetPasswordPage));
 
 const content = <T,>(pick: (m: typeof import("../crew/pages/Content")) => T) =>
   import("../crew/pages/Content").then((m) => ({ default: pick(m) }));
-const AboutPage = lazy(() => content((m) => m.AboutPage));
-const ContactPage = lazy(() => content((m) => m.ContactPage));
+const AboutPage = lazy(() =>
+  import("../crew/pages/About").then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import("../crew/pages/Contact").then((m) => ({ default: m.ContactPage })),
+);
 const PolicyPage = lazy(() => content((m) => m.PolicyPage));
 
 const UnsubscribePage = lazy(() => content((m) => m.UnsubscribePage));

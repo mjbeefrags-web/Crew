@@ -1,0 +1,51 @@
+{
+  "prints": {
+    "mind-01": ["#efb620", "#fe6b0d"],
+    "mind-02": ["#46c3a5", "#f037aa"],
+    "mind-03": ["#fa43a6", "#a046f7"],
+    "mind-04": ["#2dbcba", "#f14f79"],
+    "mind-05": ["#fcc006", "#57b0c3"]
+  },
+  "meals": [
+    {
+      "thing": "clock",
+      "print": "mind-01",
+      "colour": "#fe6b0d"
+    },
+    {
+      "thing": "eye",
+      "print": "mind-02",
+      "colour": "#f037aa"
+    },
+    {
+      "thing": "tv-bars",
+      "print": "mind-03",
+      "colour": "#fa43a6"
+    },
+    {
+      "thing": "vinyl",
+      "print": "mind-04",
+      "colour": "#f14f79"
+    },
+    {
+      "thing": "round-door",
+      "print": "mind-05",
+      "colour": "#fcc006"
+    },
+    {
+      "thing": "hourglass",
+      "print": "mind-01",
+      "colour": "#efb620"
+    },
+    {
+      "thing": "disco",
+      "print": "mind-04",
+      "colour": "#2dbcba"
+    },
+    {
+      "thing": "keyhole",
+      "print": "mind-05",
+      "colour": "#57b0c3"
+    }
+  ]
+}

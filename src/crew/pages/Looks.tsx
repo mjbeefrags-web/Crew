@@ -19,7 +19,7 @@ import { thing, THINGS } from "../data/things";
 import { colourInStock, unitPrice, useAllProducts } from "../lib/catalog";
 import { preloadProductPage, useMorphLink } from "../lib/morph";
 import { Price } from "../ui/Price";
-import { leadColour } from "../ui/ProductCard";
+import { leadColour } from "../lib/lead";
 import { worldOf } from "../world/laws";
 import { Picture } from "../ui/Picture";
 import "../styles/looks.css";

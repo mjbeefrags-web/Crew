@@ -197,29 +197,25 @@ describe("shop", () => {
     );
   });
 
-  it("gives every piece in the unfiltered shop its own feature plate, alternating sides", async () => {
+  it("hangs every hoodie on the unfiltered shop's rail, ready to buy", async () => {
     renderApp("/shop");
-    await screen.findAllByRole(
-      "article",
-      { name: /Hoodie/ },
-      { timeout: 4000 },
+    const prints = within(
+      await screen.findByRole("group", { name: "Prints" }, { timeout: 4000 }),
+    ).getAllByRole("button");
+    expect(prints).toHaveLength(5);
+    // The one in front has its name, price, colours and sizes beside it.
+    const rack = document.querySelector<HTMLElement>(".rack")!;
+    expect(within(rack).getByRole("heading", { level: 2 })).toHaveTextContent(
+      "Time Doesn't Exist Here",
     );
-    const plates = [...document.querySelectorAll(".feature")];
-    expect(plates).toHaveLength(5);
-    expect(
-      plates.map((plate) => plate.classList.contains("feature--flip")),
-    ).toEqual([false, true, false, true, false]);
-    // Each plate carries the name, price and a link to the piece.
-    for (const plate of plates) {
-      expect(plate.querySelector(".feature-title a")).not.toBeNull();
-      expect(plate.querySelector(".feature-price")).not.toBeNull();
-      expect(plate.querySelector(".feature-cta")).toHaveAttribute(
-        "href",
-        expect.stringMatching(/^\/shop\//),
-      );
-    }
+    expect(rack.querySelector(".price")).not.toBeNull();
+    const colours = within(rack).getByRole("group", { name: /^Colour/ });
+    expect(within(colours).getAllByRole("radio")).toHaveLength(5);
+    await userEvent.click(prints[1]!);
+    expect(within(rack).getByRole("heading", { level: 2 })).toHaveTextContent(
+      "Life in Scroll",
+    );
     expect(document.querySelectorAll(".card")).toHaveLength(0);
-    expect(document.querySelector(".shop-total")).toHaveTextContent("5 pieces");
   });
 
   it("keeps the filter panel closed until asked, and opens it for a shared filtered link", async () => {
@@ -237,8 +233,8 @@ describe("shop", () => {
     await waitFor(() =>
       expect(screen.getByTestId("where")).toHaveTextContent("colour=Black"),
     );
-    // Filtering switches to the even grid: no featured plate.
-    await waitFor(() => expect(document.querySelector(".feature")).toBeNull());
+    // Filtering takes the rail down for the even grid.
+    await waitFor(() => expect(document.querySelector(".rack")).toBeNull());
     expect(
       screen.getByRole("button", { name: /Filter.*1 active/ }),
     ).toBeInTheDocument();
@@ -519,10 +515,12 @@ describe("about", () => {
       screen.getByRole("heading", { name: "The print is the piece" }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("listitem").filter((item) => item.closest(".index")),
+      screen
+        .getAllByRole("listitem")
+        .filter((item) => item.closest(".ab-worlds")),
     ).toHaveLength(5);
     // No invented history, founder story or production claims.
-    expect(document.querySelector(".about-owner")).toBeNull();
+    expect(document.querySelector(".ab-owner")).toBeNull();
     expect(
       screen.queryByText(
         /founded|founder|since 20|our mission|organic|cotton/i,

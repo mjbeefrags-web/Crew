@@ -1634,6 +1634,40 @@
     transform: scaleY(0.62);
   }
 
+  /* The one that ate the prints: their colours, round the ring. */
+  .horizon-first--ate::before {
+    background: conic-gradient(
+      from 40deg,
+      #46c3a5,
+      #a046f7,
+      #f037aa,
+      #fe6b0d,
+      #fcc006,
+      #f14f79,
+      #57b0c3,
+      #46c3a5
+    );
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      transparent 36%,
+      #000 44%,
+      transparent 74%
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      transparent 36%,
+      #000 44%,
+      transparent 74%
+    );
+    opacity: 0.8;
+  }
+
+  .horizon-first--ate::after {
+    box-shadow:
+      0 0 0 1.5px rgb(var(--rgb-star) / 0.85),
+      0 0 calc(var(--r) * 0.5) #f037aa;
+  }
+
   .horizon-first::after {
     width: calc(var(--r) * 2);
     height: calc(var(--r) * 2);
@@ -2880,61 +2914,6 @@
   }
 }
 
-@layer s15-about-contact {
-  /* ------------------------------------------------------------------ */
-
-  /* About, contact                                                      */
-
-  /* ------------------------------------------------------------------ */
-
-  /* About: an essay in five movements. Opening statement over the mark,
-   the print beside its words, the index of worlds, ordering on paper, and a
-   closing invitation back into the shop. */
-
-  .about {
-    display: grid;
-    gap: clamp(72px, 12vw, 176px);
-    padding-bottom: clamp(72px, 10vw, 140px);
-  }
-
-  .about > section {
-    width: 100%;
-    max-width: var(--wide);
-    margin: 0 auto;
-    padding: 0 var(--gutter);
-  }
-
-  .about-plate img {
-    aspect-ratio: 664 / 900;
-    object-fit: cover;
-    object-position: top;
-  }
-
-  .index li {
-    --tint: var(--disk);
-    border-bottom: 1px solid var(--star-line);
-  }
-
-  /* Contact: what to expect on the left, the form on paper to the right. */
-
-  .contact {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(32px, 6vw, 96px);
-    align-items: start;
-    width: 100%;
-    max-width: var(--wide);
-    margin: 0 auto;
-    padding: clamp(32px, 5vw, 72px) var(--gutter) 112px;
-  }
-
-  @media (max-width: 899px) {
-    .contact {
-      grid-template-columns: 1fr;
-    }
-  }
-}
-
 @layer s16-motion-preferences {
   /* Motion budget: scenes hold still while off screen (useScenePause).
      Important, so it outranks the animation shorthands in later layers
@@ -3480,8 +3459,7 @@
    dark page, and a slow lean-in on hover (fine pointers only). `scale`, not
    `transform`, so it composes with the label crop. */
 
-  .card-media::after,
-  .feature-photo::after {
+  .card-media::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -3490,14 +3468,12 @@
     pointer-events: none;
   }
 
-  .card-photo,
-  .feature-photo img {
+  .card-photo {
     transition: scale 600ms var(--ease-out);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .card-link:hover .card-photo,
-    .feature-photo:hover img {
+    .card-link:hover .card-photo {
       scale: 1.035;
     }
     .card-name {
@@ -3526,7 +3502,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .results-enter > .feature,
     .results-enter > li,
     .shop-filters,
     .shop-filters.is-closing,
@@ -3543,7 +3518,6 @@
     .shop-refine::after,
     .shop-search-clear,
     .card-photo,
-    .feature-photo img,
     .card-name {
       transition: none;
     }
@@ -3570,10 +3544,6 @@
 
   /* ------------------------------------------------------------------ */
 
-  .contact {
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  }
-
   @keyframes contact-rise {
     from {
       opacity: 0;
@@ -3587,20 +3557,11 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .contact-kicker-dot,
     .orbit-twinkle,
-    .orbit-stage,
     .orbit-earth,
-    .toon-land,
-    .toon-clouds,
-    .contact-hero-text > *,
-    .contact-facts > div,
-    .contact > .contact-panel,
     .field-grid > .span-2,
     .field-error,
-    .form-error,
-    .contact-send:disabled,
-    .contact-done {
+    .form-error {
       animation: none;
     }
   }
@@ -3840,26 +3801,6 @@
     .hd-menu:active .hd-menu-icon i {
       transform: none;
     }
-  }
-}
-
-@layer s23-about-finish-and {
-  /* ------------------------------------------------------------------ */
-
-  /* About: finish and motion                                           */
-
-  /* Words first, then the print as an object you could hold, then a    */
-
-  /* collection list where each row lights in its own world's colour.   */
-
-  /* Enters ease out; hover only on fine pointers; all off for reduced  */
-
-  /* motion. No new claims: every word here comes from the data.        */
-
-  /* ------------------------------------------------------------------ */
-
-  .about {
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   }
 }
 
@@ -5050,172 +4991,7 @@
 
   /* ------------------------------------------------------------------ */
 
-  .about {
-    overflow-x: clip; /* the tilted plate and the fan never widen the page */
-  }
-
   /* Reading progress, a hairline under the header. */
-
-  .about::before {
-    content: "";
-    position: fixed;
-    top: var(--header);
-    left: 0;
-    right: 0;
-    z-index: 5;
-    height: 2px;
-    background: linear-gradient(to right, var(--violet), var(--disk));
-    transform-origin: 0 50%;
-    transform: scaleX(0);
-    pointer-events: none;
-  }
-
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .about::before {
-        animation: about-progress linear both;
-        animation-timeline: scroll(root);
-      }
-      /* Hero exit: the lines part at different speeds, the mark sinks. */
-      .about-open {
-        view-timeline: --about-open;
-      }
-      .about-title-line {
-        animation:
-          about-rise 720ms var(--ease-out) backwards,
-          about-part linear both;
-        animation-timeline: auto, --about-open;
-        animation-range:
-          normal,
-          exit 0% exit 100%;
-      }
-      .about-title-line:nth-child(1) {
-        --part: -6vw;
-      }
-      .about-title-line:nth-child(2) {
-        --part: 4vw;
-      }
-      .about-title-line:nth-child(3) {
-        --part: -2vw;
-      }
-      .about-mark {
-        animation:
-          about-fade 1400ms ease-out backwards,
-          about-sink linear both;
-        animation-timeline: auto, --about-open;
-        animation-range:
-          normal,
-          exit 0% exit 100%;
-      }
-      /* The print straightens and settles as it arrives. */
-      .about-plate img {
-        animation: about-settle linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 40%;
-      }
-      .about-print-copy > * {
-        animation: about-arrive linear both;
-        animation-timeline: view();
-      }
-      .about-print-copy > :nth-child(1) {
-        animation-range: entry 10% cover 30%;
-      }
-      .about-print-copy > :nth-child(2) {
-        animation-range: entry 25% cover 38%;
-      }
-      .about-print-copy > :nth-child(3) {
-        animation-range: entry 40% cover 46%;
-      }
-      /* The pull quote fills with the print's colour as it is read. */
-      .about-quote p {
-        /* Reach under the hanging opening quote so it fills too. */
-        margin-left: -0.5em;
-        padding-left: 0.5em;
-        background: linear-gradient(
-            to right,
-            var(--star) 50%,
-            rgb(var(--rgb-star) / 0.28) 50%
-          )
-          100% 0 / 200% 100% no-repeat;
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-        animation: about-fill linear both;
-        animation-timeline: view();
-        animation-range: cover 25% cover 55%;
-      }
-      /* The collection: rows slide in, thumbnails untwist, a line grows. */
-      .index {
-        position: relative;
-        view-timeline: --about-index;
-      }
-      .index::before {
-        content: "";
-        position: absolute;
-        left: -18px;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        border-radius: 2px;
-        background: linear-gradient(to bottom, var(--violet), var(--disk));
-        transform-origin: 50% 0;
-        animation: about-grow linear both;
-        animation-timeline: --about-index;
-        animation-range: entry 40% exit 10%;
-      }
-      .index > li {
-        animation: about-slide linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 90%;
-      }
-      .index-row img {
-        animation: about-untwist linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 35%;
-      }
-      .about > .about-order {
-        animation: about-arrive linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 30%;
-      }
-      /* Close: the heading grows into place and the fan opens. */
-      .about-close h2 {
-        animation: about-grow-in linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 40%;
-      }
-      .about-fan img {
-        animation: about-fan linear both;
-        animation-timeline: view();
-        animation-range: entry 10% cover 50%;
-      }
-    }
-  }
-
-  @media (max-width: 899px) {
-    .index::before {
-      left: -10px;
-    }
-  }
-
-  @keyframes about-progress {
-    to {
-      transform: scaleX(1);
-    }
-  }
-
-  @keyframes about-grow {
-    from {
-      transform: scaleY(0);
-    }
-  }
-
-  @keyframes about-slide {
-    from {
-      transform: translateX(10%);
-      opacity: 0;
-    }
-  }
 }
 
 @layer s27-the-logo-s {
@@ -5586,12 +5362,6 @@
   /* css-lint: end */
 }
 
-@layer s30-brand-type-and {
-  /* ------------------------------------------------------------------ */
-
-  /* Brand type and badge                                               */
-}
-
 @layer s31-shout-every-page {
   /* ------------------------------------------------------------------ */
 
@@ -5609,7 +5379,6 @@
 
   /* Slogan: small labels over titles, set like "HAS NO FIXED FORM". */
 
-  .contact-kicker,
   .buy-world {
     font-family: var(--slogan);
     font-weight: 700;

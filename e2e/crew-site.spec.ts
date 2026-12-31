@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** The home page scroll flight (VITE_FEATURE_VOYAGE, on unless set to false). */
 const VOYAGE = process.env.VITE_FEATURE_VOYAGE !== "false";
@@ -101,8 +101,8 @@ test("mobile menu opens, traps focus and closes with Escape", async ({
 
 test("shop filters live in the URL and survive a reload", async ({ page }) => {
   await page.goto("/shop");
-  // Unfiltered: every piece gets its own feature plate.
-  await expect(page.locator(".feature")).toHaveCount(5);
+  // Unfiltered: everything hangs on the rail.
+  await expect(prints(page)).toHaveCount(5);
   await expect(page.locator(".card")).toHaveCount(0);
 
   const toggle = page.getByRole("button", { name: /^Filter/ });
@@ -114,7 +114,7 @@ test("shop filters live in the URL and survive a reload", async ({ page }) => {
   await expect(page).toHaveURL(/colour=Black/);
   await expect(page).toHaveURL(/size=XL/);
   await expect(page).toHaveURL(/sort=name/);
-  await expect(page.locator(".feature")).toHaveCount(0);
+  await expect(prints(page)).toHaveCount(0);
   await expect(page.locator(".grid .card").first()).toBeVisible();
 
   await page.reload();
@@ -140,142 +140,168 @@ test("shop filters live in the URL and survive a reload", async ({ page }) => {
   await expect(page).toHaveURL(/\/shop$/);
 });
 
-test("the shop opens on all five pieces and takes you to the one you pick", async ({
+/** The Shop's five print buttons, and the hoodie in front. */
+const prints = (page: Page) =>
+  page.getByRole("group", { name: "Prints" }).getByRole("button");
+const inFront = (page: Page, name: string, colour: string) =>
+  Promise.all([
+    expect(page.locator(".rack h2")).toHaveText(name),
+    expect(
+      page.locator(".rack").getByRole("radio", { name: colour }),
+    ).toBeChecked(),
+  ]);
+/** The rail is drawn (or, without a graphics chip, its picture is up). */
+const railUp = (page: Page) =>
+  expect(page.locator(".rack-front")).toHaveJSProperty("complete", true);
+
+test("the shop opens with everything you need to buy on the first screen", async ({
   page,
 }) => {
-  await page.goto("/shop");
-  const pieces = page.locator(".lineup a");
-  await expect(pieces).toHaveCount(5);
-  const height = page.viewportSize()!.height;
-  for (const box of await pieces.evaluateAll((all) =>
-    all.map((piece) => piece.getBoundingClientRect().top),
-  ))
-    expect(box).toBeLessThan(height);
-
-  await pieces.nth(3).click();
-  const stage = page.locator(".feature").nth(3);
-  // It lands clear of the header and the rail, whole photo in view.
-  await expect
-    .poll(async () => {
-      const photo = (await stage.locator(".feature-photo").boundingBox())!;
-      const bar = (await page.locator(".shop-bar").boundingBox())!;
-      return (
-        photo.y >= bar.y + bar.height - 1 && photo.y + photo.height <= height
-      );
-    })
-    .toBe(true);
-  await expect(
-    page.getByRole("navigation", { name: "Pieces" }).locator("[aria-current]"),
-  ).toHaveText("Lost in the Frequency");
-
-  // Same piece, other views.
-  const photo = stage.locator(".feature-photo img");
-  const back = await photo.getAttribute("src");
-  await stage.getByRole("button", { name: "Print" }).click();
-  await expect(photo).not.toHaveAttribute("src", back!);
-
-  // Filtering from down here brings the results to you.
-  await page.getByRole("button", { name: /^Filter/ }).click();
-  await page
-    .locator("#shop-filters")
-    .getByRole("button", { name: "Black", exact: true })
-    .click();
-  await expect(page.locator(".grid .card").first()).toBeInViewport();
-});
-
-test("the shop moves with the scroll: a piece opens in, its photo drifts", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/shop");
-  const stage = page.locator(".feature").first();
-  await expect(stage).toBeAttached();
-  /** With the piece's top edge this far down the screen (0 top, 1 bottom). */
-  const at = async (share: number) => {
-    await stage.evaluate((piece, down) => {
-      const top = piece.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({
-        top: top - window.innerHeight * down,
-        behavior: "instant",
-      });
-    }, share);
-    // Scroll timelines catch up on the next frames.
-    await page.evaluate(
-      () =>
-        new Promise((done) =>
-          requestAnimationFrame(() => requestAnimationFrame(done)),
-        ),
-    );
-    return stage.evaluate((piece) => ({
-      opacity: Number(
-        getComputedStyle(piece.querySelector(".feature-media")!).opacity,
-      ),
-      drift: getComputedStyle(piece.querySelector(".feature-frame img")!)
-        .translate,
-    }));
-  };
-  const entering = await at(0.8);
-  const landed = await at(0.15);
-  expect(entering.opacity).toBeLessThan(0.9);
-  expect(landed.opacity).toBe(1);
-  expect(entering.drift).not.toBe(landed.drift);
-});
-
-test("the shop never holds still: every stretch of scroll moves a piece", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/shop");
-  const stage = page.locator(".feature").nth(1);
-  await expect(stage).toBeAttached();
-  const looks: string[] = [];
-  for (const down of [0.9, 0.7, 0.5, 0.3, 0.15, 0, -0.2, -0.4]) {
-    looks.push(
-      await stage.evaluate(async (piece, share) => {
-        const top = piece.getBoundingClientRect().top + window.scrollY;
-        window.scrollTo({
-          top: top - window.innerHeight * share,
-          behavior: "instant",
-        });
-        await new Promise((done) =>
-          requestAnimationFrame(() => requestAnimationFrame(done)),
-        );
-        const pop = getComputedStyle(piece.querySelector(".pop")!);
-        const media = getComputedStyle(piece.querySelector(".feature-media")!);
-        return `${pop.translate} ${media.transform}`;
-      }, down),
-    );
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/shop");
+    const rack = page.locator(".rack");
+    await expect(prints(page)).toHaveCount(5);
+    for (const part of [
+      prints(page).last(),
+      rack.locator(".price"),
+      rack.locator(".rack-colours"),
+      rack.locator(".rack-sizes"),
+      rack.getByRole("button", { name: "Add to cart" }),
+    ]) {
+      const box = (await part.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
   }
-  expect(new Set(looks).size).toBe(looks.length);
 });
 
-test("pointing at a piece sets off a supernova in the shop's sky", async ({
+test("prints, colours, arrows and keys all move the shop's rail", async ({
   page,
-  isMobile,
 }) => {
-  test.skip(isMobile, "phones light the sky as a piece arrives");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/shop");
-  const sky = page.locator(".shop-sky");
-  await expect(sky).toHaveAttribute("data-sky", /live|painted/);
-  await page.locator(".lineup-piece").nth(2).hover();
-  await expect(sky).toHaveAttribute("data-nova", "lineup-piece");
+  await railUp(page);
+  const rack = page.locator(".rack");
+  await prints(page).nth(1).click();
+  await inFront(page, "Life in Scroll", "Deep Red");
+  await rack.getByRole("radio", { name: "White" }).check({ force: true });
+  await inFront(page, "Life in Scroll", "White");
+  await expect(page).toHaveURL(/\?hoodie=mind-02-white$/);
+
+  const next = rack.getByRole("button", { name: "Next hoodie" });
+  await next.click();
+  const after = await rack.locator("h2").textContent();
+  expect(after).not.toBe("Life in Scroll");
+  await page.keyboard.press("ArrowLeft");
+  await inFront(page, "Life in Scroll", "White");
+
+  // Tapped faster than the rail can turn: it ends on the last one.
+  for (const index of [0, 2, 4, 3]) await prints(page).nth(index).click();
+  await inFront(page, "Lost in the Frequency", "White");
+  await expect(page).toHaveURL(/\?hoodie=mind-04-white$/);
+  await page.reload();
+  await inFront(page, "Lost in the Frequency", "White");
 });
 
-test("the shop's sky is one still picture for reduced motion", async ({
+test("the rail follows a sideways drag and leaves the page's scroll alone", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/shop");
-  const sky = page.locator(".shop-sky");
-  await expect(sky).toHaveAttribute("data-sky", /live|painted/);
-  await page.locator(".lineup-piece").nth(2).hover();
-  await page.waitForTimeout(500);
-  await expect(sky).not.toHaveAttribute("data-nova");
-  await expect(page.locator(".feature-media").first()).toHaveCSS(
-    "transform",
-    "none",
-  );
+  await railUp(page);
+  const hand = page.locator(".rack-hand");
+  await expect(hand).toHaveCSS("touch-action", "pan-y");
+  const before = await page.locator(".rack h2").textContent();
+  await page.mouse.move(700, 400);
+  await page.mouse.down();
+  await page.mouse.move(420, 404, { steps: 8 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/hoodie=mind-/);
+  await expect(page.locator(".rack h2")).not.toHaveText(before!);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+});
+
+test("a hoodie goes in the cart from the rail, and Back returns to it", async ({
+  page,
+}) => {
+  await page.goto("/shop?hoodie=mind-03-petrol-blue");
+  await inFront(page, "Unfinished Evolution", "Petrol Blue");
+  const rack = page.locator(".rack");
+  await rack.getByRole("button", { name: "Add to cart" }).click();
+  await expect(rack.getByRole("alert")).toHaveText("Choose a size first.");
+  await rack.getByRole("radio", { name: "M", exact: true }).check({
+    force: true,
+  });
+  await expect(rack.getByRole("alert")).toHaveText("");
+
+  await rack.getByRole("link", { name: "See this hoodie" }).click();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Unfinished Evolution Hoodie",
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Petrol Blue" })).toBeChecked();
+  await page.goBack();
+  await inFront(page, "Unfinished Evolution", "Petrol Blue");
+
+  await rack.getByRole("radio", { name: "M", exact: true }).check({
+    force: true,
+  });
+  await rack.getByRole("button", { name: "Add to cart" }).click();
+  const cart = page.getByRole("dialog", { name: "Cart" });
+  await expect(cart).toContainText("Unfinished Evolution Hoodie");
+  await expect(cart).toContainText("Petrol Blue, size M");
+  // It left the rail, so the next one is in front.
+  await expect(rack.locator("h2")).not.toHaveText("Unfinished Evolution");
+  await expect(cart.locator(".cart-line, .line")).toHaveCount(1);
+});
+
+test("a link to a hoodie that is not there opens the first one", async ({
+  page,
+}) => {
+  await page.goto("/shop?hoodie=mind-09-green");
+  await inFront(page, "Time Doesn't Exist Here", "Deep Red");
+});
+
+test("with reduced motion the rail changes at once, without sliding", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/shop");
+  await railUp(page);
+  await prints(page).nth(4).click();
+  await inFront(page, "Too Many Tabs", "Deep Red");
+  await expect(page).toHaveURL(/hoodie=mind-05-deep-red$/, { timeout: 1500 });
+  await context.close();
+});
+
+test("without WebGL the shop still shows the rail and sells from it", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      kind: string,
+      ...rest: unknown[]
+    ) {
+      if (kind.startsWith("webgl")) return null;
+      return (real as (...all: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof real;
+  });
+  await page.goto("/shop");
+  const front = page.locator(".rack-front");
+  await expect(front).toHaveCSS("opacity", "1");
+  await expect(page.locator(".rack-row")).toHaveJSProperty("complete", true);
+  await prints(page).nth(2).click();
+  await inFront(page, "Unfinished Evolution", "Deep Red");
+  await expect(front).toHaveAttribute("src", /mind-03-deep-red-1024/);
 });
 
 test("a product page never runs off a phone's edge, signed out included", async ({
@@ -308,7 +334,7 @@ test("about and contact are keyboard reachable and honest", async ({
       name: "CREW is psychedelic streetwear.",
     }),
   ).toBeVisible();
-  await expect(page.locator(".index-row")).toHaveCount(5);
+  await expect(page.locator(".ab-worlds li")).toHaveCount(5);
   await page.goto("/contact");
   await page.getByRole("radio", { name: "Something else" }).focus();
   await page.keyboard.press("ArrowLeft");
@@ -319,7 +345,7 @@ test("about and contact are keyboard reachable and honest", async ({
   await page.getByRole("radio", { name: "An order" }).check();
   await expect(page.getByLabel(/Order reference/)).toBeVisible();
   await page.getByLabel("Message").fill("Hello there");
-  await expect(page.locator(".field-count")).toHaveText("11 / 4,000");
+  await expect(page.locator(".ct-count")).toHaveText("11 / 4,000");
 });
 
 test.describe("the black hole", () => {
@@ -334,7 +360,9 @@ test.describe("the black hole", () => {
     );
   });
 
-  test("never starts WebGL on a phone", async ({ browser }) => {
+  test("is drawn in 2D on a phone without graphics hardware", async ({
+    browser,
+  }) => {
     const context = await browser.newContext({
       viewport: { width: 375, height: 812 },
       isMobile: true,
@@ -351,6 +379,33 @@ test.describe("the black hole", () => {
       "webgl",
     );
     await context.close();
+  });
+
+  test("the cart's hole keeps its own gold and never blows out to white", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/cart");
+    const hole = page.locator("canvas.horizon");
+    await expect(hole).toHaveAttribute("data-lit", "");
+    await page.waitForTimeout(600);
+    const shot = (await hole.screenshot()).toString("base64");
+    const white = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      const { data: px } = ctx.getImageData(0, 0, image.width, image.height);
+      let count = 0;
+      for (let i = 0; i < px.length; i += 4)
+        if (Math.min(px[i]!, px[i + 1]!, px[i + 2]!) > 250) count += 1;
+      return count / (px.length / 4);
+    }, shot);
+    expect(white).toBeLessThan(0.02);
   });
 
   test("shows a still frame when the visitor prefers reduced motion", async ({
@@ -550,6 +605,24 @@ test("one colour changes all five hoodies, and goes with you", async ({
   await expect(page.getByRole("radio", { name: "Deep Red" })).toBeChecked();
 });
 
+test("Home's rail opens the shop with that hoodie in front", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const band = page.getByRole("region", { name: "Every print, in every" });
+  const white = band.getByRole("link", { name: "Lost in the Frequency" });
+  await white.scrollIntoViewIfNeeded();
+  await expect(band.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
+  await white.click();
+  await inFront(page, "Lost in the Frequency", "White");
+  await page
+    .locator(".rack")
+    .getByRole("link", { name: "See this hoodie" })
+    .click();
+  // Its colours are chosen by looking at the hoodie in them.
+  await expect(page.locator(".opt-colours .colour-photo img")).toHaveCount(5);
+});
+
 test("the account tag takes the name as it is typed", async ({ page }) => {
   await page.goto("/register");
   await expect(
@@ -605,7 +678,7 @@ test.describe("product page", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/shop");
+    await page.goto("/shop?colour=Black");
     await page.evaluate(() => {
       const w = window as unknown as { morphs: string[] };
       w.morphs = [];
@@ -617,7 +690,7 @@ test.describe("product page", () => {
         return transition;
       }) as typeof document.startViewTransition;
     });
-    await page.locator(".feature-title a").first().click();
+    await page.locator(".grid .card-link").first().click();
     await expect(page).toHaveURL(/\/shop\/mind-/);
     await expect
       .poll(() =>
@@ -648,7 +721,7 @@ test.describe("product page", () => {
       viewport: { width: 1440, height: 900 },
     });
     const page = await context.newPage();
-    await page.goto("/shop");
+    await page.goto("/shop?colour=Black");
     await page.evaluate(() => {
       (window as unknown as { morphs: number }).morphs = 0;
       const start = document.startViewTransition.bind(document);
@@ -657,7 +730,7 @@ test.describe("product page", () => {
         return start(update);
       }) as typeof document.startViewTransition;
     });
-    await page.locator(".feature-title a").first().click();
+    await page.locator(".grid .card-link").first().click();
     await expect(page).toHaveURL(/\/shop\/mind-/);
     expect(
       await page.evaluate(
@@ -732,10 +805,13 @@ test.describe("product page", () => {
     await expect(bar).not.toHaveAttribute("data-show", "");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(bar).toHaveAttribute("data-show", "");
+    // The sizes open in the bar itself: the page stays where it is.
+    const before = await page.evaluate(() => window.scrollY);
     await bar.getByRole("button", { name: "Choose a size" }).tap();
-    await expect(page.locator("input[name=size]:focus")).toHaveCount(1);
-    await page.locator("input[name=size][value=M]").check();
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.locator("input[name=bar-size]:focus")).toHaveCount(1);
+    await bar.locator("input[name=bar-size][value=M]").check();
+    await expect(page.locator("input[name=size][value=M]")).toBeChecked();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
     await bar.getByRole("button", { name: "Add to cart" }).tap();
     const drawer = page.getByRole("dialog", { name: "Cart" });
     await expect(
@@ -817,7 +893,12 @@ test("the same journey on a phone, by keyboard alone, with reduced motion", asyn
     throw new Error(`Tab never reached ${target}`);
   };
   await page.goto("/shop");
-  await tabTo(page.locator('a.feature-cta[href^="/shop/mind-02"]'));
+  await tabTo(prints(page).nth(1));
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".rack h2")).toHaveText("Life in Scroll");
+  await tabTo(
+    page.locator(".rack").getByRole("link", { name: "See this hoodie" }),
+  );
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/shop\/mind-02/);
   await expect(page.locator("main h1")).toBeVisible();

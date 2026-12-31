@@ -17,10 +17,11 @@ import { carryMe, middleOf, readyToCarry } from "../lib/carry";
 import { hear, useSound } from "../sound/sound";
 import { unitPrice, useAllProducts } from "../lib/catalog";
 import { Price } from "../ui/Price";
-import { leadColour } from "../ui/ProductCard";
+import { leadColour } from "../lib/lead";
 import { photoFor } from "../data/editorial";
 import { psychedelicThumb } from "../../data/psychedelic";
 import { DropInColour } from "../ui/DropInColour";
+import { RailBand } from "../ui/RailBand";
 import { PrintLoupe } from "../ui/PrintLoupe";
 import { worldOf } from "../world/scene";
 
@@ -335,6 +336,7 @@ export function HomePage() {
       <section className="hz" aria-labelledby="hz-title">
         <Horizon
           className="hz-canvas"
+          ate
           backdrop={{ kind: "mark" }}
           placement={HOLE}
           pointer
@@ -393,6 +395,8 @@ export function HomePage() {
           </a>
         )}
       </section>
+
+      <RailBand products={pieces.flatMap(({ product }) => product ?? [])} />
 
       {/* v2: the scroll flight around the black hole. Off with VITE_FEATURE_VOYAGE=false. */}
       {FEATURES.voyage && (
