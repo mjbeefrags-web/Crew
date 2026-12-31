@@ -519,10 +519,12 @@ describe("about", () => {
       screen.getByRole("heading", { name: "The print is the piece" }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("listitem").filter((item) => item.closest(".index")),
+      screen
+        .getAllByRole("listitem")
+        .filter((item) => item.closest(".ab-worlds")),
     ).toHaveLength(5);
     // No invented history, founder story or production claims.
-    expect(document.querySelector(".about-owner")).toBeNull();
+    expect(document.querySelector(".ab-owner")).toBeNull();
     expect(
       screen.queryByText(
         /founded|founder|since 20|our mission|organic|cotton/i,
