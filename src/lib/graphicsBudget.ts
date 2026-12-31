@@ -78,7 +78,7 @@ const SCENE_BUDGETS: Record<SceneKind, Record<GraphicsQuality, SceneBudget>> = {
   // own pace; Horizon.tsx says when.
   hole: {
     full: { fps: 120, maxPixelRatio: 2, animate: true },
-    balanced: { fps: 120, maxPixelRatio: 2, animate: true },
+    balanced: { fps: 60, maxPixelRatio: 1, animate: true },
     still: { fps: 0, maxPixelRatio: 2, animate: false },
   },
 };

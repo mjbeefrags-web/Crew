@@ -289,46 +289,53 @@ void main() {
   float near3 = 1e4;
   if (unseen) captured = true;
   float t = uTime * TIME_SCALE;
+  // A ray whose impact parameter is beyond the disk and heads outward never
+  // returns: it sees only background sky. Skip the 300-step march entirely.
+  // This is most pixels on a phone screen, so it is the biggest single
+  // saving for mobile frame rate.
+  bool skipMarch = b > R_OUT + 2.0 && dot(pos, vel) > 0.0;
 
-  for (int i = 0; i < 300; i++) {
-    if (captured) break;
-    float r = length(pos);
-    rMin = min(rMin, r);
-    near3 = min(near3, abs(r - 3.0));
-    // Into the horizon going inward (traced back: it came from there). A ray
-    // from a camera already inside starts out through it, going outward.
-    if (r < HORIZON && dot(pos, vel) < 0.0) { captured = true; break; }
-    if (r > escape && dot(pos, vel) > 0.0) break;
-    // Step in path length: near a close camera rays start faster than 1.
-    float dt = clamp(0.05 * uStepScale * (r - 1.6), 0.012, 3.0) / max(length(vel), 1.0);
-    vec3 acc = -3.0 * h2 * pos / (r * r * r * r * r);
-    vec3 vHalf = vel + 0.5 * dt * acc;
-    vec3 next = pos + dt * vHalf;
-    float rn = length(next);
-    vel = vHalf + 0.5 * dt * (-3.0 * h2 * next / (rn * rn * rn * rn * rn));
+  if (!skipMarch && !captured) {
+    for (int i = 0; i < 300; i++) {
+      if (captured) break;
+      float r = length(pos);
+      rMin = min(rMin, r);
+      near3 = min(near3, abs(r - 3.0));
+      // Into the horizon going inward (traced back: it came from there). A ray
+      // from a camera already inside starts out through it, going outward.
+      if (r < HORIZON && dot(pos, vel) < 0.0) { captured = true; break; }
+      if (r > escape && dot(pos, vel) > 0.0) break;
+      // Step in path length: near a close camera rays start faster than 1.
+      float dt = clamp(0.05 * uStepScale * (r - 1.6), 0.012, 3.0) / max(length(vel), 1.0);
+      vec3 acc = -3.0 * h2 * pos / (r * r * r * r * r);
+      vec3 vHalf = vel + 0.5 * dt * acc;
+      vec3 next = pos + dt * vHalf;
+      float rn = length(next);
+      vel = vHalf + 0.5 * dt * (-3.0 * h2 * next / (rn * rn * rn * rn * rn));
 
-    if (pos.z * next.z < 0.0) {
-      vec3 hit = mix(pos, next, pos.z / (pos.z - next.z));
-      float rh = length(hit);
-      float body = smoothstep(R_IN - 0.15, R_IN + 0.15, rh) * (1.0 - smoothstep(R_OUT * 0.5, R_OUT, rh));
-      if (body > 0.0) {
-        float omega = pow(rh, -1.5);
-        float g = sqrt(1.0 - 3.0 / rh) / (1.0 - omega * lambda) * gLight;
-        float F = flux(rh);
-        float phi = atan(hit.y, hit.x);
-        float density = gas(rh, phi, t) + flareAt(rh, phi, omega, TIME_SCALE);
-        float g2 = g * g;
-        // Observed intensity ∝ g⁴ × emitted; colour temperature ∝ g·T(r).
-        float level = pow(F * g2 * g2 * density, 0.7);
-        float temperature = g * pow(F, 0.25) * (0.88 + 0.22 * density);
-        // Thin where the gas is thin: the lensed far side shows through.
-        float alpha = body * clamp(density * 0.75, 0.0, 0.92);
-        light += through * ramp(temperature) * level * 2.6 * body;
-        through *= 1.0 - alpha;
-        if (through < 0.02) break;
+      if (pos.z * next.z < 0.0) {
+        vec3 hit = mix(pos, next, pos.z / (pos.z - next.z));
+        float rh = length(hit);
+        float body = smoothstep(R_IN - 0.15, R_IN + 0.15, rh) * (1.0 - smoothstep(R_OUT * 0.5, R_OUT, rh));
+        if (body > 0.0) {
+          float omega = pow(rh, -1.5);
+          float g = sqrt(1.0 - 3.0 / rh) / (1.0 - omega * lambda) * gLight;
+          float F = flux(rh);
+          float phi = atan(hit.y, hit.x);
+          float density = gas(rh, phi, t) + flareAt(rh, phi, omega, TIME_SCALE);
+          float g2 = g * g;
+          // Observed intensity ∝ g⁴ × emitted; colour temperature ∝ g·T(r).
+          float level = pow(F * g2 * g2 * density, 0.7);
+          float temperature = g * pow(F, 0.25) * (0.88 + 0.22 * density);
+          // Thin where the gas is thin: the lensed far side shows through.
+          float alpha = body * clamp(density * 0.75, 0.0, 0.92);
+          light += through * ramp(temperature) * level * 2.6 * body;
+          through *= 1.0 - alpha;
+          if (through < 0.02) break;
+        }
       }
+      pos = next;
     }
-    pos = next;
   }
 
   // Where the ray ends up, and how that changes per CSS pixel (taken here,

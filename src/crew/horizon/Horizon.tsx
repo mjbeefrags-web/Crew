@@ -157,6 +157,9 @@ export function Horizon({
    *  and is still eating. */
   ate?: boolean;
 }) {
+  const coarse =
+    typeof window !== "undefined" &&
+    (window.matchMedia?.("(pointer: coarse)").matches ?? false);
   const ref = useRef<HTMLCanvasElement | null>(null);
   // Set when there is no graphics context here: the 2D hole takes over (on a
   // fresh canvas, since one that has held WebGL can't give a 2D context).
@@ -201,8 +204,10 @@ export function Horizon({
     // A still one shows the disk already wound up.
     if (!animate()) time = 6;
     // As sharp as the screen, up to two pixels per CSS pixel; a slow machine
-    // steps down from there (adapt.ts).
-    let sharpest = SHARPEST;
+    // steps down from there (adapt.ts). Phones render at one pixel per CSS
+    // pixel: the hole still looks sharp on a phone screen, and it quarters the
+    // fragment work so the shader can hold a steady frame rate.
+    let sharpest = coarse ? 1 : SHARPEST;
     const ratio = () =>
       Math.min(
         window.devicePixelRatio || 1,
@@ -296,7 +301,9 @@ export function Horizon({
         // Its pace: 60 a second, then a fast screen's own once proven.
         let fast = false;
         let proven = 0;
-        const pace = () => (fast ? FAST_FPS : STEADY_FPS);
+        // A phone never chases 120 fps: it overheats, throttles, and lags.
+        // Stay at a steady 60; only a plugged-in screen gets the fast pace.
+        const pace = () => (coarse ? STEADY_FPS : fast ? FAST_FPS : STEADY_FPS);
         let eased = false;
         let easedUntil = 0;
         let skipped = false;
