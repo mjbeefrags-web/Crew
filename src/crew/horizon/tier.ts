@@ -25,13 +25,10 @@ export function rayTier(
     connection?: { saveData?: boolean };
   };
   const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-  // Only truly low-end devices get stills: 2 GB RAM or 2 cores. Everything
-  // else gets the live WebGL black hole at full quality, with the shader
-  // stepping its own resolution down if frames run late.
   if (
     coarse &&
     nav.deviceMemory !== undefined &&
-    (nav.deviceMemory <= 2 || (nav.hardwareConcurrency || 8) <= 2)
+    (nav.deviceMemory <= 3 || (nav.hardwareConcurrency || 8) <= 4)
   )
     return "small";
   if (nav.connection?.saveData === true) return "save-data";

@@ -289,27 +289,18 @@ void main() {
   float near3 = 1e4;
   if (unseen) captured = true;
   float t = uTime * TIME_SCALE;
-  // A ray whose impact parameter is beyond the disk and heads outward never
-  // returns: it sees only background sky. Skip the 300-step march entirely.
-  // This is most pixels on a phone screen, so it is the biggest single
-  // saving for mobile frame rate.
-  bool skipMarch = b > R_OUT + 2.0 && dot(pos, vel) > 0.0;
 
-  if (!skipMarch && !captured) {
-    for (int i = 0; i < 180; i++) {
-      if (captured) break;
-      float r = length(pos);
-      rMin = min(rMin, r);
-      near3 = min(near3, abs(r - 3.0));
-      // Into the horizon going inward (traced back: it came from there). A ray
-      // from a camera already inside starts out through it, going outward.
-      if (r < HORIZON && dot(pos, vel) < 0.0) { captured = true; break; }
-      if (r > escape && dot(pos, vel) > 0.0) break;
-      // Heading outward past the disk's reach: can't hit the gas or be
-      // captured, so stop marching. Most sky pixels exit here.
-      if (dot(pos, vel) > 0.0 && b > R_OUT && r > rCam * 1.2) break;
-      // Step in path length: near a close camera rays start faster than 1.
-      float dt = clamp(0.05 * uStepScale * (r - 1.6), 0.012, 3.0) / max(length(vel), 1.0);
+  for (int i = 0; i < 300; i++) {
+    if (captured) break;
+    float r = length(pos);
+    rMin = min(rMin, r);
+    near3 = min(near3, abs(r - 3.0));
+    // Into the horizon going inward (traced back: it came from there). A ray
+    // from a camera already inside starts out through it, going outward.
+    if (r < HORIZON && dot(pos, vel) < 0.0) { captured = true; break; }
+    if (r > escape && dot(pos, vel) > 0.0) break;
+    // Step in path length: near a close camera rays start faster than 1.
+    float dt = clamp(0.05 * uStepScale * (r - 1.6), 0.012, 3.0) / max(length(vel), 1.0);
       vec3 acc = -3.0 * h2 * pos / (r * r * r * r * r);
       vec3 vHalf = vel + 0.5 * dt * acc;
       vec3 next = pos + dt * vHalf;
