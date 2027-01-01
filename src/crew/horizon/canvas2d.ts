@@ -8,8 +8,88 @@
  * photon ring and a lensed ghost arc of the far side.
  */
 import { createStarField } from "./stars";
+import { loadImage } from "./texture";
 
-type Particle = { r: number; theta: number; size: number; warmth: number };
+// Project the same painted gas used by WebGL into a face-on disk once.
+// Rotating radial bands below gives the fallback differential motion without
+// doing per-pixel work on every frame.
+const DISK_BANDS = 3;
+let paintedDisk: Promise<HTMLCanvasElement[]> | undefined;
+function prepareDisk(): Promise<HTMLCanvasElement[]> {
+  if (!paintedDisk) {
+    paintedDisk = loadImage("/images/hole/gas.webp")
+      .then((image) => {
+        const source = document.createElement("canvas");
+        source.width = image.naturalWidth;
+        source.height = image.naturalHeight;
+        const read = source.getContext("2d");
+        if (!read) throw new Error("Canvas unavailable");
+        read.drawImage(image, 0, 0);
+        const pixels = read.getImageData(
+          0,
+          0,
+          source.width,
+          source.height,
+        ).data;
+        const size = 512;
+        const bands = Array.from({ length: DISK_BANDS }, () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = size;
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Canvas unavailable");
+          return {
+            canvas,
+            context,
+            output: context.createImageData(size, size),
+          };
+        });
+        const radius = size / 2;
+        const inner = 6 / 16;
+        for (let y = 0; y < size; y++)
+          for (let x = 0; x < size; x++) {
+            const dx = (x + 0.5 - radius) / radius;
+            const dy = (y + 0.5 - radius) / radius;
+            const r = Math.hypot(dx, dy);
+            if (r < inner || r >= 1) continue;
+            const angle = (Math.atan2(dy, dx) / (2 * Math.PI) + 1) % 1;
+            const radial = (r - inner) / (1 - inner);
+            const output =
+              bands[Math.min(DISK_BANDS - 1, Math.floor(radial * DISK_BANDS))]!
+                .output;
+            const sx = Math.min(
+              source.width - 1,
+              Math.floor(angle * source.width),
+            );
+            const sy = Math.min(
+              source.height - 1,
+              Math.floor(radial * source.height),
+            );
+            const from = (sy * source.width + sx) * 4;
+            const to = (y * size + x) * 4;
+            const edge = Math.min(1, radial * 14, (1 - radial) * 7);
+            for (let channel = 0; channel < 3; channel++)
+              output.data[to + channel] = pixels[from + channel]!;
+            output.data[to + 3] = Math.round(255 * edge * 0.94);
+          }
+        for (const band of bands) band.context.putImageData(band.output, 0, 0);
+        return bands.map((band) => band.canvas);
+      })
+      .catch((error: unknown) => {
+        paintedDisk = undefined;
+        throw error;
+      });
+  }
+  return paintedDisk;
+}
+
+type Particle = {
+  r: number;
+  theta: number;
+  size: number;
+  warmth: number;
+  /** Its print's colour, when it came out of one. */
+  own?: readonly [number, number, number];
+};
 
 const TILT = 0.36;
 const SIN_I = Math.sqrt(1 - TILT * TILT);
@@ -43,11 +123,22 @@ export function createCanvasHole(
   ctx: CanvasRenderingContext2D,
   centre: () => readonly [number, number],
   scale: () => number,
+  /** The prints' colours, for the hole that ate them. */
+  eaten?: readonly string[],
 ): Canvas2dHole {
   let particles: Particle[] = [];
   let width = 0;
   let height = 0;
   let backdrop: HTMLCanvasElement | null = null;
+  let disk: HTMLCanvasElement[] | null = null;
+  let sky: HTMLCanvasElement | null = null;
+  let time = 0;
+  void prepareDisk()
+    .then((image) => {
+      disk = image;
+      renderer.draw(0);
+    })
+    .catch(() => undefined);
   const stars = createStarField();
 
   const seed = (count: number) => {
@@ -58,6 +149,18 @@ export function createCanvasHole(
       size: 0.8 + Math.random() * 1.7,
       warmth: Math.random(),
     }));
+    // A strand per colour, from the inside out, as in the painted disk.
+    if (eaten)
+      for (const particle of particles) {
+        const strand = Math.floor(
+          particle.r * 26 + (particle.theta / (Math.PI * 2)) * eaten.length,
+        );
+        const n = Number.parseInt(
+          eaten[(strand * 3) % eaten.length]!.slice(1),
+          16,
+        );
+        particle.own = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
   };
 
   const stroke = (
@@ -71,7 +174,7 @@ export function createCanvasHole(
     let alpha = Math.min(1, 0.12 + intensity * 0.75);
     const rx = particle.r * radius;
     const ry = rx * TILT;
-    const trail = 0.12;
+    const trail = eaten ? 0.34 : 0.12;
     ctx.lineWidth = particle.size;
     ctx.beginPath();
     if (ghost) {
@@ -92,16 +195,30 @@ export function createCanvasHole(
     const heat = Math.min(1, Math.max(0, (temperature - 0.35) / 1.0));
     const g = Math.round(110 + particle.warmth * 30 + heat * 110);
     const b = Math.round(40 + particle.warmth * 18 + heat * 170);
-    ctx.strokeStyle = `rgba(255, ${Math.min(g, 236)}, ${Math.min(b, 210)}, ${alpha.toFixed(3)})`;
+    const { own } = particle;
+    // Only the hottest goes pale.
+    const pale = Math.max(0, heat - 0.75) * 2;
+    ctx.strokeStyle = own
+      ? `rgba(${own.map((c) => Math.round(c + (255 - c) * pale)).join(", ")}, ${alpha.toFixed(3)})`
+      : `rgba(255, ${Math.min(g, 236)}, ${Math.min(b, 210)}, ${alpha.toFixed(3)})`;
     ctx.stroke();
   };
 
-  return {
+  const renderer: Canvas2dHole = {
     resize(nextWidth, nextHeight) {
       width = nextWidth;
       height = nextHeight;
       stars.resize(width, height);
-      if (!particles.length) seed(width < 520 ? 170 : 260);
+      // Rasterize the sky once per size. Recomputing hundreds of lens images
+      // and paths every frame was especially costly on CPU-only phones.
+      sky = document.createElement("canvas");
+      sky.width = Math.max(1, Math.ceil(width));
+      sky.height = Math.max(1, Math.ceil(height));
+      const skyContext = sky.getContext("2d");
+      const [fx, fy] = centre();
+      if (skyContext)
+        stars.draw(skyContext, 0, fx * width, fy * height, scale() * SHADOW);
+      if (!particles.length) seed((width < 520 ? 170 : 260) * (eaten ? 3 : 1));
     },
     setBackdrop(image) {
       backdrop = image;
@@ -113,13 +230,14 @@ export function createCanvasHole(
       const cy = fy * height;
       const radius = scale();
       const shadowR = radius * SHADOW;
+      time += dt;
       ctx.lineCap = "round";
       if (backdrop) ctx.drawImage(backdrop, 0, 0, width, height);
       else {
         ctx.fillStyle = "#0b0812";
         ctx.fillRect(0, 0, width, height);
       }
-      stars.draw(ctx, dt, cx, cy, shadowR);
+      if (sky) ctx.drawImage(sky, 0, 0, width, height);
       const glow = ctx.createRadialGradient(
         cx,
         cy,
@@ -128,21 +246,37 @@ export function createCanvasHole(
         cy,
         radius * 1.3,
       );
-      glow.addColorStop(0, "rgba(254, 198, 82, 0.22)");
-      glow.addColorStop(0.55, "rgba(255, 120, 60, 0.07)");
-      glow.addColorStop(1, "rgba(255, 120, 60, 0)");
+      const lit = eaten ? "240, 55, 170" : "254, 198, 82";
+      const faint = eaten ? "160, 70, 247" : "255, 120, 60";
+      glow.addColorStop(0, `rgba(${lit}, 0.22)`);
+      glow.addColorStop(0.55, `rgba(${faint}, 0.07)`);
+      glow.addColorStop(1, `rgba(${faint}, 0)`);
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 1.3, 0, Math.PI * 2);
       ctx.fill();
 
-      for (const particle of particles) {
-        particle.theta += 0.34 * Math.pow(particle.r, -1.5) * dt;
-        if (Math.sin(particle.theta) < 0) {
-          stroke(cx, cy, radius, particle, false);
-          if (particle.r < 0.9) stroke(cx, cy, radius, particle, true);
+      // Draw the tilted disk in radial bands for differential rotation.
+      const drawDisk = () => {
+        if (!disk) return;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(1, TILT);
+        for (let band = 0; band < disk.length; band++) {
+          ctx.save();
+          ctx.rotate(time * 0.055 * (1 - band * 0.11));
+          ctx.drawImage(disk[band]!, -radius, -radius, radius * 2, radius * 2);
+          ctx.restore();
         }
-      }
+        ctx.restore();
+      };
+      if (disk) drawDisk();
+      else
+        for (const particle of particles) {
+          particle.theta += 0.34 * Math.pow(particle.r, -1.5) * dt;
+          if (Math.sin(particle.theta) < 0)
+            stroke(cx, cy, radius, particle, false);
+        }
       ctx.fillStyle = "#000";
       ctx.beginPath();
       ctx.arc(cx, cy, shadowR, 0, Math.PI * 2);
@@ -157,10 +291,12 @@ export function createCanvasHole(
       ctx.beginPath();
       ctx.arc(cx, cy, shadowR + 1.5, 0, Math.PI * 2);
       ctx.stroke();
-      for (const particle of particles) {
-        if (Math.sin(particle.theta) >= 0)
-          stroke(cx, cy, radius, particle, false);
-      }
+      if (!disk)
+        for (const particle of particles) {
+          if (Math.sin(particle.theta) >= 0)
+            stroke(cx, cy, radius, particle, false);
+        }
     },
   };
+  return renderer;
 }

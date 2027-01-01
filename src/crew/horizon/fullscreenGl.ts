@@ -30,6 +30,8 @@ export function contextFor(
   });
   // dFdx / dFdy, for the stars (stars.ts).
   gl?.getExtension("OES_standard_derivatives");
+  // Reading a picture at a chosen sharpness, for the disk (webgl.ts).
+  gl?.getExtension("EXT_shader_texture_lod");
   return gl;
 }
 

@@ -163,6 +163,7 @@ function AuthScene({
     <div className="page auth">
       <Horizon
         className="auth-hole"
+        ate
         backdrop={{ kind: "mark" }}
         placement={{ wide: [0.5, 0.54], narrow: [0.5, 0.56], size: 0.34 }}
         pointer

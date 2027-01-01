@@ -313,7 +313,9 @@ export function WorldCanvas({
       const rate = (way ? way.rate : pace(law, since)) * (1 - stop);
       if (!still) clock += step * rate;
       if (falling) {
-        falling = Math.min(1, falling + step / FALLING);
+        // The transition must finish in wall-clock time even when a slow
+        // renderer drops frames. Hidden tabs resume with the existing cap.
+        falling = Math.min(1, falling + real / FALLING);
         travel = Math.max(travel, JOURNEY + FALL * falling ** 3);
       } else if (way) {
         // Held by hand (the hourglass), the ride waits too.

@@ -65,46 +65,23 @@ const TARGETS: readonly {
   from?: number;
   power?: number;
 }[] = [
-  {
-    match: ".lineup-piece",
-    reach: (box) => Math.min(340, box.width * 0.8),
-    from: 0.04,
-  },
-  { match: ".feature-photo", reach: (box) => box.height * 0.56 },
+  { match: ".piece-photo", reach: (box) => box.height * 0.56 },
   // As a piece arrives. Its own, so pointing at the photo sets off another.
-  { match: ".feature-media", reach: (box) => box.height * 0.5, power: 0.85 },
+  { match: ".piece-media", reach: (box) => box.height * 0.46, power: 0.6 },
   { match: ".card-link", reach: (box) => box.width * 0.78, from: 0.4 },
   { match: ".quick-swatch", reach: () => 84 },
   { match: ".quick-size", reach: () => 74, power: 0.6 },
-  { match: ".feature-view", reach: () => 110, power: 0.7 },
-  { match: ".rail-piece", reach: () => 120, from: 1.1, power: 0.7 },
-  { match: ".feature-title a", reach: () => 230, power: 0.6 },
-  // About and Contact share the sky (and an arrival, [data-nova-arrive]).
-  { match: "[data-nova-arrive]", reach: (box) => box.height * 0.5, power: 0.8 },
-  { match: ".about-plate", reach: (box) => box.height * 0.6 },
+  // About and Contact share the sky.
+  { match: ".ab-world", reach: (box) => box.height * 0.5, power: 0.8 },
+  { match: ".ct-topic", reach: () => 90, power: 0.6 },
   {
-    match: ".index-row",
-    reach: (box) => 90 + box.width * 0.22,
-    from: 0.5,
-    power: 0.75,
-  },
-  { match: ".topic", reach: () => 90, power: 0.6 },
-  {
-    match: ".contact-facts a, .about-order-links a",
-    reach: () => 120,
-    power: 0.6,
-  },
-  {
-    match:
-      ".quick-add, .feature-cta, .shop-refine, .shop-end a, .chip, .about-cta, .about-close .btn, .contact-send",
+    match: ".rack-add .btn, .shop-refine, .shop-end a, .chip, .ab-close .btn",
     reach: (box) => 60 + box.width * 0.42,
     power: 0.6,
   },
 ];
 const ANY = TARGETS.map((target) => target.match)
-  .filter(
-    (match) => match !== ".feature-media" && match !== "[data-nova-arrive]",
-  )
+  .filter((match) => match !== ".piece-media")
   .join(", ");
 
 /** A swatch burns in its own colour; everything else in its piece's. */
@@ -204,6 +181,9 @@ export function ShopSky({ view }: { view: string }) {
     shop.addEventListener("focusout", out);
     window.addEventListener("pointermove", follow, { passive: true });
 
+    /** The piece at the middle of the screen: the gas takes its colour. */
+    let here: Element | null = null;
+    const gas: [number, number, number, number] = [0.5, 0.2, 0.7, 0];
     // A piece arriving mid-screen lights the sky behind it as it settles.
     const arrivals =
       typeof IntersectionObserver === "undefined"
@@ -211,10 +191,10 @@ export function ShopSky({ view }: { view: string }) {
         : new IntersectionObserver(
             (entries) => {
               for (const { target, isIntersecting } of entries) {
-                const piece = target.matches("[data-nova-arrive]")
-                  ? target
-                  : target.querySelector(".feature-media");
+                const piece = target.querySelector(".piece-media");
                 if (!piece) continue;
+                if (isIntersecting) here = piece;
+                else if (here === piece) here = null;
                 if (isIntersecting) ignite(piece);
                 else novas.release(piece);
               }
@@ -223,7 +203,7 @@ export function ShopSky({ view }: { view: string }) {
           );
     const watchPieces = () => {
       arrivals?.disconnect();
-      for (const piece of shop.querySelectorAll(".feature, [data-nova-arrive]"))
+      for (const piece of shop.querySelectorAll(".piece"))
         arrivals?.observe(piece);
     };
     watch.current = watchPieces;
@@ -273,6 +253,8 @@ export function ShopSky({ view }: { view: string }) {
       const draw = (now: number) => {
         const width = box.clientWidth;
         const height = box.clientHeight;
+        // Not laid out (the page is leaving): an empty sheet can't be drawn.
+        if (!width || !height) return;
         if (canvas.width !== width || canvas.height !== height) {
           canvas.width = width;
           canvas.height = height;
@@ -409,6 +391,7 @@ export function ShopSky({ view }: { view: string }) {
           nova,
           glow,
           flash,
+          tint: gas,
         });
       };
 
@@ -423,10 +406,18 @@ export function ShopSky({ view }: { view: string }) {
         const aside = pointer.on ? (pointer.x / width) * 2 - 1 : 0;
         lean += (aside - lean) * (1 - Math.exp(-dt / 0.5));
         lamp += (pointer.on - lamp) * (1 - Math.exp(-dt / 0.3));
+        const share = 1 - Math.exp(-dt / 0.9);
+        const wanted = here ? colourOf(here) : null;
+        const turning = Math.abs((wanted ? 0.85 : 0) - gas[3]);
+        wanted?.forEach((value, i) => {
+          gas[i] = gas[i]! + (value - gas[i]!) * (gas[3] < 0.05 ? 1 : share);
+        });
+        gas[3] += ((wanted ? 0.85 : 0) - gas[3]) * share;
         novas.step(dt);
         // Every frame while something moves; the resting drift needs fewer.
         const busy =
           Math.abs(behind) > 0.3 ||
+          turning > 0.02 ||
           Math.abs(aside - lean) > 0.01 ||
           novas.blasts.some((blast) => blast.age < 3 || blast.left >= 0);
         const rest = 1000 / Math.max(1, getSceneBudget("ambient").fps);

@@ -33,10 +33,13 @@ test("guest journey: home → shop → product → size → cart → checkout �
 
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "SHOP" }).click();
   await expect(page).toHaveURL(/\/shop$/);
-  // The shop shows the five pieces, each as a feature.
-  await expect(page.locator(".feature")).toHaveCount(5);
+  // The shop hangs all five prints on one rail.
+  const prints = page.getByRole("group", { name: "Prints" }).getByRole("button");
+  await expect(prints).toHaveCount(5);
 
-  await page.getByRole("link", { name: /View piece.*Life in Scroll/ }).click();
+  await prints.nth(1).click();
+  await expect(page.locator(".rack h2")).toHaveText("Life in Scroll");
+  await page.getByRole("link", { name: "See this hoodie" }).click();
   await expect(page).toHaveURL(/\/shop\/mind-02-psychedelic-hoodie$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Life in Scroll/i);
 

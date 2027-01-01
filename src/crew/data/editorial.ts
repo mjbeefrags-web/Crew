@@ -95,6 +95,10 @@ export function studioPhoto(slug: string, colour: string): string {
   return (studioPhotos(id) as Record<string, string>)[colour] ?? "";
 }
 
+/** The same photo small, for choosing a colour (scripts/colour-thumbs.py). */
+export const studioThumb = (slug: string, colour: string): string =>
+  studioPhoto(slug, colour).replace(/\.webp$/, "-120.webp");
+
 /** The front with the CREW chest mark (supplied in Black only), same studio. */
 export const STUDIO_FRONT = `${STUDIO}/front-black.webp`;
 

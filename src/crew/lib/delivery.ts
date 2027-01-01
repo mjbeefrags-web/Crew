@@ -16,6 +16,11 @@ export type DeliveryMethod = "standard";
 export const STANDARD_MINOR = 700;
 export const FREE_STANDARD_FROM_MINOR = 10000;
 
+/** Whether each of these prices (in pounds, not piastres) ships free alone. */
+export const shipsFree = (prices: readonly number[]) =>
+  prices.length > 0 &&
+  prices.every((price) => price * 100 >= FREE_STANDARD_FROM_MINOR);
+
 export function deliveryMinor(
   subtotalMinor: number,
   method: DeliveryMethod,

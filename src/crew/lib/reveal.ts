@@ -25,22 +25,16 @@ const TARGETS = [
   ".hz-lede",
   ".hz-actions",
   ".shop-intro h1",
-  ".shop-intro p",
-  ".lineup > li",
-  ".about-plate",
-  ".about-print-copy",
-  ".about-index-head",
-  ".about-order",
-  ".about-close",
+  ".ab-worlds header",
+  ".ab-order li",
+  ".ab-close > *",
   ".section-head",
   ".orbit > li",
   ".chapter-art",
   ".chapter-text",
   ".story-inner",
   ".closing > *",
-  ".feature",
   ".grid > li",
-  ".index-row",
   ".ft-top",
   ".ft-cols nav",
 ].join(", ");
@@ -98,8 +92,6 @@ export function useScrollReveal() {
       { rootMargin: "0px 0px -6% 0px", threshold: 0 },
     );
 
-    const scrollLinked =
-      typeof CSS !== "undefined" && CSS.supports("animation-timeline: view()");
     const scan = () => {
       const fold = window.innerHeight;
       const entering = performance.now() < enterUntil;
@@ -108,12 +100,6 @@ export function useScrollReveal() {
         if (element.dataset.reveal) continue;
         const box = element.getBoundingClientRect();
         if (box.height === 0) {
-          element.dataset.reveal = "static";
-          continue;
-        }
-        // The shop's pieces slide in with the scrollbar instead (shop.css),
-        // where the browser can do that.
-        if (scrollLinked && element.matches(".feature")) {
           element.dataset.reveal = "static";
           continue;
         }

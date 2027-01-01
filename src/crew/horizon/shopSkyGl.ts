@@ -37,6 +37,7 @@ uniform vec3 uPointer;   // CSS pixels from the middle, and how present
 uniform vec4 uNova[${NOVAS}];  // x, y (CSS pixels from the middle), radius, seed
 uniform vec4 uGlow[${NOVAS}];  // colour, strength
 uniform float uFlash[${NOVAS}];
+uniform vec4 uTint;      // the light of what you are looking at, and how much
 
 ${SKY_GLSL}
 // One supernova's light at d CSS pixels from it.
@@ -72,6 +73,34 @@ vec3 supernova(vec2 d, vec4 nova, vec4 glow, float flash) {
   return light * glow.a;
 }
 
+// Gas in front of the far nebula: lit violet by itself, and by the hoodie
+// you have come to in that print's own colour.
+vec3 veil(vec3 d) {
+  vec2 at = vec2(d.x * 1.35 + d.z * 0.8, d.y * 1.35 - d.z * 0.6);
+  float cloud = fbm(at + vec2(4.7, uTime * 0.004));
+  float grain = fbm(at * 3.4 + cloud * 1.6 + 11.0);
+  float thick = pow(smoothstep(0.40, 0.86, cloud * 0.72 + grain * 0.34), 1.5);
+  // Lanes of cold dust, as in the real thing: they give it its depth.
+  float lane = smoothstep(0.30, 0.62, grain);
+  vec3 lit = mix(vec3(0.30, 0.10, 0.52), uTint.rgb * 0.62, uTint.a);
+  vec3 deep = mix(vec3(0.06, 0.16, 0.36), uTint.rgb * vec3(0.30, 0.24, 0.42), uTint.a * 0.7);
+  return mix(deep, lit, grain) * thick * (0.35 + 0.65 * lane) * 0.62;
+}
+// A few near stars, big enough to flare the way a lens makes them.
+vec3 bright(vec3 d) {
+  vec4 h;
+  float flux;
+  vec3 way = starNear(d, 9, 4.0, h, flux);
+  if (flux <= 0.0 || h.z < 0.66) return vec3(0.0);
+  vec2 q = abs(vec2(dot(way, uRight), dot(way, uUp))) / uPlain;
+  float r = length(q);
+  float big = 0.45 + 0.55 * h.w;
+  float light = exp(-r / (1.3 * big)) * 1.5 + 0.13 * exp(-r / (15.0 * big));
+  light += (exp(-q.x * 1.3 - q.y / (13.0 * big)) + exp(-q.y * 1.3 - q.x / (13.0 * big))) * 0.42;
+  vec3 hue = h.x < 0.4 ? vec3(0.72, 0.84, 1.0) : h.x < 0.7 ? vec3(1.0, 0.86, 0.66) : vec3(1.0, 0.70, 0.90);
+  return hue * light * big * (0.86 + 0.14 * sin(uTime * (0.7 + h.y) + h.x * 40.0));
+}
+
 void main() {
   vec2 p = (gl_FragCoord.xy - uRes * 0.5) / uPx;
   vec2 seen = p;
@@ -103,7 +132,7 @@ void main() {
   vec2 near = p - uPointer.xy;
   float lamp = uPointer.z * exp(-dot(near, near) / 26000.0);
   vec3 stars = starField(d, jx, jy, vec4(a, b, c, a * c - b * b), moved, 1.0, uPlain, uTime);
-  vec3 colour = sky(d) * (1.0 + 0.7 * lamp) + stars * (1.0 + 1.6 * lamp + 1.4 * min(lit, 1.0));
+  vec3 colour = (sky(d) + veil(d)) * (1.0 + 0.7 * lamp) + bright(d) + stars * (1.0 + 1.6 * lamp + 1.4 * min(lit, 1.0));
   // Same exposure as the flight: brightness rolls off, colour stays.
   float lum = dot(blast, vec3(0.2126, 0.7152, 0.0722));
   colour += blast * (1.0 - exp(-lum * 1.5)) / max(lum, 1e-4) * 0.9;
@@ -126,6 +155,7 @@ const UNIFORMS = [
   "uNova",
   "uGlow",
   "uFlash",
+  "uTint",
 ];
 
 export type ShopSkyGl = FullscreenGl;
@@ -150,6 +180,8 @@ export function drawShopSky(
     nova: Float32Array;
     glow: Float32Array;
     flash: Float32Array;
+    /** A colour the gas is lit in, and how far (0 to 1). */
+    tint: readonly [number, number, number, number];
   },
 ) {
   const { gl, uniforms: u } = state;
@@ -166,6 +198,7 @@ export function drawShopSky(
   gl.uniform4fv(u.uNova, frame.nova);
   gl.uniform4fv(u.uGlow, frame.glow);
   gl.uniform1fv(u.uFlash, frame.flash);
+  gl.uniform4f(u.uTint, ...frame.tint);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 

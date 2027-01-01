@@ -71,6 +71,7 @@ export function Guide() {
       <div className="guide" ref={root}>
         <Horizon
           className="guide-hole"
+          ate
           backdrop={{ kind: "mark" }}
           placement={HOLE}
           pointer

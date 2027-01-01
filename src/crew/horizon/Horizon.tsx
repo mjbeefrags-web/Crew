@@ -8,18 +8,23 @@ import {
 import { createResolutionControl } from "./adapt";
 import { registerStill } from "../lib/still";
 import { getSceneBudget, startAmbientLoop } from "../../lib/graphicsBudget";
-import { prefersReducedMotion } from "../../lib/motion";
+import { isSoftwareRenderer, noteRenderer } from "../../lib/deviceTier";
 import { createCanvasHole } from "./canvas2d";
 import { contextFor } from "./fullscreenGl";
+import { createFeast, direction, type Meal } from "./feast";
 import { createFlares } from "./flare";
 import { rayTier } from "./tier";
-import { paintBackdrop, type Backdrop } from "./texture";
+import { loadImage, paintBackdrop, type Backdrop } from "./texture";
+import book from "../data/hole.json";
+import { editorials } from "../data/editorial";
 import {
   createGlAsync,
   disposeGl,
   drawGl,
   HERO_POWER,
   uploadBackdrop,
+  uploadPaint,
+  type Feasting,
   type GlState,
   type HoleColours,
 } from "./webgl";
@@ -84,6 +89,26 @@ function afterFirstPaint(start: () => void): () => void {
   };
 }
 
+const GAS = "/images/hole/gas.webp";
+const THINGS = "/images/hole/things.webp";
+/** Sharpest render buffer, in pixels per CSS pixel. */
+const SHARPEST = 2;
+/** The same on a phone with little memory or few cores. */
+const SMALL_SHARPEST = 1.25;
+/** Every screen can show 60 a second. One that refreshes faster gets its full
+ *  pace once the hole has kept up for this long, and loses it for good at the
+ *  first stretch of late frames. */
+const STEADY_FPS = 60;
+const FAST_FPS = 120;
+const PROVE_MS = 5_000;
+
+/** The two colours a print burns in, by the tint its card feeds the hole. */
+const strandsOf = (tint: string): Feasting["pick"] | null => {
+  const at = editorials.findIndex((editorial) => editorial.tint === tint);
+  const own = Object.values(book.prints)[at];
+  return own ? [direction(own[0]!), direction(own[1]!)] : null;
+};
+
 /** Dynamic resolution: lowest render-buffer scale, in CSS pixels (0.8 = 80%
  *  of the canvas's CSS size). Kept high so people who stay on the page a long
  *  time never see a visibly soft hole; past this it's the 2D fallback + retry. */
@@ -103,12 +128,12 @@ const LOST_MS = 4_000;
 
 /**
  * The black hole. Any device with hardware WebGL gets the lensing shader,
- * phones included (see tier.ts): phones start at screen resolution, every
+ * phones included (see tier.ts): it starts as sharp as the screen, and every
  * device steps its resolution down while frames run late and back up once
  * they are on time again (adapt.ts), and one that stays slow at the floor
- * is drawn softer and less often, but never swapped for another. Software
- * WebGL, small phones and data saver get the 2D simulation; reduced motion
- * or the "still" graphics budget get one frame. Purely decorative: the
+ * is drawn softer and less often, but never swapped for another. Reduced
+ * motion or the "still" graphics budget get one frame of it. Only a machine
+ * without a graphics chip gets the 2D simulation. Purely decorative: the
  * surrounding page carries every word and link.
  */
 export function Horizon({
@@ -118,6 +143,7 @@ export function Horizon({
   className = "",
   pointer = false,
   feed,
+  ate = false,
 }: {
   backdrop: Backdrop;
   placement: Placement;
@@ -127,6 +153,9 @@ export function Horizon({
   /** A tint the disk is taking on for now, such as the print being pointed
    *  at; null for its own colours. Read every frame, so nothing re-renders. */
   feed?: RefObject<string | null>;
+  /** CREW's own hole: it has eaten the five prints, burns in their colours,
+   *  and is still eating. */
+  ate?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   // Set when there is no graphics context here: the 2D hole takes over (on a
@@ -142,6 +171,7 @@ export function Horizon({
     const canvas = ref.current;
     if (!canvas) return undefined;
     const wide = () => canvas.clientWidth >= 760;
+    const sizeFactor = () => (wide() ? 1 : 1.25);
     const centre = () => (wide() ? placement.wide : placement.narrow);
     let disposed = false;
     let stopLoop: (() => void) | null = null;
@@ -165,49 +195,110 @@ export function Horizon({
       return burning;
     };
 
-    // The black hole is a focal scene, not wallpaper: it takes the viewer
-    // budget (a steady 30 fps, evenly paced on 60 Hz screens) instead of the
-    // ambient 20 fps that made its motion step.
-    const SCENE = "viewer" as const;
+    // The black hole is a focal scene, not wallpaper: it has a budget of its
+    // own, up to the screen's full pace.
+    const SCENE = "hole" as const;
     const animate = () => getSceneBudget(SCENE).animate;
-    // The black hole is the page's focal point: never below the screen's own
-    // resolution (the ambient budget's 0.75x left its edges soft and
-    // stepped). "Full" still allows more, and a slow machine still drops
-    // to the 2D renderer's pace through the budget's fps and adaptation.
+    // A still one shows the disk already wound up.
+    if (!animate()) time = 6;
+    // As sharp as the screen, up to two pixels per CSS pixel; a slow machine
+    // steps down from there (adapt.ts).
+    let sharpest = SHARPEST;
     const ratio = () =>
       Math.min(
         window.devicePixelRatio || 1,
-        Math.min(1.5, Math.max(1, getSceneBudget(SCENE).maxPixelRatio)),
+        sharpest,
+        Math.max(1, getSceneBudget(SCENE).maxPixelRatio),
       );
+    // What it is eating, and whose strands are lit up.
+    const small = canvas.clientWidth < 760;
+    const feast = ate ? createFeast({ most: small ? 1 : 2 }) : null;
+    const feasting: Feasting = {
+      pick: [
+        [0, 0, 1],
+        [0, 0, 1],
+      ],
+      picked: 0,
+      meals: new Float32Array(8),
+      mealsAs: new Float32Array(8),
+      flareTint: [1, 0.84, 0.5],
+    };
+    const eat = (dt: number): Feasting | null => {
+      if (!feast) return null;
+      const meals = feast.at(time);
+      for (let i = 0; i < 2; i += 1) {
+        const meal: Meal | undefined = meals[i];
+        const [at, how] = [i * 4, feasting.mealsAs];
+        feasting.meals[at + 3] = meal?.alpha ?? 0;
+        if (!meal) continue;
+        feasting.meals[at] = meal.x;
+        feasting.meals[at + 1] = meal.y;
+        feasting.meals[at + 2] = meal.size;
+        how[at] = meal.cell;
+        how[at + 1] = Math.cos(meal.turn);
+        how[at + 2] = Math.sin(meal.turn);
+      }
+      const left = feast.swallowed();
+      if (left) {
+        feasting.flareTint = left;
+        flares.strike(time, 2.6);
+      }
+      const pick = feed?.current ? strandsOf(feed.current) : null;
+      if (pick) feasting.pick = pick;
+      feasting.picked +=
+        ((pick ? 1 : 0) - feasting.picked) * (1 - Math.exp(-dt * 4));
+      return feasting;
+    };
 
     // ---------- WebGL path ----------
     // The shader compiles off the main thread (createGlAsync); everything
     // below runs unchanged once it is ready.
-    const tier =
-      flat || glFailed.current || prefersReducedMotion()
-        ? null
-        : rayTier(() => contextFor(canvas, HERO_POWER));
+    // Anything with a graphics chip draws the real one, small phones and data
+    // saver included: it costs little now (bend.ts) and downloads 90 KB.
+    const chip = () => contextFor(canvas, HERO_POWER);
+    let tier = flat || glFailed.current ? null : rayTier(chip);
+    if (tier === "small" || tier === "save-data") {
+      const context = chip();
+      if (context) noteRenderer(context);
+      if (!context || isSoftwareRenderer()) tier = "software";
+    }
     if (tier === "software") {
       // The canvas has given its context away: the 2D hole needs a new one.
       glFailed.current = true;
       setFlat(true);
       return undefined;
     }
-    if (tier === "live") {
-      canvas.dataset.mode = "webgl";
+    if (tier) {
+      canvas.dataset.mode = animate() ? "webgl" : "still";
+      if (tier === "small") sharpest = SMALL_SHARPEST;
+      // What it is made of. Without the pictures (a dropped connection) it is
+      // a dark hole in a bent sky, never a broken one.
+      const paint = async () => {
+        const [gas, things] = await Promise.all(
+          [GAS, ...(ate ? [THINGS] : [])].map((src) =>
+            loadImage(src, "auto").catch(() => null),
+          ),
+        );
+        return (state: GlState | null) => {
+          if (!state) return;
+          if (gas) uploadPaint(state, "gas", gas);
+          if (things) uploadPaint(state, "things", things);
+        };
+      };
       let gl: GlState | null = null;
       let lost = false;
       let teardown: (() => void) | null = null;
       let lostTimer = 0;
       const begin = () => {
-        const coarse =
-          window.matchMedia?.("(pointer: coarse)").matches ?? false;
-        // Phones start at one buffer pixel per CSS pixel (their screens are
-        // 2-3x denser; the shader's edges are anti-aliased per pixel).
         const control = createResolutionControl({
-          start: coarse ? 1 / ratio() : 1,
-          floor: MIN_SCALE / ratio(),
+          start: 1,
+          floor: Math.min(1, MIN_SCALE / Math.max(0.01, ratio())),
         });
+        // Its pace: 60 a second, then a fast screen's own once proven.
+        let fast = false;
+        let proven = 0;
+        const pace = () =>
+          !wide() ? STEADY_FPS : fast ? FAST_FPS : STEADY_FPS;
         let eased = false;
         let easedUntil = 0;
         let skipped = false;
@@ -225,7 +316,8 @@ export function Horizon({
             canvas.height,
             centre(),
             backdrop,
-            backdrop.kind === "mark" ? 0.5 : 0.95,
+            // The mark stands back where the hole has colours of its own.
+            backdrop.kind === "mark" ? (ate ? 0.34 : 0.5) : 0.95,
           );
           if (!disposed && gl && !lost) {
             uploadBackdrop(gl, texture);
@@ -243,8 +335,21 @@ export function Horizon({
           // Late frames: draws further apart than the budget asks for. The
           // resolution follows the machine both ways (adapt.ts).
           if (!force && animate()) {
-            const target = 1000 / Math.min(60, getSceneBudget(SCENE).fps);
-            const decision = control.observe(gapMs, target);
+            const target = 1000 / pace();
+            if (proven >= 0 && gapMs < 150) {
+              const late = gapMs > target * 1.6;
+              proven = late ? proven - gapMs * 6 : proven + gapMs;
+              if (!fast && proven > PROVE_MS) {
+                fast = true;
+                proven = 0;
+              } else if (fast) {
+                proven = Math.min(proven, 1_500);
+                if (proven < 0) fast = false;
+              } else proven = Math.max(0, proven);
+            }
+            // Judged against 60 even then: pace goes before sharpness only
+            // where it was a bonus.
+            const decision = control.observe(gapMs, 1000 / STEADY_FPS);
             if (decision === "give-up") {
               easedUntil = now + EASED_MS;
               eased = true;
@@ -272,7 +377,7 @@ export function Horizon({
             // Fixed in place: the hole never follows the pointer.
             centre: [cx, cy],
             // A black hole's size doesn't pulse; the disk's brightness flickers instead (shader).
-            radius: short * placement.size * 0.17 * HOLE_SCALE,
+            radius: short * placement.size * 0.17 * HOLE_SCALE * sizeFactor(),
             time,
             // You drift a little above and below the disk's plane, and the
             // pointer takes you further: its far side opens and closes.
@@ -284,6 +389,7 @@ export function Horizon({
               Math.cos(time * 0.083) * 0.9 - easedY * 3,
             ],
             colours: burn(dt),
+            ate: eat(dt),
           });
           if (canvas.dataset.lit === undefined) canvas.dataset.lit = "";
         };
@@ -295,7 +401,7 @@ export function Horizon({
         // The GPU path spins as smoothly as the budget allows.
         stopLoop = startAmbientLoop((now) => frame(now), {
           element: canvas,
-          fps: 60,
+          fps: pace,
           scene: SCENE,
         });
         const onResize = () => {
@@ -321,8 +427,17 @@ export function Horizon({
             event.clientX - box.left - cx * box.width,
             event.clientY - box.top - cy * box.height,
           );
-          if (away < Math.min(box.width, box.height) * placement.size * 0.55)
-            flares.strike(time);
+          if (away > Math.min(box.width, box.height) * placement.size * 0.55)
+            return;
+          if (feast)
+            feast.throwIn(
+              time,
+              Math.atan2(
+                box.top + cy * box.height - event.clientY,
+                event.clientX - box.left - cx * box.width,
+              ),
+            );
+          else flares.strike(time);
         };
         if (pointer) {
           window.addEventListener("pointermove", onMove, { passive: true });
@@ -338,16 +453,19 @@ export function Horizon({
           lostTimer = window.setTimeout(() => setFlat(true), LOST_MS);
         };
         const onRestored = () => {
-          void createGlAsync(canvas).then((restored) => {
-            if (disposed) return disposeGl(restored);
-            lost = false;
-            gl = restored;
-            if (gl) {
-              window.clearTimeout(lostTimer);
-              sizeGl();
-              void repaint();
-            }
-          });
+          void Promise.all([createGlAsync(canvas), paint()]).then(
+            ([restored, painted]) => {
+              if (disposed) return disposeGl(restored);
+              painted(restored);
+              lost = false;
+              gl = restored;
+              if (gl) {
+                window.clearTimeout(lostTimer);
+                sizeGl();
+                void repaint();
+              }
+            },
+          );
         };
         canvas.addEventListener("webglcontextlost", onLost);
         canvas.addEventListener("webglcontextrestored", onRestored);
@@ -365,19 +483,22 @@ export function Horizon({
           gl = null;
         };
       };
-      void createGlAsync(canvas).then((ready) => {
-        if (disposed) return disposeGl(ready);
-        if (!ready) {
-          // No working WebGL after all: the 2D hole, on a fresh canvas. For
-          // good, unless the context was only lost on the way.
-          glFailed.current =
-            contextFor(canvas, HERO_POWER)?.isContextLost() !== true;
-          setFlat(true);
-          return;
-        }
-        gl = ready;
-        begin();
-      });
+      void Promise.all([createGlAsync(canvas), paint()]).then(
+        ([ready, painted]) => {
+          if (disposed) return disposeGl(ready);
+          if (!ready) {
+            // No working WebGL after all: the 2D hole, on a fresh canvas. For
+            // good, unless the context was only lost on the way.
+            glFailed.current =
+              contextFor(canvas, HERO_POWER)?.isContextLost() !== true;
+            setFlat(true);
+            return;
+          }
+          painted(ready);
+          gl = ready;
+          begin();
+        },
+      );
       return () => {
         disposed = true;
         teardown?.();
@@ -395,10 +516,17 @@ export function Horizon({
         Math.min(canvas.clientWidth, canvas.clientHeight) *
         placement.size *
         0.5 *
+        sizeFactor() *
         HOLE_SCALE,
+      ate ? Object.values(book.prints).flat() : undefined,
     );
+    const canvasResolution = createResolutionControl({
+      start: 1,
+      floor: 0.8,
+    });
     const size2d = () => {
-      const r = Math.min(window.devicePixelRatio || 1, 1.5);
+      const r =
+        Math.min(window.devicePixelRatio || 1, 1.25) * canvasResolution.scale;
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       canvas.width = Math.max(2, Math.round(width * r));
@@ -412,7 +540,7 @@ export function Horizon({
         canvas.clientHeight,
         centre(),
         backdrop,
-        backdrop.kind === "mark" ? 0.32 : 0.85,
+        backdrop.kind === "mark" ? 0.06 : 0.85,
       );
       if (disposed) return;
       hole.setBackdrop(image);
@@ -424,11 +552,14 @@ export function Horizon({
     void repaint2d();
     stopLoop = startAmbientLoop(
       (now) => {
-        const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+        const gap = now - lastNow;
+        const dt = Math.min(0.1, Math.max(0, gap / 1000));
         lastNow = now;
+        const decision = canvasResolution.observe(gap, 1000 / 30);
+        if (decision === "down" || decision === "up") size2d();
         hole.draw(dt);
       },
-      { element: canvas, fps: 30, scene: SCENE },
+      { element: canvas, fps: 60, scene: SCENE },
     );
     const observer = new ResizeObserver(() => {
       window.clearTimeout(paintTimer);
@@ -475,7 +606,7 @@ export function Horizon({
       stop?.();
     };
     // The placement object is static per call site.
-  }, [backdropKey, tint, pointer, flat]);
+  }, [backdropKey, tint, pointer, flat, ate]);
 
   return (
     <>
@@ -489,7 +620,7 @@ export function Horizon({
           paint while the graphics driver spends a second on the shader. The
           canvas takes over once it has drawn (crew.css, .horizon-first). */}
       <span
-        className={`horizon-first ${className}`}
+        className={`horizon-first ${ate ? "horizon-first--ate " : ""}${className}`}
         aria-hidden="true"
         style={
           {

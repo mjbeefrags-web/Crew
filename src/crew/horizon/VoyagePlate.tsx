@@ -11,7 +11,7 @@ import {
 } from "../data/editorial";
 import { unitPrice } from "../lib/catalog";
 import { Price } from "../ui/Price";
-import { leadColour } from "../ui/ProductCard";
+import { leadColour } from "../lib/lead";
 import { QuickBuy } from "../ui/QuickBuy";
 import { holeOnScreen, plunge, voyageChoice, voyageLastChoice } from "./plunge";
 import { Picture } from "../ui/Picture";

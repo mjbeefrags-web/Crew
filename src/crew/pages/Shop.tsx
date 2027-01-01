@@ -13,8 +13,10 @@ import {
 } from "../lib/catalog";
 import { ProductCard } from "../ui/ProductCard";
 import { DropInColour } from "../ui/DropInColour";
+import { Piece, PieceBar } from "../ui/Pieces";
+import { Rack, RackRoom } from "../ui/Rack";
 import { ShopSky } from "../ui/ShopSky";
-import { FeaturePlate, LineUp, PieceRail } from "../ui/ShopStage";
+import { hangAll } from "../rail/line";
 import "../styles/shop.css";
 
 const SORTS: readonly { value: ProductSort; label: string }[] = [
@@ -86,7 +88,7 @@ export function ShopPage() {
       else next.delete(key);
     }
     latest.current = next;
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, preventScrollReset: true });
   };
   const clearAll = () => {
     setDraft("");
@@ -136,13 +138,26 @@ export function ShopPage() {
     if (term) trackEvent("search", { query: term });
   }, [term]);
 
-  const items = list.data?.items ?? [];
+  const items = useMemo(() => list.data?.items ?? [], [list.data]);
   const total = list.data?.total ?? 0;
   const narrowed = Boolean(term || activeFilters);
   // The editorial layout is for browsing the collection as curated; a search
   // or filter gets a plain, even grid that is quick to scan.
   const browsing = !narrowed && sort === "featured";
-  const editorialView = browsing && items.length > 0;
+  const hung = useMemo(() => hangAll(items), [items]);
+  const editorialView = browsing && hung.length > 0;
+  // Pieces without a cut-out picture can't hang on the rail yet.
+  const hanging = new Set(hung.map((one) => one.product.id));
+  const hoodies = useMemo(
+    () => [
+      ...new Map(hung.map((one) => [one.product.id, one.product])).values(),
+    ],
+    [hung],
+  );
+  const loose = editorialView
+    ? items.filter((product) => !hanging.has(product.id))
+    : [];
+  const roomy = editorialView || (browsing && list.isPending);
 
   // When a search, filter or sort changes the results, the new set rises in,
   // staggered. Never on the first render: the page change already moved.
@@ -164,14 +179,10 @@ export function ShopPage() {
   useEffect(() => {
     const before = shownKey.current;
     shownKey.current = resultsKey;
-    if (!before || before === resultsKey || !introRef.current) return;
-    const bar = document.querySelector<HTMLElement>(".shop-bar");
-    if (editorialView || !bar) return;
-    const top =
-      introRef.current.getBoundingClientRect().bottom +
-      window.scrollY -
-      parseFloat(getComputedStyle(bar).top || "0");
-    if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
+    if (!before || before === resultsKey || editorialView) return;
+    if (!introRef.current) return;
+    if (introRef.current.getBoundingClientRect().top < 0)
+      introRef.current.scrollIntoView({ block: "start", behavior: "instant" });
   }, [resultsKey, editorialView]);
   const order = (index: number) =>
     ({ "--i": Math.min(index, 6) }) as React.CSSProperties;
@@ -199,25 +210,9 @@ export function ShopPage() {
   return (
     <>
       <ShopSky view={`${resultsKey} ${items.length}`} />
-      <div className="shop">
+      <div className={`shop${roomy ? " shop--room" : ""}`}>
         <header className="shop-intro" ref={introRef}>
           <h1>Shop</h1>
-          <p>
-            Psychedelic Minds, Drop 02. Every piece is built around one
-            full-colour back print.
-          </p>
-        </header>
-
-        {(editorialView || (browsing && list.isPending)) && (
-          <LineUp items={items} />
-        )}
-
-        <div className="shop-bar">
-          {editorialView ? (
-            <PieceRail items={items} />
-          ) : (
-            <span className="shop-bar-title">The collection</span>
-          )}
           <button
             type="button"
             className="shop-refine"
@@ -239,7 +234,7 @@ export function ShopPage() {
               <span className="visually-hidden"> ({activeFilters} active)</span>
             )}
           </button>
-        </div>
+        </header>
 
         <div
           id="shop-filters"
@@ -409,7 +404,9 @@ export function ShopPage() {
             </button>
           </div>
         ) : list.isPending ? (
-          browsing ? null : (
+          browsing ? (
+            <RackRoom />
+          ) : (
             <ul className="grid shop-ghost" aria-hidden="true">
               {[0, 1, 2, 3].map((index) => (
                 <li key={index} />
@@ -446,17 +443,30 @@ export function ShopPage() {
             key={resultsKey}
             className={`results${list.isPlaceholderData ? " is-busy" : ""}${enter}`}
           >
-            {items.map((product, index) => (
-              <FeaturePlate key={product.id} product={product} index={index} />
+            <Rack
+              key={hung.map((one) => one.key).join()}
+              hung={hung}
+              at={params.get("hoodie") ?? ""}
+              onMoved={(key) => update({ hoodie: key })}
+            />
+            <PieceBar products={hoodies} />
+            {hoodies.map((product) => (
+              <Piece key={product.id} product={product} />
             ))}
+            {loose.length > 0 && (
+              <ul className="grid shop-loose">
+                {loose.map((product) => (
+                  <li key={product.id}>
+                    <ProductCard product={product} />
+                  </li>
+                ))}
+              </ul>
+            )}
             <footer className="shop-end">
               <DropInColour title="Now pick one colour for all five">
                 <Link className="btn btn--line" to="/looks">
                   See all five side by side
                 </Link>
-                <p>
-                  Model photos are AI-generated. The print is the real artwork.
-                </p>
               </DropInColour>
             </footer>
           </div>

@@ -17,7 +17,7 @@ import { carryMe, middleOf, readyToCarry } from "../lib/carry";
 import { hear, useSound } from "../sound/sound";
 import { unitPrice, useAllProducts } from "../lib/catalog";
 import { Price } from "../ui/Price";
-import { leadColour } from "../ui/ProductCard";
+import { leadColour } from "../lib/lead";
 import { photoFor } from "../data/editorial";
 import { psychedelicThumb } from "../../data/psychedelic";
 import { DropInColour } from "../ui/DropInColour";

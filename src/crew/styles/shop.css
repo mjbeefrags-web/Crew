@@ -2,334 +2,84 @@
    declared (and ordered) in src/crew/crew.css. */
 
 @layer s10-shop {
+  /* The rail's room at the top, then open sky (ui/ShopSky.tsx) behind the
+     hoodies one by one. */
   .shop {
-    --rail: 64px;
-    /* What is left of the screen under the header and the sticky rail. */
-    --stage: calc(100svh - var(--header) - var(--rail));
-    container: shop / inline-size;
-    padding-top: 12px;
-    overflow-x: clip; /* not hidden: the rail stays sticky */
+    --bar: 64px;
+    --stage: calc(100svh - var(--header) - var(--bar));
+    max-width: none;
+    padding: 0 0 clamp(56px, 9vw, 112px);
+    overflow-x: clip;
   }
 
-  /* The flight's stars, behind everything on the page (ShopSky.tsx). */
+  .shop :focus-visible {
+    outline-offset: 3px;
+  }
 
-  /* Title and one line, kept short: the pieces are the page. */
+  .shop > :not(.results),
+  .shop .shop-end,
+  .shop .shop-loose,
+  .shop .piece-bar,
+  .shop .piece,
+  .shop > .grid {
+    width: 100%;
+    max-width: var(--wide);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
 
   .shop-intro {
+    position: relative;
+    z-index: 2;
     display: flex;
-    align-items: end;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px 48px;
-    padding: clamp(14px, 2.4vh, 28px) 0 clamp(14px, 2.2vh, 24px);
+    gap: 24px;
+    padding-block: clamp(12px, 2.2vh, 24px);
   }
 
   .shop-intro h1 {
-    font-size: var(--t-display);
+    font-size: var(--t-1);
     line-height: 0.9;
   }
 
-  .shop-intro p {
-    max-width: 40ch;
-    color: var(--star-dim);
-    font-size: var(--fs-body);
-    text-wrap: pretty;
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* The line-up: every piece on the first screen. The one you point    */
-  /* at opens up, the others make room.                                 */
-  /* ---------------------------------------------------------------- */
-
-  .lineup {
-    display: flex;
-    gap: 4px;
-    height: clamp(420px, calc(100svh - var(--header) - 150px), 860px);
-  }
-
-  .lineup > li {
-    --tint: var(--disk);
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .lineup-piece {
+  /* With the rail up, the title and the filter hang on the room's wall. */
+  .shop--room {
+    /* The room's width (see .rack), and what is left beside it. */
+    --hall: min(100vw, 160svh);
+    --aside: max(0px, calc((100vw - var(--hall)) / 2));
     position: relative;
-    display: block;
-    height: 100%;
-    overflow: hidden;
-    border-radius: var(--r-plate);
-    background: var(--space-2);
-    color: var(--star);
-    text-decoration: none;
   }
-
-  .lineup-piece img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 56% 40%;
-  }
-
-  .lineup-piece::after {
-    content: "";
+  .shop--room .shop-intro {
     position: absolute;
-    inset: 45% 0 0;
-    background: linear-gradient(
-      rgb(var(--rgb-space) / 0),
-      rgb(var(--rgb-space) / 0.88)
-    );
+    inset: 0 0 auto;
+    /* Between the rail's first two posts. */
+    justify-content: flex-start;
+    gap: 0;
+    max-width: none;
+    padding-block: clamp(6px, 0.8vw, 16px);
+    padding-left: calc(var(--aside) + var(--gutter));
     pointer-events: none;
   }
-
-  .lineup-label {
+  .shop--room .shop-intro h1 {
+    width: calc(var(--hall) * 0.182 - var(--gutter));
+    font-size: var(--t-2);
+  }
+  .shop--room .shop-intro > * {
+    pointer-events: auto;
+  }
+  .shop--room .shop-filters {
     position: absolute;
-    inset: auto 0 0;
-    z-index: 1;
-    display: grid;
-    gap: 6px;
-    padding: 18px;
-  }
-
-  .lineup-label::before {
-    content: "";
-    width: 28px;
-    height: 3px;
-    margin-bottom: 4px;
-    background: var(--tint);
-    transform-origin: left;
-  }
-
-  .lineup-name {
-    font-family: var(--display);
-    font-size: var(--t-5);
-    line-height: 1.05;
-    text-wrap: balance;
-  }
-
-  .lineup-price {
-    color: var(--star-dim);
-    font-size: var(--fs-body);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .lineup-piece:focus-visible {
-    outline-offset: -4px;
-  }
-
-  .lineup-thing {
-    display: none;
-  }
-
-  @media (hover: hover) and (pointer: fine) and (min-width: 760px) {
-    .lineup-thing {
-      position: absolute;
-      z-index: 1;
-      top: 9%;
-      left: 5%;
-      display: block;
-      width: 27%;
-      aspect-ratio: 1;
-      background: center / contain no-repeat;
-      opacity: 0;
-      transform: translateY(30%) rotate(-30deg) scale(0.4);
-      transition:
-        transform 420ms cubic-bezier(0.2, 1.4, 0.4, 1),
-        opacity 160ms ease-out;
-    }
-    .lineup-thing + .lineup-thing {
-      top: auto;
-      right: 5%;
-      bottom: 25%;
-      left: auto;
-      transition-delay: 60ms;
-    }
-    .lineup-piece:hover .lineup-thing,
-    .lineup-piece:focus-visible .lineup-thing {
-      background-image: var(--thing);
-      opacity: 1;
-      transform: rotate(-8deg);
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .lineup-thing {
-        transition: none;
-      }
-    }
-    .lineup > li {
-      transition: flex-grow 520ms var(--ease-out, ease-out);
-    }
-    .lineup > li:hover,
-    .lineup > li:focus-within {
-      flex-grow: 1.75;
-    }
-    .lineup-label::before {
-      transition: scale 520ms var(--ease-out, ease-out);
-    }
-    .lineup > li:hover .lineup-label::before {
-      scale: 2.4 1;
-    }
-  }
-
-  /* Phone: five bands, each cut to its print, all on the first screen. */
-
-  @media (max-width: 759px) {
-    .shop-intro {
-      display: grid;
-      padding-top: 18px;
-    }
-    .shop-intro h1 {
-      font-size: var(--fs-4xl);
-    }
-    .lineup {
-      flex-direction: column;
-      height: clamp(440px, calc(100svh - var(--header) - 148px), 700px);
-      margin-inline: calc(var(--gutter) * -1);
-    }
-    .lineup > li {
-      min-height: 0;
-    }
-    .lineup-piece {
-      border-radius: 0;
-    }
-    /* Name on the left, the print whole on the right. */
-    .lineup-piece img {
-      width: 72%;
-      margin-left: auto;
-      object-position: 50% 46%;
-    }
-    .lineup-piece::after {
-      inset: 0 30% 0 28%;
-      background: linear-gradient(
-        to right,
-        var(--space-2),
-        rgb(var(--rgb-space) / 0)
-      );
-    }
-    .lineup-label {
-      inset: 0 60% 0 0;
-      align-content: center;
-      gap: 4px;
-      padding: 8px var(--gutter);
-    }
-    .lineup-label::before {
-      display: none;
-    }
-    .lineup-name {
-      font-size: var(--fs-lg);
-    }
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* The rail: which piece you're at, any other one tap away, and the   */
-  /* one button for search, sort and filters. Sticks under the header.  */
-  /* ---------------------------------------------------------------- */
-
-  .shop-bar {
-    position: sticky;
-    top: var(--header);
-    z-index: var(--z-marker);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    height: var(--rail);
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-    background: rgb(var(--rgb-space) / 0.94);
-    border-bottom: 1px solid var(--star-line);
-  }
-
-  .shop-bar-title {
-    color: var(--star-dim);
-    font-size: var(--fs-body);
-  }
-
-  .rail {
-    display: flex;
-    align-items: center;
-    gap: clamp(4px, 1.6vw, 24px);
-    min-width: 0;
-  }
-
-  .rail-piece {
-    --tint: var(--disk);
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: var(--rail);
-    padding: 0 4px;
-    color: var(--star-dim);
-    font-size: var(--fs-md);
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: color 160ms ease;
-  }
-
-  .rail-piece img {
-    width: 30px;
-    height: 40px;
-    border-radius: 2px;
-    object-fit: cover;
-    opacity: 0.6;
-    transition: opacity 160ms ease;
-  }
-
-  .rail-piece::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 -1px;
-    height: 2px;
-    background: var(--tint);
-    scale: 0 1;
-    transition: scale 260ms var(--ease-out, ease-out);
-  }
-
-  .rail-piece[aria-current] {
-    color: var(--star);
-  }
-
-  .rail-piece[aria-current] img {
-    opacity: 1;
-  }
-
-  .rail-piece[aria-current]::after {
-    scale: 1 1;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .rail-piece:hover {
-      color: var(--star);
-    }
-    .rail-piece:hover img {
-      opacity: 1;
-    }
-  }
-
-  /* By the rail's own room: five names need about 1200px of it. */
-
-  @container shop (max-width: 1200px) {
-    .rail-name {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    .rail-piece {
-      min-width: 44px;
-      justify-content: center;
-    }
-  }
-
-  @media (max-width: 559px) {
-    .shop-refine-more {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
+    inset: 64px var(--gutter) auto calc(var(--aside) + var(--gutter));
+    z-index: 3;
+    width: auto;
+    max-width: 760px;
+    margin-inline: 0 auto;
+    padding: 12px 24px 24px;
+    border: 0;
+    border-radius: var(--r-panel);
+    background: var(--space-2);
+    box-shadow: 0 24px 60px -20px rgb(var(--rgb-black) / 0.8);
   }
 
   .shop-refine {
@@ -382,18 +132,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The panel hangs from the rail, so it opens wherever you are. */
-
   .shop-filters {
-    position: sticky;
-    top: calc(var(--header) + var(--rail));
-    z-index: calc(var(--z-marker) - 1);
     display: flex;
     flex-wrap: wrap;
     gap: 16px 40px;
-    margin-inline: calc(var(--gutter) * -1);
-    padding: 16px var(--gutter) 20px;
-    background: var(--space);
+    padding: 4px 0 24px;
     border-bottom: 1px solid var(--star-line);
   }
 
@@ -471,7 +214,7 @@
     min-height: 44px;
     padding: 0 26px 0 4px;
     border: 0;
-    background: var(--space)
+    background: var(--space-2)
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f2ede4' stroke-width='1.6'/%3E%3C/svg%3E")
       no-repeat right 4px center;
     color: var(--star);
@@ -507,7 +250,10 @@
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    box-shadow: 0 0 0 1px rgb(var(--rgb-star) / 0.5);
+  }
+
+  .chip i {
+    box-shadow: 0 0 0 1px rgb(var(--rgb-star) / 0.4);
   }
 
   .chip--size {
@@ -580,47 +326,655 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* One piece, one screen: the whole garment, and everything needed to */
-  /* buy it, side by side. Its world's light comes up behind it.        */
+  /* The rail. One picture of the room, the live hole behind the        */
+  /* opening cut out of it, and the hoodies drawn over both             */
+  /* (rail/RailCanvas.tsx). All three share one box, so they line up.   */
   /* ---------------------------------------------------------------- */
 
-  .feature {
-    --tint: var(--disk);
+  .rack {
+    /* As wide as the page, but never so tall that what is under it (the
+       price and the yellow button) is off the first screen. */
+    --room: max(1000px, min(100%, 160svh));
     position: relative;
-    isolation: isolate;
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: clamp(32px, 5vw, 80px);
-    align-items: center;
-    min-height: max(var(--stage), 560px);
-    padding-block: 24px;
-    /* On top of the page's own scroll padding (header + 16px). */
-    scroll-margin-top: calc(var(--rail) - 16px);
+    padding-bottom: clamp(28px, 4vw, 56px);
   }
 
-  .feature::before {
+  .rack-room {
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Never smaller than this: on a tablet its sides run off instead, evenly
+     about the hoodie in front. */
+  .rack-picture {
+    position: relative;
+    flex: none;
+    width: var(--room);
+    aspect-ratio: 1.9;
+    isolation: isolate;
+  }
+  /* On a screen wider than the room, the rail runs off into the dark. */
+  @media (min-aspect-ratio: 16/10) and (min-width: 1024px) {
+    .rack-picture {
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        var(--ink) 9%,
+        var(--ink) 91%,
+        transparent
+      );
+    }
+  }
+
+  .rack-wall {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* The floor runs out into the page. */
+    mask-image: linear-gradient(var(--ink) 74%, transparent);
+  }
+
+  .rack-row,
+  .rack-line,
+  .rack-hand {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rack-sky {
+    position: absolute;
+    left: 54.4%;
+    top: 14%;
+    width: 19.4%;
+    height: 44%;
+    background: rgb(var(--rgb-space));
+  }
+  .rack-sky canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rack-front {
+    position: absolute;
+    max-width: none;
+  }
+  .rack-room[data-live] .rack-front,
+  .rack-room[data-live] .rack-row {
+    opacity: 0;
+  }
+
+  .rack-hand {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  .rack-hand[data-over] {
+    cursor: pointer;
+  }
+  .rack-hand[data-held] {
+    cursor: grabbing;
+  }
+
+  /* The five prints, between the two ways along the rail. */
+  .rack-prints {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(6px, 1vw, 14px);
+    margin-top: calc(var(--hall, 100vw) * -0.145);
+    margin-bottom: clamp(14px, 1.8vw, 28px);
+  }
+
+  .rack-five {
+    display: flex;
+    gap: clamp(4px, 0.6vw, 10px);
+  }
+
+  .rack-print {
+    width: 56px;
+    height: 70px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--r-plate);
+    background: var(--space-3);
+    transition: box-shadow 160ms ease;
+  }
+  .rack-print img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rack-print[aria-pressed="true"] {
+    box-shadow:
+      0 0 0 2px var(--space),
+      0 0 0 4px var(--star);
+  }
+
+  .rack-arrow {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--star);
+  }
+
+  .rack-links {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    max-width: 1320px;
+    margin-inline: auto;
+    padding: 4px var(--gutter) 0;
+    font-size: var(--fs-md);
+  }
+  .rack-links .link {
+    padding-block: 10px;
+  }
+
+  /* What it is, its colours, its sizes, and the one yellow button. */
+  .rack-buy {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) auto auto minmax(230px, auto);
+    align-items: start;
+    gap: 20px clamp(24px, 3.4vw, 56px);
+    max-width: 1320px;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .rack-what {
+    display: grid;
+    gap: 4px;
+  }
+  .rack-what h2 {
+    font-size: var(--t-3);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  .rack-what .price {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+  .rack-choice {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .rack-choice legend {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: var(--fs-md);
+    font-weight: 700;
+  }
+  .rack-choice legend > span {
+    color: var(--star-dim);
+    font-weight: 400;
+  }
+  .rack-sizing {
+    margin-left: auto;
+    padding-left: 16px;
+    font-size: var(--fs-md);
+  }
+
+  .rack-colours,
+  .rack-sizes {
+    display: flex;
+    gap: 8px;
+  }
+  .rack-colours label,
+  .rack-sizes label {
+    position: relative;
+    cursor: pointer;
+  }
+  .rack-choice input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .rack-colours i {
+    display: block;
+    width: 44px;
+    height: 55px;
+    overflow: hidden;
+    border-radius: var(--r-plate);
+  }
+  .rack-colours img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rack-colours i[data-out] {
+    opacity: 0.4;
+  }
+  .rack-colours input:checked + i {
+    box-shadow:
+      0 0 0 2px var(--space),
+      0 0 0 4px var(--star);
+  }
+
+  .rack-sizes label > span:first-of-type {
+    display: grid;
+    place-items: center;
+    min-width: 48px;
+    height: 48px;
+    padding: 0 10px;
+    border-radius: var(--r-field);
+    box-shadow: inset 0 0 0 1.5px var(--star-line);
+    font-weight: 600;
+  }
+  .rack-sizes input:checked + span {
+    background: var(--star);
+    box-shadow: none;
+    color: var(--ink);
+  }
+  .rack-sizes label[data-out] {
+    color: var(--star-dim);
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+  .rack-choice input:focus-visible + * {
+    outline: 3px solid var(--star);
+    outline-offset: 5px;
+  }
+
+  .rack-add {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .rack-add .btn {
+    min-height: 56px;
+    font-size: var(--fs-lg);
+  }
+  .rack-delivery,
+  .rack-error,
+  .rack-out {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+  .rack-delivery {
+    color: var(--star-dim);
+  }
+  .rack-error {
+    color: var(--error-star);
+    font-weight: 600;
+  }
+  /* Out of the way but still there, so its words are read out. */
+  .rack-error:empty {
+    position: absolute;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rack-arrow:hover {
+      background: var(--space-3);
+    }
+    .rack-print:hover:not([aria-pressed="true"]),
+    .rack-colours label:hover input:not(:checked) + i {
+      box-shadow:
+        0 0 0 2px var(--space),
+        0 0 0 3px var(--star-dim);
+    }
+    .rack-sizes label:hover input:not(:checked, :disabled) + span {
+      box-shadow: inset 0 0 0 1.5px var(--star);
+    }
+  }
+
+  @media (max-width: 1024px) {
+    /* The room's posts would run through the title here: it goes above. */
+    .shop--room .shop-intro {
+      position: relative;
+      justify-content: space-between;
+      padding: 12px var(--gutter);
+    }
+    .shop--room .shop-intro h1 {
+      width: auto;
+    }
+    .rack-prints {
+      margin-top: -132px;
+    }
+    .rack-buy {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .rack-buy {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .shop--room .shop-intro {
+      position: absolute;
+      padding: 0 30px 0 var(--gutter);
+    }
+    .shop--room .shop-filters {
+      inset: 48px 8px auto;
+      padding: 8px 16px 20px;
+    }
+    .rack-picture {
+      width: 100%;
+      aspect-ratio: 0.7;
+    }
+    .rack-sky {
+      left: 62%;
+      top: 18%;
+      width: 38%;
+      height: 44%;
+    }
+    .rack-prints {
+      justify-content: space-between;
+      gap: 0;
+      margin-top: -31vw;
+      margin-bottom: 10px;
+      padding-inline: 6px;
+    }
+    .rack-five {
+      gap: 6px;
+    }
+    .rack-print {
+      width: min(46px, 12.8vw);
+      height: auto;
+      aspect-ratio: 0.8;
+    }
+    .rack-arrow {
+      width: min(44px, 11.4vw);
+    }
+    .rack-what {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 16px;
+      align-items: baseline;
+    }
+    .rack-what h2 {
+      font-size: var(--fs-xl);
+    }
+    .rack-choice legend {
+      margin-bottom: 4px;
+    }
+    .rack-colours,
+    .rack-sizes {
+      gap: 6px;
+    }
+    .rack-sizes label {
+      flex: 1;
+    }
+    .rack-sizes label > span:first-of-type {
+      min-width: 0;
+      height: 44px;
+      padding: 0;
+    }
+    .rack-buy {
+      gap: 8px;
+    }
+    .rack-colours i {
+      width: 40px;
+      height: 50px;
+    }
+    .rack-add {
+      gap: 6px;
+    }
+    .rack-add .btn {
+      min-height: 50px;
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Under the rail: every hoodie on its own (ui/Pieces.tsx). The bar   */
+  /* holds all five and says which one you are at.                      */
+  /* ---------------------------------------------------------------- */
+
+  .piece-bar {
+    position: sticky;
+    top: var(--header);
+    z-index: var(--z-marker);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    height: var(--bar);
+    background: rgb(var(--rgb-space) / 0.92);
+    border-block: 1px solid var(--star-line);
+  }
+  .shop .piece-bar {
+    max-width: none;
+    padding-inline: max(
+      var(--gutter),
+      calc((100% - var(--wide)) / 2 + var(--gutter))
+    );
+  }
+  .piece-bar a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 44px;
+    color: var(--star-dim);
+    font-size: var(--fs-md);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 160ms ease;
+  }
+  .piece-bar img {
+    width: 32px;
+    height: 42px;
+    border-radius: 2px;
+    object-fit: cover;
+    opacity: 0.7;
+    transition: opacity 160ms ease;
+  }
+  .piece-bar a::after {
     content: "";
     position: absolute;
-    z-index: -1;
-    inset: -12% calc(var(--gutter) * -1);
-    background: radial-gradient(
-      46% 52% at 30% 50%,
-      color-mix(in srgb, var(--tint) 14%, transparent),
-      transparent
-    );
-    pointer-events: none;
+    inset: auto 0 -1px;
+    height: 3px;
+    background: var(--tint, var(--disk));
+    scale: 0 1;
+    transition: scale 260ms var(--ease-out, ease-out);
+  }
+  .piece-bar a[aria-current] {
+    color: var(--star);
+  }
+  .piece-bar a[aria-current] img {
+    opacity: 1;
+  }
+  .piece-bar a[aria-current]::after {
+    scale: 1 1;
   }
 
-  .feature-media {
+  .piece {
+    --tint: var(--disk);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 104px);
+    align-items: center;
+    min-height: max(var(--stage), 620px);
+    padding-block: clamp(32px, 6vh, 72px);
+    /* On top of the page's own scroll padding (header + 16px). */
+    scroll-margin-top: calc(var(--bar) - 16px);
+  }
+
+  .piece-media {
     position: relative;
     justify-self: center;
-    width: min(100%, calc((max(var(--stage), 560px) - 48px) * 0.8));
+    width: min(100%, calc((max(var(--stage), 620px) - 150px) * 0.8));
   }
 
-  /* Cut out of the print, round the photo: some behind it, some before. */
+  .piece-photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--r-plate);
+    background: var(--space-2);
+  }
+  .piece-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    animation: piece-swap 320ms var(--ease-out, ease-out);
+  }
+  @keyframes piece-swap {
+    from {
+      opacity: 0.3;
+    }
+  }
+  .piece-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .piece-frame--print {
+    background: rgb(var(--rgb-white));
+  }
+  .piece-frame--print img {
+    padding: 4%;
+    object-fit: contain;
+  }
 
+  .piece-note {
+    margin-top: 10px;
+    color: var(--star-dim);
+    font-size: var(--fs-sm);
+  }
+  .piece-views {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .piece-views button {
+    width: 56px;
+    height: 70px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--r-plate);
+    background: var(--space-3);
+    transition: box-shadow 160ms ease;
+  }
+  .piece-views img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .piece-views button[aria-pressed="true"] {
+    box-shadow:
+      0 0 0 2px var(--space),
+      0 0 0 4px var(--star);
+  }
+
+  .piece-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    max-width: 480px;
+  }
+  .piece-name {
+    font-size: var(--t-1);
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .piece-name a {
+    text-decoration: none;
+  }
+  .piece-line {
+    max-width: 34ch;
+    margin-top: -8px;
+    color: var(--star-dim);
+    font-size: var(--fs-lg);
+    text-wrap: pretty;
+  }
+  .piece-price {
+    font-size: var(--fs-2xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .piece .rack-colours i {
+    width: 60px;
+    height: 75px;
+  }
+  .piece .rack-sizes label {
+    flex: 1;
+  }
+  .piece .rack-sizes label > span:first-of-type {
+    height: 52px;
+  }
+  .piece .rack-add .btn {
+    width: 100%;
+  }
+  .piece-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    margin-top: -8px;
+    font-size: var(--fs-md);
+  }
+  .piece-links .link {
+    padding-block: 10px;
+  }
+
+  @media (min-width: 760px) {
+    .piece:nth-of-type(even) .piece-media {
+      order: 2;
+    }
+    .piece:nth-of-type(even) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    }
+    .piece:nth-of-type(even) .piece-copy {
+      justify-self: end;
+      width: 100%;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .piece-bar a:hover {
+      color: var(--star);
+    }
+    .piece-bar a:hover img {
+      opacity: 1;
+    }
+    .piece-name a:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 6px;
+    }
+    .piece-views button:hover:not([aria-pressed="true"]) {
+      box-shadow:
+        0 0 0 2px var(--space),
+        0 0 0 3px var(--star-dim);
+    }
+  }
+
+  /* Things cut out of the print, behind and beside the photo. */
   .pop {
-    --size: 24%;
     position: absolute;
     z-index: 1;
     left: var(--x);
@@ -628,358 +982,131 @@
     width: var(--size);
     aspect-ratio: 1;
     pointer-events: none;
-    transition: scale 520ms var(--ease-out, ease-out);
   }
-
   .pop img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     filter: drop-shadow(0 14px 22px rgb(var(--rgb-space) / 0.55));
   }
-
-  /* --in-x and --in-y point back to the middle of the photo; --run is how far
-     it drifts against the page, nearer objects further. */
-
   .pop:nth-child(1) {
-    --x: -15%;
-    --y: 7%;
-    --size: 27%;
-    --in-x: 170%;
-    --in-y: 120%;
-    --run: 120px;
-    --spin: -18deg;
+    --x: -14%;
+    --y: 5%;
+    --size: 24%;
+    --run: 90px;
+    --spin: -14deg;
   }
   .pop:nth-child(2) {
-    --x: 90%;
-    --y: 20%;
-    --size: 22%;
-    --in-x: -210%;
-    --in-y: 90%;
-    --run: 60px;
-    --spin: 14deg;
+    --x: 92%;
+    --y: 16%;
+    --size: 20%;
+    --run: 50px;
+    --spin: 12deg;
     z-index: -1;
   }
   .pop:nth-child(3) {
-    --x: -20%;
-    --y: 56%;
-    --size: 31%;
-    --in-x: 160%;
-    --in-y: -40%;
-    --run: 70px;
-    --spin: 10deg;
+    --x: -18%;
+    --y: 52%;
+    --size: 27%;
+    --run: 60px;
+    --spin: 8deg;
     z-index: -1;
   }
   .pop:nth-child(4) {
-    --x: 88%;
-    --y: 64%;
-    --size: 27%;
-    --in-x: -180%;
-    --in-y: -90%;
-    --run: 150px;
-    --spin: 20deg;
-  }
-  .pop:nth-child(5) {
-    --x: 12%;
-    --y: -11%;
-    --size: 19%;
-    --in-x: 150%;
-    --in-y: 260%;
-    --run: 40px;
-    --spin: -12deg;
-    z-index: -1;
-  }
-  .pop:nth-child(6) {
-    --x: 70%;
-    --y: -10%;
-    --size: 20%;
-    --in-x: -110%;
-    --in-y: 250%;
-    --run: 46px;
+    --x: 90%;
+    --y: 58%;
+    --size: 22%;
+    --run: 110px;
     --spin: 16deg;
-    z-index: -1;
   }
-
-  @media (hover: hover) and (pointer: fine) {
-    .feature-media:hover .pop {
-      scale: 1.16;
-    }
-  }
-
-  .feature-photo {
-    position: relative;
-    display: block;
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-    border-radius: var(--r-plate);
-    background: var(--space-2);
-    box-shadow: 0 40px 100px -40px
-      color-mix(in srgb, var(--tint) 55%, transparent);
-  }
-
-  .feature-frame {
-    display: block;
-    width: 100%;
-    height: 100%;
-    animation: feature-swap 420ms var(--ease-out, ease-out);
-  }
-
-  @keyframes feature-swap {
-    from {
-      opacity: 0.25;
-    }
-  }
-
-  .feature-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .feature-frame--print {
-    background: rgb(var(--rgb-white));
-  }
-
-  /* Clear of the view switch, so the line under the print stays readable. */
-
-  .feature-frame--print img {
-    padding: 12px 12px 72px;
-    object-fit: contain;
-  }
-
-  /* Back, front, print: over the foot of the photo. */
-
-  .feature-views {
-    position: absolute;
-    bottom: 14px;
-    left: 14px;
-    display: flex;
-    padding: 4px;
-    border-radius: 999px;
-    background: rgb(var(--rgb-space) / 0.78);
-  }
-
-  .feature-view {
-    min-height: 36px;
-    padding: 0 16px;
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    color: var(--star);
-    font-size: var(--fs-md);
-    font-weight: 500;
-    transition:
-      background-color 160ms ease,
-      color 160ms ease;
-  }
-
-  .feature-view[aria-pressed="true"] {
-    background: var(--star);
-    color: var(--ink);
-  }
-
-  @media (pointer: coarse) {
-    .feature-view {
-      min-height: 44px;
-    }
-  }
-
-  .feature-copy {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    max-width: 480px;
-  }
-
-  .feature-world {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--star-dim);
-    font-size: var(--fs-body);
-  }
-
-  .feature-world::before {
-    content: "";
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--tint);
-  }
-
-  .feature-title {
-    font-size: var(--t-1);
-    line-height: 0.95;
-    text-wrap: balance;
-  }
-
-  .feature-title a {
-    text-decoration: none;
-  }
-
-  @media (hover: hover) {
-    .feature-title a:hover {
-      text-decoration: underline;
-      text-decoration-thickness: 3px;
-      text-underline-offset: 6px;
-    }
-  }
-
-  /* The opening quote hangs outside the text edge, so the words line up
-     with the name above them, not the punctuation. */
-
-  .feature-line {
-    max-width: 30ch;
-    color: var(--star-dim);
-    font-size: var(--fs-lg);
-    font-style: italic;
-    text-indent: -0.42em;
-    text-wrap: pretty;
-  }
-
-  .feature-buybox {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 16px;
-    align-items: baseline;
-    margin-top: 8px;
-    padding-top: 20px;
-    border-top: 1px solid var(--star-line);
-  }
-
-  .feature-price {
-    font-size: var(--fs-2xl);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .feature-text {
-    justify-self: end;
-    color: var(--star-dim);
-    font-size: var(--fs-md);
-    line-height: 1.45;
-    text-align: right;
-    text-wrap: balance;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .feature-cta,
-  .feature-enter {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
-  @media (min-width: 760px) {
-    .feature--flip {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    }
-    .feature--flip .feature-media {
-      order: 2;
-    }
-    .feature--flip .feature-copy {
-      justify-self: end;
-      width: 100%;
-    }
-    .feature--flip::before {
-      background: radial-gradient(
-        46% 52% at 70% 50%,
-        color-mix(in srgb, var(--tint) 14%, transparent),
-        transparent
-      );
-    }
+  .pop:nth-child(n + 5) {
+    display: none;
   }
 
   /* Short laptop screens: everything still fits beside the photo. */
-
   @media (min-width: 760px) and (max-height: 820px) {
-    .feature-title {
+    .piece-name {
       font-size: var(--t-2);
     }
-    .feature-copy {
-      gap: 12px;
+    .piece-copy {
+      gap: 14px;
     }
-    .feature-buybox {
-      gap: 12px;
-      margin-top: 4px;
-      padding-top: 14px;
+    .piece .rack-colours i {
+      width: 48px;
+      height: 60px;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .piece-bar a span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .piece-bar a {
+      flex: 1;
+      justify-content: center;
     }
   }
 
   @media (max-width: 759px) {
-    .feature {
+    .piece {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
       min-height: 0;
-      padding-block: 0 56px;
+      padding-block: 24px 72px;
     }
-    .feature::before {
-      inset: 0 calc(var(--gutter) * -1);
-      background: radial-gradient(
-        90% 46% at 50% 46%,
-        color-mix(in srgb, var(--tint) 12%, transparent),
-        transparent
-      );
-    }
-    .feature-media {
+    .piece-media {
       width: auto;
       justify-self: stretch;
+    }
+    .piece-photo {
       margin-inline: calc(var(--gutter) * -1);
-    }
-    .feature-photo {
-      aspect-ratio: auto;
-      height: min(125vw, 54svh);
       border-radius: 0;
-      box-shadow: none;
     }
-    .feature-photo img {
-      object-position: 50% 42%;
-    }
-    /* Full-bleed photo: the objects stay inside its corners, off the print. */
-    .pop:nth-child(n) {
-      z-index: 1;
-      --size: 19%;
-    }
-    .pop:nth-child(1) {
-      --x: 3%;
-      --y: 8%;
-    }
-    .pop:nth-child(2) {
-      --x: 79%;
-      --y: 5%;
-    }
-    .pop:nth-child(3) {
-      --x: -3%;
-      --y: 48%;
-    }
-    .pop:nth-child(4) {
-      --x: 82%;
-      --y: 58%;
-      --run: 70px;
-    }
-    .pop:nth-child(n + 5) {
-      display: none;
-    }
-    .feature-copy {
-      gap: 10px;
+    .piece-copy {
+      gap: 16px;
       max-width: none;
     }
-    .feature-title {
+    .piece-name {
       font-size: var(--fs-4xl);
     }
-    .feature-line {
+    .piece-line {
       font-size: var(--fs-base);
     }
-    .feature-buybox {
-      padding-top: 16px;
+    .piece .rack-colours {
+      gap: 8px;
+    }
+    .piece .rack-colours label {
+      flex: 1;
+      max-width: 64px;
+    }
+    .piece .rack-colours i {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 0.8;
+    }
+    /* Full-bleed photo: only the two in its top corners, off the print. */
+    .pop:nth-child(1) {
+      --x: 0%;
+      --y: 2%;
+      --size: 17%;
+    }
+    .pop:nth-child(2) {
+      --x: 82%;
+      --y: 3%;
+      --size: 17%;
+      z-index: 1;
+    }
+    .pop:nth-child(n + 3) {
+      display: none;
     }
   }
 
   .shop-end {
-    padding: clamp(40px, 8vh, 96px) 0;
+    padding-block: clamp(24px, 5vh, 64px);
   }
 
   /* Loading: the shapes of what is coming, breathing. */
@@ -1002,227 +1129,34 @@
 }
 
 @layer s19-motion-opening-page {
-  /* The page moves with the scrollbar, the whole way: at no point does a
-     piece sit still while you scroll. Each one swings up out of the depth of
-     the sky, faces you as it lands under the rail, and turns away as it
-     leaves. Objects from its print burst out from behind it on the way in and
-     then pass at their own depths, and the words come in from the other side,
-     line by line.
-
-     Two animations on one element need a written duration, here 1ms (a
-     scroll timeline stretches any duration to its own length). Left out, the
-     minifier writes 0s and the live site stands still; the build checks.
-
-     Everything is timed by the piece itself (a named timeline), never by
-     view() on the part that moves: the photo's frame clips its overflow,
-     which makes it a scroller, and view() inside it would never advance.
-     A piece lands at about 45% of its way across the screen, so that is where
-     it lies flat and whole. Where this isn't supported, reveal.ts raises each
-     piece in once. */
-
+  /* The photo and the things round it pass at their own depths. The words
+     and the buttons never move under your finger. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      /* The line-up answers the first pixel of scroll: it fans out and falls
-         back like a dealt hand. */
-      .lineup > li {
-        --fan: 0;
-        animation: lineup-fan linear both;
-        animation-timeline: scroll(root);
-        animation-range: 0 90svh;
-      }
-      .lineup > li:nth-child(1) {
-        --fan: -2;
-      }
-      .lineup > li:nth-child(2) {
-        --fan: -1;
-      }
-      .lineup > li:nth-child(4) {
-        --fan: 1;
-      }
-      .lineup > li:nth-child(5) {
-        --fan: 2;
-      }
-      .lineup-piece img {
-        animation: lineup-drift linear both;
-        animation-timeline: scroll(root);
-        animation-range: 0 90svh;
-      }
-
-      .feature {
-        --turn: 34deg;
-        --lines-from: 110px;
+      .piece-media {
         view-timeline: --piece;
       }
-      .feature--flip {
-        --turn: -34deg;
-        --lines-from: -110px;
-      }
-      .feature::before {
-        animation: feature-light linear both;
-        animation-timeline: --piece;
-      }
-      .feature-media {
-        animation:
-          feature-swing 1ms linear both,
-          feature-show 1ms linear both;
-        animation-timeline: --piece;
-        animation-range:
-          cover 0% cover 100%,
-          entry 0% entry 55%;
-      }
-      .feature-frame:not(.feature-frame--print) img {
-        scale: 1.16;
-        animation: crew-depth linear both;
-        animation-timeline: --piece;
-        animation-range: cover 0% cover 100%;
-      }
-      .pop {
+      .piece-media .pop {
         animation: pop-drift linear both;
         animation-timeline: --piece;
-        animation-range: cover 0% cover 100%;
       }
-      .pop img {
-        animation: pop-out cubic-bezier(0.3, 1.5, 0.5, 1) both;
+      .piece-media .pop img {
+        animation: pop-out cubic-bezier(0.2, 0.7, 0.3, 1) both;
         animation-timeline: --piece;
-        animation-range: entry 45% entry 95%;
+        animation-range: entry 30% entry 90%;
       }
-      .pop:nth-child(even) img {
-        animation-range: entry 55% entry 105%;
-      }
-      .feature-copy > * {
-        animation:
-          feature-line-in 1ms cubic-bezier(0.3, 0.7, 0.4, 1) backwards,
-          feature-line-out 1ms ease-in forwards;
+      .piece-photo {
+        animation: piece-in cubic-bezier(0.3, 0.6, 0.4, 1) both;
         animation-timeline: --piece;
-        animation-range:
-          entry 30% entry 82%,
-          exit 40% exit 95%;
-      }
-      .feature-copy > :nth-child(2) {
-        animation-range:
-          entry 36% entry 88%,
-          exit 40% exit 95%;
-      }
-      .feature-copy > :nth-child(3) {
-        animation-range:
-          entry 42% entry 94%,
-          exit 40% exit 95%;
-      }
-      .feature-copy > :nth-child(n + 4) {
-        animation-range:
-          entry 48% entry 100%,
-          exit 40% exit 95%;
-      }
-    }
-
-    /* Phone: photo, then words under it. The words rise instead of sliding
-       in sideways, so nothing is ever cut off at the edge, and each line is
-       timed by its own place on the screen. */
-
-    @media (prefers-reduced-motion: no-preference) and (max-width: 759px) {
-      .lineup > li {
-        animation-name: lineup-deal;
-      }
-      /* Grow away from the name, so the photo's soft edge stays covered. */
-      .lineup-piece img {
-        transform-origin: 0 50%;
-      }
-      .feature {
-        --turn: 16deg;
-      }
-      .feature--flip {
-        --turn: -16deg;
-      }
-      .pop img {
-        animation-range: entry 20% entry 55%;
-      }
-      .pop:nth-child(even) img {
-        animation-range: entry 28% entry 63%;
-      }
-      .feature-copy > *,
-      .feature-copy > :nth-child(n) {
-        animation: feature-rise cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
-        animation-timeline: view();
-        animation-range: cover 0% cover 14%;
+        animation-range: entry 0% entry 80%;
       }
     }
   }
-
-  @keyframes lineup-fan {
-    to {
-      opacity: 0.35;
-      transform: perspective(1100px)
-        translate3d(
-          calc(var(--fan) * 46px),
-          calc(var(--fan) * var(--fan) * 26px),
-          -260px
-        )
-        rotateY(calc(var(--fan) * -13deg)) rotateZ(calc(var(--fan) * 3deg));
-    }
-  }
-
-  @keyframes lineup-deal {
-    to {
-      opacity: 0.35;
-      transform: translate3d(calc(var(--fan) * var(--fan) * -14px), 0, 0)
-        rotateZ(calc(var(--fan) * 1.5deg)) scale(0.94);
-    }
-  }
-
-  @keyframes lineup-drift {
-    to {
-      scale: 1.2;
-    }
-  }
-
-  @keyframes feature-light {
-    0%,
-    100% {
-      opacity: 0;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
-  @keyframes crew-depth {
+  @keyframes piece-in {
     from {
-      translate: 0 -6.5%;
-    }
-    to {
-      translate: 0 6.5%;
+      transform: perspective(1300px) translate3d(0, 60px, -260px) rotateX(-9deg);
     }
   }
-
-  /* In from deep in the sky, flat where it lands, off into it again. */
-
-  @keyframes feature-swing {
-    0% {
-      transform: perspective(1300px) translate3d(0, 120px, -620px)
-        rotateY(var(--turn)) rotateX(-14deg);
-      animation-timing-function: cubic-bezier(0.3, 0.35, 0.5, 1);
-    }
-    42% {
-      transform: perspective(1300px) translate3d(0, 0, 0) rotateY(0deg)
-        rotateX(0deg);
-    }
-    52% {
-      transform: perspective(1300px) translate3d(0, 0, 0) rotateY(0deg)
-        rotateX(0deg);
-      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
-    }
-    100% {
-      transform: perspective(1300px) translate3d(0, 40px, -520px)
-        rotateY(calc(var(--turn) * -0.8)) rotateX(16deg);
-    }
-  }
-
-  @keyframes feature-show {
-    from {
-      opacity: 0;
-    }
-  }
-
   @keyframes pop-drift {
     from {
       translate: 0 var(--run);
@@ -1233,37 +1167,10 @@
       rotate: calc(var(--spin) * -1);
     }
   }
-
   @keyframes pop-out {
     from {
       opacity: 0;
-      translate: var(--in-x) var(--in-y);
-      scale: 0.2;
-      rotate: calc(var(--spin) * 5);
-    }
-    40% {
-      opacity: 1;
-    }
-  }
-
-  @keyframes feature-line-in {
-    from {
-      opacity: 0;
-      translate: var(--lines-from) 0;
-    }
-  }
-
-  @keyframes feature-line-out {
-    to {
-      opacity: 0;
-      translate: 0 -40px;
-    }
-  }
-
-  @keyframes feature-rise {
-    from {
-      opacity: 0;
-      translate: 0 64px;
+      scale: 0.3;
     }
   }
 }
@@ -1273,7 +1180,6 @@
    never makes the last card wait). Below-the-fold cards keep the scroll
    reveal instead: the selector stops matching once it marks them. */
 
-  .results-enter > .feature,
   .results-enter > li:not([data-reveal="pending"]) {
     animation: shop-rise 420ms var(--ease-out) backwards;
     animation-delay: calc(var(--i, 0) * 45ms);
@@ -1342,118 +1248,8 @@
     .shop-search-clear:active {
       transform: translateY(-50%);
     }
-    .pop,
-    .lineup > li,
-    .lineup-label::before,
-    .rail-piece,
-    .rail-piece img,
-    .rail-piece::after,
-    .feature-view {
-      transition: none;
-    }
-    .feature-frame,
     .shop-ghost > li {
       animation: none;
-    }
-  }
-}
-
-@layer s26-shop-plates-buy {
-  /* The shared buy control (crew.css, .quick), given room on a stage. */
-
-  .feature-buybox .quick {
-    grid-column: 1 / -1;
-    gap: 18px;
-  }
-
-  .feature .quick-legend {
-    margin-bottom: 10px;
-    padding: 0;
-    color: var(--star-dim);
-    font-size: var(--fs-md);
-  }
-
-  .feature .quick-legend span {
-    margin-left: 4px;
-    color: var(--star);
-    font-weight: 500;
-  }
-
-  .feature .quick-swatches {
-    gap: 14px;
-  }
-
-  .feature .quick-swatch > span:first-of-type {
-    width: 30px;
-    height: 30px;
-  }
-
-  .feature .quick-swatch::before {
-    inset: -7px;
-  }
-
-  .feature .quick-swatch input:checked + span {
-    box-shadow:
-      0 0 0 3px var(--space),
-      0 0 0 5px var(--star);
-  }
-
-  .feature .quick-swatch input:focus-visible + span {
-    box-shadow:
-      0 0 0 3px var(--space),
-      0 0 0 5px var(--disk);
-  }
-
-  .feature .quick-sizes {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .feature .quick-size > span {
-    height: 48px;
-    border-radius: var(--r-field);
-    font-size: var(--fs-body);
-    font-weight: 500;
-  }
-
-  .feature .quick-error {
-    font-size: var(--fs-md);
-  }
-
-  .feature .quick-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 24px;
-    margin-top: 4px;
-  }
-
-  .feature .quick-add {
-    min-height: 56px;
-    font-size: var(--fs-base);
-  }
-
-  .feature .quick-add.btn--line {
-    border-color: var(--star);
-  }
-
-  @media (min-width: 760px) and (max-height: 820px) {
-    .feature-buybox .quick {
-      gap: 14px;
-    }
-    .feature .quick-size > span {
-      height: 44px;
-    }
-    .feature .quick-add {
-      min-height: 50px;
-    }
-  }
-
-  @media (max-width: 759px) {
-    .feature .quick-swatches {
-      gap: 18px;
     }
   }
 }

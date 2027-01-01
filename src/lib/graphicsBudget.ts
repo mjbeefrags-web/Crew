@@ -25,7 +25,7 @@ import { getDeviceTier, subscribeDeviceTier } from "./deviceTier";
 import { onReducedMotionChange, prefersReducedMotion } from "./motion";
 
 export type GraphicsQuality = "still" | "balanced" | "full";
-export type SceneKind = "ambient" | "viewer";
+export type SceneKind = "ambient" | "viewer" | "hole";
 export type GraphicsReason =
   "default" | "preference" | "device" | "reduced-motion" | "performance";
 
@@ -72,6 +72,14 @@ const SCENE_BUDGETS: Record<SceneKind, Record<GraphicsQuality, SceneBudget>> = {
     // The home black hole's resting spin: smooth enough to read as turning.
     balanced: { fps: 45, maxPixelRatio: 1, animate: true },
     still: { fps: 0, maxPixelRatio: 1, animate: false },
+  },
+  // The black holes: cheap to draw since their light is worked out once
+  // (horizon/bend.ts), and what people come to look at. Up to a fast screen's
+  // own pace; Horizon.tsx says when.
+  hole: {
+    full: { fps: 120, maxPixelRatio: 2, animate: true },
+    balanced: { fps: 120, maxPixelRatio: 2, animate: true },
+    still: { fps: 0, maxPixelRatio: 2, animate: false },
   },
 };
 
@@ -311,7 +319,12 @@ export function recordFrameInterval(
  */
 export function startAmbientLoop(
   draw: (timeMs: number) => void,
-  options: { fps?: number; element?: Element | null; scene?: SceneKind } = {},
+  options: {
+    /** Or a function, for a pace that changes as it runs. */
+    fps?: number | (() => number);
+    element?: Element | null;
+    scene?: SceneKind;
+  } = {},
 ): () => void {
   if (typeof window === "undefined") return () => undefined;
   const scene = options.scene ?? "ambient";
@@ -333,7 +346,9 @@ export function startAmbientLoop(
     frame = window.requestAnimationFrame(loop);
     const budget = getSceneBudget(scene);
     if (!budget.animate) return;
-    const fps = Math.max(1, Math.min(options.fps ?? budget.fps, budget.fps));
+    const asked =
+      typeof options.fps === "function" ? options.fps() : options.fps;
+    const fps = Math.max(1, Math.min(asked ?? budget.fps, budget.fps));
     // Pace in whole display refreshes so frames are evenly spaced: comparing
     // against 1000 / fps directly let jittery timestamps skip a refresh at
     // random, and 45 fps on a 60 Hz screen alternates 16 and 33 ms gaps.

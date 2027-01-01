@@ -17,6 +17,7 @@ import {
   photoSrcSet,
   productTitle,
   STUDIO_FRONT,
+  studioThumb,
 } from "../data/editorial";
 import {
   colourInStock,
@@ -40,7 +41,8 @@ import { THINGS } from "../data/things";
 import { Orbiting } from "../ui/Orbiting";
 import { Price } from "../ui/Price";
 import { HINTS, LAWS, worldOf } from "../world/laws";
-import { leadColour, ProductCard } from "../ui/ProductCard";
+import { leadColour } from "../lib/lead";
+import { ProductCard } from "../ui/ProductCard";
 import { DropSignup } from "../ui/DropSignup";
 import { pullPieces } from "../lib/pullIn";
 import "../styles/product.css";
@@ -529,6 +531,18 @@ function Buy({ product }: { product: Product }) {
   const sizesRef = useRef<HTMLFieldSetElement | null>(null);
   const actionsRef = useRef<HTMLDivElement | null>(null);
   const barVisible = useOffscreen(actionsRef);
+  // The phone bar's own sizes: open from "Choose a size" until it is added.
+  const [barSizes, setBarSizes] = useState(false);
+  const barSizesRef = useRef<HTMLFieldSetElement | null>(null);
+  useEffect(() => {
+    if (barSizes)
+      barSizesRef.current
+        ?.querySelector<HTMLInputElement>("input:not(:disabled)")
+        ?.focus({ preventScroll: true });
+  }, [barSizes]);
+  useEffect(() => {
+    if (!barVisible) setBarSizes(false);
+  }, [barVisible]);
   const wishlist = useCommerceStore((state) => state.wishlist);
   const toggleWishlist = useCommerceStore((state) => state.toggleWishlist);
   const user = useAuthStore((state) => state.user);
@@ -578,7 +592,10 @@ function Buy({ product }: { product: Product }) {
       focusSizes();
     } else if (problem === "sold-out") {
       setError("That size is sold out in this colour.");
-    } else setError("");
+    } else {
+      setError("");
+      setBarSizes(false);
+    }
   };
 
   return (
@@ -620,6 +637,7 @@ function Buy({ product }: { product: Product }) {
             >
               {product.colors.map((item) => {
                 const available = colourInStock(product, item.name);
+                const thumb = studioThumb(product.slug, item.name);
                 return (
                   <label
                     key={item.name}
@@ -641,10 +659,23 @@ function Buy({ product }: { product: Product }) {
                         setError("");
                       }}
                     />
+                    {/* This print on the hoodie in that colour; a dot where
+                        it was never photographed. */}
                     <i
+                      className={thumb ? "colour-photo" : undefined}
                       style={{ background: item.value }}
                       data-out={available ? undefined : ""}
-                    />
+                    >
+                      {thumb && (
+                        <img
+                          src={thumb}
+                          alt=""
+                          width={120}
+                          height={150}
+                          decoding="async"
+                        />
+                      )}
+                    </i>
                     <span className="visually-hidden">
                       {item.name}
                       {available ? "" : ", sold out"}
@@ -862,6 +893,35 @@ function Buy({ product }: { product: Product }) {
         aria-hidden={barVisible ? undefined : true}
         inert={!barVisible}
       >
+        {barSizes && (
+          <fieldset className="buy-bar-sizes" ref={barSizesRef}>
+            <legend className="visually-hidden">Size</legend>
+            {sizes.map((value) => {
+              const out = stockFor(product, colour, value) === 0;
+              return (
+                <label
+                  key={value}
+                  className="size"
+                  data-out={out ? "" : undefined}
+                >
+                  <input
+                    type="radio"
+                    name="bar-size"
+                    value={value}
+                    checked={size === value}
+                    disabled={out}
+                    onChange={() => {
+                      setSize(value);
+                      setError("");
+                    }}
+                  />
+                  <span>{value}</span>
+                  {out && <span className="visually-hidden">, sold out</span>}
+                </label>
+              );
+            })}
+          </fieldset>
+        )}
         <div className="buy-bar-text">
           <span className="buy-bar-title">{title}</span>
           <span className="buy-bar-meta">
@@ -872,7 +932,9 @@ function Buy({ product }: { product: Product }) {
         <button
           type="button"
           className="btn btn--light"
-          onClick={size ? submit : focusSizes}
+          aria-expanded={size ? undefined : barSizes}
+          disabled={!size && barSizes}
+          onClick={size ? submit : () => setBarSizes(true)}
         >
           {size ? "Add to cart" : "Choose a size"}
         </button>

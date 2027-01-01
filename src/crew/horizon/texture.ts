@@ -15,15 +15,18 @@ export const SPACE_ONLY: Backdrop = { kind: "space" };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
 
-export function loadImage(src: string): Promise<HTMLImageElement> {
+export function loadImage(
+  src: string,
+  // Painted behind the hole once the page is idle: never ahead of what the
+  // visitor is waiting for.
+  priority: "low" | "auto" = "low",
+): Promise<HTMLImageElement> {
   let pending = images.get(src);
   if (!pending) {
     pending = new Promise((resolve, reject) => {
       const image = new Image();
       image.decoding = "async";
-      // Painted behind the hole once the page is idle: never ahead of
-      // what the visitor is waiting for.
-      image.fetchPriority = "low";
+      image.fetchPriority = priority;
       image.onload = () => resolve(image);
       image.onerror = () => {
         // Ask again next time: one dropped connection must not leave the
