@@ -171,6 +171,7 @@ export function Horizon({
     const canvas = ref.current;
     if (!canvas) return undefined;
     const wide = () => canvas.clientWidth >= 760;
+    const sizeFactor = () => (wide() ? 1 : 1.25);
     const centre = () => (wide() ? placement.wide : placement.narrow);
     let disposed = false;
     let stopLoop: (() => void) | null = null;
@@ -291,12 +292,13 @@ export function Horizon({
       const begin = () => {
         const control = createResolutionControl({
           start: 1,
-          floor: MIN_SCALE / ratio(),
+          floor: Math.min(1, MIN_SCALE / Math.max(0.01, ratio())),
         });
         // Its pace: 60 a second, then a fast screen's own once proven.
         let fast = false;
         let proven = 0;
-        const pace = () => (fast ? FAST_FPS : STEADY_FPS);
+        const pace = () =>
+          !wide() ? STEADY_FPS : fast ? FAST_FPS : STEADY_FPS;
         let eased = false;
         let easedUntil = 0;
         let skipped = false;
@@ -375,7 +377,7 @@ export function Horizon({
             // Fixed in place: the hole never follows the pointer.
             centre: [cx, cy],
             // A black hole's size doesn't pulse; the disk's brightness flickers instead (shader).
-            radius: short * placement.size * 0.17 * HOLE_SCALE,
+            radius: short * placement.size * 0.17 * HOLE_SCALE * sizeFactor(),
             time,
             // You drift a little above and below the disk's plane, and the
             // pointer takes you further: its far side opens and closes.
@@ -514,11 +516,12 @@ export function Horizon({
         Math.min(canvas.clientWidth, canvas.clientHeight) *
         placement.size *
         0.5 *
+        sizeFactor() *
         HOLE_SCALE,
       ate ? Object.values(book.prints).flat() : undefined,
     );
     const size2d = () => {
-      const r = Math.min(window.devicePixelRatio || 1, 1.5);
+      const r = Math.min(window.devicePixelRatio || 1, 1.25);
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       canvas.width = Math.max(2, Math.round(width * r));
@@ -532,7 +535,7 @@ export function Horizon({
         canvas.clientHeight,
         centre(),
         backdrop,
-        backdrop.kind === "mark" ? 0.32 : 0.85,
+        backdrop.kind === "mark" ? 0.06 : 0.85,
       );
       if (disposed) return;
       hole.setBackdrop(image);
@@ -548,7 +551,7 @@ export function Horizon({
         lastNow = now;
         hole.draw(dt);
       },
-      { element: canvas, fps: 30, scene: SCENE },
+      { element: canvas, fps: 60, scene: SCENE },
     );
     const observer = new ResizeObserver(() => {
       window.clearTimeout(paintTimer);
