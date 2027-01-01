@@ -103,6 +103,12 @@ class Settings(BaseSettings):
     ai_api_url: str = ""
     ai_api_key: SecretStr | None = None
     ai_model: str = "gpt-4o-mini"
+    # Freebuff Developer API (OpenAI-compatible Chat Completions). Server-side
+    # only, passed to the OpenAI SDK explicitly: never read from OPENAI_API_KEY
+    # and never exposed to browser code. Empty key keeps the local advisor.
+    freebuff_api_key: SecretStr | None = None
+    freebuff_base_url: str = "https://freebuff.com/api/v1/paid"
+    freebuff_model: str = "deepseek-v4.1-flash"
     # Social sign-in. A provider is only offered by the API when both its
     # client id and secret are set; leave them empty to ship without keys.
     oauth_redirect_base: str = ""

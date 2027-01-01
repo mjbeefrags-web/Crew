@@ -32,8 +32,12 @@ import {
 } from "./fullscreenGl";
 import { FLARE_GLSL, type Flare } from "./flare";
 import { SKY_GLSL, STARS_EXTENSION } from "./stars";
-const FRAGMENT = `${STARS_EXTENSION}
+const FRAGMENT_BODY = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec2 uRes;
 uniform vec2 uCenter;
 uniform float uUnit;
@@ -183,6 +187,14 @@ float gasAt(float rh, float phi, float t) {
   vec2 orbit = vec2(cos(a), sin(a));
   float R = rh / 5.196152;
   float clumps = fbm(orbit * 2.6 + vec2(R * 2.9, R * 1.3));
+  // Narrow lanes between rings of gas, wandering with the clumps.
+  float lanes = 0.72 + 0.28 * sin(log(rh) * 26.0 + clumps * 5.0);
+#ifdef CREW_LITE
+  // Weak GPUs: the clumps and lanes only, no filament noise. Same look from
+  // far, far fewer noise lookups per bit of gas.
+  float arcs = 0.5 + 0.5 * sin(a * 6.0 + clumps * 4.0 + log(rh) * 18.0);
+  return (0.24 + 1.1 * clumps) * (0.55 + 0.65 * arcs) * lanes;
+#else
   vec3 c = vec3(orbit * 1.7, log(rh) * 10.0);
   float strands = 0.0;
   float w = 0.5;
@@ -191,9 +203,8 @@ float gasAt(float rh, float phi, float t) {
     c = c * vec3(2.05, 2.05, 2.3) + vec3(5.2, 1.3, 7.7);
     w *= 0.5;
   }
-  // Narrow lanes between rings of gas, wandering with the clumps.
-  float lanes = 0.72 + 0.28 * sin(log(rh) * 26.0 + clumps * 5.0);
   return (0.22 + 1.15 * clumps) * (0.35 + 1.1 * strands * strands) * lanes;
+#endif
 }
 // Shear winds any pattern ever tighter; two copies half a period apart,
 // crossfaded, keep it fresh forever.
@@ -272,7 +283,12 @@ void main() {
   float h2 = dot(hv, hv);
   float b = sqrt(h2);
   // A pixel's worth of impact parameter, for the photon ring's width.
+#ifdef GL_OES_standard_derivatives
   float bPixel = length(vec2(dFdx(b), dFdy(b)));
+#else
+  // Old GPU without derivatives: approximate from the field of view.
+  float bPixel = max(0.001, b * uTanHalf * uPx / uUnit);
+#endif
   // Photon L_z / E about the disk's axis (+z); it travels against the trace.
   float lambda = -hv.z;
   // Light's gain held under ~4x: past that the picture is all white (an
@@ -290,7 +306,11 @@ void main() {
   if (unseen) captured = true;
   float t = uTime * TIME_SCALE;
 
+#ifdef CREW_LITE
+  for (int i = 0; i < 170; i++) {
+#else
   for (int i = 0; i < 300; i++) {
+#endif
     if (captured) break;
     float r = length(pos);
     rMin = min(rMin, r);
@@ -334,8 +354,15 @@ void main() {
   // Where the ray ends up, and how that changes per CSS pixel (taken here,
   // where every pixel runs the same code, as derivatives must be).
   vec3 away = normalize(vel);
+#ifdef GL_OES_standard_derivatives
   vec3 jx = dFdx(away) * uPx;
   vec3 jy = dFdy(away) * uPx;
+#else
+  // No derivatives (old GPU): look the stars up at the plain pixel angle.
+  float plainStep = uTanHalf * uPx / uUnit;
+  vec3 jx = uRight * plainStep;
+  vec3 jy = uUp * plainStep;
+#endif
   // Turning the view slides the whole picture, lens and all.
   vec3 seen = uFwd + uTanHalf * (ndc.x * uRight + ndc.y * uUp);
   vec3 swept = cross(uAim, seen);
@@ -424,15 +451,23 @@ function ready(base: FullscreenGl | null): VoyageGl | null {
   return { ...base, words: null };
 }
 
+/** The shader for this device: old GPUs that lack fragment highp get
+ *  mediump, and weak ones (old Android phones, older laptops) get the light
+ *  variant: shorter rays, no gas filaments and no star trails. */
+function fragmentSource(lite: boolean) {
+  return `${STARS_EXTENSION}${lite ? "#define CREW_LITE 1\n" : ""}${FRAGMENT_BODY}`;
+}
+
 /** The same, compiled in the background (see createFullscreenGlAsync): the
  *  flight starts this while the visitor is still at the hero. */
 export async function createVoyageGlAsync(
   canvas: HTMLCanvasElement,
+  options: { lite?: boolean } = {},
 ): Promise<VoyageGl | null> {
   return ready(
     await createFullscreenGlAsync(
       canvas,
-      FRAGMENT,
+      fragmentSource(Boolean(options.lite)),
       UNIFORMS,
       "high-performance",
     ),

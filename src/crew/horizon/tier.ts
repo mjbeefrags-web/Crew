@@ -41,3 +41,34 @@ export function rayTier(
   }
   return isSoftwareRenderer() ? "software" : "live";
 }
+
+/**
+ * True on devices that need the lighter ray tracer: phones that report little
+ * memory or few cores, and older laptops. They still get the live black hole,
+ * never a picture, but with shorter rays and a smaller drawing buffer.
+ */
+export function isWeakDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  if (nav.deviceMemory !== undefined && nav.deviceMemory <= 4) return true;
+  // Safari on iOS always reports 2 cores, however fast the phone is; other
+  // browsers report the real count.
+  const ios = /iPad|iPhone|iPod/.test(nav.userAgent ?? "");
+  return !ios && (nav.hardwareConcurrency || 8) <= 4;
+}
+
+/**
+ * The flight's own question. Hardware WebGL gets the live view even on a small
+ * phone (with the lighter shader); only no WebGL, a CPU renderer or data saver
+ * get the rendered stills.
+ */
+export function voyageTier(
+  context: () => WebGLRenderingContext | null,
+): RayTier {
+  const tier = rayTier();
+  if (tier === "software" || tier === "save-data") return tier;
+  const gl = context();
+  if (!gl) return "software";
+  noteRenderer(gl);
+  return isSoftwareRenderer() ? "software" : tier;
+}

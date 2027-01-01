@@ -60,7 +60,7 @@ def product_payload(product: Product) -> ProductOut:
         sizes=sorted({variant.size for variant in variants}),
         imageUrl=product.image_url,
         isNew=product.is_new,
-        collection=product.collection.name if product.collection else "CREWWW / CURRENT EDIT",
+        collection=product.collection.name if product.collection else "CREW / CURRENT EDIT",
         description=product.description,
         available=any(variant.stock_quantity > 0 for variant in variants),
         bestSeller=product.best_seller,

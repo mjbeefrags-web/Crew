@@ -1,5 +1,9 @@
-import pytest
+from types import SimpleNamespace
 
+import pytest
+from pydantic import SecretStr
+
+from app.ai import advisor
 from app.ai.advisor import advise, retrieve, tool_manifest
 from app.core.config import Settings
 from tests.test_api import create_user
@@ -28,6 +32,41 @@ def test_local_rag_advisor_needs_no_credentials():
     titles = {item["title"] for item in result["recommendations"]}
     assert any("Replenish" in title for title in titles)
     assert any("product page" in title for title in titles)
+
+
+def test_freebuff_uses_explicit_base_url_key_and_model(monkeypatch):
+    captured = {}
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            captured["request"] = kwargs
+            content = (
+                '[{"title": "Restock the hoodies", "detail": "Reorder M and L first.", '
+                '"priority": "high", "horizon": "This week", "evidence": "low stock"}]'
+            )
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
+            )
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs):
+            captured["client"] = kwargs
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(advisor, "OpenAI", FakeOpenAI)
+    monkeypatch.setenv("OPENAI_API_KEY", "must-not-be-used")
+    settings = Settings(
+        _env_file=None,
+        freebuff_api_key=SecretStr("fb_live_test_key"),
+        freebuff_base_url="https://freebuff.com/api/v1/paid",
+        freebuff_model="deepseek-v4.1-flash",
+    )
+    result = advisor.advise(settings, {"question": "next move", "signals": {"kpis": {}}})
+    assert captured["client"]["api_key"] == "fb_live_test_key"
+    assert captured["client"]["base_url"] == "https://freebuff.com/api/v1/paid"
+    assert captured["request"]["model"] == "deepseek-v4.1-flash"
+    assert result["provider"] == "deepseek-v4.1-flash"
+    assert result["recommendations"][0]["title"] == "Restock the hoodies"
 
 
 def test_retrieval_and_mcp_manifest():

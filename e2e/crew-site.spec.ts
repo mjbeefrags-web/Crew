@@ -1243,7 +1243,9 @@ test.describe("the black hole flight", () => {
     await context.close();
   });
 
-  test("a small phone flies on the rendered stills", async ({ browser }) => {
+  test("a small phone flies on the lighter live view, or stills without WebGL", async ({
+    browser,
+  }) => {
     const context = await browser.newContext({
       viewport: { width: 393, height: 851 },
       hasTouch: true,
@@ -1259,10 +1261,21 @@ test.describe("the black hole flight", () => {
     const voyage = page.locator("#voyage");
     await expect(voyage).toHaveAttribute("data-live", "");
     await page.waitForTimeout(2500);
-    await expect(voyage).toHaveAttribute("data-mode", "lite");
-    await expect(
-      voyage.locator(".voyage-lite-still img").first(),
-    ).toHaveJSProperty("complete", true);
+    // Hardware WebGL (old Android phones included) draws the live flight in
+    // the lighter shader; a software renderer keeps the rendered stills.
+    const mode = await voyage.getAttribute("data-mode");
+    expect(["webgl", "lite"]).toContain(mode);
+    if (mode === "webgl") {
+      await expect(voyage).toHaveAttribute("data-quality", "lite");
+      await expect(voyage.locator("canvas.voyage-canvas")).toHaveCSS(
+        "display",
+        "block",
+      );
+    } else {
+      await expect(
+        voyage.locator(".voyage-lite-still img").first(),
+      ).toHaveJSProperty("complete", true);
+    }
     await context.close();
   });
 

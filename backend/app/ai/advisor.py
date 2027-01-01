@@ -15,6 +15,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from openai import OpenAI
+
 from app.core.config import Settings
 
 _CORPUS = Path(__file__).with_name("corpus.md")
@@ -246,13 +248,8 @@ def _recommend(signals: dict[str, Any], sources: list[dict[str, str]]) -> list[d
     return recommendations
 
 
-def _remote_recommendations(
-    settings: Settings, signals: dict[str, Any], sources: list[dict[str, str]]
-) -> list[dict[str, str]] | None:
-    api_key = settings.ai_api_key.get_secret_value() if settings.ai_api_key else ""
-    if settings.ai_provider != "openai" or not settings.ai_api_url or not api_key:
-        return None
-    prompt = json.dumps(
+def _advisor_prompt(signals: dict[str, Any], sources: list[dict[str, str]]) -> str:
+    return json.dumps(
         {
             "instruction": (
                 "Return a JSON array of 3-5 recommendations with keys title, detail, "
@@ -263,12 +260,65 @@ def _remote_recommendations(
             "retrieved_context": sources,
         }
     )
+
+
+def _parse_recommendations(content: str) -> list[dict[str, str]] | None:
+    try:
+        items = json.loads(content)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(items, list):
+        return None
+    return [
+        item
+        for item in items
+        if isinstance(item, dict) and {"title", "detail", "priority"} <= item.keys()
+    ][:5] or None
+
+
+def _freebuff_recommendations(
+    settings: Settings, signals: dict[str, Any], sources: list[dict[str, str]]
+) -> list[dict[str, str]] | None:
+    """Ask the Freebuff Developer API through the official OpenAI SDK.
+
+    The base URL and key come explicitly from FREEBUFF_BASE_URL and
+    FREEBUFF_API_KEY; the SDK never reads OPENAI_API_KEY here.
+    """
+    if settings.freebuff_api_key is None or not settings.freebuff_base_url:
+        return None
+    api_key = settings.freebuff_api_key.get_secret_value().strip()
+    if not api_key:
+        return None
+    try:
+        client = OpenAI(
+            api_key=api_key,
+            base_url=settings.freebuff_base_url,
+            timeout=12.0,
+            max_retries=1,
+        )
+        response = client.chat.completions.create(
+            model=settings.freebuff_model,
+            messages=[{"role": "user", "content": _advisor_prompt(signals, sources)}],
+            temperature=0.2,
+        )
+        content = response.choices[0].message.content
+        return _parse_recommendations(content) if isinstance(content, str) else None
+    except Exception:
+        return None
+
+
+def _remote_recommendations(
+    settings: Settings, signals: dict[str, Any], sources: list[dict[str, str]]
+) -> list[dict[str, str]] | None:
+    api_key = settings.ai_api_key.get_secret_value() if settings.ai_api_key else ""
+    if settings.ai_provider != "openai" or not settings.ai_api_url or not api_key:
+        return None
     request = urllib.request.Request(
         settings.ai_api_url,
         data=json.dumps(
             {
                 "model": settings.ai_model,
-                "messages": [{"role": "user", "content": prompt}],
+                "messages": [{"role": "user", "content": _advisor_prompt(signals, sources)}],
                 "temperature": 0.2,
             }
         ).encode("utf-8"),
@@ -282,14 +332,7 @@ def _remote_recommendations(
         with urllib.request.urlopen(request, timeout=12) as response:
             payload = json.loads(response.read().decode("utf-8"))
         content = payload["choices"][0]["message"]["content"]
-        items = json.loads(content)
-        if not isinstance(items, list):
-            return None
-        return [
-            item
-            for item in items
-            if isinstance(item, dict) and {"title", "detail", "priority"} <= item.keys()
-        ][:5] or None
+        return _parse_recommendations(content)
     except Exception:
         return None
 
@@ -301,12 +344,20 @@ def advise(settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
         [question, str(signals.get("rangeDays", "")), "stock conversion drops retention"]
     )
     sources = retrieve(query)
-    recommendations = _remote_recommendations(settings, signals, sources)
+    # The admin's own per-request model wins; otherwise Freebuff when its key
+    # is set, then the legacy AI_PROVIDER=openai endpoint, then the local RAG.
+    recommendations: list[dict[str, str]] | None = None
     provider = "local-rag"
+    if settings.ai_provider != "openai":
+        recommendations = _freebuff_recommendations(settings, signals, sources)
+        if recommendations is not None:
+            provider = settings.freebuff_model
+    if recommendations is None:
+        recommendations = _remote_recommendations(settings, signals, sources)
+        if recommendations is not None:
+            provider = settings.ai_model
     if recommendations is None:
         recommendations = _recommend(signals, sources)
-    else:
-        provider = settings.ai_model
     top = recommendations[0]["title"]
     return {
         "provider": provider,

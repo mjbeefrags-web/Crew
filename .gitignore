@@ -1,0 +1,21 @@
+# Secrets and local environment (never commit keys)
+.env
+.env.local
+backend/.env
+
+# Dependencies and build output
+node_modules/
+dist/
+dist-worker/
+.vite/
+coverage/
+test-results/
+playwright-report/
+bundle-report.html
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+backend/.venv/

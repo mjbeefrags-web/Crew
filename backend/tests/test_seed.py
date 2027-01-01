@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app import seed as seed_module
 from app.core.config import Settings
 from app.db.base import Base
-from app.models import Category, Product
+from app.models import Category, Collection, Product
 
 
 @pytest_asyncio.fixture
@@ -94,6 +94,33 @@ async def test_reset_restores_the_starting_catalogue(sessions) -> None:
     assert product.name == seed_module.PRODUCTS[0].name
     assert {v.price_minor for v in product.variants} == {100000}
     assert (await _read(sessions, "owner-made")).status == "archived"
+
+
+async def test_launch_placeholders_are_cleaned_and_owner_edits_kept(sessions) -> None:
+    await seed_module.seed()
+    slug = seed_module.PRODUCTS[0].slug
+    async with sessions() as session:
+        product = await session.scalar(select(Product).where(Product.slug == slug))
+        collection = await session.scalar(
+            select(Collection).where(Collection.id == product.collection_id)
+        )
+        product.name = "Renamed by the owner"
+        product.status = "sample"
+        product.specifications = {"material": "Cotton fleece (confirm final composition)"}
+        collection.name = "CREWWW / PSYCHEDELIC MINDS"
+        collection.slug = "crewww-psychedelic-minds"
+        await session.commit()
+    await seed_module.seed()
+    product = await _read(sessions, slug)
+    assert product.name == "Renamed by the owner"
+    assert product.status == "active"
+    assert product.specifications == {}
+    async with sessions() as session:
+        collection = await session.scalar(
+            select(Collection).where(Collection.id == product.collection_id)
+        )
+        assert collection.name == "CREW / PSYCHEDELIC MINDS"
+        assert collection.slug == "crew-psychedelic-minds"
 
 
 @pytest.mark.parametrize("env", ["staging", "production"])

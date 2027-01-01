@@ -42,7 +42,11 @@ import { FLARE_GLSL, type Flare } from "./flare";
 import { SKY_DRIFT, STARS_EXTENSION, STARS_GLSL } from "./stars";
 
 const FRAGMENT = `${STARS_EXTENSION}
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec2 uRes;
 uniform vec2 uCenter;
 uniform float uRs;

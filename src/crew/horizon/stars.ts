@@ -146,6 +146,7 @@ vec3 starField(vec3 d, vec3 jx, vec3 jy, vec4 m, vec2 moved, float gain, float p
     }
     // The trail, in three stretches: each looks for its star from further
     // along, so one can run well past the cell the star sits in.
+#ifndef CREW_LITE
     float len = min(far, min(90.0, reach * 4.5));
     if (len < 1.2) continue;
     vec2 along = moved / far;
@@ -166,6 +167,7 @@ vec3 starField(vec3 d, vec3 jx, vec3 jy, vec4 m, vec2 moved, float gain, float p
       sum += starTint(h.w) * line * gain * (0.16 + 0.8 * flux)
         * smoothstep(1.2, 8.0, len) / (1.0 + len * 0.006);
     }
+#endif
   }
   return sum;
 }

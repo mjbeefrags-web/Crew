@@ -60,7 +60,11 @@ void main() {
   gl_Position = vec4(aPos, 0.0, 1.0);
 }`;
 const SPRITE_FRAGMENT = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 uniform sampler2D uArt;
 uniform float uTime;
 uniform float uStop;
@@ -103,7 +107,11 @@ void main() {
   gl_Position = vec4(uAt.xy + aPos * uAt.zw, 0.0, 1.0);
 }`;
 const PRINT_FRAGMENT = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 uniform sampler2D uPrint;
 uniform sampler2D uParts;
 uniform vec3 uShow;   // lifted out, doorway open, how much is left of it

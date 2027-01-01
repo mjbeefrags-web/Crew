@@ -54,7 +54,7 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
       sizes,
       imageUrl: variant.image,
       isNew: true,
-      collection: "CREWWW / PSYCHEDELIC MINDS",
+      collection: "CREW / PSYCHEDELIC MINDS",
       description: `${piece.line} Full-colour DTG back print.`,
       available: true,
       bestSeller: false,
@@ -66,12 +66,8 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
         ...psychedelicFrontViews,
       ],
       isPreviewData: false,
-      specifications: {
-        material: "Heavyweight cotton fleece.",
-        fit: "Relaxed pullover fit.",
-        care: "Machine wash cold, inside out. Air dry.",
-        details: `Full-colour DTG back print · ${piece.world.glyph} ${piece.world.name} · chest mark · ribbed cuffs and hem.`,
-      },
+      // Fabric, fit and care are unconfirmed; the product page says so.
+      specifications: { material: "", fit: "", care: "", details: "" },
       variants: dropColorways.flatMap((color, colorIndex) =>
         sizes.map((size, sizeIndex) => ({
           id: `psy-${index + 1}-${colorIndex + 1}-${sizeIndex + 1}`,

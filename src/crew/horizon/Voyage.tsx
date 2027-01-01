@@ -18,7 +18,8 @@ import { drawDust } from "./dust";
 import { warmPaint } from "./warmPaint";
 import { openShutter, turnBetween, type Shot } from "./trail";
 import { createFlares } from "./flare";
-import { rayTier } from "./tier";
+import { contextFor } from "./fullscreenGl";
+import { isWeakDevice, voyageTier } from "./tier";
 import {
   aim,
   cameraAt,
@@ -324,14 +325,27 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // Phones get the same flight, drawn at a lower resolution with longer
     // integration steps; dynamic resolution then tunes it to the device.
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    const STEP_SCALE = coarse ? 1.5 : 1;
-    const MAX_RATIO = Math.min(window.devicePixelRatio || 1, coarse ? 1 : 1.5);
+    // Tiers. Hardware WebGL draws the flight everywhere, old Android phones and
+    // older laptops included: weak ones get the lighter shader (CREW_LITE) and
+    // a smaller buffer. Only software WebGL, data saver and reduced motion get
+    // the rendered stills. Everyone starts on the stills too, while the shader
+    // compiles in the background, and changes over when it is ready.
+    const tier = voyageTier(() => contextFor(canvas, "high-performance"));
+    const live = tier === "live" || tier === "small";
+    const lite = live && (tier === "small" || isWeakDevice());
+    const STEP_SCALE = lite ? 1.7 : coarse ? 1.5 : 1;
+    const MAX_STEP = lite ? 2.4 : 2;
+    const MAX_RATIO = Math.min(
+      window.devicePixelRatio || 1,
+      lite ? 1 : coarse ? 1 : 1.5,
+    );
     // Start sharp on desktop; never fall below MIN_SCALE (below that the
-    // photon ring breaks into visible dots).
-    const MIN_SCALE = coarse ? 0.5 : 0.65;
+    // photon ring breaks into visible dots). Weak devices start low and may
+    // go lower: a soft live hole beats a slideshow, and the flight is theirs.
+    const MIN_SCALE = lite ? 0.4 : coarse ? 0.5 : 0.65;
     // Quick to react: the flight is where a slow frame is felt.
     const control = createResolutionControl({
-      start: coarse ? 0.85 : 1,
+      start: lite ? 0.6 : coarse ? 0.85 : 1,
       ceiling: 1,
       floor: MIN_SCALE,
       step: 0.85,
@@ -339,12 +353,6 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       upAfterMs: 900,
       settleMs: 350,
     });
-    // Tiers. Software WebGL renders this shader at ~1 fps and freezes the
-    // page; small phones (little memory or few cores) and data saver get
-    // the rendered stills. Everyone else starts on the stills too, while the
-    // shader compiles in the background, and changes over when it is ready.
-    const tier = rayTier();
-    const live = tier === "live";
     let gl: VoyageGl | null = null;
     // How much less each frame is made to cost, 0 to 2 (easeOff, below).
     let relief = 0;
@@ -354,6 +362,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     // Why the stills are showing, for diagnosis on a real device.
     host.dataset.stills = live ? "warming" : tier;
     host.dataset.live = "";
+    host.dataset.quality = live ? (lite ? "lite" : "full") : "";
     setStills(true);
 
     // Layout, read once per resize, never per frame.
@@ -726,7 +735,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
         pixel: canvas.height / Math.max(1, vh),
         unit: unitOf(vw, vh) * (canvas.height / Math.max(1, vh)),
         centreY,
-        stepScale: Math.min(2, STEP_SCALE * (1 + 0.4 * relief)),
+        stepScale: Math.min(MAX_STEP, STEP_SCALE * (1 + 0.4 * relief)),
         camera: view,
         time,
         // Through the horizon, then the dark closes as the way out opens.
@@ -966,7 +975,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
     let idle = 0;
     let coolPaint = () => {};
     const warm = () => {
-      void createVoyageGlAsync(canvas).then((ready) => {
+      void createVoyageGlAsync(canvas, { lite }).then((ready) => {
         if (disposed) {
           disposeVoyageGl(ready);
           return;
@@ -1082,6 +1091,7 @@ export function Voyage({ pieces = [] }: { pieces?: readonly VoyagePiece[] }) {
       gl = null;
       flyTo.current = null;
       delete host.dataset.live;
+      delete host.dataset.quality;
     };
   }, []);
 

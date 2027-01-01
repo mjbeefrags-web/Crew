@@ -20,7 +20,11 @@ import type { Vec3 } from "./voyageGl";
 export const NOVAS = 4;
 
 const FRAGMENT = `${STARS_EXTENSION}
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec2 uRes;
 uniform float uPx;       // buffer pixels per CSS pixel
 uniform float uPlain;    // sky per CSS pixel

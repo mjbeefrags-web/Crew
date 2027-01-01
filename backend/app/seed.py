@@ -72,7 +72,7 @@ PSYCHEDELIC_PRODUCTS = [
         slug="mind-01-psychedelic-hoodie",
         name="TIME DOESN'T EXIST HERE Hoodie",
         price_minor=100000,
-        collection="CREWWW / PSYCHEDELIC MINDS",
+        collection="CREW / PSYCHEDELIC MINDS",
         description=(
             "five minutes in my head, five hours outside. Full-colour DTG artwork "
             "with a full-colour DTG back print."
@@ -87,7 +87,7 @@ PSYCHEDELIC_PRODUCTS = [
         slug="mind-02-psychedelic-hoodie",
         name="Life in Scroll Hoodie",
         price_minor=100000,
-        collection="CREWWW / PSYCHEDELIC MINDS",
+        collection="CREW / PSYCHEDELIC MINDS",
         description=(
             "A never-ending feed. A life on repeat. Full-colour DTG artwork "
             "with a full-colour DTG back print."
@@ -102,7 +102,7 @@ PSYCHEDELIC_PRODUCTS = [
         slug="mind-03-psychedelic-hoodie",
         name="UNFINISHED EVOLUTION Hoodie",
         price_minor=100000,
-        collection="CREWWW / PSYCHEDELIC MINDS",
+        collection="CREW / PSYCHEDELIC MINDS",
         description=("still becoming something. Full-colour DTG back print."),
         colors=PSYCHEDELIC_COLORWAYS,
         image_url=f"{PSYCHEDELIC_ROOT}/hoodies/unfinished-evolution-white.webp",
@@ -114,7 +114,7 @@ PSYCHEDELIC_PRODUCTS = [
         slug="mind-04-psychedelic-hoodie",
         name="Lost in the Frequency Hoodie",
         price_minor=100000,
-        collection="CREWWW / PSYCHEDELIC MINDS",
+        collection="CREW / PSYCHEDELIC MINDS",
         description=(
             "Reality is loud. Music takes you somewhere else. Full-colour DTG back print."
         ),
@@ -132,7 +132,7 @@ PSYCHEDELIC_PRODUCTS = [
         slug="mind-05-psychedelic-hoodie",
         name="TOO MANY TABS Hoodie",
         price_minor=100000,
-        collection="CREWWW / PSYCHEDELIC MINDS",
+        collection="CREW / PSYCHEDELIC MINDS",
         description=("one brain. a hundred unfinished thoughts. Full-colour DTG back print."),
         colors=PSYCHEDELIC_COLORWAYS,
         image_url=f"{PSYCHEDELIC_ROOT}/hoodies/too-many-tabs-black.webp",
@@ -144,6 +144,46 @@ PSYCHEDELIC_PRODUCTS = [
 
 PRODUCTS = [*BASE_PRODUCTS, *PSYCHEDELIC_PRODUCTS]
 SIZES = ["S", "M", "L", "XL"]
+
+# Brand and truth rules for launch: the old spelling and the provisional
+# placeholder text are fixed on the five seeded pieces only. Every other value
+# (price, name, stock, photos, owner-written copy) is never touched.
+LEGACY_COLLECTION = "CREWWW / PSYCHEDELIC MINDS"
+LAUNCH_COLLECTION = "CREW / PSYCHEDELIC MINDS"
+LAUNCH_COLLECTION_SLUG = "crew-psychedelic-minds"
+LEGACY_COLLECTION_SLUG = "crewww-psychedelic-minds"
+LEGACY_SPEC_WORDS = ("confirm", "provisional")
+
+
+async def clean_launch_copy(session) -> None:
+    """Fix only the known launch placeholders on the five seeded products."""
+    for product_seed in PSYCHEDELIC_PRODUCTS:
+        product = await session.scalar(select(Product).where(Product.slug == product_seed.slug))
+        if product is None:
+            continue
+        collection = await session.scalar(
+            select(Collection).where(Collection.id == product.collection_id)
+        )
+        if collection is not None and collection.name.strip().upper().startswith("CREWWW / "):
+            if collection.name.strip().upper() == LEGACY_COLLECTION:
+                collection.name = LAUNCH_COLLECTION
+            else:
+                collection.name = "CREW / " + collection.name.split("/", 1)[1].strip()
+            collection.description = "CREW product edit."
+            if collection.slug == LEGACY_COLLECTION_SLUG:
+                clash = await session.scalar(
+                    select(Collection).where(Collection.slug == LAUNCH_COLLECTION_SLUG)
+                )
+                if clash is None or clash.id == collection.id:
+                    collection.slug = LAUNCH_COLLECTION_SLUG
+        specs = product.specifications or {}
+        if any(
+            isinstance(value, str) and any(word in value.lower() for word in LEGACY_SPEC_WORDS)
+            for value in specs.values()
+        ):
+            product.specifications = {}
+        if product.status == "sample":
+            product.status = "active"
 
 
 async def seed(*, reset: bool = False) -> None:
@@ -192,6 +232,15 @@ async def seed(*, reset: bool = False) -> None:
             collection = await session.scalar(
                 select(Collection).where(Collection.name == product_seed.collection)
             )
+            if collection is None and product_seed.collection == LAUNCH_COLLECTION:
+                collection = await session.scalar(
+                    select(Collection).where(Collection.name == LEGACY_COLLECTION)
+                )
+                if collection is not None:
+                    collection.name = LAUNCH_COLLECTION
+                    collection.description = "CREW product edit."
+                    if collection.slug == LEGACY_COLLECTION_SLUG:
+                        collection.slug = LAUNCH_COLLECTION_SLUG
             if collection is None:
                 collection_slug = re.sub(r"[^a-z0-9]+", "-", product_seed.collection.lower()).strip(
                     "-"
@@ -199,7 +248,7 @@ async def seed(*, reset: bool = False) -> None:
                 collection = Collection(
                     name=product_seed.collection,
                     slug=collection_slug,
-                    description="Crewww product edit.",
+                    description="CREW product edit.",
                 )
                 session.add(collection)
                 await session.flush()
@@ -216,17 +265,14 @@ async def seed(*, reset: bool = False) -> None:
                     currency="EGP",
                     image_url=image_url,
                     gallery_urls=list(product_seed.gallery_urls),
-                    specifications={
-                        "material": "Heavyweight cotton fleece.",
-                        "fit": "Relaxed pullover fit.",
-                        "care": "Machine wash cold, inside out. Air dry.",
-                        "details": "Full-colour DTG back print, chest mark, ribbed cuffs and hem.",
-                    },
+                    # Fabric, fit and care are unconfirmed; the storefront
+                    # says so until the owner supplies them (src/crew/lib/facts.ts).
+                    specifications={},
                     colors=colors,
                     featured=True,
                     is_new=product_seed.is_new,
                     best_seller=product_seed.best_seller,
-                    status="sample",
+                    status="active",
                 )
                 product.images.append(
                     ProductImage(
@@ -242,6 +288,15 @@ async def seed(*, reset: bool = False) -> None:
                 product.category_id = category.id
                 product.description = product_seed.description
                 product.collection_id = collection.id
+                # Placeholder specs from earlier seeds are cleared; owner
+                # written values stay. Any other product fields are untouched.
+                specs = product.specifications or {}
+                if any(
+                    isinstance(value, str)
+                    and any(word in value.lower() for word in LEGACY_SPEC_WORDS)
+                    for value in specs.values()
+                ):
+                    product.specifications = {}
                 product.image_url = image_url
                 product.gallery_urls = list(product_seed.gallery_urls)
                 product.colors = colors
@@ -270,6 +325,7 @@ async def seed(*, reset: bool = False) -> None:
                             stock_quantity=product_seed.stock_quantity,
                         )
                     )
+        await clean_launch_copy(session)
         settings = get_settings()
         bootstrap_password = (
             settings.bootstrap_admin_password.get_secret_value().strip()

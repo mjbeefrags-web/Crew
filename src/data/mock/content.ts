@@ -3,7 +3,7 @@ import type { EditorialStory, StorePreview } from "../../domain/content";
 export const storePreviews: readonly StorePreview[] = [
   {
     slug: "location-preview-01",
-    name: "CREWWW / Location 01",
+    name: "CREW / Location 01",
     area: "Cairo",
     address: "Address pending owner confirmation",
     hours: ["Opening hours pending confirmation"],
@@ -12,7 +12,7 @@ export const storePreviews: readonly StorePreview[] = [
   },
   {
     slug: "location-preview-02",
-    name: "CREWWW / Location 02",
+    name: "CREW / Location 02",
     area: "Cairo",
     address: "Address pending owner confirmation",
     hours: ["Opening hours pending confirmation"],
@@ -21,7 +21,7 @@ export const storePreviews: readonly StorePreview[] = [
   },
   {
     slug: "location-preview-03",
-    name: "CREWWW / Location 03",
+    name: "CREW / Location 03",
     area: "Cairo",
     address: "Address pending owner confirmation",
     hours: ["Opening hours pending confirmation"],
