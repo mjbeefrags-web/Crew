@@ -157,7 +157,6 @@ export function Horizon({
    *  and is still eating. */
   ate?: boolean;
 }) {
-
   const ref = useRef<HTMLCanvasElement | null>(null);
   // Set when there is no graphics context here: the 2D hole takes over (on a
   // fresh canvas, since one that has held WebGL can't give a 2D context).

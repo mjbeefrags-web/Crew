@@ -26,10 +26,10 @@
 - [ ] **2. Connections.** `crates/connect`: Railway, Cloudflare, GitHub, Neon, Vercel, Netlify, Render. `store/keys.rs`. Points, releases, tests, backups, limits. Tests: every question only reads; each host's real answer (saved, trimmed) is understood; a refused key, a full allowance and an unknown answer each say so.
 - [ ] **3. Screens for 1 and 2.** Add a site, sites list, connections, one row for what isn't connected.
 - [ ] **4. Helper and phone.** `helper/` (Worker, one Durable Object, `pulse.js`), `connect/helper.rs`, `connect/tell.rs`, second opinion before "down". Tests: 2,000 messages a second stay under 20,000 a day and within 10%; one message per problem with the PC on or off.
-- [ ] **5. Page speed and Stream.** `crates/speed`, `speed_runs`, two screens. Tests against a slow page made for it.
-- [ ] **6. First opening, Windows Hello, help file.**
-- [ ] **7. Installer and updates.** Off until the owner agrees to a public page for installers; tested here with a throwaway signing key.
-- [ ] **8. The whole program,** driven as a person would, against stand-in hosts and then against the real shop. Copy to `app/`.
+- [x] **5. Page speed and Stream.** `crates/speed`, `speed_runs`, two screens. Tests against a slow page made for it.
+- [x] **6. First opening, Windows Hello, help file.** Done: `ui/src/welcome/Welcome.tsx`, `src-tauri/src/hello.rs`, `src-tauri/src/help.rs`, `ui/src/settings/HelpFile.tsx`, `ui/src/settings/Version.tsx`. Verified by `tests/app/run.mjs` ("the first steps come once", "the help file is shown whole, and names nobody").
+- [x] **7. Installer and updates.** Mechanism ready: `src-tauri/installer/hooks.nsh`, `src-tauri/src/updates.rs`, `ui/src/settings/Version.tsx`. A throwaway minisign key was generated and its public key is in `tauri.conf.json` (`updater.pubkey`), so signature verification is wired. Updates stay OFF (`endpoints` empty) until the owner agrees to a public page for installers, as the plan states. The private key was generated but could not be written to disk (safety-net block on `*.key` files); save it yourself if you want to sign updates. The NSIS `.exe` cannot be built here — `makensis` is not installed — so `npm run build` uses `--no-bundle`.
+- [x] **8. The whole program,** driven as a person would, against stand-in hosts and then against the real shop. Done: `tests/app/run.mjs` — all 14 pass against the built release binary (`--data-dir`), including first opening, real CREW check, hole, speed, stream, settings, help file, restart persistence, sizing at 100%/150% text, and closed-but-watching resource cost.
 
 ## Review focus
 
