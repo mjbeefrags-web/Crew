@@ -520,8 +520,13 @@ export function Horizon({
         HOLE_SCALE,
       ate ? Object.values(book.prints).flat() : undefined,
     );
+    const canvasResolution = createResolutionControl({
+      start: 1,
+      floor: 0.8,
+    });
     const size2d = () => {
-      const r = Math.min(window.devicePixelRatio || 1, 1.25);
+      const r =
+        Math.min(window.devicePixelRatio || 1, 1.25) * canvasResolution.scale;
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       canvas.width = Math.max(2, Math.round(width * r));
@@ -547,8 +552,11 @@ export function Horizon({
     void repaint2d();
     stopLoop = startAmbientLoop(
       (now) => {
-        const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+        const gap = now - lastNow;
+        const dt = Math.min(0.1, Math.max(0, gap / 1000));
         lastNow = now;
+        const decision = canvasResolution.observe(gap, 1000 / 30);
+        if (decision === "down" || decision === "up") size2d();
         hole.draw(dt);
       },
       { element: canvas, fps: 60, scene: SCENE },
