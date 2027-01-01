@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2027-01-01T10:50:18.074Z",
+  "measuredAt": "2027-01-01T11:05:54.372Z",
   "environment": "Chromium emulation on host. RAF cadence is not GPU frame throughput or physical device FPS.",
   "results": [
     {
@@ -30,9 +30,9 @@
         1366,
         790
       ],
-      "rafFps": 33,
-      "p95RafMs": 33,
-      "maxRafMs": 267
+      "rafFps": 31,
+      "p95RafMs": 50,
+      "maxRafMs": 300
     },
     {
       "profile": "android-pixel5",
@@ -46,7 +46,7 @@
         393,
         872
       ],
-      "rafFps": 30,
+      "rafFps": 29,
       "p95RafMs": 50,
       "maxRafMs": 250
     },
@@ -71,14 +71,14 @@
       "cpuThrottle": 6,
       "mode": "canvas",
       "buffer": [
-        450,
-        1164
+        360,
+        931
       ],
       "css": [
         360,
         931
       ],
-      "rafFps": 18,
+      "rafFps": 33,
       "p95RafMs": 67,
       "maxRafMs": 367
     }
