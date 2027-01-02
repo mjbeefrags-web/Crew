@@ -354,9 +354,7 @@ export function ShopPage() {
           </fieldset>
         </div>
 
-        <div
-          className={`shop-status${editorialView ? " visually-hidden" : ""}`}
-        >
+        <div className={`shop-status${roomy ? " visually-hidden" : ""}`}>
           <p className="shop-total" role="status" aria-live="polite">
             {list.isPending
               ? "Loading pieces…"
@@ -405,7 +403,15 @@ export function ShopPage() {
           </div>
         ) : list.isPending ? (
           browsing ? (
-            <RackRoom />
+            // In the finished rail's own box, so nothing moves when it comes.
+            <div className="results">
+              <div className="rack">
+                <RackRoom />
+                <p className="rack-wait" aria-hidden="true">
+                  Loading pieces…
+                </p>
+              </div>
+            </div>
           ) : (
             <ul className="grid shop-ghost" aria-hidden="true">
               {[0, 1, 2, 3].map((index) => (

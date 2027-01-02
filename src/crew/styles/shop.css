@@ -339,6 +339,15 @@
     padding-bottom: clamp(28px, 4vw, 56px);
   }
 
+  /* Where the name, price and button will be. */
+  .rack-wait {
+    min-height: 264px;
+    padding-inline: var(--gutter);
+    color: var(--star-dim);
+    font-size: var(--fs-body);
+    text-align: center;
+  }
+
   .rack-room {
     display: flex;
     justify-content: center;

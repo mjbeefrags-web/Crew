@@ -140,19 +140,20 @@ test("shop filters live in the URL and survive a reload", async ({ page }) => {
   await expect(page).toHaveURL(/\/shop$/);
 });
 
-/** The Shop's five print buttons, and the hoodie in front. */
+/** The Shop's five print buttons, and the hoodie in front.
+ *  In "#main": the page falling into the hole is a copy without that id. */
 const prints = (page: Page) =>
   page.getByRole("group", { name: "Prints" }).getByRole("button");
 const inFront = (page: Page, name: string, colour: string) =>
   Promise.all([
-    expect(page.locator(".rack h2")).toHaveText(name),
+    expect(page.locator("#main .rack h2")).toHaveText(name),
     expect(
-      page.locator(".rack").getByRole("radio", { name: colour }),
+      page.locator("#main .rack").getByRole("radio", { name: colour }),
     ).toBeChecked(),
   ]);
 /** The rail is drawn (or, without a graphics chip, its picture is up). */
 const railUp = (page: Page) =>
-  expect(page.locator(".rack-front")).toHaveJSProperty("complete", true);
+  expect(page.locator("#main .rack-front")).toHaveJSProperty("complete", true);
 
 test("the shop opens with everything you need to buy on the first screen", async ({
   page,
@@ -163,7 +164,7 @@ test("the shop opens with everything you need to buy on the first screen", async
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/shop");
-    const rack = page.locator(".rack");
+    const rack = page.locator("#main .rack");
     await expect(prints(page)).toHaveCount(5);
     for (const part of [
       prints(page).last(),
@@ -184,7 +185,7 @@ test("prints, colours, arrows and keys all move the shop's rail", async ({
 }) => {
   await page.goto("/shop");
   await railUp(page);
-  const rack = page.locator(".rack");
+  const rack = page.locator("#main .rack");
   await prints(page).nth(1).click();
   await inFront(page, "Life in Scroll", "Deep Red");
   await rack.getByRole("radio", { name: "White" }).check({ force: true });
@@ -212,15 +213,15 @@ test("the rail follows a sideways drag and leaves the page's scroll alone", asyn
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/shop");
   await railUp(page);
-  const hand = page.locator(".rack-hand");
+  const hand = page.locator("#main .rack-hand");
   await expect(hand).toHaveCSS("touch-action", "pan-y");
-  const before = await page.locator(".rack h2").textContent();
+  const before = await page.locator("#main .rack h2").textContent();
   await page.mouse.move(700, 400);
   await page.mouse.down();
   await page.mouse.move(420, 404, { steps: 8 });
   await page.mouse.up();
   await expect(page).toHaveURL(/hoodie=mind-/);
-  await expect(page.locator(".rack h2")).not.toHaveText(before!);
+  await expect(page.locator("#main .rack h2")).not.toHaveText(before!);
   await page.mouse.wheel(0, 400);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
 });
@@ -230,7 +231,7 @@ test("a hoodie goes in the cart from the rail, and Back returns to it", async ({
 }) => {
   await page.goto("/shop?hoodie=mind-03-petrol-blue");
   await inFront(page, "Unfinished Evolution", "Petrol Blue");
-  const rack = page.locator(".rack");
+  const rack = page.locator("#main .rack");
   await rack.getByRole("button", { name: "Add to cart" }).click();
   await expect(rack.getByRole("alert")).toHaveText("Choose a size first.");
   await rack.getByRole("radio", { name: "M", exact: true }).check({
@@ -296,9 +297,12 @@ test("without WebGL the shop still shows the rail and sells from it", async ({
     } as typeof real;
   });
   await page.goto("/shop");
-  const front = page.locator(".rack-front");
+  const front = page.locator("#main .rack-front");
   await expect(front).toHaveCSS("opacity", "1");
-  await expect(page.locator(".rack-row")).toHaveJSProperty("complete", true);
+  await expect(page.locator("#main .rack-row")).toHaveJSProperty(
+    "complete",
+    true,
+  );
   await prints(page).nth(2).click();
   await inFront(page, "Unfinished Evolution", "Deep Red");
   await expect(front).toHaveAttribute("src", /mind-03-deep-red-1024/);
@@ -877,9 +881,9 @@ test("the same journey on a phone, by keyboard alone, with reduced motion", asyn
   await page.goto("/shop");
   await tabTo(prints(page).nth(1));
   await page.keyboard.press("Enter");
-  await expect(page.locator(".rack h2")).toHaveText("Life in Scroll");
+  await expect(page.locator("#main .rack h2")).toHaveText("Life in Scroll");
   await tabTo(
-    page.locator(".rack").getByRole("link", { name: "See this hoodie" }),
+    page.locator("#main .rack").getByRole("link", { name: "See this hoodie" }),
   );
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/shop\/mind-02/);
@@ -1129,7 +1133,7 @@ test.describe("motion: opening, page changes, scrolling", () => {
       .locator("#crew-intro")
       .waitFor({ state: "detached", timeout: 4000 });
     // Hold back the About page's code so the wait is long enough to notice.
-    await page.route(/\/src\/crew\/pages\/Content\.tsx/, async (route) => {
+    await page.route(/\/src\/crew\/pages\/About\.tsx/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 900));
       await route.continue();
     });

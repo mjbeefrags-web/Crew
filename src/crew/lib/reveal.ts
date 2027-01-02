@@ -27,7 +27,7 @@ const TARGETS = [
   ".shop-intro h1",
   ".ab-worlds header",
   ".ab-order li",
-  ".ab-close > *",
+  ".ab-order > .btn",
   ".section-head",
   ".orbit > li",
   ".chapter-art",

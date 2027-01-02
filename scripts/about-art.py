@@ -417,6 +417,12 @@ for n in range(1, 6):
     # Stray lines beside the title, and along the top.
     raw[:560, :14, 3] = raw[:560, -14:, 3] = 0
     raw[:8, :, 3] = 0
+    # And the thin upright edges of the sheet it was cut from.
+    _, parts, boxes, _ = cv2.connectedComponentsWithStats((raw[..., 3] > 12).astype(np.uint8), connectivity=8)
+    for i in range(1, len(boxes)):
+        if boxes[i, 2] <= 14 and boxes[i, 3] > 130:
+            print("  world", n, "stray edge", boxes[i, :4].tolist())
+            raw[cv2.dilate((parts == i).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0, 3] = 0
     art = Image.fromarray(raw).resize((1024, 1390), Image.LANCZOS)
     art = art.crop(art.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
     art.thumbnail((620, 860), Image.LANCZOS)

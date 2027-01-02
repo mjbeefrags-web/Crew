@@ -180,18 +180,9 @@ export function AboutPage() {
               </p>
             </li>
           </ol>
-        </section>
-
-        <section className="ab-close" aria-labelledby="ab-close-title">
-          <h2 id="ab-close-title">Pick the world you’d wear</h2>
-          <div className="row">
-            <Link className="btn btn--light" to="/shop">
-              Shop the collection
-            </Link>
-            <Link className="btn btn--line" to="/contact">
-              Contact us
-            </Link>
-          </div>
+          <Link className="btn btn--light" to="/shop">
+            Shop the collection
+          </Link>
         </section>
       </div>
     </>
