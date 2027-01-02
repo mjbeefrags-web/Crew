@@ -275,15 +275,27 @@ try {
       ) ?? [];
     const attribute = (name) =>
       lead?.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1];
-    const avif = source?.match(/srcset="([^"]*)"/i)?.[1];
+    const of = (name) =>
+      source?.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1];
+    const preload = (href, more = "") =>
+      `<link rel="preload" as="image" href="${href}"${more} fetchpriority="high" />`;
+    // A <source> for some screens only is a different picture, not another
+    // format of the same one: each screen asks for its own.
+    const screens = of("media");
+    const avif = screens ? undefined : of("srcset");
     const srcset = avif ?? attribute("srcset");
-    const preloadLink = lead
-      ? `<link rel="preload" as="image" href="${attribute("src")}"${
-          srcset
-            ? ` imagesrcset="${srcset}" imagesizes="${attribute("sizes")}"`
-            : ""
-        }${avif ? ' type="image/avif"' : ""} fetchpriority="high" />`
-      : "";
+    const sizes = attribute("sizes");
+    const preloadLink = !lead
+      ? ""
+      : screens
+        ? preload(of("srcset"), ` media="${screens}"`) +
+          preload(attribute("src"), ` media="not all and ${screens}"`)
+        : preload(
+            attribute("src"),
+            (srcset
+              ? ` imagesrcset="${srcset}"${sizes ? ` imagesizes="${sizes}"` : ""}`
+              : "") + (avif ? ' type="image/avif"' : ""),
+          );
     // Functions, not strings: "$" in the CSS or copy must stay literal.
     const document = withSeo(styledTemplate, route, rendered.seo)
       .replace(
