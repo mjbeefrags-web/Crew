@@ -49,29 +49,29 @@
     "metaDescription": "Shop CREW: psychedelic streetwear hoodies with full-colour back prints. Search, filter by colour and size, and see live availability.",
     "products": [
       {
-        "name": "Too Many Tabs Hoodie",
-        "price": "EGP 1,000",
-        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-05-psychedelic-hoodie"
+        "name": "Time Doesn't Exist Here",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-01-psychedelic-hoodie"
       },
       {
-        "name": "Lost in the Frequency Hoodie",
-        "price": "EGP 1,000",
-        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-04-psychedelic-hoodie"
-      },
-      {
-        "name": "Unfinished Evolution Hoodie",
-        "price": "EGP 1,000",
-        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-03-psychedelic-hoodie"
-      },
-      {
-        "name": "Life in Scroll Hoodie",
-        "price": "EGP 1,000",
+        "name": "Life in Scroll",
+        "price": "EGP 1,000",
         "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-02-psychedelic-hoodie"
       },
       {
-        "name": "Time Doesn't Exist Here Hoodie",
-        "price": "EGP 1,000",
-        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-01-psychedelic-hoodie"
+        "name": "Unfinished Evolution",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-03-psychedelic-hoodie"
+      },
+      {
+        "name": "Lost in the Frequency",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-04-psychedelic-hoodie"
+      },
+      {
+        "name": "Too Many Tabs",
+        "price": "EGP 1,000",
+        "link": "https://crewww-storefront.crewww-storefront.workers.dev/shop/mind-05-psychedelic-hoodie"
       }
     ],
     "navigation": [],

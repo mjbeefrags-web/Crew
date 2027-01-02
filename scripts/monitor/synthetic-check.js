@@ -88,13 +88,13 @@ async function runSyntheticChecks() {
   // 3. Product listing displays
   await check('Product listing displays', async (page) => {
     await page.goto(`${TARGET_URL}/shop`, { waitUntil: 'networkidle' });
-    await expect(page.locator('.feature, .grid .card').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.rack, .piece').first()).toBeVisible({ timeout: 10000 });
   });
 
   // 4. Product page loads
   await check('Product page loads', async (page) => {
     await page.goto(`${TARGET_URL}/shop`, { waitUntil: 'networkidle' });
-    const firstProduct = page.locator('.feature-title a, .grid .card-link').first();
+    const firstProduct = page.locator('.piece-name a').first();
     await expect(firstProduct).toBeVisible();
     await firstProduct.click();
     await page.waitForURL(/\/shop\/mind-/);

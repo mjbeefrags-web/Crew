@@ -64,9 +64,9 @@ async function extractContent(page, url) {
     h1: await page.locator('main h1').first().textContent().catch(() => null),
     metaDescription: await page.locator('meta[name="description"]').getAttribute('content').catch(() => null),
     products: await page.evaluate(() => {
-      const items = document.querySelectorAll('.feature, .grid .card');
+      const items = document.querySelectorAll('.piece, .grid .card');
       return Array.from(items).map(item => ({
-        name: item.querySelector('.feature-title, .card-title, h3, h4')?.textContent?.trim() || '',
+        name: item.querySelector('.piece-name, .card-title, h3, h4')?.textContent?.trim() || '',
         price: item.querySelector('[class*="price"], [data-price]')?.textContent?.trim() || '',
         link: item.querySelector('a')?.href || '',
       })).filter(p => p.name);
