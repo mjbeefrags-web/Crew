@@ -75,7 +75,7 @@ const TARGETS: readonly {
   { match: ".ab-world", reach: (box) => box.height * 0.5, power: 0.8 },
   { match: ".ct-topic", reach: () => 90, power: 0.6 },
   {
-    match: ".rack-add .btn, .shop-refine, .shop-end a, .chip, .ab-close .btn",
+    match: ".rack-add .btn, .shop-refine, .shop-end a, .chip, .ab-order .btn",
     reach: (box) => 60 + box.width * 0.42,
     power: 0.6,
   },

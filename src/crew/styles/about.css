@@ -85,7 +85,6 @@
   .ab-words h2,
   .ab-worlds h2,
   .ab-order h2,
-  .ab-close h2,
   .ab-owner h2 {
     font-size: var(--t-1);
     line-height: 1;
@@ -100,8 +99,7 @@
 
   .ab-owner,
   .ab-worlds,
-  .ab-order,
-  .ab-close {
+  .ab-order {
     width: 100%;
     max-width: var(--wide);
     margin-inline: auto;
@@ -128,9 +126,17 @@
   }
   .ab-worlds ul {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(12px, 2vw, 32px);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(40px, 6vw, 96px) clamp(20px, 3vw, 48px);
     margin-top: clamp(32px, 5vw, 72px);
+  }
+  /* Three above, two below them: big enough to read each print. */
+  .ab-worlds li {
+    grid-column: span 2;
+    min-width: 0;
+  }
+  .ab-worlds li:nth-child(4) {
+    grid-column: 2 / span 2;
   }
   .ab-world {
     display: grid;
@@ -142,7 +148,7 @@
   .ab-world-art {
     display: block;
     width: 100%;
-    height: clamp(220px, 25vw, 372px);
+    height: clamp(300px, 38vw, 600px);
     margin-bottom: 20px;
   }
   .ab-world-art img {
@@ -187,11 +193,8 @@
     line-height: 1.6;
   }
 
-  .ab-close {
-    display: grid;
-    gap: 28px;
-    justify-items: center;
-    text-align: center;
+  .ab-order .btn {
+    margin-top: clamp(32px, 4vw, 56px);
   }
 
   @media (max-width: 760px) {
@@ -219,6 +222,10 @@
     .ab-worlds ul {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 40px 16px;
+    }
+    .ab-worlds li,
+    .ab-worlds li:nth-child(4) {
+      grid-column: span 1;
     }
     .ab-worlds li:last-child {
       grid-column: span 2;
