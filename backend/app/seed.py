@@ -60,6 +60,9 @@ BASE_PRODUCTS: list[ProductSeed] = []
 PSYCHEDELIC_ROOT = "/images/drops/crew-new-options"
 # The two retained concepts still use their approved original photography.
 RETAINED_ROOT = "/images/drops/psychedelic-minds"
+# Every colourway photo on the site comes from the studio set, where the real
+# print sits clear of the hood.
+STUDIO_ROOT = "/images/drops/studio"
 PSYCHEDELIC_COLORWAYS = (
     ("White", "#eae5d8"),
     ("Deep Red", "#b05058"),
@@ -78,7 +81,7 @@ PSYCHEDELIC_PRODUCTS = [
             "with a full-colour DTG back print."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/time-doesnt-exist-here-deep-red.webp",
+        image_url=f"{STUDIO_ROOT}/mind-01-deep-red.webp",
         gallery_urls=(f"{PSYCHEDELIC_ROOT}/art/time-doesnt-exist-here.webp",),
         is_new=True,
         sku_prefix="CREW-PM01",
@@ -93,7 +96,7 @@ PSYCHEDELIC_PRODUCTS = [
             "with a full-colour DTG back print."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{RETAINED_ROOT}/alternate-colorway-views/02-life-in-scroll-view-d.webp",
+        image_url=f"{STUDIO_ROOT}/mind-02-petrol-blue.webp",
         gallery_urls=(f"{RETAINED_ROOT}/print-plates/02-life-in-scroll-dtg-back-print.webp",),
         is_new=True,
         sku_prefix="CREW-PM02",
@@ -105,7 +108,7 @@ PSYCHEDELIC_PRODUCTS = [
         collection="CREW / PSYCHEDELIC MINDS",
         description=("still becoming something. Full-colour DTG back print."),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/unfinished-evolution-white.webp",
+        image_url=f"{STUDIO_ROOT}/mind-03-white.webp",
         gallery_urls=(f"{PSYCHEDELIC_ROOT}/art/unfinished-evolution.webp",),
         is_new=True,
         sku_prefix="CREW-PM03",
@@ -119,9 +122,7 @@ PSYCHEDELIC_PRODUCTS = [
             "Reality is loud. Music takes you somewhere else. Full-colour DTG back print."
         ),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=(
-            f"{RETAINED_ROOT}/alternate-colorway-views/04-lost-in-the-frequency-view-c.webp"
-        ),
+        image_url=f"{STUDIO_ROOT}/mind-04-chocolate-brown.webp",
         gallery_urls=(
             f"{RETAINED_ROOT}/print-plates/04-lost-in-the-frequency-dtg-back-print.webp",
         ),
@@ -135,7 +136,7 @@ PSYCHEDELIC_PRODUCTS = [
         collection="CREW / PSYCHEDELIC MINDS",
         description=("one brain. a hundred unfinished thoughts. Full-colour DTG back print."),
         colors=PSYCHEDELIC_COLORWAYS,
-        image_url=f"{PSYCHEDELIC_ROOT}/hoodies/too-many-tabs-black.webp",
+        image_url=f"{STUDIO_ROOT}/mind-05-black.webp",
         gallery_urls=(f"{PSYCHEDELIC_ROOT}/art/too-many-tabs.webp",),
         is_new=True,
         sku_prefix="CREW-PM05",
@@ -153,6 +154,13 @@ LAUNCH_COLLECTION = "CREW / PSYCHEDELIC MINDS"
 LAUNCH_COLLECTION_SLUG = "crew-psychedelic-minds"
 LEGACY_COLLECTION_SLUG = "crewww-psychedelic-minds"
 LEGACY_SPEC_WORDS = ("confirm", "provisional")
+# Photo paths from earlier seeds: baked colour labels, or the print hidden
+# behind the hood. The studio set replaces them.
+LEGACY_PHOTO_PARTS = (
+    "/hoodie-product-photos/",
+    "/alternate-colorway-views/",
+    f"{PSYCHEDELIC_ROOT}/hoodies/",
+)
 
 
 async def clean_launch_copy(session) -> None:
@@ -184,6 +192,12 @@ async def clean_launch_copy(session) -> None:
             product.specifications = {}
         if product.status == "sample":
             product.status = "active"
+        if any(part in (product.image_url or "") for part in LEGACY_PHOTO_PARTS):
+            product.image_url = product_seed.image_url
+        if product.gallery_urls and all(
+            any(part in url for part in LEGACY_PHOTO_PARTS) for url in product.gallery_urls
+        ):
+            product.gallery_urls = list(product_seed.gallery_urls)
 
 
 async def seed(*, reset: bool = False) -> None:

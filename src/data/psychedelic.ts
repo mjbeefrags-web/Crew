@@ -29,6 +29,7 @@ export type PsychedelicPiece = {
 
 const assetRoot = "/images/drops/psychedelic-minds";
 const newRoot = "/images/drops/crew-new-options";
+const studioRoot = "/images/drops/studio";
 
 /**
  * Small WebP companion generated for every DTG plate. Decorative surfaces
@@ -49,15 +50,9 @@ export const newConceptColourways = [
   "petrol-blue",
 ] as const;
 
-const newHoodies = (slug: string): readonly string[] =>
-  newConceptColourways.map(
-    (colour) => `${newRoot}/hoodies/${slug}-${colour}.webp`,
-  );
-
-const anglesFor = (slug: string): readonly string[] =>
-  ["a", "b", "c", "d"].map(
-    (view) => `${assetRoot}/alternate-colorway-views/${slug}-view-${view}.webp`,
-  );
+/** The studio photo of each colourway, with the real print clear of the hood. */
+const studioHoodies = (id: string): readonly string[] =>
+  newConceptColourways.map((colour) => `${studioRoot}/${id}-${colour}.webp`);
 
 export const psychedelicFrontViews = [
   `${assetRoot}/front-and-chest-mark/front-right.webp`,
@@ -78,9 +73,9 @@ export const psychedelicPieces: readonly PsychedelicPiece[] = [
       palette: ["#c9ef68", "#b05058", "#3d7f92"],
     },
     artwork: `${newRoot}/art/time-doesnt-exist-here.webp`,
-    photo: `${newRoot}/hoodies/time-doesnt-exist-here-black.webp`,
+    photo: `${studioRoot}/mind-01-black.webp`,
     photoApproved: true,
-    angles: newHoodies("time-doesnt-exist-here"),
+    angles: studioHoodies("mind-01"),
     accent: "#c9ef68",
   },
   {
@@ -96,9 +91,9 @@ export const psychedelicPieces: readonly PsychedelicPiece[] = [
       palette: ["#f2a0c4", "#5c2b6e", "#e8d7b8"],
     },
     artwork: `${assetRoot}/print-plates/02-life-in-scroll-dtg-back-print.webp`,
-    photo: `${assetRoot}/hoodie-product-photos/02-life-in-scroll-hoodie.webp`,
+    photo: `${studioRoot}/mind-02-black.webp`,
     photoApproved: true,
-    angles: anglesFor("02-life-in-scroll"),
+    angles: studioHoodies("mind-02"),
     accent: "#f2a0c4",
   },
   {
@@ -114,9 +109,9 @@ export const psychedelicPieces: readonly PsychedelicPiece[] = [
       palette: ["#f2a0c4", "#b05058", "#3d7f92"],
     },
     artwork: `${newRoot}/art/unfinished-evolution.webp`,
-    photo: `${newRoot}/hoodies/unfinished-evolution-black.webp`,
+    photo: `${studioRoot}/mind-03-black.webp`,
     photoApproved: true,
-    angles: newHoodies("unfinished-evolution"),
+    angles: studioHoodies("mind-03"),
     accent: "#f2a0c4",
   },
   {
@@ -132,9 +127,9 @@ export const psychedelicPieces: readonly PsychedelicPiece[] = [
       palette: ["#83d6ef", "#2b1b4d", "#101b2a"],
     },
     artwork: `${assetRoot}/print-plates/04-lost-in-the-frequency-dtg-back-print.webp`,
-    photo: `${assetRoot}/hoodie-product-photos/04-lost-in-the-frequency-hoodie.webp`,
+    photo: `${studioRoot}/mind-04-black.webp`,
     photoApproved: true,
-    angles: anglesFor("04-lost-in-the-frequency"),
+    angles: studioHoodies("mind-04"),
     accent: "#83d6ef",
   },
   {
@@ -150,9 +145,9 @@ export const psychedelicPieces: readonly PsychedelicPiece[] = [
       palette: ["#c9ef68", "#b05058", "#8fd0e6"],
     },
     artwork: `${newRoot}/art/too-many-tabs.webp`,
-    photo: `${newRoot}/hoodies/too-many-tabs-black.webp`,
+    photo: `${studioRoot}/mind-05-black.webp`,
     photoApproved: true,
-    angles: newHoodies("too-many-tabs"),
+    angles: studioHoodies("mind-05"),
     accent: "#8fd0e6",
   },
 ];

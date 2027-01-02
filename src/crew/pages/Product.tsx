@@ -17,6 +17,7 @@ import {
   photoSrcSet,
   productTitle,
   STUDIO_FRONT,
+  studioPhoto,
   studioThumb,
 } from "../data/editorial";
 import {
@@ -77,6 +78,14 @@ function galleryFor(product: Product, colour: string | undefined): Shot[] {
       src: editorial.artwork,
       alt: `${title} back print artwork`,
       kind: "art",
+    });
+  // The hoodie hanging in this colour (when the first photo is a model back).
+  const hanging = colour ? studioPhoto(product.slug, colour) : "";
+  if (hanging && hanging !== photo)
+    shots.push({
+      src: hanging,
+      alt: `${title} in ${colour}, hanging`,
+      kind: "photo",
     });
   // Worn: the model fronts in this colour. Otherwise the studio front with
   // the CREW chest mark, which exists in Black only (the four-colour front

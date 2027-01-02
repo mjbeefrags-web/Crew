@@ -747,6 +747,8 @@ test.describe("product page", () => {
       sources.some(
         (src) =>
           src.includes("alternate-colorway-views") ||
+          src.includes("hoodie-product-photos") ||
+          src.includes("crew-new-options/hoodies") ||
           src.endsWith("front-right.webp"),
       ),
     ).toBe(false);
@@ -760,14 +762,15 @@ test.describe("product page", () => {
     const opener = page.getByRole("button", { name: /^View larger:.*artwork/ });
     await opener.click();
     const viewer = page.getByRole("dialog", { name: /^Images of/ });
-    // Back, artwork, then the three AI-model fronts of the model colour.
-    await expect(viewer.locator(".viewer-count")).toHaveText("2 / 5");
+    // Back, artwork, the hoodie hanging in this colour, then the three
+    // AI-model fronts of the model colour.
+    await expect(viewer.locator(".viewer-count")).toHaveText("2 / 6");
     await viewer.getByRole("button", { name: "Zoom in" }).click();
     await expect(
       viewer.getByRole("button", { name: "Zoom out" }),
     ).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("ArrowRight");
-    await expect(viewer.locator(".viewer-count")).toHaveText("3 / 5");
+    await expect(viewer.locator(".viewer-count")).toHaveText("3 / 6");
     await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(viewer).toHaveCount(0);

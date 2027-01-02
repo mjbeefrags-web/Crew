@@ -1,6 +1,6 @@
 import type { Product } from "../domain/product";
 import { dropColorways } from "./drops";
-import { psychedelicFrontViews, psychedelicPieces } from "./psychedelic";
+import { psychedelicPieces } from "./psychedelic";
 
 /**
  * Canonical commerce records for the five supplied Psychedelic Minds designs.
@@ -15,27 +15,23 @@ const sizes = ["S", "M", "L", "XL"] as const;
 const shopVariants = [
   {
     color: "Deep Red",
-    image:
-      "/images/drops/crew-new-options/hoodies/time-doesnt-exist-here-deep-red.webp",
+    image: "/images/drops/studio/mind-01-deep-red.webp",
   },
   {
     color: "Petrol Blue",
-    image:
-      "/images/drops/psychedelic-minds/alternate-colorway-views/02-life-in-scroll-view-d.webp",
+    image: "/images/drops/studio/mind-02-petrol-blue.webp",
   },
   {
     color: "White",
-    image:
-      "/images/drops/crew-new-options/hoodies/unfinished-evolution-white.webp",
+    image: "/images/drops/studio/mind-03-white.webp",
   },
   {
     color: "Chocolate Brown",
-    image:
-      "/images/drops/psychedelic-minds/alternate-colorway-views/04-lost-in-the-frequency-view-c.webp",
+    image: "/images/drops/studio/mind-04-chocolate-brown.webp",
   },
   {
     color: "Black",
-    image: "/images/drops/crew-new-options/hoodies/too-many-tabs-black.webp",
+    image: "/images/drops/studio/mind-05-black.webp",
   },
 ] as const;
 
@@ -59,12 +55,7 @@ export const psychedelicProducts: readonly Product[] = psychedelicPieces.map(
       available: true,
       bestSeller: false,
       colors: dropColorways,
-      galleryUrls: [
-        variant.image,
-        piece.artwork,
-        ...piece.angles,
-        ...psychedelicFrontViews,
-      ],
+      galleryUrls: [variant.image, piece.artwork],
       isPreviewData: false,
       // Fabric, fit and care are unconfirmed; the product page says so.
       specifications: { material: "", fit: "", care: "", details: "" },

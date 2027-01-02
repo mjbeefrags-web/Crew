@@ -107,6 +107,12 @@ async def test_launch_placeholders_are_cleaned_and_owner_edits_kept(sessions) ->
         product.name = "Renamed by the owner"
         product.status = "sample"
         product.specifications = {"material": "Cotton fleece (confirm final composition)"}
+        product.image_url = (
+            "/images/drops/psychedelic-minds/alternate-colorway-views/01-out-of-focus-view-a.webp"
+        )
+        product.gallery_urls = [
+            "/images/drops/psychedelic-minds/hoodie-product-photos/01-out-of-focus-hoodie.webp"
+        ]
         collection.name = "CREWWW / PSYCHEDELIC MINDS"
         collection.slug = "crewww-psychedelic-minds"
         await session.commit()
@@ -115,6 +121,8 @@ async def test_launch_placeholders_are_cleaned_and_owner_edits_kept(sessions) ->
     assert product.name == "Renamed by the owner"
     assert product.status == "active"
     assert product.specifications == {}
+    assert product.image_url == seed_module.PRODUCTS[0].image_url
+    assert product.gallery_urls == list(seed_module.PRODUCTS[0].gallery_urls)
     async with sessions() as session:
         collection = await session.scalar(
             select(Collection).where(Collection.id == product.collection_id)

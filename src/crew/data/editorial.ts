@@ -187,10 +187,14 @@ export const hasBakedLabel = (src: string): boolean =>
 /**
  * Supplied frames that never go in a product gallery: the four-colour
  * collage and the per-colourway views both carry baked-in colour labels, and
- * the colour picker already shows each colourway.
+ * the colour picker already shows each colourway. The early wall photos (with
+ * baked labels and the print hidden behind the hood) and the raw new hoodie
+ * shots are replaced by the studio photos of every colour.
  */
 export const isGalleryExcluded = (src: string): boolean =>
   src.endsWith("/front-right.webp") ||
   // Shown as its studio version (STUDIO_FRONT).
   src.endsWith("/front-and-chest-mark/front-left.webp") ||
-  src.startsWith(`${OLD}/alternate-colorway-views/`);
+  src.startsWith(`${OLD}/alternate-colorway-views/`) ||
+  src.startsWith(`${OLD}/hoodie-product-photos/`) ||
+  src.includes("/crew-new-options/hoodies/");
