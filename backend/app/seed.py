@@ -198,6 +198,13 @@ async def clean_launch_copy(session) -> None:
             any(part in url for part in LEGACY_PHOTO_PARTS) for url in product.gallery_urls
         ):
             product.gallery_urls = list(product_seed.gallery_urls)
+        # The stored photo rows win over gallery_urls in the API, so clean them too.
+        for image in product.images:
+            if any(part in (image.url or "") for part in LEGACY_PHOTO_PARTS):
+                if image.is_primary or not product_seed.gallery_urls:
+                    image.url = product_seed.image_url
+                else:
+                    image.url = product_seed.gallery_urls[0]
 
 
 async def seed(*, reset: bool = False) -> None:
